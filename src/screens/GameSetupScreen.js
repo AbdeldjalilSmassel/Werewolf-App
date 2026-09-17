@@ -1,0 +1,373 @@
+import React, { useMemo, useState } from "react";
+import { View, Text, StyleSheet, ScrollView, TextInput } from "react-native";
+import { useTheme, spacing, radii } from "../theme";
+import { useI18n } from "../i18n";
+import { useGame } from "../context/GameContext";
+import {
+  CATEGORY_ORDER,
+  CONFIGURABLE_ROLES,
+  getRolesByCategory,
+} from "../data/roles";
+import { validateSetup } from "../game/validation";
+import ScreenContainer from "../components/ScreenContainer";
+import PrimaryButton from "../components/PrimaryButton";
+import IconButton from "../components/IconButton";
+import RoleQuantityRow from "../components/RoleQuantityRow";
+import RoleInfoModal from "../components/RoleInfoModal";
+import ConfirmDialog from "../components/ConfirmDialog";
+
+function errorKeyFor(code) {
+  switch (code) {
+    case "MIN_PLAYERS":
+      return "errorMinPlayers";
+    case "MAX_PLAYERS":
+      return "errorMaxPlayers";
+    case "TOO_MANY_ROLES":
+      return "errorTooManyRoles";
+    case "NO_WEREWOLF":
+      return "errorNoWerewolf";
+    default:
+      return code;
+  }
+}
+
+function SummaryLine({ label, value, colors, isRTL }) {
+  return (
+    <View
+      style={[
+        styles.summaryLine,
+        { flexDirection: isRTL ? "row-reverse" : "row" },
+      ]}
+    >
+      <Text style={{ color: colors.textSecondary, fontSize: 14 }}>{label}</Text>
+      <Text
+        style={{ color: colors.textPrimary, fontSize: 14, fontWeight: "700" }}
+      >
+        {value}
+      </Text>
+    </View>
+  );
+}
+
+export default function GameSetupScreen({ navigation }) {
+  const { colors } = useTheme();
+  const { t, isRTL } = useI18n();
+  const {
+    setup,
+    setPlayerCount,
+    setRoleQuantity,
+    setWitchPotionQuantity,
+    resetSetup,
+  } = useGame();
+  const [infoRole, setInfoRole] = useState(null);
+  const [leaveVisible, setLeaveVisible] = useState(false);
+
+  const validation = useMemo(() => validateSetup(setup), [setup]);
+
+  const handlePlayerCountChange = (text) => {
+    const digits = text.replace(/[^0-9]/g, "");
+    const value = parseInt(digits, 10);
+    setPlayerCount(Number.isNaN(value) ? 0 : value);
+  };
+
+  const adjustPlayerCount = (delta) => {
+    const next = Math.max(0, (Number(setup.playerCount) || 0) + delta);
+    setPlayerCount(next);
+  };
+
+  const handleContinue = () => {
+    if (validation.valid) navigation.navigate("DistributionConfirmation");
+  };
+
+  return (
+    <ScreenContainer>
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={styles.scroll}
+      >
+        <View style={styles.topBar}>
+          <PrimaryButton
+            label={t("home")}
+            onPress={() => setLeaveVisible(true)}
+            variant="outline"
+            style={styles.homeButton}
+          />
+        </View>
+        <Text
+          style={[
+            styles.header,
+            { color: colors.textPrimary, textAlign: isRTL ? "right" : "left" },
+          ]}
+        >
+          {t("gameSetup")}
+        </Text>
+
+        <Text
+          style={[
+            styles.label,
+            {
+              color: colors.textSecondary,
+              textAlign: isRTL ? "right" : "left",
+            },
+          ]}
+        >
+          {t("numberOfPlayers")}
+        </Text>
+        <View
+          style={[
+            styles.playerRow,
+            {
+              backgroundColor: colors.surface,
+              borderColor: colors.border,
+              flexDirection: isRTL ? "row-reverse" : "row",
+            },
+          ]}
+        >
+          <IconButton
+            label="–"
+            onPress={() => adjustPlayerCount(-1)}
+            disabled={setup.playerCount <= 0}
+          />
+          <TextInput
+            style={[
+              styles.playerInput,
+              { color: colors.textPrimary, textAlign: "center" },
+            ]}
+            value={String(setup.playerCount)}
+            onChangeText={handlePlayerCountChange}
+            keyboardType="number-pad"
+            maxLength={3}
+          />
+          <IconButton label="+" onPress={() => adjustPlayerCount(1)} />
+        </View>
+
+        {CATEGORY_ORDER.map((category) => {
+          const rolesInCategory = getRolesByCategory(category).filter((role) =>
+            CONFIGURABLE_ROLES.includes(role),
+          );
+          if (rolesInCategory.length === 0) return null;
+          return (
+            <View key={category} style={styles.categoryBlock}>
+              <Text
+                style={[
+                  styles.categoryTitle,
+                  {
+                    color: colors.textSecondary,
+                    textAlign: isRTL ? "right" : "left",
+                  },
+                ]}
+              >
+                {t(`category_${category}`).toUpperCase()}
+              </Text>
+              {rolesInCategory.map((role) => (
+                <RoleQuantityRow
+                  key={role.id}
+                  role={role}
+                  quantity={setup.roleQuantities[role.id] || 0}
+                  onIncrement={() =>
+                    setRoleQuantity(
+                      role.id,
+                      (setup.roleQuantities[role.id] || 0) + 1,
+                    )
+                  }
+                  onDecrement={() =>
+                    setRoleQuantity(
+                      role.id,
+                      Math.max(0, (setup.roleQuantities[role.id] || 0) - 1),
+                    )
+                  }
+                  onInfoPress={setInfoRole}
+                />
+              ))}
+            </View>
+          );
+        })}
+
+        {(setup.roleQuantities.witch || 0) > 0 && (
+          <View
+            style={[
+              styles.potionCard,
+              { backgroundColor: colors.surface, borderColor: colors.border },
+            ]}
+          >
+            <Text
+              style={[
+                styles.potionTitle,
+                {
+                  color: colors.textPrimary,
+                  textAlign: isRTL ? "right" : "left",
+                },
+              ]}
+            >
+              {t("witchConfiguration")}
+            </Text>
+            {[
+              ["witchHealingPotions", t("healingPotions")],
+              ["witchPoisonPotions", t("poisonPotions")],
+            ].map(([key, label]) => (
+              <View
+                key={key}
+                style={[
+                  styles.potionRow,
+                  { flexDirection: isRTL ? "row-reverse" : "row" },
+                ]}
+              >
+                <Text
+                  style={[styles.potionLabel, { color: colors.textPrimary }]}
+                >
+                  {label}
+                </Text>
+                <IconButton
+                  label="–"
+                  onPress={() => setWitchPotionQuantity(key, setup[key] - 1)}
+                  disabled={!setup[key]}
+                />
+                <Text style={[styles.potionCount, { color: colors.primary }]}>
+                  {setup[key]}
+                </Text>
+                <IconButton
+                  label="+"
+                  onPress={() => setWitchPotionQuantity(key, setup[key] + 1)}
+                />
+              </View>
+            ))}
+          </View>
+        )}
+
+        <View
+          style={[
+            styles.summary,
+            { backgroundColor: colors.surfaceAlt, borderColor: colors.border },
+          ]}
+        >
+          <SummaryLine
+            label={t("players")}
+            value={String(setup.playerCount)}
+            colors={colors}
+            isRTL={isRTL}
+          />
+          <SummaryLine
+            label={t("selectedRoles")}
+            value={`${validation.assigned} / ${setup.playerCount}`}
+            colors={colors}
+            isRTL={isRTL}
+          />
+          <SummaryLine
+            label={t("remainingVillagers")}
+            value={String(validation.remainingVillagers)}
+            colors={colors}
+            isRTL={isRTL}
+          />
+        </View>
+
+        {validation.errors.map((err) => (
+          <Text
+            key={err.code}
+            style={[
+              styles.error,
+              { color: colors.danger, textAlign: isRTL ? "right" : "left" },
+            ]}
+          >
+            {t(errorKeyFor(err.code), err.params)}
+          </Text>
+        ))}
+
+        {validation.valid && (
+          <Text
+            style={[
+              styles.ready,
+              { color: colors.success, textAlign: isRTL ? "right" : "left" },
+            ]}
+          >
+            {t("configReady")}
+          </Text>
+        )}
+      </ScrollView>
+
+      <View style={styles.footer}>
+        <PrimaryButton
+          label={t("continue")}
+          onPress={handleContinue}
+          disabled={!validation.valid}
+        />
+      </View>
+
+      <RoleInfoModal
+        role={infoRole}
+        visible={!!infoRole}
+        onClose={() => setInfoRole(null)}
+      />
+      <ConfirmDialog
+        visible={leaveVisible}
+        title={t("leaveConfirmTitle")}
+        body={t("leaveConfirmBody")}
+        confirmLabel={t("leaveGame")}
+        cancelLabel={t("cancel")}
+        onConfirm={() => {
+          setLeaveVisible(false);
+          resetSetup();
+          navigation.reset({ index: 0, routes: [{ name: "Main" }] });
+        }}
+        onCancel={() => setLeaveVisible(false)}
+      />
+    </ScreenContainer>
+  );
+}
+
+const styles = StyleSheet.create({
+  scroll: { paddingBottom: spacing.lg, paddingTop: spacing.sm },
+  topBar: { alignItems: "flex-start", marginBottom: spacing.sm },
+  homeButton: { minWidth: 100 },
+  header: { fontSize: 24, fontWeight: "800", marginBottom: 16 },
+  label: {
+    fontSize: 13,
+    fontWeight: "700",
+    marginBottom: 8,
+    textTransform: "uppercase",
+    letterSpacing: 0.5,
+  },
+  playerRow: {
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 18,
+    borderRadius: radii.md,
+    borderWidth: 1,
+    paddingVertical: 10,
+    marginBottom: 22,
+  },
+  playerInput: { fontSize: 22, fontWeight: "800", minWidth: 60 },
+  categoryBlock: { marginBottom: 18 },
+  potionCard: {
+    borderWidth: 1,
+    borderRadius: radii.md,
+    padding: spacing.lg,
+    marginBottom: spacing.lg,
+    gap: spacing.md,
+  },
+  potionTitle: { fontSize: 16, lineHeight: 22, fontWeight: "800" },
+  potionRow: { alignItems: "center", gap: spacing.sm },
+  potionLabel: { flex: 1, fontSize: 15, lineHeight: 20, fontWeight: "600" },
+  potionCount: {
+    minWidth: 28,
+    textAlign: "center",
+    fontSize: 17,
+    fontWeight: "800",
+  },
+  categoryTitle: {
+    fontSize: 12,
+    fontWeight: "800",
+    letterSpacing: 1,
+    marginBottom: 8,
+  },
+  summary: {
+    borderRadius: radii.md,
+    borderWidth: 1,
+    padding: spacing.lg,
+    marginTop: spacing.sm,
+    gap: spacing.sm,
+  },
+  summaryLine: { justifyContent: "space-between" },
+  error: { fontSize: 13, marginTop: 8, fontWeight: "600" },
+  ready: { fontSize: 13, marginTop: 8, fontWeight: "700" },
+  footer: { paddingVertical: 16 },
+});

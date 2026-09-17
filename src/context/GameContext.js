@@ -1,0 +1,222 @@
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useMemo,
+  useState,
+} from "react";
+import { generateDistribution } from "../game/distribution";
+import { getRoleById } from "../data/roles";
+
+const DEFAULT_PLAYER_COUNT = 8;
+
+const initialSetup = {
+  playerCount: DEFAULT_PLAYER_COUNT,
+  // roleId -> quantity. Any role missing here is treated as 0.
+  // This is the single source of truth for "how many of each role"
+  // and is what makes multiple instances of the same role a simple
+  // configuration value rather than a distinct role definition.
+  roleQuantities: { werewolf: 2 },
+  witchHealingPotions: 1,
+  witchPoisonPotions: 1,
+};
+
+function createAbilityState(roleId, setup) {
+  const role = getRoleById(roleId);
+  return (role?.abilities || []).reduce((state, ability) => {
+    if (!ability.limited) return state;
+    const remaining = ability.setupKey
+      ? setup[ability.setupKey]
+      : ability.maxUses;
+    state[ability.id] = Math.max(0, Number(remaining) || 0);
+    return state;
+  }, {});
+}
+
+const GameContext = createContext(null);
+
+export function GameProvider({ children }) {
+  const [setup, setSetup] = useState(initialSetup);
+  // assignments: array of { roleId, playerName, revealed }, one entry
+  // per player, in final (already shuffled) order. null until the
+  // user starts distribution.
+  const [assignments, setAssignments] = useState(null);
+  const [currentPlayerIndex, setCurrentPlayerIndex] = useState(0);
+  const [abilityState, setAbilityState] = useState(null);
+  const [secretWord, setSecretWordState] = useState("");
+
+  const setPlayerCount = useCallback((count) => {
+    setSetup((prev) => ({ ...prev, playerCount: count }));
+  }, []);
+
+  const setRoleQuantity = useCallback((roleId, quantity) => {
+    setSetup((prev) => ({
+      ...prev,
+      roleQuantities: {
+        ...prev.roleQuantities,
+        [roleId]: Math.max(0, quantity),
+      },
+    }));
+  }, []);
+
+  const setWitchPotionQuantity = useCallback((key, quantity) => {
+    setSetup((prev) => ({
+      ...prev,
+      [key]: Math.max(0, Math.floor(Number(quantity) || 0)),
+    }));
+  }, []);
+
+  const startDistribution = useCallback(() => {
+    const pool = generateDistribution(setup.roleQuantities, setup.playerCount);
+    setAssignments(
+      pool.map((roleId) => ({ roleId, playerName: "", revealed: false })),
+    );
+    setAbilityState(pool.map((roleId) => createAbilityState(roleId, setup)));
+    setCurrentPlayerIndex(0);
+  }, [setup]);
+
+  const adjustAbilityRemaining = useCallback(
+    (assignmentIndex, abilityId, delta) => {
+      setAbilityState((prev) => {
+        if (!prev || !prev[assignmentIndex]) return prev;
+        const next = prev.slice();
+        const current = prev[assignmentIndex][abilityId] || 0;
+        next[assignmentIndex] = {
+          ...next[assignmentIndex],
+          [abilityId]: Math.max(0, current + delta),
+        };
+        return next;
+      });
+    },
+    [],
+  );
+
+  const setSecretWord = useCallback((value) => setSecretWordState(value), []);
+
+  const isPlayerNameTaken = useCallback(
+    (name, excludeIndex = currentPlayerIndex) => {
+      const normalizedName = String(name || "")
+        .trim()
+        .toLocaleLowerCase();
+      if (!normalizedName || !assignments) return false;
+      return assignments.some(
+        (assignment, index) =>
+          index !== excludeIndex &&
+          assignment.playerName.trim().toLocaleLowerCase() === normalizedName,
+      );
+    },
+    [assignments, currentPlayerIndex],
+  );
+
+  const recordCurrentPlayerName = useCallback(
+    (name) => {
+      setAssignments((prev) => {
+        if (!prev) return prev;
+        const next = prev.slice();
+        next[currentPlayerIndex] = {
+          ...next[currentPlayerIndex],
+          playerName: name,
+        };
+        return next;
+      });
+    },
+    [currentPlayerIndex],
+  );
+
+  const markCurrentPlayerRevealed = useCallback(() => {
+    setAssignments((prev) => {
+      if (!prev) return prev;
+      const next = prev.slice();
+      next[currentPlayerIndex] = {
+        ...next[currentPlayerIndex],
+        revealed: true,
+      };
+      return next;
+    });
+  }, [currentPlayerIndex]);
+
+  const advanceToNextPlayer = useCallback(() => {
+    setCurrentPlayerIndex((idx) => idx + 1);
+  }, []);
+
+  // Discards the current distribution (used by "Restart Game") but
+  // keeps the setup configuration so the user lands back on
+  // confirmation with the same role counts.
+  const resetGame = useCallback(() => {
+    setAssignments(null);
+    setAbilityState(null);
+    setCurrentPlayerIndex(0);
+    setSecretWordState("");
+  }, []);
+
+  // Full reset back to defaults (used by "Return to Main Screen").
+  const resetSetup = useCallback(() => {
+    setSetup(initialSetup);
+    setAssignments(null);
+    setAbilityState(null);
+    setCurrentPlayerIndex(0);
+    setSecretWordState("");
+  }, []);
+
+  const totalPlayers = setup.playerCount;
+  const isComplete = assignments
+    ? currentPlayerIndex >= assignments.length
+    : false;
+  const currentAssignment =
+    assignments && !isComplete ? assignments[currentPlayerIndex] : null;
+
+  const value = useMemo(
+    () => ({
+      setup,
+      setPlayerCount,
+      setRoleQuantity,
+      setWitchPotionQuantity,
+      assignments,
+      abilityState,
+      secretWord,
+      startDistribution,
+      adjustAbilityRemaining,
+      setSecretWord,
+      isPlayerNameTaken,
+      currentPlayerIndex,
+      currentAssignment,
+      totalPlayers,
+      isComplete,
+      recordCurrentPlayerName,
+      markCurrentPlayerRevealed,
+      advanceToNextPlayer,
+      resetGame,
+      resetSetup,
+    }),
+    [
+      setup,
+      assignments,
+      abilityState,
+      secretWord,
+      currentPlayerIndex,
+      currentAssignment,
+      totalPlayers,
+      isComplete,
+      setPlayerCount,
+      setRoleQuantity,
+      setWitchPotionQuantity,
+      startDistribution,
+      adjustAbilityRemaining,
+      setSecretWord,
+      isPlayerNameTaken,
+      recordCurrentPlayerName,
+      markCurrentPlayerRevealed,
+      advanceToNextPlayer,
+      resetGame,
+      resetSetup,
+    ],
+  );
+
+  return <GameContext.Provider value={value}>{children}</GameContext.Provider>;
+}
+
+export function useGame() {
+  const ctx = useContext(GameContext);
+  if (!ctx) throw new Error("useGame must be used within a GameProvider");
+  return ctx;
+}

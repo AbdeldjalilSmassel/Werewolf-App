@@ -1,0 +1,325 @@
+import React, { useEffect, useState } from "react";
+import { View, Text, StyleSheet, TextInput, BackHandler } from "react-native";
+import { useTheme, radii, spacing } from "../theme";
+import { useI18n } from "../i18n";
+import { useGame } from "../context/GameContext";
+import { getRoleById } from "../data/roles";
+import ScreenContainer from "../components/ScreenContainer";
+import PrimaryButton from "../components/PrimaryButton";
+import ProgressBadge from "../components/ProgressBadge";
+import ConfirmDialog from "../components/ConfirmDialog";
+
+const PHASE = {
+  NAME_ENTRY: "name-entry",
+  REVEALED: "revealed",
+  HIDDEN: "hidden",
+};
+
+export default function RoleRevealScreen({ navigation }) {
+  const { colors } = useTheme();
+  const { t, localize, isRTL } = useI18n();
+  const {
+    currentAssignment,
+    currentPlayerIndex,
+    totalPlayers,
+    isComplete,
+    recordCurrentPlayerName,
+    markCurrentPlayerRevealed,
+    advanceToNextPlayer,
+    resetGame,
+    resetSetup,
+    isPlayerNameTaken,
+  } = useGame();
+
+  const [name, setName] = useState("");
+  const [phase, setPhase] = useState(PHASE.NAME_ENTRY);
+  const [nameError, setNameError] = useState(null);
+  const [restartVisible, setRestartVisible] = useState(false);
+  const [leaveVisible, setLeaveVisible] = useState(false);
+
+  useEffect(() => {
+    if (isComplete) {
+      navigation.replace("Completion");
+    }
+  }, [isComplete, navigation]);
+
+  // Intercept the hardware back button on Android so mid-reveal
+  // navigation always goes through the same confirmation as the
+  // explicit "Return to Main Screen" button (privacy + accidental
+  // data-loss protection).
+  useEffect(() => {
+    const onBackPress = () => {
+      setLeaveVisible(true);
+      return true;
+    };
+    const subscription = BackHandler.addEventListener(
+      "hardwareBackPress",
+      onBackPress,
+    );
+    return () => subscription.remove();
+  }, []);
+
+  if (!currentAssignment) return null;
+
+  const role = getRoleById(currentAssignment.roleId);
+
+  const handleReveal = () => {
+    const trimmed = name.trim();
+    if (!trimmed) {
+      setNameError("required");
+      return;
+    }
+    if (isPlayerNameTaken(trimmed)) {
+      setNameError("duplicate");
+      return;
+    }
+    setNameError(null);
+    recordCurrentPlayerName(trimmed);
+    markCurrentPlayerRevealed();
+    setPhase(PHASE.REVEALED);
+  };
+
+  const handleHide = () => setPhase(PHASE.HIDDEN);
+
+  const handleNext = () => {
+    setName("");
+    setNameError(null);
+    setPhase(PHASE.NAME_ENTRY);
+    advanceToNextPlayer();
+  };
+
+  const handleRestart = () => {
+    setRestartVisible(false);
+    resetGame();
+    navigation.replace("DistributionConfirmation");
+  };
+
+  const handleLeave = () => {
+    setLeaveVisible(false);
+    resetSetup();
+    navigation.reset({ index: 0, routes: [{ name: "Main" }] });
+  };
+
+  return (
+    <ScreenContainer>
+      <View
+        style={[
+          styles.topBar,
+          { flexDirection: isRTL ? "row-reverse" : "row" },
+        ]}
+      >
+        <PrimaryButton
+          label={t("restartGame")}
+          onPress={() => setRestartVisible(true)}
+          variant="outline"
+          style={styles.topBtn}
+        />
+        <PrimaryButton
+          label={t("returnToMainScreen")}
+          onPress={() => setLeaveVisible(true)}
+          variant="outline"
+          style={styles.topBtn}
+        />
+      </View>
+
+      <ProgressBadge
+        label={t("playerOf", {
+          current: currentPlayerIndex + 1,
+          total: totalPlayers,
+        })}
+      />
+
+      {/* Only the current player's own role is ever rendered. Once
+          "Hide Role" is tapped, this component holds no visible trace
+          of it, and the very next player starts from NAME_ENTRY again. */}
+      <View style={styles.center}>
+        {phase === PHASE.NAME_ENTRY && (
+          <>
+            <View
+              style={[
+                styles.mysteryCard,
+                { backgroundColor: colors.surface, borderColor: colors.border },
+              ]}
+            >
+              <Text style={[styles.mysteryIcon, { color: colors.primary }]}>
+                ?
+              </Text>
+              <Text
+                style={[styles.mysteryTitle, { color: colors.textPrimary }]}
+              >
+                {t("secretRole")}
+              </Text>
+              <Text
+                style={[styles.mysteryHint, { color: colors.textSecondary }]}
+              >
+                {t("secretRoleHint")}
+              </Text>
+            </View>
+            <Text style={[styles.prompt, { color: colors.textPrimary }]}>
+              {t("enterYourName")}
+            </Text>
+            <TextInput
+              style={[
+                styles.input,
+                {
+                  color: colors.textPrimary,
+                  borderColor: nameError ? colors.danger : colors.border,
+                  backgroundColor: colors.surface,
+                  textAlign: isRTL ? "right" : "left",
+                },
+              ]}
+              placeholder={t("namePlaceholder")}
+              placeholderTextColor={colors.textSecondary}
+              value={name}
+              onChangeText={(val) => {
+                setName(val);
+                if (nameError) setNameError(null);
+              }}
+              autoCorrect={false}
+              returnKeyType="done"
+              onSubmitEditing={handleReveal}
+            />
+            {nameError && (
+              <Text style={[styles.errorText, { color: colors.danger }]}>
+                {t(
+                  nameError === "duplicate"
+                    ? "nameAlreadyUsed"
+                    : "nameRequired",
+                )}
+              </Text>
+            )}
+            <PrimaryButton
+              label={t("revealMyRole")}
+              onPress={handleReveal}
+              style={{ marginTop: 20 }}
+            />
+          </>
+        )}
+
+        {phase === PHASE.REVEALED && (
+          <>
+            <Text style={styles.roleIcon}>{role.icon}</Text>
+            <Text style={[styles.youAre, { color: colors.textSecondary }]}>
+              {t("youAre")}
+            </Text>
+            <Text style={[styles.roleName, { color: colors.primary }]}>
+              {localize(role.names).toUpperCase()}
+            </Text>
+            <PrimaryButton
+              label={t("hideRole")}
+              onPress={handleHide}
+              variant="danger"
+              style={{ marginTop: 30 }}
+            />
+          </>
+        )}
+
+        {phase === PHASE.HIDDEN && (
+          <>
+            <Text style={styles.hiddenIcon}>🙈</Text>
+            <Text style={[styles.hiddenText, { color: colors.textPrimary }]}>
+              {t("roleHidden")}
+            </Text>
+            <Text style={[styles.passText, { color: colors.textSecondary }]}>
+              {t("passThePhone")}
+            </Text>
+            <PrimaryButton
+              label={t("nextPlayer")}
+              onPress={handleNext}
+              style={{ marginTop: 30 }}
+            />
+          </>
+        )}
+      </View>
+
+      <ConfirmDialog
+        visible={restartVisible}
+        title={t("restartConfirmTitle")}
+        body={t("restartConfirmBody")}
+        confirmLabel={t("restart")}
+        cancelLabel={t("cancel")}
+        onConfirm={handleRestart}
+        onCancel={() => setRestartVisible(false)}
+      />
+
+      <ConfirmDialog
+        visible={leaveVisible}
+        title={t("leaveConfirmTitle")}
+        body={t("leaveConfirmBody")}
+        confirmLabel={t("leaveGame")}
+        cancelLabel={t("cancel")}
+        onConfirm={handleLeave}
+        onCancel={() => setLeaveVisible(false)}
+      />
+    </ScreenContainer>
+  );
+}
+
+const styles = StyleSheet.create({
+  topBar: {
+    alignItems: "stretch",
+    justifyContent: "space-between",
+    gap: spacing.sm,
+    marginBottom: spacing.sm,
+  },
+  topBtn: { flex: 1, minWidth: 0, paddingVertical: spacing.sm },
+  center: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: spacing.sm,
+  },
+  mysteryCard: {
+    width: "100%",
+    maxWidth: 360,
+    borderWidth: 1,
+    borderRadius: radii.lg,
+    padding: spacing.xl,
+    alignItems: "center",
+    marginBottom: spacing.xl,
+  },
+  mysteryIcon: {
+    fontSize: 64,
+    lineHeight: 72,
+    fontWeight: "900",
+    marginBottom: spacing.sm,
+    textAlign: "center",
+  },
+  mysteryTitle: {
+    fontSize: 20,
+    lineHeight: 26,
+    fontWeight: "800",
+    textAlign: "center",
+  },
+  mysteryHint: {
+    fontSize: 14,
+    lineHeight: 20,
+    textAlign: "center",
+    marginTop: spacing.sm,
+  },
+  prompt: { fontSize: 17, fontWeight: "700", marginBottom: 14 },
+  input: {
+    width: "100%",
+    borderWidth: 1,
+    borderRadius: radii.md,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
+    fontSize: 16,
+    minHeight: 52,
+  },
+  errorText: { marginTop: 8, fontSize: 13, fontWeight: "600" },
+  roleIcon: { fontSize: 64, marginBottom: 10 },
+  youAre: { fontSize: 15, fontWeight: "600" },
+  roleName: {
+    maxWidth: "100%",
+    flexShrink: 1,
+    fontSize: 32,
+    fontWeight: "900",
+    letterSpacing: 1,
+    marginTop: 4,
+    textAlign: "center",
+  },
+  hiddenIcon: { fontSize: 56, marginBottom: 14 },
+  hiddenText: { fontSize: 18, fontWeight: "700", marginBottom: 6 },
+  passText: { fontSize: 14, textAlign: "center" },
+});

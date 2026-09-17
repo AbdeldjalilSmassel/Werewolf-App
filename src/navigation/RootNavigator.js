@@ -1,0 +1,46 @@
+import React from "react";
+import { createNativeStackNavigator } from "@react-navigation/native-stack";
+
+import MainScreen from "../screens/MainScreen";
+import GameSetupScreen from "../screens/GameSetupScreen";
+import DistributionConfirmationScreen from "../screens/DistributionConfirmationScreen";
+import RoleRevealScreen from "../screens/RoleRevealScreen";
+import CompletionScreen from "../screens/CompletionScreen";
+import RoleInformationScreen from "../screens/RoleInformationScreen";
+import SecretWordScreen from "../screens/SecretWordScreen";
+
+const Stack = createNativeStackNavigator();
+
+export default function RootNavigator() {
+  return (
+    <Stack.Navigator
+      screenOptions={{ headerShown: false }}
+      initialRouteName="Main"
+    >
+      <Stack.Screen name="Main" component={MainScreen} />
+      <Stack.Screen name="RoleInformation" component={RoleInformationScreen} />
+      <Stack.Screen
+        name="SecretWord"
+        component={SecretWordScreen}
+        options={{ gestureEnabled: false }}
+      />
+      <Stack.Screen name="GameSetup" component={GameSetupScreen} />
+      <Stack.Screen
+        name="DistributionConfirmation"
+        component={DistributionConfirmationScreen}
+      />
+      {/* gestureEnabled disabled during the reveal flow: back-swiping mid-reveal
+          could expose the previous player's role or skip the hide step. */}
+      <Stack.Screen
+        name="RoleReveal"
+        component={RoleRevealScreen}
+        options={{ gestureEnabled: false }}
+      />
+      <Stack.Screen
+        name="Completion"
+        component={CompletionScreen}
+        options={{ gestureEnabled: false }}
+      />
+    </Stack.Navigator>
+  );
+}

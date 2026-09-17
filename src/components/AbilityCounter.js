@@ -1,0 +1,65 @@
+import React from "react";
+import { View, Text, StyleSheet } from "react-native";
+import { useTheme, spacing } from "../theme";
+import { useI18n } from "../i18n";
+import { ABILITY_DEFINITIONS } from "../data/roles";
+import IconButton from "./IconButton";
+
+export default function AbilityCounter({ ability, value, onChange }) {
+  const { colors } = useTheme();
+  const { localize, t, isRTL } = useI18n();
+  const definition = ABILITY_DEFINITIONS[ability.id];
+  return (
+    <View
+      style={[styles.row, { flexDirection: isRTL ? "row-reverse" : "row" }]}
+    >
+      <Text style={styles.icon}>{ability.icon}</Text>
+      <Text
+        style={[
+          styles.label,
+          { color: colors.textPrimary, textAlign: isRTL ? "right" : "left" },
+        ]}
+      >
+        {localize(definition?.names)}
+      </Text>
+      <IconButton
+        label="–"
+        onPress={() => onChange(value - 1)}
+        disabled={value <= 0}
+      />
+      <Text style={[styles.value, { color: colors.primary }]}>{value}</Text>
+      <IconButton label="+" onPress={() => onChange(value + 1)} />
+    </View>
+  );
+}
+
+export function AbilitySummary({ ability, value }) {
+  const { colors } = useTheme();
+  const { localize, t, isRTL } = useI18n();
+  const definition = ABILITY_DEFINITIONS[ability.id];
+  return (
+    <Text
+      style={[
+        styles.summary,
+        { color: colors.textSecondary, textAlign: isRTL ? "right" : "left" },
+      ]}
+    >
+      {ability.icon} {localize(definition?.names)}: {value} {t("remaining")}
+    </Text>
+  );
+}
+
+const styles = StyleSheet.create({
+  row: { alignItems: "center", gap: spacing.sm, minHeight: 48 },
+  icon: { fontSize: 20, width: 26, textAlign: "center" },
+  label: {
+    flex: 1,
+    minWidth: 0,
+    flexShrink: 1,
+    fontSize: 14,
+    lineHeight: 20,
+    fontWeight: "600",
+  },
+  value: { minWidth: 24, textAlign: "center", fontSize: 16, fontWeight: "800" },
+  summary: { fontSize: 13, lineHeight: 19 },
+});
