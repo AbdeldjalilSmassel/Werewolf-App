@@ -8,7 +8,7 @@ import {
   CONFIGURABLE_ROLES,
   getRolesByCategory,
 } from "../data/roles";
-import { validateSetup } from "../game/validation";
+import { MAX_PLAYERS, MIN_PLAYERS, validateSetup } from "../game/validation";
 import ScreenContainer from "../components/ScreenContainer";
 import PrimaryButton from "../components/PrimaryButton";
 import IconButton from "../components/IconButton";
@@ -71,7 +71,10 @@ export default function GameSetupScreen({ navigation }) {
   };
 
   const adjustPlayerCount = (delta) => {
-    const next = Math.max(0, (Number(setup.playerCount) || 0) + delta);
+    const next = Math.min(
+      MAX_PLAYERS,
+      Math.max(MIN_PLAYERS, setup.playerCount + delta),
+    );
     setPlayerCount(next);
   };
 
@@ -126,7 +129,7 @@ export default function GameSetupScreen({ navigation }) {
           <IconButton
             label="–"
             onPress={() => adjustPlayerCount(-1)}
-            disabled={setup.playerCount <= 0}
+            disabled={setup.playerCount <= MIN_PLAYERS}
           />
           <TextInput
             style={[
@@ -138,7 +141,11 @@ export default function GameSetupScreen({ navigation }) {
             keyboardType="number-pad"
             maxLength={3}
           />
-          <IconButton label="+" onPress={() => adjustPlayerCount(1)} />
+          <IconButton
+            label="+"
+            onPress={() => adjustPlayerCount(1)}
+            disabled={setup.playerCount >= MAX_PLAYERS}
+          />
         </View>
 
         {CATEGORY_ORDER.map((category) => {
@@ -176,6 +183,7 @@ export default function GameSetupScreen({ navigation }) {
                       Math.max(0, (setup.roleQuantities[role.id] || 0) - 1),
                     )
                   }
+                  incrementDisabled={validation.assigned >= setup.playerCount}
                   onInfoPress={setInfoRole}
                 />
               ))}

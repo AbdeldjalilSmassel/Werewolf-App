@@ -5,7 +5,8 @@ import React, {
   useMemo,
   useState,
 } from "react";
-import { generateDistribution } from "../game/distribution";
+import { countAssignedRoles, generateDistribution } from "../game/distribution";
+import { MAX_PLAYERS, MIN_PLAYERS } from "../game/validation";
 import { getRoleById } from "../data/roles";
 
 const DEFAULT_PLAYER_COUNT = 8;
@@ -20,6 +21,29 @@ const initialSetup = {
   witchHealingPotions: 1,
   witchPoisonPotions: 1,
 };
+
+function clampPlayerCount(count) {
+  const normalized = Math.floor(Number(count));
+  if (!Number.isFinite(normalized)) return MIN_PLAYERS;
+  return Math.min(MAX_PLAYERS, Math.max(MIN_PLAYERS, normalized));
+}
+
+function limitRoleQuantities(roleQuantities, maxTotal) {
+  const next = { ...roleQuantities };
+  let excess = Math.max(0, countAssignedRoles(next) - maxTotal);
+
+  Object.keys(next)
+    .reverse()
+    .forEach((roleId) => {
+      if (!excess) return;
+      const quantity = Math.max(0, Math.floor(Number(next[roleId]) || 0));
+      const reduction = Math.min(quantity, excess);
+      next[roleId] = quantity - reduction;
+      excess -= reduction;
+    });
+
+  return next;
+}
 
 function createAbilityState(roleId, setup) {
   const role = getRoleById(roleId);
@@ -46,17 +70,36 @@ export function GameProvider({ children }) {
   const [secretWord, setSecretWordState] = useState("");
 
   const setPlayerCount = useCallback((count) => {
-    setSetup((prev) => ({ ...prev, playerCount: count }));
+    const nextPlayerCount = clampPlayerCount(count);
+    setSetup((prev) => ({
+      ...prev,
+      playerCount: nextPlayerCount,
+      roleQuantities: limitRoleQuantities(prev.roleQuantities, nextPlayerCount),
+    }));
   }, []);
 
   const setRoleQuantity = useCallback((roleId, quantity) => {
-    setSetup((prev) => ({
-      ...prev,
-      roleQuantities: {
-        ...prev.roleQuantities,
-        [roleId]: Math.max(0, quantity),
-      },
-    }));
+    setSetup((prev) => {
+      const currentQuantity = Math.max(
+        0,
+        Math.floor(Number(prev.roleQuantities[roleId]) || 0),
+      );
+      const otherRolesTotal =
+        countAssignedRoles(prev.roleQuantities) - currentQuantity;
+      const availableSlots = Math.max(0, prev.playerCount - otherRolesTotal);
+      const nextQuantity = Math.min(
+        availableSlots,
+        Math.max(0, Math.floor(Number(quantity) || 0)),
+      );
+
+      return {
+        ...prev,
+        roleQuantities: {
+          ...prev.roleQuantities,
+          [roleId]: nextQuantity,
+        },
+      };
+    });
   }, []);
 
   const setWitchPotionQuantity = useCallback((key, quantity) => {

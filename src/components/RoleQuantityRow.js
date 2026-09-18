@@ -13,6 +13,7 @@ export default function RoleQuantityRow({
   quantity,
   onIncrement,
   onDecrement,
+  incrementDisabled,
   onInfoPress,
 }) {
   const { colors } = useTheme();
@@ -66,7 +67,11 @@ export default function RoleQuantityRow({
         <Text style={[styles.quantity, { color: colors.textPrimary }]}>
           {quantity}
         </Text>
-        <IconButton label="+" onPress={onIncrement} />
+        <IconButton
+          label="+"
+          onPress={onIncrement}
+          disabled={incrementDisabled}
+        />
       </View>
     </View>
   );
