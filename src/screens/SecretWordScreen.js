@@ -10,7 +10,7 @@ export default function SecretWordScreen({ navigation }) {
   const { colors } = useTheme();
   const { t, isRTL } = useI18n();
   const { secretWord, setSecretWord } = useGame();
-  const [draft, setDraft] = useState(secretWord || "");
+  const [draft, setDraft] = useState("");
   const [visible, setVisible] = useState(false);
   const [error, setError] = useState(false);
 
@@ -21,6 +21,8 @@ export default function SecretWordScreen({ navigation }) {
       return;
     }
     setSecretWord(value);
+    setDraft("");
+    setVisible(false);
     setError(false);
   };
 

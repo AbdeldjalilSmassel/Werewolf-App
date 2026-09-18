@@ -8,6 +8,7 @@ import RoleRevealScreen from "../screens/RoleRevealScreen";
 import CompletionScreen from "../screens/CompletionScreen";
 import RoleInformationScreen from "../screens/RoleInformationScreen";
 import SecretWordScreen from "../screens/SecretWordScreen";
+import NarratorRoleRevealScreen from "../screens/NarratorRoleRevealScreen";
 
 const Stack = createNativeStackNavigator();
 
@@ -39,6 +40,11 @@ export default function RootNavigator() {
       <Stack.Screen
         name="Completion"
         component={CompletionScreen}
+        options={{ gestureEnabled: false }}
+      />
+      <Stack.Screen
+        name="NarratorRoleReveal"
+        component={NarratorRoleRevealScreen}
         options={{ gestureEnabled: false }}
       />
     </Stack.Navigator>

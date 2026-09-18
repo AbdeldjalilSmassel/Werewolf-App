@@ -61,8 +61,8 @@ const GameContext = createContext(null);
 
 export function GameProvider({ children }) {
   const [setup, setSetup] = useState(initialSetup);
-  // assignments: array of { roleId, playerName, revealed }, one entry
-  // per player, in final (already shuffled) order. null until the
+  // assignments: array of { playerId, roleId, playerName, revealed, alive },
+  // one entry per player, in final (already shuffled) order. null until the
   // user starts distribution.
   const [assignments, setAssignments] = useState(null);
   const [currentPlayerIndex, setCurrentPlayerIndex] = useState(0);
@@ -112,7 +112,13 @@ export function GameProvider({ children }) {
   const startDistribution = useCallback(() => {
     const pool = generateDistribution(setup.roleQuantities, setup.playerCount);
     setAssignments(
-      pool.map((roleId) => ({ roleId, playerName: "", revealed: false })),
+      pool.map((roleId, index) => ({
+        playerId: `player-${index + 1}`,
+        roleId,
+        playerName: "",
+        revealed: false,
+        alive: true,
+      })),
     );
     setAbilityState(pool.map((roleId) => createAbilityState(roleId, setup)));
     setCurrentPlayerIndex(0);
@@ -178,6 +184,17 @@ export function GameProvider({ children }) {
     });
   }, [currentPlayerIndex]);
 
+  const setPlayerAlive = useCallback((playerId, alive) => {
+    setAssignments((prev) => {
+      if (!prev) return prev;
+      return prev.map((assignment) =>
+        assignment.playerId === playerId
+          ? { ...assignment, alive }
+          : assignment,
+      );
+    });
+  }, []);
+
   const advanceToNextPlayer = useCallback(() => {
     setCurrentPlayerIndex((idx) => idx + 1);
   }, []);
@@ -227,6 +244,7 @@ export function GameProvider({ children }) {
       isComplete,
       recordCurrentPlayerName,
       markCurrentPlayerRevealed,
+      setPlayerAlive,
       advanceToNextPlayer,
       resetGame,
       resetSetup,
@@ -249,6 +267,7 @@ export function GameProvider({ children }) {
       isPlayerNameTaken,
       recordCurrentPlayerName,
       markCurrentPlayerRevealed,
+      setPlayerAlive,
       advanceToNextPlayer,
       resetGame,
       resetSetup,

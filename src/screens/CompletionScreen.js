@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { View, Text, StyleSheet, ScrollView } from "react-native";
+import { View, Text, StyleSheet, ScrollView, Pressable } from "react-native";
 import { useTheme, radii, spacing } from "../theme";
 import { useI18n } from "../i18n";
 import { useGame } from "../context/GameContext";
@@ -19,6 +19,7 @@ export default function CompletionScreen({ navigation }) {
     assignments,
     abilityState,
     adjustAbilityRemaining,
+    setPlayerAlive,
     resetSetup,
     resetGame,
   } = useGame();
@@ -35,83 +36,124 @@ export default function CompletionScreen({ navigation }) {
     navigation.reset({ index: 0, routes: [{ name: "GameSetup" }] });
   };
 
+  const renderAssignment = (assignment, index) => {
+    const role = getRoleById(assignment.roleId);
+    return (
+      <Pressable
+        key={assignment.playerId}
+        onPress={() =>
+          navigation.navigate("NarratorRoleReveal", {
+            playerId: assignment.playerId,
+          })
+        }
+        style={({ pressed }) => [
+          styles.playerRow,
+          {
+            backgroundColor: colors.surface,
+            borderColor: colors.border,
+            flexDirection: isRTL ? "row-reverse" : "row",
+          },
+          pressed && styles.playerRowPressed,
+        ]}
+      >
+        <Text style={styles.avatar}>👤</Text>
+        <Text style={[styles.playerName, { color: colors.textPrimary }]}>
+          {assignment.playerName}
+        </Text>
+        <Text style={styles.roleIcon}>{role?.icon}</Text>
+        <Text style={[styles.assignedRole, { color: colors.textSecondary }]}>
+          {role ? localize(role.names) : ""}
+        </Text>
+        <View
+          style={styles.playerActions}
+          onStartShouldSetResponder={() => true}
+        >
+          <Text style={[styles.status, { color: colors.textSecondary }]}>
+            {assignment.alive ? t("statusAlive") : t("statusDead")}
+          </Text>
+          <PrimaryButton
+            label={assignment.alive ? t("markDead") : t("markAlive")}
+            onPress={() =>
+              setPlayerAlive(assignment.playerId, !assignment.alive)
+            }
+            variant={assignment.alive ? "danger" : "primary"}
+            style={styles.actionButton}
+          />
+        </View>
+        {role?.abilities?.some((ability) => ability.limited) && (
+          <View style={[styles.abilities, { borderTopColor: colors.border }]}>
+            <Text style={[styles.abilityTitle, { color: colors.textPrimary }]}>
+              {t("abilities")}
+            </Text>
+            {role.abilities
+              .filter((ability) => ability.limited)
+              .map((ability) => {
+                const current = abilityState?.[index]?.[ability.id] || 0;
+                return (
+                  <AbilityCounter
+                    key={ability.id}
+                    ability={ability}
+                    value={current}
+                    onChange={(value) =>
+                      adjustAbilityRemaining(index, ability.id, value - current)
+                    }
+                  />
+                );
+              })}
+          </View>
+        )}
+      </Pressable>
+    );
+  };
+
+  const aliveAssignments = assignments.filter((assignment) => assignment.alive);
+  const deadAssignments = assignments.filter((assignment) => !assignment.alive);
+
   return (
     <ScreenContainer style={styles.container}>
-      <View style={styles.center}>
-        <Text style={styles.icon}>🌙</Text>
-        <Text style={[styles.title, { color: colors.textPrimary }]}>
-          {t("rosterTitle")}
-        </Text>
-        <Text style={[styles.body, { color: colors.textSecondary }]}>
-          {t("allPlayersReceived", { count: totalPlayers })}
-        </Text>
-        <Text style={[styles.body, { color: colors.textSecondary }]}>
-          {t("gameReadyToBegin")}
-        </Text>
-      </View>
-
       <ScrollView
         style={styles.roster}
         contentContainerStyle={styles.rosterContent}
         showsVerticalScrollIndicator={false}
       >
-        {assignments.map((assignment, index) => {
-          const role = getRoleById(assignment.roleId);
-          return (
-            <View
-              key={`${assignment.roleId}-${index}`}
-              style={[
-                styles.playerRow,
-                {
-                  backgroundColor: colors.surface,
-                  borderColor: colors.border,
-                  flexDirection: isRTL ? "row-reverse" : "row",
-                },
-              ]}
-            >
-              <Text style={styles.avatar}>👤</Text>
-              <Text style={[styles.playerName, { color: colors.textPrimary }]}>
-                {assignment.playerName}
-              </Text>
-              <Text style={styles.roleIcon}>{role?.icon}</Text>
-              <Text
-                style={[styles.assignedRole, { color: colors.textSecondary }]}
-              >
-                {role ? localize(role.names) : ""}
-              </Text>
-              {role?.abilities?.some((ability) => ability.limited) && (
-                <View
-                  style={[styles.abilities, { borderTopColor: colors.border }]}
-                >
-                  <Text
-                    style={[styles.abilityTitle, { color: colors.textPrimary }]}
-                  >
-                    {t("abilities")}
-                  </Text>
-                  {role.abilities
-                    .filter((ability) => ability.limited)
-                    .map((ability) => {
-                      const current = abilityState?.[index]?.[ability.id] || 0;
-                      return (
-                        <AbilityCounter
-                          key={ability.id}
-                          ability={ability}
-                          value={current}
-                          onChange={(value) =>
-                            adjustAbilityRemaining(
-                              index,
-                              ability.id,
-                              value - current,
-                            )
-                          }
-                        />
-                      );
-                    })}
-                </View>
-              )}
-            </View>
-          );
-        })}
+        <View style={styles.center}>
+          <Text style={styles.icon}>🌙</Text>
+          <Text style={[styles.title, { color: colors.textPrimary }]}>
+            {t("rosterTitle")}
+          </Text>
+          <Text style={[styles.body, { color: colors.textSecondary }]}>
+            {t("allPlayersReceived", { count: totalPlayers })}
+          </Text>
+          <Text style={[styles.body, { color: colors.textSecondary }]}>
+            {t("gameReadyToBegin")}
+          </Text>
+        </View>
+
+        <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>
+          {t("alivePlayers")}
+        </Text>
+        {aliveAssignments.length > 0 ? (
+          aliveAssignments.map((assignment) =>
+            renderAssignment(assignment, assignments.indexOf(assignment)),
+          )
+        ) : (
+          <Text style={[styles.emptySection, { color: colors.textSecondary }]}>
+            {t("noLivingPlayers")}
+          </Text>
+        )}
+
+        <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>
+          {t("deadPlayers")}
+        </Text>
+        {deadAssignments.length > 0 ? (
+          deadAssignments.map((assignment) =>
+            renderAssignment(assignment, assignments.indexOf(assignment)),
+          )
+        ) : (
+          <Text style={[styles.emptySection, { color: colors.textSecondary }]}>
+            {t("noDeadPlayers")}
+          </Text>
+        )}
       </ScrollView>
 
       <View
@@ -178,6 +220,13 @@ const styles = StyleSheet.create({
   },
   roster: { flex: 1, minHeight: 0, marginTop: spacing.lg },
   rosterContent: { gap: spacing.sm, paddingBottom: spacing.lg },
+  sectionTitle: {
+    fontSize: 16,
+    fontWeight: "800",
+    marginTop: spacing.sm,
+    marginBottom: spacing.xs,
+  },
+  emptySection: { fontSize: 14, paddingVertical: spacing.sm },
   playerRow: {
     minHeight: 58,
     borderRadius: radii.md,
@@ -188,6 +237,7 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     flexWrap: "wrap",
   },
+  playerRowPressed: { opacity: 0.8 },
   avatar: { fontSize: 22 },
   playerName: {
     flex: 1,
@@ -212,6 +262,14 @@ const styles = StyleSheet.create({
     paddingTop: spacing.sm,
     gap: spacing.xs,
   },
+  playerActions: {
+    width: "100%",
+    gap: spacing.xs,
+    borderTopWidth: 1,
+    borderTopColor: "transparent",
+  },
+  status: { fontSize: 14, fontWeight: "700" },
+  actionButton: { minHeight: 44, paddingVertical: spacing.sm },
   abilityTitle: { fontSize: 13, lineHeight: 18, fontWeight: "800" },
   footer: {
     flexShrink: 0,

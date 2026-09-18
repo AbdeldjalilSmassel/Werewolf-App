@@ -109,4 +109,13 @@ export default {
   secretWordSaved: "Secret word saved",
   secretWordRequired: "Enter a word before saving.",
   narratorTools: "Narrator tools",
+  alivePlayers: "Alive Players",
+  deadPlayers: "Dead Players",
+  noLivingPlayers: "No living players.",
+  noDeadPlayers: "No dead players yet.",
+  statusAlive: "Status: Alive",
+  statusDead: "Status: Dead",
+  markDead: "Mark Dead",
+  markAlive: "Mark Alive",
+  done: "Done",
 };

@@ -95,4 +95,13 @@ export default {
   secretWordSaved: "Mot enregistré",
   secretWordRequired: "Entrez un mot avant de l’enregistrer.",
   narratorTools: "Outils du narrateur",
+  alivePlayers: "Joueurs vivants",
+  deadPlayers: "Joueurs morts",
+  noLivingPlayers: "Aucun joueur vivant.",
+  noDeadPlayers: "Aucun joueur mort pour le moment.",
+  statusAlive: "Statut : vivant",
+  statusDead: "Statut : mort",
+  markDead: "Marquer mort",
+  markAlive: "Marquer vivant",
+  done: "Terminé",
 };

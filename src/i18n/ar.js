@@ -102,4 +102,13 @@ export default {
   secretWordSaved: "تم حفظ الكلمة السرية",
   secretWordRequired: "أدخل كلمة قبل حفظها.",
   narratorTools: "أدوات الراوي",
+  alivePlayers: "اللاعبون الأحياء",
+  deadPlayers: "اللاعبون الموتى",
+  noLivingPlayers: "لا يوجد لاعبون أحياء.",
+  noDeadPlayers: "لا يوجد لاعبون موتى حتى الآن.",
+  statusAlive: "الحالة: حي",
+  statusDead: "الحالة: ميت",
+  markDead: "تحديد كميت",
+  markAlive: "تحديد كحي",
+  done: "تم",
 };
