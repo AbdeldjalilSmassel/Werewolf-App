@@ -1,6 +1,6 @@
 import React from "react";
-import { Modal, View, Text, StyleSheet } from "react-native";
-import { useTheme, radii, spacing, typography, elevation } from "../theme";
+import { Modal, View, Text, StyleSheet, ScrollView } from "react-native";
+import { useTheme, radii, spacing, getTypography, elevation } from "../theme";
 import { useI18n } from "../i18n";
 import PrimaryButton from "./PrimaryButton";
 
@@ -16,6 +16,7 @@ export default function ConfirmDialog({
 }) {
   const { colors } = useTheme();
   const { isRTL } = useI18n();
+  const type = getTypography(isRTL);
 
   return (
     <Modal
@@ -31,32 +32,41 @@ export default function ConfirmDialog({
             {
               backgroundColor: colors.surfaceElevated,
               borderColor: colors.border,
+              direction: isRTL ? "rtl" : "ltr",
             },
             elevation.medium,
           ]}
         >
-          <Text
-            style={[
-              styles.title,
-              {
-                color: colors.textPrimary,
-                textAlign: isRTL ? "right" : "left",
-              },
-            ]}
+          <ScrollView
+            style={styles.copy}
+            contentContainerStyle={styles.copyContent}
+            showsVerticalScrollIndicator={false}
           >
-            {title}
-          </Text>
-          <Text
-            style={[
-              styles.body,
-              {
-                color: colors.textSecondary,
-                textAlign: isRTL ? "right" : "left",
-              },
-            ]}
-          >
-            {body}
-          </Text>
+            <Text
+              style={[
+                styles.title,
+                type.card,
+                {
+                  color: colors.textPrimary,
+                  textAlign: isRTL ? "right" : "left",
+                },
+              ]}
+            >
+              {title}
+            </Text>
+            <Text
+              style={[
+                styles.body,
+                type.body,
+                {
+                  color: colors.textSecondary,
+                  textAlign: isRTL ? "right" : "left",
+                },
+              ]}
+            >
+              {body}
+            </Text>
+          </ScrollView>
           <View
             style={[
               styles.actions,
@@ -94,12 +104,12 @@ const styles = StyleSheet.create({
     maxWidth: 380,
     borderRadius: radii.lg,
     padding: spacing.xl,
+    maxHeight: "90%",
   },
-  title: {
-    ...typography.card,
-    marginBottom: spacing.sm,
-  },
-  body: { ...typography.body, marginBottom: spacing.xl },
-  actions: { gap: spacing.sm },
-  actionBtn: { flex: 1 },
+  copy: { flexShrink: 1 },
+  copyContent: { paddingBottom: spacing.xs },
+  title: { marginBottom: spacing.sm },
+  body: { marginBottom: spacing.xl },
+  actions: { gap: spacing.sm, flexWrap: "wrap" },
+  actionBtn: { flex: 1, minWidth: 120 },
 });

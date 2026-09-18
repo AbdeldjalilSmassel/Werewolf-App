@@ -1,6 +1,6 @@
 import React from "react";
 import { View, Text, StyleSheet } from "react-native";
-import { useTheme, radii, spacing, typography } from "../theme";
+import { useTheme, radii, spacing, getTypography } from "../theme";
 import { useI18n } from "../i18n";
 import IconButton from "./IconButton";
 
@@ -18,6 +18,7 @@ export default function RoleQuantityRow({
 }) {
   const { colors } = useTheme();
   const { localize, isRTL } = useI18n();
+  const type = getTypography(isRTL);
 
   return (
     <View
@@ -41,6 +42,7 @@ export default function RoleQuantityRow({
           <Text
             style={[
               styles.name,
+              type.card,
               {
                 color: colors.textPrimary,
                 textAlign: isRTL ? "right" : "left",
@@ -64,7 +66,9 @@ export default function RoleQuantityRow({
         ]}
       >
         <IconButton label="–" onPress={onDecrement} disabled={quantity <= 0} />
-        <Text style={[styles.quantity, { color: colors.textPrimary }]}>
+        <Text
+          style={[styles.quantity, type.card, { color: colors.textPrimary }]}
+        >
           {quantity}
         </Text>
         <IconButton
@@ -86,13 +90,17 @@ const styles = StyleSheet.create({
     marginBottom: spacing.sm,
     gap: spacing.sm,
   },
-  header: { alignItems: "flex-start", gap: spacing.md, minWidth: 0 },
+  header: {
+    alignItems: "flex-start",
+    gap: spacing.md,
+    minWidth: 0,
+    flexWrap: "wrap",
+  },
   icon: { fontSize: 22, width: 30, textAlign: "center" },
   nameWrap: { flex: 1, minWidth: 0 },
-  name: { ...typography.card, fontWeight: "700", flexShrink: 1 },
+  name: { fontWeight: "700", flexShrink: 1 },
   stepper: { alignItems: "center", gap: spacing.sm, marginTop: spacing.xs },
   quantity: {
-    ...typography.card,
     minWidth: 22,
     textAlign: "center",
   },

@@ -1,9 +1,12 @@
 import React from "react";
 import { Pressable, Text, StyleSheet } from "react-native";
-import { useTheme, radii, typography } from "../theme";
+import { useTheme, radii, getTypography } from "../theme";
+import { useI18n } from "../i18n";
 
 export default function IconButton({ label, onPress, disabled, size = 36 }) {
   const { colors } = useTheme();
+  const { isRTL } = useI18n();
+  const type = getTypography(isRTL);
   return (
     <Pressable
       onPress={onPress}
@@ -22,7 +25,9 @@ export default function IconButton({ label, onPress, disabled, size = 36 }) {
         pressed && !disabled && styles.pressed,
       ]}
     >
-      <Text style={[styles.label, { color: colors.textPrimary }]}>{label}</Text>
+      <Text style={[styles.label, type.card, { color: colors.textPrimary }]}>
+        {label}
+      </Text>
     </Pressable>
   );
 }
@@ -33,9 +38,10 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     borderWidth: 1,
     minWidth: 40,
-    minHeight: 40,
+    minHeight: 44,
+    paddingVertical: 2,
   },
-  label: { ...typography.card, fontSize: 18 },
+  label: { fontSize: 18, includeFontPadding: true },
   disabled: { opacity: 0.38 },
   pressed: { opacity: 0.7 },
 });

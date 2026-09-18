@@ -1,6 +1,13 @@
 import React, { useState } from "react";
 import { View, Text, StyleSheet, TextInput, ScrollView } from "react-native";
-import { useTheme, spacing, radii, typography, elevation } from "../theme";
+import {
+  useTheme,
+  spacing,
+  radii,
+  typography,
+  getTypography,
+  elevation,
+} from "../theme";
 import { useI18n } from "../i18n";
 import { useGame } from "../context/GameContext";
 import ScreenContainer from "../components/ScreenContainer";
@@ -9,6 +16,7 @@ import PrimaryButton from "../components/PrimaryButton";
 export default function SecretWordScreen({ navigation }) {
   const { colors } = useTheme();
   const { t, isRTL } = useI18n();
+  const type = getTypography(isRTL);
   const { secretWord, setSecretWord } = useGame();
   const [draft, setDraft] = useState("");
   const [visible, setVisible] = useState(false);
@@ -33,11 +41,15 @@ export default function SecretWordScreen({ navigation }) {
           label={t("back")}
           onPress={() => navigation.goBack()}
           variant="outline"
-          style={styles.back}
+          style={[
+            styles.back,
+            { alignSelf: isRTL ? "flex-end" : "flex-start" },
+          ]}
         />
         <Text
           style={[
             styles.title,
+            type.title,
             { color: colors.textPrimary, textAlign: isRTL ? "right" : "left" },
           ]}
         >
@@ -46,6 +58,7 @@ export default function SecretWordScreen({ navigation }) {
         <Text
           style={[
             styles.hint,
+            type.body,
             {
               color: colors.textSecondary,
               textAlign: isRTL ? "right" : "left",
@@ -71,6 +84,7 @@ export default function SecretWordScreen({ navigation }) {
           placeholderTextColor={colors.textSecondary}
           style={[
             styles.input,
+            type.body,
             {
               color: colors.textPrimary,
               backgroundColor: colors.surface,
@@ -81,7 +95,7 @@ export default function SecretWordScreen({ navigation }) {
           autoCorrect={false}
         />
         {error && (
-          <Text style={[styles.error, { color: colors.danger }]}>
+          <Text style={[styles.error, type.helper, { color: colors.danger }]}>
             {t("secretWordRequired")}
           </Text>
         )}
@@ -100,7 +114,7 @@ export default function SecretWordScreen({ navigation }) {
             <Text style={styles.wordLabel}>{t("secretWord")}</Text>
             <Text
               adjustsFontSizeToFit
-              style={[styles.word, { color: colors.primary }]}
+              style={[styles.word, type.display, { color: colors.primary }]}
             >
               {secretWord}
             </Text>
@@ -122,7 +136,7 @@ export default function SecretWordScreen({ navigation }) {
 
 const styles = StyleSheet.create({
   header: { paddingTop: spacing.sm },
-  back: { alignSelf: "flex-start", minWidth: 84 },
+  back: { minWidth: 84 },
   title: {
     ...typography.title,
     marginTop: spacing.xl,

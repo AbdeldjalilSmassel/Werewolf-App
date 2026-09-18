@@ -1,6 +1,13 @@
 import React, { useMemo, useState } from "react";
 import { View, Text, StyleSheet, ScrollView } from "react-native";
-import { useTheme, spacing, radii, typography, elevation } from "../theme";
+import {
+  useTheme,
+  spacing,
+  radii,
+  typography,
+  getTypography,
+  elevation,
+} from "../theme";
 import { useI18n } from "../i18n";
 import { useGame } from "../context/GameContext";
 import { CONFIGURABLE_ROLES, FALLBACK_ROLE } from "../data/roles";
@@ -12,6 +19,7 @@ import ConfirmDialog from "../components/ConfirmDialog";
 export default function DistributionConfirmationScreen({ navigation }) {
   const { colors } = useTheme();
   const { t, localize, isRTL } = useI18n();
+  const type = getTypography(isRTL);
   const { setup, startDistribution, resetSetup } = useGame();
   const [leaveVisible, setLeaveVisible] = useState(false);
 
@@ -43,7 +51,12 @@ export default function DistributionConfirmationScreen({ navigation }) {
   return (
     <ScreenContainer>
       <ScrollView contentContainerStyle={styles.scroll}>
-        <View style={styles.topBar}>
+        <View
+          style={[
+            styles.topBar,
+            { alignItems: isRTL ? "flex-end" : "flex-start" },
+          ]}
+        >
           <PrimaryButton
             label={t("home")}
             onPress={() => setLeaveVisible(true)}
@@ -51,10 +64,18 @@ export default function DistributionConfirmationScreen({ navigation }) {
             style={styles.homeButton}
           />
         </View>
-        <Text style={[styles.title, { color: colors.textPrimary }]}>
+        <Text
+          style={[styles.title, type.screen, { color: colors.textPrimary }]}
+        >
           {t("gameReady")}
         </Text>
-        <Text style={[styles.playerCount, { color: colors.textSecondary }]}>
+        <Text
+          style={[
+            styles.playerCount,
+            type.body,
+            { color: colors.textSecondary },
+          ]}
+        >
           {setup.playerCount} {t("players")}
         </Text>
 
@@ -73,7 +94,13 @@ export default function DistributionConfirmationScreen({ navigation }) {
               ]}
             >
               <Text style={styles.icon}>{role.icon}</Text>
-              <Text style={[styles.roleName, { color: colors.textPrimary }]}>
+              <Text
+                style={[
+                  styles.roleName,
+                  type.card,
+                  { color: colors.textPrimary },
+                ]}
+              >
                 {localize(role.names)}
               </Text>
               <Text style={[styles.roleCount, { color: colors.primary }]}>
@@ -178,7 +205,11 @@ const styles = StyleSheet.create({
     gap: spacing.md,
     ...elevation.low,
   },
-  row: { alignItems: "center", justifyContent: "space-between" },
+  row: {
+    alignItems: "flex-start",
+    justifyContent: "space-between",
+    gap: spacing.sm,
+  },
   icon: { fontSize: 20, width: 30 },
   roleName: {
     ...typography.card,
@@ -188,7 +219,7 @@ const styles = StyleSheet.create({
     flexShrink: 1,
     paddingHorizontal: 8,
   },
-  roleCount: { ...typography.card },
+  roleCount: { ...typography.card, flexShrink: 0, paddingTop: 1 },
   good: {
     marginTop: spacing.xl,
     ...typography.body,

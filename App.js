@@ -4,7 +4,7 @@ import { StatusBar } from "expo-status-bar";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { I18nProvider } from "./src/i18n";
-import { ThemeProvider, useTheme } from "./src/theme";
+import { ThemeProvider, themeMetadata, useTheme } from "./src/theme";
 import { GameProvider } from "./src/context/GameContext";
 import RootNavigator from "./src/navigation/RootNavigator";
 
@@ -13,9 +13,7 @@ function Root() {
   return (
     <>
       <StatusBar
-        style={
-          ["darkBlue", "dark", "darkGreen"].includes(theme) ? "light" : "dark"
-        }
+        style={themeMetadata[theme]?.mode === "dark" ? "light" : "dark"}
       />
       <NavigationContainer>
         <RootNavigator />

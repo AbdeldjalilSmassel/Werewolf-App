@@ -1,6 +1,13 @@
 import React, { useState } from "react";
 import { View, Text, StyleSheet, ScrollView, Pressable } from "react-native";
-import { useTheme, radii, spacing, typography, elevation } from "../theme";
+import {
+  useTheme,
+  radii,
+  spacing,
+  typography,
+  getTypography,
+  elevation,
+} from "../theme";
 import { useI18n } from "../i18n";
 import { useGame } from "../context/GameContext";
 import { getRoleById } from "../data/roles";
@@ -12,6 +19,7 @@ import ConfirmDialog from "../components/ConfirmDialog";
 export default function CompletionScreen({ navigation }) {
   const { colors } = useTheme();
   const { t, localize, isRTL } = useI18n();
+  const type = getTypography(isRTL);
   const [newDistributionVisible, setNewDistributionVisible] = useState(false);
   const [mainMenuVisible, setMainMenuVisible] = useState(false);
   const {
@@ -60,11 +68,29 @@ export default function CompletionScreen({ navigation }) {
         ]}
       >
         <Text style={styles.avatar}>👤</Text>
-        <Text style={[styles.playerName, { color: colors.textPrimary }]}>
+        <Text
+          style={[
+            styles.playerName,
+            type.card,
+            {
+              color: colors.textPrimary,
+              textAlign: isRTL ? "right" : "left",
+            },
+          ]}
+        >
           {assignment.playerName}
         </Text>
         <Text style={styles.roleIcon}>{role?.icon}</Text>
-        <Text style={[styles.assignedRole, { color: colors.textSecondary }]}>
+        <Text
+          style={[
+            styles.assignedRole,
+            type.helper,
+            {
+              color: colors.textSecondary,
+              textAlign: isRTL ? "right" : "left",
+            },
+          ]}
+        >
           {role ? localize(role.names) : ""}
         </Text>
         <View
@@ -74,6 +100,7 @@ export default function CompletionScreen({ navigation }) {
           <Text
             style={[
               styles.status,
+              type.helper,
               { color: assignment.alive ? colors.success : colors.danger },
             ]}
           >
@@ -126,13 +153,19 @@ export default function CompletionScreen({ navigation }) {
       >
         <View style={styles.center}>
           <Text style={styles.icon}>🌙</Text>
-          <Text style={[styles.title, { color: colors.textPrimary }]}>
+          <Text
+            style={[styles.title, type.screen, { color: colors.textPrimary }]}
+          >
             {t("rosterTitle")}
           </Text>
-          <Text style={[styles.body, { color: colors.textSecondary }]}>
+          <Text
+            style={[styles.body, type.helper, { color: colors.textSecondary }]}
+          >
             {t("allPlayersReceived", { count: totalPlayers })}
           </Text>
-          <Text style={[styles.body, { color: colors.textSecondary }]}>
+          <Text
+            style={[styles.body, type.helper, { color: colors.textSecondary }]}
+          >
             {t("gameReadyToBegin")}
           </Text>
         </View>
@@ -230,7 +263,7 @@ const styles = StyleSheet.create({
     marginTop: spacing.sm,
     marginBottom: spacing.xs,
   },
-  emptySection: { fontSize: 14, paddingVertical: spacing.sm },
+  emptySection: { ...typography.helper, paddingVertical: spacing.sm },
   playerRow: {
     minHeight: 58,
     borderRadius: radii.lg,

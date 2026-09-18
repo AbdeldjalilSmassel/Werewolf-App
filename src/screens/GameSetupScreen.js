@@ -1,6 +1,13 @@
 import React, { useMemo, useState } from "react";
 import { View, Text, StyleSheet, ScrollView, TextInput } from "react-native";
-import { useTheme, spacing, radii, typography, elevation } from "../theme";
+import {
+  useTheme,
+  spacing,
+  radii,
+  typography,
+  getTypography,
+  elevation,
+} from "../theme";
 import { useI18n } from "../i18n";
 import { useGame } from "../context/GameContext";
 import {
@@ -32,6 +39,7 @@ function errorKeyFor(code) {
 }
 
 function SummaryLine({ label, value, colors, isRTL }) {
+  const type = getTypography(isRTL);
   return (
     <View
       style={[
@@ -39,9 +47,25 @@ function SummaryLine({ label, value, colors, isRTL }) {
         { flexDirection: isRTL ? "row-reverse" : "row" },
       ]}
     >
-      <Text style={{ color: colors.textSecondary, fontSize: 14 }}>{label}</Text>
       <Text
-        style={{ color: colors.textPrimary, fontSize: 14, fontWeight: "700" }}
+        style={{
+          color: colors.textSecondary,
+          ...type.helper,
+          flex: 1,
+          minWidth: 0,
+          textAlign: isRTL ? "right" : "left",
+        }}
+      >
+        {label}
+      </Text>
+      <Text
+        style={{
+          color: colors.textPrimary,
+          ...type.helper,
+          fontWeight: "700",
+          flexShrink: 0,
+          textAlign: isRTL ? "left" : "right",
+        }}
       >
         {value}
       </Text>
@@ -52,6 +76,7 @@ function SummaryLine({ label, value, colors, isRTL }) {
 export default function GameSetupScreen({ navigation }) {
   const { colors } = useTheme();
   const { t, isRTL } = useI18n();
+  const type = getTypography(isRTL);
   const {
     setup,
     setPlayerCount,
@@ -88,7 +113,12 @@ export default function GameSetupScreen({ navigation }) {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scroll}
       >
-        <View style={styles.topBar}>
+        <View
+          style={[
+            styles.topBar,
+            { alignItems: isRTL ? "flex-end" : "flex-start" },
+          ]}
+        >
           <PrimaryButton
             label={t("home")}
             onPress={() => setLeaveVisible(true)}
@@ -99,6 +129,7 @@ export default function GameSetupScreen({ navigation }) {
         <Text
           style={[
             styles.header,
+            type.screen,
             { color: colors.textPrimary, textAlign: isRTL ? "right" : "left" },
           ]}
         >
@@ -108,6 +139,7 @@ export default function GameSetupScreen({ navigation }) {
         <Text
           style={[
             styles.label,
+            type.caption,
             {
               color: colors.textSecondary,
               textAlign: isRTL ? "right" : "left",
@@ -158,6 +190,7 @@ export default function GameSetupScreen({ navigation }) {
               <Text
                 style={[
                   styles.categoryTitle,
+                  type.caption,
                   {
                     color: colors.textSecondary,
                     textAlign: isRTL ? "right" : "left",
@@ -201,6 +234,7 @@ export default function GameSetupScreen({ navigation }) {
             <Text
               style={[
                 styles.potionTitle,
+                type.card,
                 {
                   color: colors.textPrimary,
                   textAlign: isRTL ? "right" : "left",
@@ -343,7 +377,13 @@ const styles = StyleSheet.create({
     marginBottom: spacing.xl,
     ...elevation.low,
   },
-  playerInput: { fontSize: 24, fontWeight: "900", minWidth: 60 },
+  playerInput: {
+    fontSize: 24,
+    lineHeight: 30,
+    fontWeight: "900",
+    minWidth: 60,
+    flexShrink: 0,
+  },
   categoryBlock: { marginBottom: spacing.lg },
   potionCard: {
     borderWidth: 1,

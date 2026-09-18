@@ -13,7 +13,7 @@ const THEME_KEY = "@werewolf/theme";
 const ThemeContext = createContext(null);
 
 export function ThemeProvider({ children }) {
-  const [theme, setThemeState] = useState("dark");
+  const [theme, setThemeState] = useState("midnightInk");
 
   useEffect(() => {
     (async () => {
@@ -29,14 +29,16 @@ export function ThemeProvider({ children }) {
   }, []);
 
   const setTheme = (value) => {
+    if (!themePalettes[value]) return;
     setThemeState(value);
     AsyncStorage.setItem(THEME_KEY, value).catch(() => {});
   };
 
-  const toggleTheme = () => setTheme(theme === "dark" ? "light" : "dark");
+  const toggleTheme = () =>
+    setTheme(theme === "midnightInk" ? "obsidianCrimson" : "midnightInk");
 
   const colors = useMemo(
-    () => themePalettes[theme] || themePalettes.light,
+    () => themePalettes[theme] || themePalettes.midnightInk,
     [theme],
   );
 

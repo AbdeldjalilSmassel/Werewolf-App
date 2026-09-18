@@ -1,6 +1,7 @@
 import React from "react";
 import { Pressable, Text, StyleSheet, ActivityIndicator } from "react-native";
-import { useTheme, radii, spacing, typography, elevation } from "../theme";
+import { useTheme, radii, spacing, getTypography, elevation } from "../theme";
+import { useI18n } from "../i18n";
 
 export default function PrimaryButton({
   label,
@@ -11,6 +12,8 @@ export default function PrimaryButton({
   style,
 }) {
   const { colors } = useTheme();
+  const { isRTL } = useI18n();
+  const type = getTypography(isRTL);
 
   const isOutline = variant === "outline";
   const isDanger = variant === "danger";
@@ -24,7 +27,11 @@ export default function PrimaryButton({
     : isDanger
       ? colors.danger
       : colors.primary;
-  const textColor = isOutline ? colors.textPrimary : colors.background;
+  const textColor = isOutline
+    ? colors.textPrimary
+    : isDanger
+      ? colors.onError
+      : colors.onPrimary;
 
   return (
     <Pressable
@@ -46,7 +53,9 @@ export default function PrimaryButton({
       {loading ? (
         <ActivityIndicator color={textColor} />
       ) : (
-        <Text style={[styles.label, { color: textColor }]}>{label}</Text>
+        <Text style={[styles.label, type.button, { color: textColor }]}>
+          {label}
+        </Text>
       )}
     </Pressable>
   );
@@ -62,8 +71,10 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   label: {
-    ...typography.button,
+    flexShrink: 1,
+    width: "100%",
     textAlign: "center",
+    includeFontPadding: true,
   },
   disabled: { opacity: 0.45 },
   pressed: { opacity: 0.85, transform: [{ scale: 0.99 }] },

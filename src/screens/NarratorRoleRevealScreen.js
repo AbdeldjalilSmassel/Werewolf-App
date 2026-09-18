@@ -1,6 +1,6 @@
 import React from "react";
 import { View, Text, StyleSheet } from "react-native";
-import { useTheme, radii, spacing, typography, elevation } from "../theme";
+import { useTheme, radii, spacing, getTypography, elevation } from "../theme";
 import { useI18n } from "../i18n";
 import { useGame } from "../context/GameContext";
 import { getRoleById } from "../data/roles";
@@ -10,6 +10,7 @@ import PrimaryButton from "../components/PrimaryButton";
 export default function NarratorRoleRevealScreen({ navigation, route }) {
   const { colors } = useTheme();
   const { t, localize, isRTL } = useI18n();
+  const type = getTypography(isRTL);
   const { assignments } = useGame();
   const playerId = route.params?.playerId;
   const assignment = assignments?.find((item) => item.playerId === playerId);
@@ -26,10 +27,12 @@ export default function NarratorRoleRevealScreen({ navigation, route }) {
   return (
     <ScreenContainer>
       <View style={styles.content}>
-        <Text style={[styles.eyebrow, { color: colors.accent }]}>
+        <Text style={[styles.eyebrow, type.caption, { color: colors.accent }]}>
           {t("rosterTitle")}
         </Text>
-        <Text style={[styles.playerName, { color: colors.textPrimary }]}>
+        <Text
+          style={[styles.playerName, type.title, { color: colors.textPrimary }]}
+        >
           {assignment.playerName}
         </Text>
         <View
@@ -40,12 +43,15 @@ export default function NarratorRoleRevealScreen({ navigation, route }) {
         >
           <Text style={styles.roleIcon}>{role.icon}</Text>
         </View>
-        <Text style={[styles.roleName, { color: colors.primary }]}>
+        <Text
+          style={[styles.roleName, type.display, { color: colors.primary }]}
+        >
           {localize(role.names)}
         </Text>
         <Text
           style={[
             styles.description,
+            type.body,
             {
               color: colors.textSecondary,
               textAlign: isRTL ? "right" : "left",
@@ -72,12 +78,8 @@ const styles = StyleSheet.create({
     padding: spacing.lg,
     gap: spacing.md,
   },
-  eyebrow: {
-    ...typography.caption,
-    letterSpacing: 1.5,
-    textTransform: "uppercase",
-  },
-  playerName: { ...typography.title, textAlign: "center" },
+  eyebrow: { letterSpacing: 1.5, textTransform: "uppercase" },
+  playerName: { textAlign: "center" },
   roleMark: {
     width: 104,
     height: 104,
@@ -89,15 +91,13 @@ const styles = StyleSheet.create({
     ...elevation.low,
   },
   roleIcon: { fontSize: 56 },
-  roleName: { ...typography.display, fontSize: 30, textAlign: "center" },
+  roleName: { fontSize: 30, textAlign: "center" },
   description: {
     width: "100%",
     maxWidth: 520,
     borderRadius: radii.md,
     borderWidth: 1,
     padding: spacing.lg,
-    fontSize: 16,
-    lineHeight: 24,
     ...elevation.low,
   },
   footer: { paddingBottom: spacing.lg },

@@ -1,6 +1,6 @@
 import React from "react";
 import { View, Text, StyleSheet } from "react-native";
-import { useTheme, spacing } from "../theme";
+import { useTheme, spacing, getTypography } from "../theme";
 import { useI18n } from "../i18n";
 import { ABILITY_DEFINITIONS } from "../data/roles";
 import IconButton from "./IconButton";
@@ -8,6 +8,7 @@ import IconButton from "./IconButton";
 export default function AbilityCounter({ ability, value, onChange }) {
   const { colors } = useTheme();
   const { localize, t, isRTL } = useI18n();
+  const type = getTypography(isRTL);
   const definition = ABILITY_DEFINITIONS[ability.id];
   return (
     <View
@@ -17,6 +18,7 @@ export default function AbilityCounter({ ability, value, onChange }) {
       <Text
         style={[
           styles.label,
+          type.helper,
           { color: colors.textPrimary, textAlign: isRTL ? "right" : "left" },
         ]}
       >
@@ -27,7 +29,9 @@ export default function AbilityCounter({ ability, value, onChange }) {
         onPress={() => onChange(value - 1)}
         disabled={value <= 0}
       />
-      <Text style={[styles.value, { color: colors.primary }]}>{value}</Text>
+      <Text style={[styles.value, type.card, { color: colors.primary }]}>
+        {value}
+      </Text>
       <IconButton label="+" onPress={() => onChange(value + 1)} />
     </View>
   );
@@ -56,10 +60,12 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: 0,
     flexShrink: 1,
-    fontSize: 14,
-    lineHeight: 20,
     fontWeight: "600",
   },
-  value: { minWidth: 24, textAlign: "center", fontSize: 16, fontWeight: "800" },
+  value: {
+    minWidth: 24,
+    textAlign: "center",
+    fontSize: 16,
+  },
   summary: { fontSize: 13, lineHeight: 19 },
 });

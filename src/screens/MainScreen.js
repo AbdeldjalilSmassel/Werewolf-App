@@ -1,6 +1,22 @@
 import React, { useState } from "react";
-import { View, Text, StyleSheet, Modal, Pressable } from "react-native";
-import { useTheme, elevation, radii, spacing, typography } from "../theme";
+import {
+  View,
+  Text,
+  StyleSheet,
+  Modal,
+  Pressable,
+  ScrollView,
+} from "react-native";
+import {
+  useTheme,
+  elevation,
+  radii,
+  spacing,
+  themeMetadata,
+  themePalettes,
+  typography,
+  getTypography,
+} from "../theme";
 import { useI18n } from "../i18n";
 import { useGame } from "../context/GameContext";
 import ScreenContainer from "../components/ScreenContainer";
@@ -8,6 +24,8 @@ import PrimaryButton from "../components/PrimaryButton";
 
 function OptionChip({ label, active, onPress }) {
   const { colors } = useTheme();
+  const { isRTL } = useI18n();
+  const type = getTypography(isRTL);
   return (
     <Pressable
       onPress={onPress}
@@ -21,9 +39,12 @@ function OptionChip({ label, active, onPress }) {
     >
       <Text
         style={{
-          color: active ? "#FFFFFF" : colors.textPrimary,
+          color: active ? colors.onPrimary : colors.textPrimary,
           fontWeight: "700",
+          flexShrink: 1,
+          width: "100%",
           textAlign: "center",
+          ...type.button,
         }}
       >
         {label}
@@ -35,6 +56,7 @@ function OptionChip({ label, active, onPress }) {
 export default function MainScreen({ navigation }) {
   const { colors, theme, setTheme } = useTheme();
   const { t, language, setLanguage, isRTL } = useI18n();
+  const type = getTypography(isRTL);
   const { resetSetup } = useGame();
   const [settingsVisible, setSettingsVisible] = useState(false);
 
@@ -49,13 +71,17 @@ export default function MainScreen({ navigation }) {
         <View style={[styles.moonHalo, { borderColor: colors.border }]}>
           <Text style={[styles.moon, { color: colors.moon }]}>◐</Text>
         </View>
-        <Text style={[styles.kicker, { color: colors.accent }]}>
+        <Text style={[styles.kicker, type.caption, { color: colors.accent }]}>
           NIGHTFALL / SOCIAL DEDUCTION
         </Text>
-        <Text style={[styles.title, { color: colors.textPrimary }]}>
+        <Text
+          style={[styles.title, type.display, { color: colors.textPrimary }]}
+        >
           {t("appName")}
         </Text>
-        <Text style={[styles.tagline, { color: colors.textSecondary }]}>
+        <Text
+          style={[styles.tagline, type.body, { color: colors.textSecondary }]}
+        >
           {t("appTagline")}
         </Text>
       </View>
@@ -88,80 +114,90 @@ export default function MainScreen({ navigation }) {
             style={[styles.sheet, { backgroundColor: colors.surface }]}
             onPress={() => {}}
           >
-            <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>
-              {t("language")}
-            </Text>
-            <View
-              style={[
-                styles.optionsRow,
-                { flexDirection: isRTL ? "row-reverse" : "row" },
-              ]}
+            <ScrollView
+              showsVerticalScrollIndicator={false}
+              contentContainerStyle={styles.sheetContent}
             >
-              <OptionChip
-                label={t("english")}
-                active={language === "en"}
-                onPress={() => setLanguage("en")}
-              />
-              <OptionChip
-                label={t("french")}
-                active={language === "fr"}
-                onPress={() => setLanguage("fr")}
-              />
-              <OptionChip
-                label={t("arabic")}
-                active={language === "ar"}
-                onPress={() => setLanguage("ar")}
-              />
-            </View>
+              <Text
+                style={[styles.sectionTitle, { color: colors.textPrimary }]}
+              >
+                {t("language")}
+              </Text>
+              <View
+                style={[
+                  styles.optionsRow,
+                  { flexDirection: isRTL ? "row-reverse" : "row" },
+                ]}
+              >
+                <OptionChip
+                  label={t("english")}
+                  active={language === "en"}
+                  onPress={() => setLanguage("en")}
+                />
+                <OptionChip
+                  label={t("french")}
+                  active={language === "fr"}
+                  onPress={() => setLanguage("fr")}
+                />
+                <OptionChip
+                  label={t("arabic")}
+                  active={language === "ar"}
+                  onPress={() => setLanguage("ar")}
+                />
+              </View>
 
-            <Text
-              style={[
-                styles.sectionTitle,
-                { color: colors.textPrimary, marginTop: 18 },
-              ]}
-            >
-              {t("theme")}
-            </Text>
-            <View
-              style={[styles.themeGrid, { direction: isRTL ? "rtl" : "ltr" }]}
-            >
-              {[
-                ["light", t("light"), "#F4F6F8"],
-                ["darkBlue", t("dark"), "#0F1B24"],
-                ["dark", t("completelyDark"), "#07090B"],
-                ["beige", t("beige"), "#F5EFE5"],
-                ["gray", t("gray"), "#ECEDEF"],
-                ["darkGreen", t("darkGreen"), "#0E1C18"],
-              ].map(([value, label, preview]) => (
-                <Pressable
-                  key={value}
-                  onPress={() => setTheme(value)}
-                  style={[
-                    styles.themeOption,
-                    {
-                      borderColor:
-                        theme === value ? colors.primary : colors.border,
-                    },
-                  ]}
-                >
-                  <View
-                    style={[styles.preview, { backgroundColor: preview }]}
-                  />
-                  <Text
-                    style={[styles.themeLabel, { color: colors.textPrimary }]}
+              <Text
+                style={[
+                  styles.sectionTitle,
+                  { color: colors.textPrimary, marginTop: spacing.lg },
+                ]}
+              >
+                {t("theme")}
+              </Text>
+              <View
+                style={[styles.themeGrid, { direction: isRTL ? "rtl" : "ltr" }]}
+              >
+                {Object.entries(themeMetadata).map(([value, metadata]) => (
+                  <Pressable
+                    key={value}
+                    onPress={() => setTheme(value)}
+                    style={[
+                      styles.themeOption,
+                      {
+                        borderColor:
+                          theme === value ? colors.primary : colors.border,
+                      },
+                    ]}
                   >
-                    {label}
-                  </Text>
-                </Pressable>
-              ))}
-            </View>
+                    <View
+                      style={[
+                        styles.preview,
+                        {
+                          backgroundColor: themePalettes[value].background,
+                          borderColor: themePalettes[value].primary,
+                        },
+                      ]}
+                    />
+                    <Text
+                      style={[
+                        styles.themeLabel,
+                        getTypography(isRTL).helper,
+                        { color: colors.textPrimary },
+                      ]}
+                    >
+                      {t(metadata.labelKey)}
+                    </Text>
+                  </Pressable>
+                ))}
+              </View>
 
-            <PrimaryButton
-              label={t("close")}
-              onPress={() => setSettingsVisible(false)}
-              variant="outline"
-              style={{ marginTop: 22 }}
-            />
+              <PrimaryButton
+                label={t("close")}
+                onPress={() => setSettingsVisible(false)}
+                variant="outline"
+                style={styles.closeButton}
+              />
+            </ScrollView>
           </Pressable>
         </Pressable>
       </Modal>
@@ -171,7 +207,11 @@ export default function MainScreen({ navigation }) {
 
 const styles = StyleSheet.create({
   container: { justifyContent: "space-between", paddingVertical: spacing.xxl },
-  hero: { alignItems: "center", marginTop: spacing.xxl },
+  hero: {
+    alignItems: "center",
+    marginTop: spacing.xxl,
+    paddingBottom: spacing.sm,
+  },
   moonHalo: {
     width: 112,
     height: 112,
@@ -179,7 +219,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     alignItems: "center",
     justifyContent: "center",
-    marginBottom: spacing.xl,
+    marginBottom: spacing.xxl,
     ...elevation.low,
   },
   moon: { fontSize: 68, fontWeight: "300" },
@@ -193,10 +233,12 @@ const styles = StyleSheet.create({
   actions: { gap: spacing.md },
   overlay: { flex: 1, justifyContent: "flex-end" },
   sheet: {
+    maxHeight: "90%",
     borderTopLeftRadius: radii.lg,
     borderTopRightRadius: radii.lg,
     padding: spacing.xl,
   },
+  sheetContent: { paddingBottom: spacing.sm },
   sectionTitle: { ...typography.section, marginBottom: spacing.md },
   optionsRow: { gap: spacing.sm },
   chip: {
@@ -213,7 +255,7 @@ const styles = StyleSheet.create({
     rowGap: spacing.sm,
   },
   themeOption: {
-    width: "30%",
+    width: "31%",
     minHeight: 74,
     borderWidth: 2,
     borderRadius: radii.md,
@@ -225,6 +267,12 @@ const styles = StyleSheet.create({
     height: 24,
     borderRadius: radii.sm,
     marginBottom: spacing.xs,
+    borderWidth: 2,
   },
-  themeLabel: { fontSize: 11, fontWeight: "700", textAlign: "center" },
+  themeLabel: {
+    fontSize: 11,
+    fontWeight: "700",
+    flexShrink: 1,
+    textAlign: "center",
+  },
 });

@@ -2,12 +2,18 @@ import React from "react";
 import { View, StyleSheet } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useTheme, spacing } from "../theme";
+import { useI18n } from "../i18n";
 
 export default function ScreenContainer({ children, style }) {
   const { colors } = useTheme();
+  const { isRTL } = useI18n();
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: colors.background }]}>
-      <View style={[styles.container, style]}>{children}</View>
+      <View
+        style={[styles.container, { direction: isRTL ? "rtl" : "ltr" }, style]}
+      >
+        {children}
+      </View>
     </SafeAreaView>
   );
 }

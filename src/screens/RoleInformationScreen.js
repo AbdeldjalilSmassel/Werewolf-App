@@ -1,6 +1,13 @@
 import React, { useState } from "react";
 import { View, Text, StyleSheet, ScrollView, Pressable } from "react-native";
-import { useTheme, spacing, radii, typography, elevation } from "../theme";
+import {
+  useTheme,
+  spacing,
+  radii,
+  typography,
+  getTypography,
+  elevation,
+} from "../theme";
 import { useI18n } from "../i18n";
 import { ROLES, ABILITY_DEFINITIONS } from "../data/roles";
 import ScreenContainer from "../components/ScreenContainer";
@@ -9,6 +16,7 @@ import PrimaryButton from "../components/PrimaryButton";
 export default function RoleInformationScreen({ navigation }) {
   const { colors } = useTheme();
   const { t, localize, isRTL } = useI18n();
+  const type = getTypography(isRTL);
   const [expandedRole, setExpandedRole] = useState(null);
 
   const teamLabel = (category) =>
@@ -27,6 +35,7 @@ export default function RoleInformationScreen({ navigation }) {
           <Text
             style={[
               styles.title,
+              type.title,
               {
                 color: colors.textPrimary,
                 textAlign: isRTL ? "right" : "left",
@@ -38,6 +47,7 @@ export default function RoleInformationScreen({ navigation }) {
           <Text
             style={[
               styles.subtitle,
+              type.helper,
               {
                 color: colors.textSecondary,
                 textAlign: isRTL ? "right" : "left",
@@ -75,6 +85,7 @@ export default function RoleInformationScreen({ navigation }) {
                   <Text
                     style={[
                       styles.roleName,
+                      type.card,
                       {
                         color: colors.textPrimary,
                         textAlign: isRTL ? "right" : "left",
@@ -86,6 +97,7 @@ export default function RoleInformationScreen({ navigation }) {
                   <Text
                     style={[
                       styles.team,
+                      type.caption,
                       {
                         color: colors.primary,
                         textAlign: isRTL ? "right" : "left",
@@ -102,6 +114,7 @@ export default function RoleInformationScreen({ navigation }) {
               <Text
                 style={[
                   styles.description,
+                  type.helper,
                   {
                     color: colors.textSecondary,
                     textAlign: isRTL ? "right" : "left",
@@ -117,6 +130,7 @@ export default function RoleInformationScreen({ navigation }) {
                   <Text
                     style={[
                       styles.detailLabel,
+                      type.section,
                       {
                         color: colors.textPrimary,
                         textAlign: isRTL ? "right" : "left",
@@ -128,6 +142,7 @@ export default function RoleInformationScreen({ navigation }) {
                   <Text
                     style={[
                       styles.detailText,
+                      type.body,
                       {
                         color: colors.textPrimary,
                         textAlign: isRTL ? "right" : "left",
@@ -141,6 +156,7 @@ export default function RoleInformationScreen({ navigation }) {
                       <Text
                         style={[
                           styles.detailLabel,
+                          type.section,
                           {
                             color: colors.textPrimary,
                             textAlign: isRTL ? "right" : "left",
@@ -154,6 +170,7 @@ export default function RoleInformationScreen({ navigation }) {
                           key={ability.id}
                           style={[
                             styles.ability,
+                            type.helper,
                             {
                               color: colors.textSecondary,
                               textAlign: isRTL ? "right" : "left",

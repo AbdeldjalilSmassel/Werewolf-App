@@ -1,9 +1,12 @@
 import React from "react";
 import { View, Text, StyleSheet } from "react-native";
-import { useTheme, spacing, typography } from "../theme";
+import { useTheme, spacing, getTypography } from "../theme";
+import { useI18n } from "../i18n";
 
 export default function ProgressBadge({ label }) {
   const { colors } = useTheme();
+  const { isRTL } = useI18n();
+  const type = getTypography(isRTL);
   return (
     <View
       style={[
@@ -11,7 +14,9 @@ export default function ProgressBadge({ label }) {
         { backgroundColor: colors.surfaceAlt, borderColor: colors.border },
       ]}
     >
-      <Text style={[styles.label, { color: colors.textSecondary }]}>
+      <Text
+        style={[styles.label, type.caption, { color: colors.textSecondary }]}
+      >
         {label}
       </Text>
     </View>
@@ -27,5 +32,5 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.sm,
     marginBottom: spacing.lg,
   },
-  label: { ...typography.caption, letterSpacing: 0.5 },
+  label: { letterSpacing: 0.5, includeFontPadding: true },
 });

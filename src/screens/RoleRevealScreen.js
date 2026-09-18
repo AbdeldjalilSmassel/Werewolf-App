@@ -1,6 +1,13 @@
 import React, { useEffect, useState } from "react";
 import { View, Text, StyleSheet, TextInput, BackHandler } from "react-native";
-import { useTheme, radii, spacing, typography, elevation } from "../theme";
+import {
+  useTheme,
+  radii,
+  spacing,
+  typography,
+  getTypography,
+  elevation,
+} from "../theme";
 import { useI18n } from "../i18n";
 import { useGame } from "../context/GameContext";
 import { getRoleById } from "../data/roles";
@@ -18,6 +25,7 @@ const PHASE = {
 export default function RoleRevealScreen({ navigation }) {
   const { colors } = useTheme();
   const { t, localize, isRTL } = useI18n();
+  const type = getTypography(isRTL);
   const {
     currentAssignment,
     currentPlayerIndex,
@@ -145,17 +153,27 @@ export default function RoleRevealScreen({ navigation }) {
                 ?
               </Text>
               <Text
-                style={[styles.mysteryTitle, { color: colors.textPrimary }]}
+                style={[
+                  styles.mysteryTitle,
+                  type.card,
+                  { color: colors.textPrimary },
+                ]}
               >
                 {t("secretRole")}
               </Text>
               <Text
-                style={[styles.mysteryHint, { color: colors.textSecondary }]}
+                style={[
+                  styles.mysteryHint,
+                  type.helper,
+                  { color: colors.textSecondary },
+                ]}
               >
                 {t("secretRoleHint")}
               </Text>
             </View>
-            <Text style={[styles.prompt, { color: colors.textPrimary }]}>
+            <Text
+              style={[styles.prompt, type.card, { color: colors.textPrimary }]}
+            >
               {t("enterYourName")}
             </Text>
             <TextInput
@@ -199,10 +217,18 @@ export default function RoleRevealScreen({ navigation }) {
         {phase === PHASE.REVEALED && (
           <>
             <Text style={styles.roleIcon}>{role.icon}</Text>
-            <Text style={[styles.youAre, { color: colors.textSecondary }]}>
+            <Text
+              style={[
+                styles.youAre,
+                type.body,
+                { color: colors.textSecondary },
+              ]}
+            >
               {t("youAre")}
             </Text>
-            <Text style={[styles.roleName, { color: colors.primary }]}>
+            <Text
+              style={[styles.roleName, type.display, { color: colors.primary }]}
+            >
               {localize(role.names).toUpperCase()}
             </Text>
             <PrimaryButton
@@ -217,10 +243,22 @@ export default function RoleRevealScreen({ navigation }) {
         {phase === PHASE.HIDDEN && (
           <>
             <Text style={styles.hiddenIcon}>🙈</Text>
-            <Text style={[styles.hiddenText, { color: colors.textPrimary }]}>
+            <Text
+              style={[
+                styles.hiddenText,
+                type.card,
+                { color: colors.textPrimary },
+              ]}
+            >
               {t("roleHidden")}
             </Text>
-            <Text style={[styles.passText, { color: colors.textSecondary }]}>
+            <Text
+              style={[
+                styles.passText,
+                type.helper,
+                { color: colors.textSecondary },
+              ]}
+            >
               {t("passThePhone")}
             </Text>
             <PrimaryButton

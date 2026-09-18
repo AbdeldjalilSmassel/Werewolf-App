@@ -1,10 +1,11 @@
 export { ThemeProvider, useTheme } from "./ThemeContext";
 export {
-  lightColors,
-  darkColors,
   themePalettes,
+  themeMetadata,
   spacing,
   radii,
   typography,
+  arabicTypography,
+  getTypography,
   elevation,
 } from "./colors";
