@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from "react";
 import { View, Text, StyleSheet, ScrollView } from "react-native";
-import { useTheme, spacing, radii } from "../theme";
+import { useTheme, spacing, radii, typography, elevation } from "../theme";
 import { useI18n } from "../i18n";
 import { useGame } from "../context/GameContext";
 import { CONFIGURABLE_ROLES, FALLBACK_ROLE } from "../data/roles";
@@ -162,33 +162,41 @@ const styles = StyleSheet.create({
   topBar: { alignItems: "flex-start", marginBottom: spacing.lg },
   homeButton: { minWidth: 100 },
   title: {
-    fontSize: 26,
-    fontWeight: "800",
-    marginBottom: 4,
+    ...typography.screen,
+    marginBottom: spacing.xs,
     textAlign: "center",
   },
-  playerCount: { fontSize: 15, marginBottom: 24, textAlign: "center" },
+  playerCount: {
+    ...typography.body,
+    marginBottom: spacing.xl,
+    textAlign: "center",
+  },
   card: {
     borderRadius: radii.lg,
     borderWidth: 1,
     padding: spacing.lg,
     gap: spacing.md,
+    ...elevation.low,
   },
   row: { alignItems: "center", justifyContent: "space-between" },
   icon: { fontSize: 20, width: 30 },
   roleName: {
-    fontSize: 16,
-    lineHeight: 22,
-    fontWeight: "600",
+    ...typography.card,
+    fontWeight: "700",
     flex: 1,
     minWidth: 0,
     flexShrink: 1,
     paddingHorizontal: 8,
   },
-  roleCount: { fontSize: 18, fontWeight: "800" },
-  good: { marginTop: 22, fontSize: 15, fontWeight: "700", textAlign: "center" },
+  roleCount: { ...typography.card },
+  good: {
+    marginTop: spacing.xl,
+    ...typography.body,
+    fontWeight: "700",
+    textAlign: "center",
+  },
   potionSummary: { borderTopWidth: 1, paddingTop: spacing.md, gap: spacing.xs },
-  potionTitle: { fontSize: 14, lineHeight: 20, fontWeight: "800" },
-  potionText: { fontSize: 14, lineHeight: 20 },
-  footer: { paddingVertical: 16 },
+  potionTitle: { ...typography.section },
+  potionText: { ...typography.helper },
+  footer: { paddingVertical: spacing.lg },
 });

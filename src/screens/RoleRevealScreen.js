@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { View, Text, StyleSheet, TextInput, BackHandler } from "react-native";
-import { useTheme, radii, spacing } from "../theme";
+import { useTheme, radii, spacing, typography, elevation } from "../theme";
 import { useI18n } from "../i18n";
 import { useGame } from "../context/GameContext";
 import { getRoleById } from "../data/roles";
@@ -267,7 +267,7 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    paddingHorizontal: spacing.sm,
+    paddingHorizontal: spacing.lg,
   },
   mysteryCard: {
     width: "100%",
@@ -277,6 +277,7 @@ const styles = StyleSheet.create({
     padding: spacing.xl,
     alignItems: "center",
     marginBottom: spacing.xl,
+    ...elevation.low,
   },
   mysteryIcon: {
     fontSize: 64,
@@ -297,29 +298,29 @@ const styles = StyleSheet.create({
     textAlign: "center",
     marginTop: spacing.sm,
   },
-  prompt: { fontSize: 17, fontWeight: "700", marginBottom: 14 },
+  prompt: { ...typography.card, marginBottom: spacing.md },
   input: {
     width: "100%",
     borderWidth: 1,
     borderRadius: radii.md,
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.md,
-    fontSize: 16,
+    ...typography.body,
     minHeight: 52,
   },
-  errorText: { marginTop: 8, fontSize: 13, fontWeight: "600" },
+  errorText: { marginTop: spacing.sm, ...typography.helper, fontWeight: "600" },
   roleIcon: { fontSize: 64, marginBottom: 10 },
-  youAre: { fontSize: 15, fontWeight: "600" },
+  youAre: { ...typography.body, fontWeight: "600" },
   roleName: {
     maxWidth: "100%",
     flexShrink: 1,
+    ...typography.display,
     fontSize: 32,
-    fontWeight: "900",
     letterSpacing: 1,
     marginTop: 4,
     textAlign: "center",
   },
   hiddenIcon: { fontSize: 56, marginBottom: 14 },
-  hiddenText: { fontSize: 18, fontWeight: "700", marginBottom: 6 },
-  passText: { fontSize: 14, textAlign: "center" },
+  hiddenText: { ...typography.card, marginBottom: spacing.xs },
+  passText: { ...typography.helper, textAlign: "center" },
 });

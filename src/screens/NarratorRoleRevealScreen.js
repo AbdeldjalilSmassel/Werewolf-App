@@ -1,6 +1,6 @@
 import React from "react";
 import { View, Text, StyleSheet } from "react-native";
-import { useTheme, radii, spacing } from "../theme";
+import { useTheme, radii, spacing, typography, elevation } from "../theme";
 import { useI18n } from "../i18n";
 import { useGame } from "../context/GameContext";
 import { getRoleById } from "../data/roles";
@@ -26,10 +26,20 @@ export default function NarratorRoleRevealScreen({ navigation, route }) {
   return (
     <ScreenContainer>
       <View style={styles.content}>
+        <Text style={[styles.eyebrow, { color: colors.accent }]}>
+          {t("rosterTitle")}
+        </Text>
         <Text style={[styles.playerName, { color: colors.textPrimary }]}>
           {assignment.playerName}
         </Text>
-        <Text style={styles.roleIcon}>{role.icon}</Text>
+        <View
+          style={[
+            styles.roleMark,
+            { backgroundColor: colors.surfaceAlt, borderColor: colors.border },
+          ]}
+        >
+          <Text style={styles.roleIcon}>{role.icon}</Text>
+        </View>
         <Text style={[styles.roleName, { color: colors.primary }]}>
           {localize(role.names)}
         </Text>
@@ -62,9 +72,24 @@ const styles = StyleSheet.create({
     padding: spacing.lg,
     gap: spacing.md,
   },
-  playerName: { fontSize: 28, fontWeight: "800", textAlign: "center" },
+  eyebrow: {
+    ...typography.caption,
+    letterSpacing: 1.5,
+    textTransform: "uppercase",
+  },
+  playerName: { ...typography.title, textAlign: "center" },
+  roleMark: {
+    width: 104,
+    height: 104,
+    borderRadius: 52,
+    borderWidth: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    marginVertical: spacing.md,
+    ...elevation.low,
+  },
   roleIcon: { fontSize: 56 },
-  roleName: { fontSize: 24, fontWeight: "800", textAlign: "center" },
+  roleName: { ...typography.display, fontSize: 30, textAlign: "center" },
   description: {
     width: "100%",
     maxWidth: 520,
@@ -73,6 +98,7 @@ const styles = StyleSheet.create({
     padding: spacing.lg,
     fontSize: 16,
     lineHeight: 24,
+    ...elevation.low,
   },
   footer: { paddingBottom: spacing.lg },
 });

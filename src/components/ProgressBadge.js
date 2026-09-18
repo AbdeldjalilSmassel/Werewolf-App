@@ -1,24 +1,31 @@
-import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
-import { useTheme } from '../theme';
+import React from "react";
+import { View, Text, StyleSheet } from "react-native";
+import { useTheme, spacing, typography } from "../theme";
 
 export default function ProgressBadge({ label }) {
   const { colors } = useTheme();
   return (
-    <View style={[styles.badge, { backgroundColor: colors.surfaceAlt, borderColor: colors.border }]}>
-      <Text style={[styles.label, { color: colors.textSecondary }]}>{label}</Text>
+    <View
+      style={[
+        styles.badge,
+        { backgroundColor: colors.surfaceAlt, borderColor: colors.border },
+      ]}
+    >
+      <Text style={[styles.label, { color: colors.textSecondary }]}>
+        {label}
+      </Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   badge: {
-    alignSelf: 'center',
+    alignSelf: "center",
     borderWidth: 1,
     borderRadius: 999,
-    paddingHorizontal: 14,
-    paddingVertical: 6,
-    marginBottom: 16,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    marginBottom: spacing.lg,
   },
-  label: { fontSize: 13, fontWeight: '700', letterSpacing: 0.5 },
+  label: { ...typography.caption, letterSpacing: 0.5 },
 });

@@ -14,5 +14,5 @@ export default function ScreenContainer({ children, style }) {
 
 const styles = StyleSheet.create({
   safe: { flex: 1 },
-  container: { flex: 1, paddingHorizontal: spacing.xl },
+  container: { flex: 1, paddingHorizontal: spacing.lg },
 });

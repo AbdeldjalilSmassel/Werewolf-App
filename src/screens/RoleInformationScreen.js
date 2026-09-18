@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { View, Text, StyleSheet, ScrollView, Pressable } from "react-native";
-import { useTheme, spacing, radii } from "../theme";
+import { useTheme, spacing, radii, typography, elevation } from "../theme";
 import { useI18n } from "../i18n";
 import { ROLES, ABILITY_DEFINITIONS } from "../data/roles";
 import ScreenContainer from "../components/ScreenContainer";
@@ -183,26 +183,29 @@ const styles = StyleSheet.create({
   header: { paddingTop: spacing.sm, paddingBottom: spacing.md },
   back: { alignSelf: "flex-start", minWidth: 84 },
   heading: { marginTop: spacing.lg },
-  title: { fontSize: 28, lineHeight: 34, fontWeight: "800" },
-  subtitle: { fontSize: 14, lineHeight: 20, marginTop: spacing.xs },
+  title: { ...typography.title },
+  subtitle: { ...typography.helper, marginTop: spacing.xs },
   list: { gap: spacing.sm, paddingBottom: spacing.xl },
-  card: { borderWidth: 1, borderRadius: radii.md, padding: spacing.lg },
+  card: {
+    borderWidth: 1,
+    borderRadius: radii.lg,
+    padding: spacing.lg,
+    ...elevation.low,
+  },
   pressed: { opacity: 0.86 },
   roleHeader: { alignItems: "center", gap: spacing.md },
   icon: { fontSize: 30, width: 42, textAlign: "center" },
   roleCopy: { flex: 1, minWidth: 0 },
-  roleName: { fontSize: 18, lineHeight: 24, fontWeight: "800", flexShrink: 1 },
-  team: { fontSize: 12, lineHeight: 18, fontWeight: "700", marginTop: 2 },
+  roleName: { ...typography.card, flexShrink: 1 },
+  team: { ...typography.caption, marginTop: 2 },
   chevron: { fontSize: 24, width: 28, textAlign: "center" },
-  description: { fontSize: 14, lineHeight: 20, marginTop: spacing.md },
+  description: { ...typography.helper, marginTop: spacing.md },
   detail: { borderTopWidth: 1, marginTop: spacing.lg, paddingTop: spacing.lg },
   detailLabel: {
-    fontSize: 14,
-    lineHeight: 20,
-    fontWeight: "800",
+    ...typography.section,
     marginBottom: spacing.xs,
   },
-  detailText: { fontSize: 14, lineHeight: 21 },
+  detailText: { ...typography.body, fontSize: 14 },
   abilityList: { marginTop: spacing.lg, gap: spacing.xs },
-  ability: { fontSize: 14, lineHeight: 21 },
+  ability: { ...typography.helper },
 });

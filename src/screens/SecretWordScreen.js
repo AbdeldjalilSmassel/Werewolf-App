@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { View, Text, StyleSheet, TextInput, ScrollView } from "react-native";
-import { useTheme, spacing, radii } from "../theme";
+import { useTheme, spacing, radii, typography, elevation } from "../theme";
 import { useI18n } from "../i18n";
 import { useGame } from "../context/GameContext";
 import ScreenContainer from "../components/ScreenContainer";
@@ -124,12 +124,10 @@ const styles = StyleSheet.create({
   header: { paddingTop: spacing.sm },
   back: { alignSelf: "flex-start", minWidth: 84 },
   title: {
-    fontSize: 28,
-    lineHeight: 34,
-    fontWeight: "800",
+    ...typography.title,
     marginTop: spacing.xl,
   },
-  hint: { fontSize: 15, lineHeight: 21, marginTop: spacing.xs },
+  hint: { ...typography.body, marginTop: spacing.xs },
   content: { flex: 1, paddingTop: spacing.xl },
   contentInner: { paddingBottom: spacing.xl },
   input: {
@@ -138,9 +136,9 @@ const styles = StyleSheet.create({
     borderRadius: radii.md,
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.md,
-    fontSize: 17,
+    ...typography.body,
   },
-  error: { marginTop: spacing.sm, fontSize: 13, lineHeight: 19 },
+  error: { marginTop: spacing.sm, ...typography.helper },
   action: { marginTop: spacing.lg },
   wordPanel: {
     minHeight: 220,
@@ -150,11 +148,11 @@ const styles = StyleSheet.create({
     padding: spacing.xl,
     alignItems: "center",
     justifyContent: "center",
+    ...elevation.low,
   },
   visibilityControl: { marginTop: spacing.lg },
   wordLabel: {
-    fontSize: 14,
-    fontWeight: "800",
+    ...typography.caption,
     letterSpacing: 2,
     textTransform: "uppercase",
   },
@@ -163,9 +161,7 @@ const styles = StyleSheet.create({
     maxWidth: "100%",
     flexShrink: 1,
     marginTop: spacing.lg,
-    fontSize: 56,
-    lineHeight: 66,
-    fontWeight: "900",
+    ...typography.display,
     textAlign: "center",
   },
 });

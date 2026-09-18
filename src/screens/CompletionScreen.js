@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { View, Text, StyleSheet, ScrollView, Pressable } from "react-native";
-import { useTheme, radii, spacing } from "../theme";
+import { useTheme, radii, spacing, typography, elevation } from "../theme";
 import { useI18n } from "../i18n";
 import { useGame } from "../context/GameContext";
 import { getRoleById } from "../data/roles";
@@ -49,11 +49,14 @@ export default function CompletionScreen({ navigation }) {
         style={({ pressed }) => [
           styles.playerRow,
           {
-            backgroundColor: colors.surface,
+            backgroundColor: assignment.alive
+              ? colors.surface
+              : colors.surfaceAlt,
             borderColor: colors.border,
             flexDirection: isRTL ? "row-reverse" : "row",
           },
           pressed && styles.playerRowPressed,
+          !assignment.alive && styles.deadPlayerRow,
         ]}
       >
         <Text style={styles.avatar}>👤</Text>
@@ -68,7 +71,12 @@ export default function CompletionScreen({ navigation }) {
           style={styles.playerActions}
           onStartShouldSetResponder={() => true}
         >
-          <Text style={[styles.status, { color: colors.textSecondary }]}>
+          <Text
+            style={[
+              styles.status,
+              { color: assignment.alive ? colors.success : colors.danger },
+            ]}
+          >
             {assignment.alive ? t("statusAlive") : t("statusDead")}
           </Text>
           <PrimaryButton
@@ -202,56 +210,52 @@ export default function CompletionScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-  container: { paddingVertical: spacing.lg },
-  center: { alignItems: "center", paddingTop: spacing.lg },
-  icon: { fontSize: 40, marginBottom: spacing.sm },
+  container: { paddingVertical: spacing.md },
+  center: { alignItems: "center", paddingVertical: spacing.xl },
+  icon: { fontSize: 34, marginBottom: spacing.sm },
   title: {
-    fontSize: 24,
-    lineHeight: 30,
-    fontWeight: "800",
+    ...typography.screen,
     marginBottom: spacing.sm,
     textAlign: "center",
   },
   body: {
-    fontSize: 14,
+    ...typography.helper,
     marginBottom: spacing.xs,
-    lineHeight: 20,
     textAlign: "center",
   },
-  roster: { flex: 1, minHeight: 0, marginTop: spacing.lg },
+  roster: { flex: 1, minHeight: 0 },
   rosterContent: { gap: spacing.sm, paddingBottom: spacing.lg },
   sectionTitle: {
-    fontSize: 16,
-    fontWeight: "800",
+    ...typography.section,
     marginTop: spacing.sm,
     marginBottom: spacing.xs,
   },
   emptySection: { fontSize: 14, paddingVertical: spacing.sm },
   playerRow: {
     minHeight: 58,
-    borderRadius: radii.md,
+    borderRadius: radii.lg,
     borderWidth: 1,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
     alignItems: "center",
     gap: spacing.sm,
     flexWrap: "wrap",
+    ...elevation.low,
   },
   playerRowPressed: { opacity: 0.8 },
+  deadPlayerRow: { opacity: 0.78 },
   avatar: { fontSize: 22 },
   playerName: {
     flex: 1,
     minWidth: 0,
     flexShrink: 1,
-    fontSize: 16,
-    lineHeight: 22,
-    fontWeight: "700",
+    ...typography.card,
   },
   roleIcon: { fontSize: 22 },
   assignedRole: {
     flexShrink: 1,
     minWidth: 0,
-    fontSize: 14,
+    ...typography.helper,
     fontWeight: "600",
     textAlign: "right",
   },
@@ -268,14 +272,14 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: "transparent",
   },
-  status: { fontSize: 14, fontWeight: "700" },
+  status: { ...typography.helper, fontWeight: "800" },
   actionButton: { minHeight: 44, paddingVertical: spacing.sm },
   abilityTitle: { fontSize: 13, lineHeight: 18, fontWeight: "800" },
   footer: {
     flexShrink: 0,
     gap: spacing.sm,
     borderTopWidth: 1,
-    paddingTop: spacing.md,
-    paddingBottom: spacing.xs,
+    paddingTop: spacing.lg,
+    paddingBottom: spacing.sm,
   },
 });

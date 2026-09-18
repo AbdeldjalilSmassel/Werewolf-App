@@ -1,6 +1,6 @@
 import React from "react";
 import { Pressable, Text, StyleSheet } from "react-native";
-import { useTheme, radii } from "../theme";
+import { useTheme, radii, typography } from "../theme";
 
 export default function IconButton({ label, onPress, disabled, size = 36 }) {
   const { colors } = useTheme();
@@ -35,7 +35,7 @@ const styles = StyleSheet.create({
     minWidth: 40,
     minHeight: 40,
   },
-  label: { fontSize: 18, fontWeight: "700" },
-  disabled: { opacity: 0.35 },
+  label: { ...typography.card, fontSize: 18 },
+  disabled: { opacity: 0.38 },
   pressed: { opacity: 0.7 },
 });

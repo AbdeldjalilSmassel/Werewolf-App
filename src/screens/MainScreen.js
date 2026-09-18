@@ -1,11 +1,10 @@
 import React, { useState } from "react";
 import { View, Text, StyleSheet, Modal, Pressable } from "react-native";
-import { useTheme } from "../theme";
+import { useTheme, elevation, radii, spacing, typography } from "../theme";
 import { useI18n } from "../i18n";
 import { useGame } from "../context/GameContext";
 import ScreenContainer from "../components/ScreenContainer";
 import PrimaryButton from "../components/PrimaryButton";
-import { radii, spacing } from "../theme";
 
 function OptionChip({ label, active, onPress }) {
   const { colors } = useTheme();
@@ -47,7 +46,12 @@ export default function MainScreen({ navigation }) {
   return (
     <ScreenContainer style={styles.container}>
       <View style={styles.hero}>
-        <Text style={styles.moon}>🌕</Text>
+        <View style={[styles.moonHalo, { borderColor: colors.border }]}>
+          <Text style={[styles.moon, { color: colors.moon }]}>◐</Text>
+        </View>
+        <Text style={[styles.kicker, { color: colors.accent }]}>
+          NIGHTFALL / SOCIAL DEDUCTION
+        </Text>
         <Text style={[styles.title, { color: colors.textPrimary }]}>
           {t("appName")}
         </Text>
@@ -59,12 +63,12 @@ export default function MainScreen({ navigation }) {
       <View style={styles.actions}>
         <PrimaryButton label={t("newGame")} onPress={handleNewGame} />
         <PrimaryButton
-          label={`ℹ️  ${t("roleInformation")}`}
+          label={t("roleInformation")}
           onPress={() => navigation.navigate("RoleInformation")}
           variant="outline"
         />
         <PrimaryButton
-          label={`⚙️  ${t("language")} / ${t("theme")}`}
+          label={`${t("language")} / ${t("theme")}`}
           onPress={() => setSettingsVisible(true)}
           variant="outline"
         />
@@ -166,19 +170,34 @@ export default function MainScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-  container: { justifyContent: "space-between", paddingVertical: 40 },
-  hero: { alignItems: "center", marginTop: 60 },
-  moon: { fontSize: 56, marginBottom: 12 },
-  title: { fontSize: 34, fontWeight: "800", letterSpacing: 1 },
-  tagline: { fontSize: 15, marginTop: 8 },
-  actions: { gap: 12 },
+  container: { justifyContent: "space-between", paddingVertical: spacing.xxl },
+  hero: { alignItems: "center", marginTop: spacing.xxl },
+  moonHalo: {
+    width: 112,
+    height: 112,
+    borderRadius: 56,
+    borderWidth: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: spacing.xl,
+    ...elevation.low,
+  },
+  moon: { fontSize: 68, fontWeight: "300" },
+  kicker: {
+    ...typography.caption,
+    letterSpacing: 1.5,
+    marginBottom: spacing.sm,
+  },
+  title: { ...typography.display, letterSpacing: 1, textAlign: "center" },
+  tagline: { ...typography.body, marginTop: spacing.sm, textAlign: "center" },
+  actions: { gap: spacing.md },
   overlay: { flex: 1, justifyContent: "flex-end" },
   sheet: {
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
+    borderTopLeftRadius: radii.lg,
+    borderTopRightRadius: radii.lg,
     padding: spacing.xl,
   },
-  sectionTitle: { fontSize: 15, fontWeight: "700", marginBottom: 10 },
+  sectionTitle: { ...typography.section, marginBottom: spacing.md },
   optionsRow: { gap: spacing.sm },
   chip: {
     paddingVertical: spacing.md,

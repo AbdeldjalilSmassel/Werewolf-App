@@ -1,6 +1,6 @@
 import React from "react";
 import { View, Text, StyleSheet } from "react-native";
-import { useTheme, radii, spacing } from "../theme";
+import { useTheme, radii, spacing, typography } from "../theme";
 import { useI18n } from "../i18n";
 import IconButton from "./IconButton";
 
@@ -79,7 +79,7 @@ export default function RoleQuantityRow({
 
 const styles = StyleSheet.create({
   row: {
-    borderRadius: radii.md,
+    borderRadius: radii.lg,
     borderWidth: 1,
     paddingVertical: spacing.md,
     paddingHorizontal: spacing.md,
@@ -89,11 +89,10 @@ const styles = StyleSheet.create({
   header: { alignItems: "flex-start", gap: spacing.md, minWidth: 0 },
   icon: { fontSize: 22, width: 30, textAlign: "center" },
   nameWrap: { flex: 1, minWidth: 0 },
-  name: { fontSize: 16, lineHeight: 22, fontWeight: "600", flexShrink: 1 },
+  name: { ...typography.card, fontWeight: "700", flexShrink: 1 },
   stepper: { alignItems: "center", gap: spacing.sm, marginTop: spacing.xs },
   quantity: {
-    fontSize: 16,
-    fontWeight: "700",
+    ...typography.card,
     minWidth: 22,
     textAlign: "center",
   },

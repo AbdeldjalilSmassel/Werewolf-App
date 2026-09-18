@@ -1,6 +1,6 @@
 import React from "react";
 import { Pressable, Text, StyleSheet, ActivityIndicator } from "react-native";
-import { useTheme, radii, spacing } from "../theme";
+import { useTheme, radii, spacing, typography, elevation } from "../theme";
 
 export default function PrimaryButton({
   label,
@@ -12,14 +12,19 @@ export default function PrimaryButton({
 }) {
   const { colors } = useTheme();
 
-  const backgroundColor =
-    variant === "primary"
-      ? colors.primary
-      : variant === "danger"
-        ? colors.danger
-        : "transparent";
-  const borderColor = variant === "outline" ? colors.border : "transparent";
-  const textColor = variant === "outline" ? colors.textPrimary : "#FFFFFF";
+  const isOutline = variant === "outline";
+  const isDanger = variant === "danger";
+  const backgroundColor = isOutline
+    ? "transparent"
+    : isDanger
+      ? colors.danger
+      : colors.primary;
+  const borderColor = isOutline
+    ? colors.border
+    : isDanger
+      ? colors.danger
+      : colors.primary;
+  const textColor = isOutline ? colors.textPrimary : colors.background;
 
   return (
     <Pressable
@@ -30,8 +35,9 @@ export default function PrimaryButton({
         {
           backgroundColor,
           borderColor,
-          borderWidth: variant === "outline" ? 1 : 0,
+          borderWidth: 1,
         },
+        !disabled && !loading && !isOutline && elevation.low,
         (disabled || loading) && styles.disabled,
         pressed && !disabled && !loading && styles.pressed,
         style,
@@ -56,9 +62,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   label: {
-    fontSize: 16,
-    lineHeight: 21,
-    fontWeight: "700",
+    ...typography.button,
     textAlign: "center",
   },
   disabled: { opacity: 0.45 },

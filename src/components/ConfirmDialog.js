@@ -1,6 +1,6 @@
 import React from "react";
 import { Modal, View, Text, StyleSheet } from "react-native";
-import { useTheme, radii, spacing } from "../theme";
+import { useTheme, radii, spacing, typography, elevation } from "../theme";
 import { useI18n } from "../i18n";
 import PrimaryButton from "./PrimaryButton";
 
@@ -25,7 +25,16 @@ export default function ConfirmDialog({
       onRequestClose={onCancel}
     >
       <View style={[styles.overlay, { backgroundColor: colors.overlay }]}>
-        <View style={[styles.card, { backgroundColor: colors.surface }]}>
+        <View
+          style={[
+            styles.card,
+            {
+              backgroundColor: colors.surfaceElevated,
+              borderColor: colors.border,
+            },
+            elevation.medium,
+          ]}
+        >
           <Text
             style={[
               styles.title,
@@ -87,12 +96,10 @@ const styles = StyleSheet.create({
     padding: spacing.xl,
   },
   title: {
-    fontSize: 18,
-    lineHeight: 24,
-    fontWeight: "700",
+    ...typography.card,
     marginBottom: spacing.sm,
   },
-  body: { fontSize: 15, lineHeight: 22, marginBottom: spacing.xl },
+  body: { ...typography.body, marginBottom: spacing.xl },
   actions: { gap: spacing.sm },
   actionBtn: { flex: 1 },
 });

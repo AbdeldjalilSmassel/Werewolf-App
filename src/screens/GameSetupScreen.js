@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from "react";
 import { View, Text, StyleSheet, ScrollView, TextInput } from "react-native";
-import { useTheme, spacing, radii } from "../theme";
+import { useTheme, spacing, radii, typography, elevation } from "../theme";
 import { useI18n } from "../i18n";
 import { useGame } from "../context/GameContext";
 import {
@@ -326,56 +326,54 @@ const styles = StyleSheet.create({
   scroll: { paddingBottom: spacing.lg, paddingTop: spacing.sm },
   topBar: { alignItems: "flex-start", marginBottom: spacing.sm },
   homeButton: { minWidth: 100 },
-  header: { fontSize: 24, fontWeight: "800", marginBottom: 16 },
+  header: { ...typography.screen, marginBottom: spacing.xl },
   label: {
-    fontSize: 13,
-    fontWeight: "700",
-    marginBottom: 8,
+    ...typography.caption,
+    marginBottom: spacing.sm,
     textTransform: "uppercase",
     letterSpacing: 0.5,
   },
   playerRow: {
     alignItems: "center",
     justifyContent: "center",
-    gap: 18,
-    borderRadius: radii.md,
+    gap: spacing.lg,
+    borderRadius: radii.lg,
     borderWidth: 1,
-    paddingVertical: 10,
-    marginBottom: 22,
+    paddingVertical: spacing.md,
+    marginBottom: spacing.xl,
+    ...elevation.low,
   },
-  playerInput: { fontSize: 22, fontWeight: "800", minWidth: 60 },
-  categoryBlock: { marginBottom: 18 },
+  playerInput: { fontSize: 24, fontWeight: "900", minWidth: 60 },
+  categoryBlock: { marginBottom: spacing.lg },
   potionCard: {
     borderWidth: 1,
-    borderRadius: radii.md,
+    borderRadius: radii.lg,
     padding: spacing.lg,
     marginBottom: spacing.lg,
     gap: spacing.md,
   },
-  potionTitle: { fontSize: 16, lineHeight: 22, fontWeight: "800" },
+  potionTitle: { ...typography.card },
   potionRow: { alignItems: "center", gap: spacing.sm },
-  potionLabel: { flex: 1, fontSize: 15, lineHeight: 20, fontWeight: "600" },
+  potionLabel: { flex: 1, ...typography.body, fontWeight: "600" },
   potionCount: {
     minWidth: 28,
     textAlign: "center",
-    fontSize: 17,
-    fontWeight: "800",
+    ...typography.card,
   },
   categoryTitle: {
-    fontSize: 12,
-    fontWeight: "800",
+    ...typography.caption,
     letterSpacing: 1,
     marginBottom: 8,
   },
   summary: {
-    borderRadius: radii.md,
+    borderRadius: radii.lg,
     borderWidth: 1,
     padding: spacing.lg,
     marginTop: spacing.sm,
     gap: spacing.sm,
   },
   summaryLine: { justifyContent: "space-between" },
-  error: { fontSize: 13, marginTop: 8, fontWeight: "600" },
-  ready: { fontSize: 13, marginTop: 8, fontWeight: "700" },
-  footer: { paddingVertical: 16 },
+  error: { ...typography.helper, marginTop: spacing.sm, fontWeight: "600" },
+  ready: { ...typography.helper, marginTop: spacing.sm, fontWeight: "700" },
+  footer: { paddingVertical: spacing.lg },
 });

@@ -6,4 +6,5 @@ export {
   spacing,
   radii,
   typography,
+  elevation,
 } from "./colors";
