@@ -9,11 +9,12 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { themePalettes } from "./colors";
 
 const THEME_KEY = "@werewolf/theme";
+const DEFAULT_THEME = "obsidianCrimson";
 
 const ThemeContext = createContext(null);
 
 export function ThemeProvider({ children }) {
-  const [theme, setThemeState] = useState("midnightInk");
+  const [theme, setThemeState] = useState(DEFAULT_THEME);
 
   useEffect(() => {
     (async () => {
@@ -38,7 +39,7 @@ export function ThemeProvider({ children }) {
     setTheme(theme === "midnightInk" ? "obsidianCrimson" : "midnightInk");
 
   const colors = useMemo(
-    () => themePalettes[theme] || themePalettes.midnightInk,
+    () => themePalettes[theme] || themePalettes[DEFAULT_THEME],
     [theme],
   );
 

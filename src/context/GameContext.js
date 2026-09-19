@@ -20,6 +20,8 @@ const initialSetup = {
   roleQuantities: { werewolf: 2 },
   witchHealingPotions: 1,
   witchPoisonPotions: 1,
+  collectPlayerNames: false,
+  playerNames: [],
 };
 
 function clampPlayerCount(count) {
@@ -75,6 +77,7 @@ export function GameProvider({ children }) {
       ...prev,
       playerCount: nextPlayerCount,
       roleQuantities: limitRoleQuantities(prev.roleQuantities, nextPlayerCount),
+      playerNames: prev.playerNames.slice(0, nextPlayerCount),
     }));
   }, []);
 
@@ -109,13 +112,27 @@ export function GameProvider({ children }) {
     }));
   }, []);
 
+  const setCollectPlayerNames = useCallback((value) => {
+    setSetup((prev) => ({ ...prev, collectPlayerNames: value }));
+  }, []);
+
+  const setPlayerNameAt = useCallback((index, name) => {
+    setSetup((prev) => {
+      const playerNames = prev.playerNames.slice();
+      playerNames[index] = name;
+      return { ...prev, playerNames };
+    });
+  }, []);
+
   const startDistribution = useCallback(() => {
     const pool = generateDistribution(setup.roleQuantities, setup.playerCount);
     setAssignments(
       pool.map((roleId, index) => ({
         playerId: `player-${index + 1}`,
         roleId,
-        playerName: "",
+        playerName: setup.collectPlayerNames
+          ? (setup.playerNames[index] || "").trim()
+          : "",
         revealed: false,
         alive: true,
       })),
@@ -231,6 +248,8 @@ export function GameProvider({ children }) {
       setPlayerCount,
       setRoleQuantity,
       setWitchPotionQuantity,
+      setCollectPlayerNames,
+      setPlayerNameAt,
       assignments,
       abilityState,
       secretWord,
@@ -261,6 +280,8 @@ export function GameProvider({ children }) {
       setPlayerCount,
       setRoleQuantity,
       setWitchPotionQuantity,
+      setCollectPlayerNames,
+      setPlayerNameAt,
       startDistribution,
       adjustAbilityRemaining,
       setSecretWord,

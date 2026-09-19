@@ -15,9 +15,11 @@ import ScreenContainer from "../components/ScreenContainer";
 import PrimaryButton from "../components/PrimaryButton";
 import ProgressBadge from "../components/ProgressBadge";
 import ConfirmDialog from "../components/ConfirmDialog";
+import RoleEmblem from "../components/RoleEmblem";
 
 const PHASE = {
   NAME_ENTRY: "name-entry",
+  READY_TO_REVEAL: "ready-to-reveal",
   REVEALED: "revealed",
   HIDDEN: "hidden",
 };
@@ -50,6 +52,15 @@ export default function RoleRevealScreen({ navigation }) {
       navigation.replace("Completion");
     }
   }, [isComplete, navigation]);
+
+  useEffect(() => {
+    if (!currentAssignment) return;
+    setName(currentAssignment.playerName);
+    setNameError(null);
+    setPhase(
+      currentAssignment.playerName ? PHASE.READY_TO_REVEAL : PHASE.NAME_ENTRY,
+    );
+  }, [currentAssignment?.playerId]);
 
   // Intercept the hardware back button on Android so mid-reveal
   // navigation always goes through the same confirmation as the
@@ -89,10 +100,12 @@ export default function RoleRevealScreen({ navigation }) {
 
   const handleHide = () => setPhase(PHASE.HIDDEN);
 
+  const handleReadyReveal = () => {
+    markCurrentPlayerRevealed();
+    setPhase(PHASE.REVEALED);
+  };
+
   const handleNext = () => {
-    setName("");
-    setNameError(null);
-    setPhase(PHASE.NAME_ENTRY);
     advanceToNextPlayer();
   };
 
@@ -214,9 +227,32 @@ export default function RoleRevealScreen({ navigation }) {
           </>
         )}
 
+        {phase === PHASE.READY_TO_REVEAL && (
+          <>
+            <View
+              style={[
+                styles.mysteryCard,
+                { backgroundColor: colors.surface, borderColor: colors.border },
+              ]}
+            >
+              <Text style={[styles.mysteryIcon, { color: colors.primary }]}>✦</Text>
+              <Text style={[styles.mysteryTitle, type.card, { color: colors.textPrimary }]}>
+                {currentAssignment.playerName}
+              </Text>
+              <Text style={[styles.mysteryHint, type.helper, { color: colors.textSecondary }]}>
+                {t("secretRoleHint")}
+              </Text>
+            </View>
+            <PrimaryButton
+              label={t("revealMyRole")}
+              onPress={handleReadyReveal}
+            />
+          </>
+        )}
+
         {phase === PHASE.REVEALED && (
           <>
-            <Text style={styles.roleIcon}>{role.icon}</Text>
+            <RoleEmblem icon={role?.icon} />
             <Text
               style={[
                 styles.youAre,
@@ -347,7 +383,6 @@ const styles = StyleSheet.create({
     minHeight: 52,
   },
   errorText: { marginTop: spacing.sm, ...typography.helper, fontWeight: "600" },
-  roleIcon: { fontSize: 64, marginBottom: 10 },
   youAre: { ...typography.body, fontWeight: "600" },
   roleName: {
     maxWidth: "100%",

@@ -18,7 +18,7 @@ export default function IconButton({ label, onPress, disabled, size = 36 }) {
           width: size,
           height: size,
           borderRadius: size / 2,
-          backgroundColor: colors.surfaceAlt,
+          backgroundColor: colors.surfaceVariant,
           borderColor: colors.border,
         },
         disabled && styles.disabled,

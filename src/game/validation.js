@@ -7,7 +7,12 @@ export const MAX_PLAYERS = 40;
 // Validates a game setup configuration and returns a plain result
 // object. Error entries carry a `code` plus any `params` needed to
 // render a localized message, keeping this file free of UI strings.
-export function validateSetup({ playerCount, roleQuantities }) {
+export function validateSetup({
+  playerCount,
+  roleQuantities,
+  collectPlayerNames = false,
+  playerNames = [],
+}) {
   const errors = [];
   const count = Number(playerCount) || 0;
   const assigned = countAssignedRoles(roleQuantities);
@@ -36,6 +41,22 @@ export function validateSetup({ playerCount, roleQuantities }) {
   );
   if (werewolfCount < 1) {
     errors.push({ code: "NO_WEREWOLF" });
+  }
+
+  if (collectPlayerNames) {
+    const names = Array.from({ length: count }, (_, index) =>
+      String(playerNames[index] || "").trim(),
+    );
+    if (names.some((name) => !name)) {
+      errors.push({ code: "PLAYER_NAMES_REQUIRED" });
+    } else {
+      const uniqueNames = new Set(
+        names.map((name) => name.toLocaleLowerCase()),
+      );
+      if (uniqueNames.size !== names.length) {
+        errors.push({ code: "PLAYER_NAMES_DUPLICATE" });
+      }
+    }
   }
 
   return {

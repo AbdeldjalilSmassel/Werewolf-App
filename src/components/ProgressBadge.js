@@ -11,7 +11,7 @@ export default function ProgressBadge({ label }) {
     <View
       style={[
         styles.badge,
-        { backgroundColor: colors.surfaceAlt, borderColor: colors.border },
+        { backgroundColor: colors.surfaceVariant, borderColor: colors.border },
       ]}
     >
       <Text

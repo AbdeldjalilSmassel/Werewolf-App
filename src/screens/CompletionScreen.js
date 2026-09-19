@@ -15,6 +15,8 @@ import AbilityCounter from "../components/AbilityCounter";
 import ScreenContainer from "../components/ScreenContainer";
 import PrimaryButton from "../components/PrimaryButton";
 import ConfirmDialog from "../components/ConfirmDialog";
+import NarratorTimer from "../components/NarratorTimer";
+import NightOrderTimeline from "../components/NightOrderTimeline";
 
 export default function CompletionScreen({ navigation }) {
   const { colors } = useTheme();
@@ -59,7 +61,7 @@ export default function CompletionScreen({ navigation }) {
           {
             backgroundColor: assignment.alive
               ? colors.surface
-              : colors.surfaceAlt,
+              : colors.surfaceVariant,
             borderColor: colors.border,
             flexDirection: isRTL ? "row-reverse" : "row",
           },
@@ -168,7 +170,10 @@ export default function CompletionScreen({ navigation }) {
           >
             {t("gameReadyToBegin")}
           </Text>
+          <NarratorTimer />
         </View>
+
+        <NightOrderTimeline assignments={assignments} />
 
         <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>
           {t("alivePlayers")}
@@ -244,16 +249,16 @@ export default function CompletionScreen({ navigation }) {
 
 const styles = StyleSheet.create({
   container: { paddingVertical: spacing.md },
-  center: { alignItems: "center", paddingVertical: spacing.xl },
+  center: { alignItems: "center", paddingVertical: spacing.xl, gap: spacing.xs },
   icon: { fontSize: 34, marginBottom: spacing.sm },
   title: {
     ...typography.screen,
-    marginBottom: spacing.sm,
+    marginBottom: 0,
     textAlign: "center",
   },
   body: {
     ...typography.helper,
-    marginBottom: spacing.xs,
+    marginBottom: 0,
     textAlign: "center",
   },
   roster: { flex: 1, minHeight: 0 },

@@ -6,6 +6,7 @@ import { useGame } from "../context/GameContext";
 import { getRoleById } from "../data/roles";
 import ScreenContainer from "../components/ScreenContainer";
 import PrimaryButton from "../components/PrimaryButton";
+import RoleEmblem from "../components/RoleEmblem";
 
 export default function NarratorRoleRevealScreen({ navigation, route }) {
   const { colors } = useTheme();
@@ -35,14 +36,7 @@ export default function NarratorRoleRevealScreen({ navigation, route }) {
         >
           {assignment.playerName}
         </Text>
-        <View
-          style={[
-            styles.roleMark,
-            { backgroundColor: colors.surfaceAlt, borderColor: colors.border },
-          ]}
-        >
-          <Text style={styles.roleIcon}>{role.icon}</Text>
-        </View>
+        <RoleEmblem icon={role.icon} />
         <Text
           style={[styles.roleName, type.display, { color: colors.primary }]}
         >
@@ -80,17 +74,6 @@ const styles = StyleSheet.create({
   },
   eyebrow: { letterSpacing: 1.5, textTransform: "uppercase" },
   playerName: { textAlign: "center" },
-  roleMark: {
-    width: 104,
-    height: 104,
-    borderRadius: 52,
-    borderWidth: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    marginVertical: spacing.md,
-    ...elevation.low,
-  },
-  roleIcon: { fontSize: 56 },
   roleName: { fontSize: 30, textAlign: "center" },
   description: {
     width: "100%",

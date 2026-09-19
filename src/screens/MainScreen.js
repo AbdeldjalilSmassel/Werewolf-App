@@ -32,7 +32,7 @@ function OptionChip({ label, active, onPress }) {
       style={[
         styles.chip,
         {
-          backgroundColor: active ? colors.primary : colors.surfaceAlt,
+          backgroundColor: active ? colors.primary : colors.surfaceVariant,
           borderColor: active ? colors.primary : colors.border,
         },
       ]}
@@ -68,8 +68,15 @@ export default function MainScreen({ navigation }) {
   return (
     <ScreenContainer style={styles.container}>
       <View style={styles.hero}>
-        <View style={[styles.moonHalo, { borderColor: colors.border }]}>
-          <Text style={[styles.moon, { color: colors.moon }]}>◐</Text>
+        <View
+          style={[
+            styles.moonHalo,
+            { backgroundColor: colors.primaryContainer, borderColor: colors.border },
+          ]}
+        >
+          <View style={[styles.moonDisc, { backgroundColor: colors.moon }]}>
+            <Text style={[styles.moon, { color: colors.background }]}>☾</Text>
+          </View>
         </View>
         <Text style={[styles.kicker, type.caption, { color: colors.accent }]}>
           NIGHTFALL / SOCIAL DEDUCTION
@@ -84,6 +91,7 @@ export default function MainScreen({ navigation }) {
         >
           {t("appTagline")}
         </Text>
+        <Text style={[styles.forestLine, { color: colors.textSecondary }]}>⌁  ▲  ▲   ♜   ▲  ▲  ⌁</Text>
       </View>
 
       <View style={styles.actions}>
@@ -222,7 +230,14 @@ const styles = StyleSheet.create({
     marginBottom: spacing.xxl,
     ...elevation.low,
   },
-  moon: { fontSize: 68, fontWeight: "300" },
+  moonDisc: {
+    width: 76,
+    height: 76,
+    borderRadius: 38,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  moon: { fontSize: 57, lineHeight: 64, fontWeight: "300", marginLeft: 3 },
   kicker: {
     ...typography.caption,
     letterSpacing: 1.5,
@@ -230,6 +245,12 @@ const styles = StyleSheet.create({
   },
   title: { ...typography.display, letterSpacing: 1, textAlign: "center" },
   tagline: { ...typography.body, marginTop: spacing.sm, textAlign: "center" },
+  forestLine: {
+    marginTop: spacing.xl,
+    fontSize: 17,
+    letterSpacing: 3,
+    opacity: 0.48,
+  },
   actions: { gap: spacing.md },
   overlay: { flex: 1, justifyContent: "flex-end" },
   sheet: {

@@ -1,5 +1,12 @@
 import React, { useMemo, useState } from "react";
-import { View, Text, StyleSheet, ScrollView, TextInput } from "react-native";
+import {
+  View,
+  Text,
+  StyleSheet,
+  ScrollView,
+  TextInput,
+  Pressable,
+} from "react-native";
 import {
   useTheme,
   spacing,
@@ -33,6 +40,10 @@ function errorKeyFor(code) {
       return "errorTooManyRoles";
     case "NO_WEREWOLF":
       return "errorNoWerewolf";
+    case "PLAYER_NAMES_REQUIRED":
+      return "errorPlayerNamesRequired";
+    case "PLAYER_NAMES_DUPLICATE":
+      return "errorPlayerNamesDuplicate";
     default:
       return code;
   }
@@ -82,6 +93,8 @@ export default function GameSetupScreen({ navigation }) {
     setPlayerCount,
     setRoleQuantity,
     setWitchPotionQuantity,
+    setCollectPlayerNames,
+    setPlayerNameAt,
     resetSetup,
   } = useGame();
   const [infoRole, setInfoRole] = useState(null);
@@ -179,6 +192,109 @@ export default function GameSetupScreen({ navigation }) {
             disabled={setup.playerCount >= MAX_PLAYERS}
           />
         </View>
+
+        <View
+          style={[
+            styles.nameOption,
+            {
+              backgroundColor: colors.surface,
+              borderColor: colors.border,
+              flexDirection: isRTL ? "row-reverse" : "row",
+            },
+          ]}
+        >
+          <View style={styles.nameOptionCopy}>
+            <Text
+              style={[
+                styles.nameOptionTitle,
+                type.card,
+                {
+                  color: colors.textPrimary,
+                  textAlign: isRTL ? "right" : "left",
+                },
+              ]}
+            >
+              {t("enterNamesBefore")}
+            </Text>
+            <Text
+              style={[
+                styles.nameOptionHint,
+                type.helper,
+                {
+                  color: colors.textSecondary,
+                  textAlign: isRTL ? "right" : "left",
+                },
+              ]}
+            >
+              {t("enterNamesBeforeHint")}
+            </Text>
+          </View>
+          <Pressable
+            accessibilityRole="switch"
+            accessibilityState={{ checked: setup.collectPlayerNames }}
+            onPress={() => setCollectPlayerNames(!setup.collectPlayerNames)}
+            style={[
+              styles.switchTrack,
+              {
+                backgroundColor: setup.collectPlayerNames
+                  ? colors.primary
+                  : colors.surfaceVariant,
+                borderColor: setup.collectPlayerNames
+                  ? colors.primary
+                  : colors.border,
+              },
+            ]}
+          >
+            <View
+              style={[
+                styles.switchThumb,
+                {
+                  backgroundColor: setup.collectPlayerNames
+                    ? colors.onPrimary
+                    : colors.textSecondary,
+                  alignSelf: setup.collectPlayerNames ? "flex-end" : "flex-start",
+                },
+              ]}
+            />
+          </Pressable>
+        </View>
+
+        {setup.collectPlayerNames && (
+          <View style={styles.namesBlock}>
+            <Text
+              style={[
+                styles.categoryTitle,
+                type.caption,
+                {
+                  color: colors.textSecondary,
+                  textAlign: isRTL ? "right" : "left",
+                },
+              ]}
+            >
+              {t("playerNames").toUpperCase()}
+            </Text>
+            {Array.from({ length: setup.playerCount }, (_, index) => (
+              <TextInput
+                key={index}
+                value={setup.playerNames[index] || ""}
+                onChangeText={(value) => setPlayerNameAt(index, value)}
+                placeholder={t("playerNameNumber", { number: index + 1 })}
+                placeholderTextColor={colors.textSecondary}
+                autoCorrect={false}
+                style={[
+                  styles.nameInput,
+                  type.body,
+                  {
+                    color: colors.textPrimary,
+                    backgroundColor: colors.surface,
+                    borderColor: colors.border,
+                    textAlign: isRTL ? "right" : "left",
+                  },
+                ]}
+              />
+            ))}
+          </View>
+        )}
 
         {CATEGORY_ORDER.map((category) => {
           const rolesInCategory = getRolesByCategory(category).filter((role) =>
@@ -279,7 +395,7 @@ export default function GameSetupScreen({ navigation }) {
         <View
           style={[
             styles.summary,
-            { backgroundColor: colors.surfaceAlt, borderColor: colors.border },
+            { backgroundColor: colors.surfaceVariant, borderColor: colors.border },
           ]}
         >
           <SummaryLine
@@ -383,6 +499,34 @@ const styles = StyleSheet.create({
     fontWeight: "900",
     minWidth: 60,
     flexShrink: 0,
+  },
+  nameOption: {
+    borderWidth: 1,
+    borderRadius: radii.lg,
+    padding: spacing.md,
+    marginBottom: spacing.xl,
+    alignItems: "center",
+    gap: spacing.md,
+    ...elevation.low,
+  },
+  nameOptionCopy: { flex: 1, minWidth: 0 },
+  nameOptionTitle: { fontWeight: "800" },
+  nameOptionHint: { marginTop: 2 },
+  switchTrack: {
+    width: 48,
+    height: 28,
+    borderRadius: 14,
+    padding: 3,
+    borderWidth: 1,
+    justifyContent: "center",
+  },
+  switchThumb: { width: 20, height: 20, borderRadius: 10 },
+  namesBlock: { marginBottom: spacing.xl, gap: spacing.sm },
+  nameInput: {
+    minHeight: 50,
+    borderWidth: 1,
+    borderRadius: radii.md,
+    paddingHorizontal: spacing.md,
   },
   categoryBlock: { marginBottom: spacing.lg },
   potionCard: {
