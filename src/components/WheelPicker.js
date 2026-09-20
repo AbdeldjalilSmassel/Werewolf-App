@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState, useCallback } from "react";
+import React, { useEffect, useRef, useState, useCallback, useMemo } from "react";
 import {
   View,
   Text,
@@ -13,6 +13,51 @@ const ITEM_HEIGHT = 44;
 const VISIBLE_ITEMS = 3;
 const PICKER_HEIGHT = ITEM_HEIGHT * VISIBLE_ITEMS; // 132px
 
+// Standalone memoized wheel item component.
+// Re-renders ONLY when its own selection state, disabled state, or color changes.
+// When the centered index changes from 24 to 25:
+// ONLY item 24 and item 25 re-render. Items 0..23 and 26..59 do NOT re-render.
+const WheelItem = React.memo(
+  function WheelItem({
+    item,
+    isSelected,
+    onPress,
+    disabled,
+    textColor,
+    unselectedColor,
+  }) {
+    return (
+      <Pressable
+        style={styles.item}
+        onPress={() => onPress(item)}
+        disabled={disabled}
+      >
+        <Text
+          style={[
+            styles.itemText,
+            {
+              color: isSelected ? textColor : unselectedColor,
+              opacity: isSelected ? 1.0 : 0.35,
+              fontWeight: isSelected ? "700" : "500",
+            },
+          ]}
+        >
+          {item < 10 ? `0${item}` : `${item}`}
+        </Text>
+      </Pressable>
+    );
+  },
+  (prev, next) => {
+    return (
+      prev.item === next.item &&
+      prev.isSelected === next.isSelected &&
+      prev.disabled === next.disabled &&
+      prev.textColor === next.textColor &&
+      prev.unselectedColor === next.unselectedColor
+    );
+  }
+);
+
 const WheelPicker = React.memo(function WheelPicker({
   value = 0,
   onValueChange,
@@ -25,12 +70,16 @@ const WheelPicker = React.memo(function WheelPicker({
   const listRef = useRef(null);
   const isUserScrolling = useRef(false);
   const lastIndexRef = useRef(value);
+  const onValueChangeRef = useRef(onValueChange);
+  onValueChangeRef.current = onValueChange;
+
   const [internalValue, setInternalValue] = useState(value);
 
-  // Generate numbers array [0, 1, ..., max]
-  const data = useRef(
-    Array.from({ length: max - min + 1 }, (_, i) => min + i)
-  ).current;
+  // Generate numbers array [min, min+1, ..., max] once
+  const data = useMemo(
+    () => Array.from({ length: max - min + 1 }, (_, i) => min + i),
+    [min, max]
+  );
 
   // Sync internal value when prop changes from outside (e.g. reset or initial open)
   useEffect(() => {
@@ -46,23 +95,23 @@ const WheelPicker = React.memo(function WheelPicker({
     }
   }, [value, min]);
 
-  // Active scroll handler: fires on every frame during swipe / momentum
+  // Active native scroll handler:
+  // Reads native scroll offset on every frame (16ms throttle).
+  // CRITICAL PERFORMANCE GUARD: Only triggers state & callbacks when the
+  // centered integer index actually changes, avoiding per-pixel re-renders.
   const handleScroll = useCallback(
     (e) => {
       const offsetY = e.nativeEvent.contentOffset.y;
       const rawIndex = Math.round(offsetY / ITEM_HEIGHT);
       const clamped = Math.max(min, Math.min(max, rawIndex + min));
 
-      // Performance requirement: ONLY trigger state & callback if centered index changed
       if (clamped !== lastIndexRef.current) {
         lastIndexRef.current = clamped;
         setInternalValue(clamped);
-        if (onValueChange) {
-          onValueChange(clamped);
-        }
+        onValueChangeRef.current?.(clamped);
       }
     },
-    [min, max, onValueChange]
+    [min, max]
   );
 
   const handleScrollEnd = useCallback(
@@ -75,12 +124,10 @@ const WheelPicker = React.memo(function WheelPicker({
       if (clamped !== lastIndexRef.current) {
         lastIndexRef.current = clamped;
         setInternalValue(clamped);
-        if (onValueChange) {
-          onValueChange(clamped);
-        }
+        onValueChangeRef.current?.(clamped);
       }
     },
-    [min, max, onValueChange]
+    [min, max]
   );
 
   const handleItemPress = useCallback(
@@ -92,36 +139,39 @@ const WheelPicker = React.memo(function WheelPicker({
         offset: (item - min) * ITEM_HEIGHT,
         animated: true,
       });
-      if (onValueChange && item !== value) {
-        onValueChange(item);
+      if (item !== value) {
+        onValueChangeRef.current?.(item);
       }
     },
-    [disabled, min, onValueChange, value]
+    [disabled, min, value]
+  );
+
+  const getItemLayout = useCallback(
+    (_, index) => ({
+      length: ITEM_HEIGHT,
+      offset: ITEM_HEIGHT * index,
+      index,
+    }),
+    []
   );
 
   const renderItem = useCallback(
-    ({ item }) => {
-      const isSelected = item === internalValue;
-      return (
-        <Pressable
-          style={[styles.item, { height: ITEM_HEIGHT }]}
-          onPress={() => handleItemPress(item)}
-          disabled={disabled}
-        >
-          <Text
-            style={[
-              styles.itemText,
-              isSelected
-                ? [styles.selectedItemText, { color: colors.textPrimary }]
-                : [styles.unselectedItemText, { color: colors.textSecondary }],
-            ]}
-          >
-            {String(item).padStart(2, "0")}
-          </Text>
-        </Pressable>
-      );
-    },
+    ({ item }) => (
+      <WheelItem
+        item={item}
+        isSelected={item === internalValue}
+        onPress={handleItemPress}
+        disabled={disabled}
+        textColor={colors.textPrimary}
+        unselectedColor={colors.textSecondary}
+      />
+    ),
     [colors.textPrimary, colors.textSecondary, disabled, handleItemPress, internalValue]
+  );
+
+  const headerFooterComponent = useMemo(
+    () => <View style={styles.spacer} />,
+    []
   );
 
   return (
@@ -129,20 +179,17 @@ const WheelPicker = React.memo(function WheelPicker({
       style={[
         styles.container,
         {
-          height: PICKER_HEIGHT,
           opacity: disabled ? 0.4 : 1,
         },
       ]}
       pointerEvents={disabled ? "none" : "auto"}
       testID={testID}
     >
-      {/* Central Selection Highlight Window */}
+      {/* Central Selection Highlight Window (iOS-style highlight band) */}
       <View
         style={[
           styles.selectionBand,
           {
-            top: ITEM_HEIGHT,
-            height: ITEM_HEIGHT,
             backgroundColor: colors.surface,
             borderColor: colors.border,
           },
@@ -156,20 +203,21 @@ const WheelPicker = React.memo(function WheelPicker({
         extraData={internalValue}
         keyExtractor={(item) => String(item)}
         renderItem={renderItem}
-        getItemLayout={(_, index) => ({
-          length: ITEM_HEIGHT,
-          offset: ITEM_HEIGHT * index,
-          index,
-        })}
+        getItemLayout={getItemLayout}
         initialScrollIndex={Math.max(0, Math.min(data.length - 1, value - min))}
-        ListHeaderComponent={<View style={{ height: ITEM_HEIGHT }} />}
-        ListFooterComponent={<View style={{ height: ITEM_HEIGHT }} />}
+        ListHeaderComponent={headerFooterComponent}
+        ListFooterComponent={headerFooterComponent}
         snapToInterval={ITEM_HEIGHT}
-        decelerationRate={Platform.OS === "ios" ? "fast" : 0.9}
+        snapToAlignment="start"
+        decelerationRate={Platform.OS === "ios" ? "fast" : 0.98}
         showsVerticalScrollIndicator={false}
         scrollEnabled={!disabled}
         onScroll={handleScroll}
         scrollEventThrottle={16}
+        initialNumToRender={60}
+        maxToRenderPerBatch={60}
+        windowSize={5}
+        removeClippedSubviews={false}
         onScrollBeginDrag={() => {
           isUserScrolling.current = true;
         }}
@@ -189,6 +237,7 @@ export default WheelPicker;
 const styles = StyleSheet.create({
   container: {
     width: 90,
+    height: PICKER_HEIGHT,
     overflow: "hidden",
     position: "relative",
     justifyContent: "center",
@@ -197,6 +246,8 @@ const styles = StyleSheet.create({
     position: "absolute",
     left: 4,
     right: 4,
+    top: ITEM_HEIGHT,
+    height: ITEM_HEIGHT,
     borderTopWidth: 1,
     borderBottomWidth: 1,
     borderRadius: radii.sm,
@@ -204,24 +255,19 @@ const styles = StyleSheet.create({
   listContent: {
     paddingHorizontal: 0,
   },
+  spacer: {
+    height: ITEM_HEIGHT,
+  },
   item: {
+    height: ITEM_HEIGHT,
     alignItems: "center",
     justifyContent: "center",
   },
   itemText: {
+    fontSize: 24,
+    lineHeight: 28,
     textAlign: "center",
     fontVariant: ["tabular-nums"],
-  },
-  selectedItemText: {
-    fontSize: 26,
-    lineHeight: 32,
-    fontWeight: "800",
     letterSpacing: 0.5,
-  },
-  unselectedItemText: {
-    fontSize: 20,
-    lineHeight: 26,
-    fontWeight: "500",
-    opacity: 0.38,
   },
 });

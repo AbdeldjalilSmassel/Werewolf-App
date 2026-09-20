@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState, useCallback } from "react";
+import React, { useEffect, useRef, useState, useCallback, useMemo } from "react";
 import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
 import { useTheme, radii, spacing, getTypography, elevation } from "../theme";
 import { useI18n } from "../i18n";
@@ -15,6 +15,95 @@ function formatTime(totalSeconds) {
   const seconds = safeTotal % 60;
   return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
 }
+
+// Memoized header: does not re-render during active wheel scrolling
+const TimerHeader = React.memo(function TimerHeader({
+  title,
+  hint,
+  textColor,
+  secondaryColor,
+  titleStyle,
+  helperStyle,
+}) {
+  return (
+    <>
+      <Text style={[styles.title, titleStyle, { color: textColor }]}>
+        ⏱ {title}
+      </Text>
+      <Text style={[styles.description, helperStyle, { color: secondaryColor }]}>
+        {hint}
+      </Text>
+    </>
+  );
+});
+
+// Memoized clock display: isolated so that updating the large 48px timer text
+// updates only this single element without causing container or button re-layouts.
+const TimerClockDisplay = React.memo(function TimerClockDisplay({
+  remaining,
+  isZero,
+  primaryColor,
+  dangerColor,
+}) {
+  return (
+    <Text
+      style={[
+        styles.clock,
+        {
+          color: isZero ? dangerColor : primaryColor,
+        },
+      ]}
+    >
+      {formatTime(remaining)}
+    </Text>
+  );
+});
+
+// Memoized action buttons: avoids re-rendering buttons on every step of wheel scrolling
+const TimerActions = React.memo(function TimerActions({
+  startOrStopLabel,
+  onStartOrStop,
+  isStartDisabled,
+  running,
+  resetLabel,
+  onReset,
+  isResetDisabled,
+  closeLabel,
+  onClose,
+  isRTL,
+}) {
+  return (
+    <>
+      <View
+        style={[
+          styles.actions,
+          { flexDirection: isRTL ? "row-reverse" : "row" },
+        ]}
+      >
+        <PrimaryButton
+          label={startOrStopLabel}
+          onPress={onStartOrStop}
+          disabled={isStartDisabled}
+          variant={running ? "danger" : "primary"}
+          style={styles.action}
+        />
+        <PrimaryButton
+          label={resetLabel}
+          onPress={onReset}
+          disabled={isResetDisabled}
+          variant="outline"
+          style={styles.action}
+        />
+      </View>
+
+      <PrimaryButton
+        label={closeLabel}
+        onPress={onClose}
+        variant="outline"
+      />
+    </>
+  );
+});
 
 export default function NarratorTimer() {
   const { colors } = useTheme();
@@ -35,7 +124,9 @@ export default function NarratorTimer() {
 
   const totalSelectedSeconds = selectedMinutes * 60 + selectedSeconds;
 
-  // Immediate duration update when scrolling wheels
+  // Immediate duration update when scrolling wheels:
+  // Stable function references ensure that scrolling minutes NEVER re-renders
+  // the seconds wheel, and scrolling seconds NEVER re-renders the minutes wheel.
   const handleMinutesChange = useCallback(
     (newMinutes) => {
       selectedMinutesRef.current = newMinutes;
@@ -75,35 +166,39 @@ export default function NarratorTimer() {
     return () => clearInterval(interval);
   }, [running]);
 
-  const handleStartOrStop = () => {
+  const handleStartOrStop = useCallback(() => {
     if (running) {
-      // Direct Stop
       setRunning(false);
       return;
     }
 
-    // Start / Resume
     if (remaining === 0) {
-      if (totalSelectedSeconds > 0) {
-        setRemaining(totalSelectedSeconds);
+      const dur = selectedMinutesRef.current * 60 + selectedSecondsRef.current;
+      if (dur > 0) {
+        setRemaining(dur);
         setRunning(true);
       }
       return;
     }
     setRunning(true);
-  };
+  }, [running, remaining]);
 
-  const handleReset = () => {
+  const handleReset = useCallback(() => {
     setRunning(false);
-    setRemaining(totalSelectedSeconds);
-  };
+    setRemaining(selectedMinutesRef.current * 60 + selectedSecondsRef.current);
+  }, []);
+
+  const handleClose = useCallback(() => {
+    setVisible(false);
+  }, []);
 
   const stopLabel = isRTL ? "إيقاف" : t("startTimer") === "Démarrer" ? "Arrêter" : "Stop";
   const startOrStopLabel = running ? stopLabel : t("startTimer");
   const isStartDisabled = !running && totalSelectedSeconds === 0 && remaining === 0;
+  const isResetDisabled = running || remaining === totalSelectedSeconds;
 
-  return (
-    <>
+  const triggerPill = useMemo(
+    () => (
       <Pressable
         onPress={() => setVisible(true)}
         style={({ pressed }) => [
@@ -117,16 +212,23 @@ export default function NarratorTimer() {
           {formatTime(remaining)}
         </Text>
       </Pressable>
+    ),
+    [colors.border, colors.surfaceElevated, colors.textPrimary, remaining, type.caption]
+  );
+
+  return (
+    <>
+      {triggerPill}
 
       <Modal
         visible={visible}
         transparent
         animationType="fade"
-        onRequestClose={() => setVisible(false)}
+        onRequestClose={handleClose}
       >
         <Pressable
           style={[styles.overlay, { backgroundColor: colors.overlay }]}
-          onPress={() => setVisible(false)}
+          onPress={handleClose}
         >
           <Pressable
             style={[
@@ -135,12 +237,14 @@ export default function NarratorTimer() {
             ]}
             onPress={() => {}}
           >
-            <Text style={[styles.title, type.title, { color: colors.textPrimary }]}>
-              ⏱ {t("narratorTimer")}
-            </Text>
-            <Text style={[styles.description, type.helper, { color: colors.textSecondary }]}>
-              {t("timerHint")}
-            </Text>
+            <TimerHeader
+              title={t("narratorTimer")}
+              hint={t("timerHint")}
+              textColor={colors.textPrimary}
+              secondaryColor={colors.textSecondary}
+              titleStyle={type.title}
+              helperStyle={type.helper}
+            />
 
             {/* iOS-Style Wheel Picker for Minutes & Seconds */}
             <View
@@ -206,45 +310,26 @@ export default function NarratorTimer() {
               </View>
             </View>
 
-            {/* Large Active Countdown Display */}
-            <Text
-              style={[
-                styles.clock,
-                {
-                  color: remaining === 0 ? colors.danger : colors.primary,
-                },
-              ]}
-            >
-              {formatTime(remaining)}
-            </Text>
+            {/* Isolated Countdown Display: updates instantaneously without re-rendering buttons */}
+            <TimerClockDisplay
+              remaining={remaining}
+              isZero={remaining === 0}
+              primaryColor={colors.primary}
+              dangerColor={colors.danger}
+            />
 
-            {/* Controls */}
-            <View
-              style={[
-                styles.actions,
-                { flexDirection: isRTL ? "row-reverse" : "row" },
-              ]}
-            >
-              <PrimaryButton
-                label={startOrStopLabel}
-                onPress={handleStartOrStop}
-                disabled={isStartDisabled}
-                variant={running ? "danger" : "primary"}
-                style={styles.action}
-              />
-              <PrimaryButton
-                label={t("resetTimer")}
-                onPress={handleReset}
-                disabled={running || remaining === totalSelectedSeconds}
-                variant="outline"
-                style={styles.action}
-              />
-            </View>
-
-            <PrimaryButton
-              label={t("close")}
-              onPress={() => setVisible(false)}
-              variant="outline"
+            {/* Memoized Controls */}
+            <TimerActions
+              startOrStopLabel={startOrStopLabel}
+              onStartOrStop={handleStartOrStop}
+              isStartDisabled={isStartDisabled}
+              running={running}
+              resetLabel={t("resetTimer")}
+              onReset={handleReset}
+              isResetDisabled={isResetDisabled}
+              closeLabel={t("close")}
+              onClose={handleClose}
+              isRTL={isRTL}
             />
           </Pressable>
         </Pressable>
