@@ -1,62 +1,99 @@
-import React, { useEffect, useState } from "react";
-import { Modal, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import React, { useEffect, useRef, useState, useCallback } from "react";
+import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
 import { useTheme, radii, spacing, getTypography, elevation } from "../theme";
 import { useI18n } from "../i18n";
 import PrimaryButton from "./PrimaryButton";
+import WheelPicker from "./WheelPicker";
 
-const DEFAULT_SECONDS = 180;
+const DEFAULT_MINUTES = 3;
+const DEFAULT_SECONDS = 0;
+const INITIAL_TOTAL_SECONDS = DEFAULT_MINUTES * 60 + DEFAULT_SECONDS; // 180
 
 function formatTime(totalSeconds) {
-  const minutes = Math.floor(totalSeconds / 60);
-  const seconds = totalSeconds % 60;
+  const safeTotal = Math.max(0, totalSeconds || 0);
+  const minutes = Math.floor(safeTotal / 60);
+  const seconds = safeTotal % 60;
   return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
-}
-
-function positiveInteger(value) {
-  const number = Number.parseInt(String(value).replace(/[^0-9]/g, ""), 10);
-  return Number.isFinite(number) ? number : 0;
 }
 
 export default function NarratorTimer() {
   const { colors } = useTheme();
   const { t, isRTL } = useI18n();
   const type = getTypography(isRTL);
+
   const [visible, setVisible] = useState(false);
-  const [remaining, setRemaining] = useState(DEFAULT_SECONDS);
+  const [selectedMinutes, setSelectedMinutes] = useState(DEFAULT_MINUTES);
+  const [selectedSeconds, setSelectedSeconds] = useState(DEFAULT_SECONDS);
+  const [remaining, setRemaining] = useState(INITIAL_TOTAL_SECONDS);
   const [running, setRunning] = useState(false);
-  const [minutes, setMinutes] = useState("3");
-  const [seconds, setSeconds] = useState("0");
 
+  const endTimeRef = useRef(null);
+  const totalSelectedSeconds = selectedMinutes * 60 + selectedSeconds;
+
+  // Immediate duration update when scrolling wheels
+  const handleMinutesChange = useCallback(
+    (newMinutes) => {
+      setSelectedMinutes(newMinutes);
+      if (!running) {
+        setRemaining(newMinutes * 60 + selectedSeconds);
+      }
+    },
+    [running, selectedSeconds]
+  );
+
+  const handleSecondsChange = useCallback(
+    (newSeconds) => {
+      setSelectedSeconds(newSeconds);
+      if (!running) {
+        setRemaining(selectedMinutes * 60 + newSeconds);
+      }
+    },
+    [running, selectedMinutes]
+  );
+
+  // Drift-Free Countdown Engine
   useEffect(() => {
-    if (!running || remaining <= 0) return undefined;
-    const timer = setInterval(() => setRemaining((value) => value - 1), 1000);
-    return () => clearInterval(timer);
-  }, [running, remaining]);
+    if (!running) return undefined;
 
-  useEffect(() => {
-    if (remaining === 0) setRunning(false);
-  }, [remaining]);
+    endTimeRef.current = Date.now() + remaining * 1000;
+    const interval = setInterval(() => {
+      const msLeft = endTimeRef.current - Date.now();
+      const secondsLeft = Math.max(0, Math.ceil(msLeft / 1000));
+      setRemaining(secondsLeft);
+      if (secondsLeft <= 0) {
+        setRunning(false);
+      }
+    }, 250);
 
-  const applyDuration = () => {
-    const next = positiveInteger(minutes) * 60 + Math.min(59, positiveInteger(seconds));
-    if (next > 0) {
-      setRemaining(next);
-      setRunning(false);
-    }
-    return next;
-  };
+    return () => clearInterval(interval);
+  }, [running]);
 
-  const startOrPause = () => {
+  const handleStartOrStop = () => {
     if (running) {
+      // Direct Stop
       setRunning(false);
       return;
     }
+
+    // Start / Resume
     if (remaining === 0) {
-      if (applyDuration() > 0) setRunning(true);
+      if (totalSelectedSeconds > 0) {
+        setRemaining(totalSelectedSeconds);
+        setRunning(true);
+      }
       return;
     }
     setRunning(true);
   };
+
+  const handleReset = () => {
+    setRunning(false);
+    setRemaining(totalSelectedSeconds);
+  };
+
+  const stopLabel = isRTL ? "إيقاف" : t("startTimer") === "Démarrer" ? "Arrêter" : "Stop";
+  const startOrStopLabel = running ? stopLabel : t("startTimer");
+  const isStartDisabled = !running && totalSelectedSeconds === 0 && remaining === 0;
 
   return (
     <>
@@ -80,9 +117,15 @@ export default function NarratorTimer() {
         animationType="fade"
         onRequestClose={() => setVisible(false)}
       >
-        <Pressable style={[styles.overlay, { backgroundColor: colors.overlay }]} onPress={() => setVisible(false)}>
+        <Pressable
+          style={[styles.overlay, { backgroundColor: colors.overlay }]}
+          onPress={() => setVisible(false)}
+        >
           <Pressable
-            style={[styles.sheet, { backgroundColor: colors.surfaceElevated, borderColor: colors.border }]}
+            style={[
+              styles.sheet,
+              { backgroundColor: colors.surfaceElevated, borderColor: colors.border },
+            ]}
             onPress={() => {}}
           >
             <Text style={[styles.title, type.title, { color: colors.textPrimary }]}>
@@ -91,37 +134,111 @@ export default function NarratorTimer() {
             <Text style={[styles.description, type.helper, { color: colors.textSecondary }]}>
               {t("timerHint")}
             </Text>
-            <View style={[styles.inputs, { flexDirection: isRTL ? "row-reverse" : "row" }]}>
-              <View style={styles.inputWrap}>
-                <Text style={[styles.inputLabel, type.caption, { color: colors.textSecondary }]}>{t("minutes")}</Text>
-                <TextInput
-                  value={minutes}
-                  onChangeText={setMinutes}
-                  keyboardType="number-pad"
-                  maxLength={3}
-                  style={[styles.input, type.card, { color: colors.textPrimary, backgroundColor: colors.surface, borderColor: colors.border }]}
-                />
-              </View>
-              <View style={styles.inputWrap}>
-                <Text style={[styles.inputLabel, type.caption, { color: colors.textSecondary }]}>{t("seconds")}</Text>
-                <TextInput
-                  value={seconds}
-                  onChangeText={setSeconds}
-                  keyboardType="number-pad"
-                  maxLength={2}
-                  style={[styles.input, type.card, { color: colors.textPrimary, backgroundColor: colors.surface, borderColor: colors.border }]}
-                />
+
+            {/* iOS-Style Wheel Picker for Minutes & Seconds */}
+            <View
+              style={[
+                styles.pickerContainer,
+                { backgroundColor: colors.surface, borderColor: colors.border },
+              ]}
+            >
+              <View
+                style={[
+                  styles.pickerRow,
+                  { flexDirection: isRTL ? "row-reverse" : "row" },
+                ]}
+              >
+                <View style={styles.pickerColumn}>
+                  <WheelPicker
+                    value={selectedMinutes}
+                    onValueChange={handleMinutesChange}
+                    min={0}
+                    max={59}
+                    disabled={running}
+                  />
+                  <Text
+                    style={[
+                      styles.pickerLabel,
+                      type.caption,
+                      { color: colors.textSecondary },
+                    ]}
+                  >
+                    {t("minutes")}
+                  </Text>
+                </View>
+
+                <View style={styles.separatorWrap}>
+                  <Text
+                    style={[
+                      styles.colonSeparator,
+                      { color: colors.textSecondary },
+                    ]}
+                  >
+                    :
+                  </Text>
+                </View>
+
+                <View style={styles.pickerColumn}>
+                  <WheelPicker
+                    value={selectedSeconds}
+                    onValueChange={handleSecondsChange}
+                    min={0}
+                    max={59}
+                    disabled={running}
+                  />
+                  <Text
+                    style={[
+                      styles.pickerLabel,
+                      type.caption,
+                      { color: colors.textSecondary },
+                    ]}
+                  >
+                    {t("seconds")}
+                  </Text>
+                </View>
               </View>
             </View>
-            <PrimaryButton label={t("setTimer")} onPress={applyDuration} variant="outline" />
-            <Text style={[styles.clock, { color: remaining === 0 ? colors.danger : colors.primary }]}>
+
+            {/* Large Active Countdown Display */}
+            <Text
+              style={[
+                styles.clock,
+                {
+                  color: remaining === 0 ? colors.danger : colors.primary,
+                },
+              ]}
+            >
               {formatTime(remaining)}
             </Text>
-            <View style={[styles.actions, { flexDirection: isRTL ? "row-reverse" : "row" }]}>
-              <PrimaryButton label={running ? t("pauseTimer") : t("startTimer")} onPress={startOrPause} style={styles.action} />
-              <PrimaryButton label={t("resetTimer")} onPress={applyDuration} variant="outline" style={styles.action} />
+
+            {/* Controls */}
+            <View
+              style={[
+                styles.actions,
+                { flexDirection: isRTL ? "row-reverse" : "row" },
+              ]}
+            >
+              <PrimaryButton
+                label={startOrStopLabel}
+                onPress={handleStartOrStop}
+                disabled={isStartDisabled}
+                variant={running ? "danger" : "primary"}
+                style={styles.action}
+              />
+              <PrimaryButton
+                label={t("resetTimer")}
+                onPress={handleReset}
+                disabled={running || remaining === totalSelectedSeconds}
+                variant="outline"
+                style={styles.action}
+              />
             </View>
-            <PrimaryButton label={t("close")} onPress={() => setVisible(false)} variant="outline" />
+
+            <PrimaryButton
+              label={t("close")}
+              onPress={() => setVisible(false)}
+              variant="outline"
+            />
           </Pressable>
         </Pressable>
       </Modal>
@@ -130,19 +247,78 @@ export default function NarratorTimer() {
 }
 
 const styles = StyleSheet.create({
-  trigger: { alignSelf: "center", flexDirection: "row", alignItems: "center", gap: 6, borderWidth: 1, borderRadius: radii.pill, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, ...elevation.low },
+  trigger: {
+    alignSelf: "center",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    borderWidth: 1,
+    borderRadius: radii.pill,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    ...elevation.low,
+  },
   watch: { fontSize: 16 },
   triggerText: { fontWeight: "900", letterSpacing: 0.5 },
   pressed: { opacity: 0.8 },
-  overlay: { flex: 1, alignItems: "center", justifyContent: "center", padding: spacing.lg },
-  sheet: { width: "100%", maxWidth: 390, borderWidth: 1, borderRadius: radii.lg, padding: spacing.xl, gap: spacing.md, ...elevation.medium },
+  overlay: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    padding: spacing.lg,
+  },
+  sheet: {
+    width: "100%",
+    maxWidth: 390,
+    borderWidth: 1,
+    borderRadius: radii.lg,
+    padding: spacing.xl,
+    gap: spacing.md,
+    ...elevation.medium,
+  },
   title: { textAlign: "center" },
   description: { textAlign: "center" },
-  inputs: { gap: spacing.md },
-  inputWrap: { flex: 1, gap: spacing.xs },
-  inputLabel: { textAlign: "center", textTransform: "uppercase", letterSpacing: 0.8 },
-  input: { minHeight: 50, borderWidth: 1, borderRadius: radii.md, textAlign: "center", paddingHorizontal: spacing.sm },
-  clock: { fontSize: 48, lineHeight: 56, fontWeight: "900", letterSpacing: 1, textAlign: "center", marginVertical: spacing.sm },
+  pickerContainer: {
+    borderWidth: 1,
+    borderRadius: radii.md,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.md,
+    alignItems: "center",
+  },
+  pickerRow: {
+    alignItems: "center",
+    justifyContent: "center",
+    gap: spacing.sm,
+  },
+  pickerColumn: {
+    alignItems: "center",
+    gap: spacing.xs,
+  },
+  separatorWrap: {
+    paddingBottom: 22,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  colonSeparator: {
+    fontSize: 26,
+    lineHeight: 30,
+    fontWeight: "900",
+  },
+  pickerLabel: {
+    textAlign: "center",
+    textTransform: "uppercase",
+    letterSpacing: 0.8,
+    fontWeight: "600",
+  },
+  clock: {
+    fontSize: 48,
+    lineHeight: 56,
+    fontWeight: "900",
+    letterSpacing: 1,
+    textAlign: "center",
+    marginVertical: spacing.xs,
+    fontVariant: ["tabular-nums"],
+  },
   actions: { gap: spacing.sm },
   action: { flex: 1, minWidth: 0 },
 });
