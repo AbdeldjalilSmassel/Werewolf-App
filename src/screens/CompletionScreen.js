@@ -17,6 +17,7 @@ import PrimaryButton from "../components/PrimaryButton";
 import ConfirmDialog from "../components/ConfirmDialog";
 import NarratorTimer from "../components/NarratorTimer";
 import NightOrderTimeline from "../components/NightOrderTimeline";
+import RoleIcon from "../components/RoleIcon";
 
 export default function CompletionScreen({ navigation }) {
   const { colors } = useTheme();
@@ -82,7 +83,7 @@ export default function CompletionScreen({ navigation }) {
         >
           {assignment.playerName}
         </Text>
-        <Text style={styles.roleIcon}>{role?.icon}</Text>
+        <RoleIcon role={role} size={30} style={styles.roleIcon} />
         <Text
           style={[
             styles.assignedRole,

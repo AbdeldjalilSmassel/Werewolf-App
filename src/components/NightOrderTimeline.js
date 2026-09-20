@@ -3,6 +3,7 @@ import { View, Text, StyleSheet } from "react-native";
 import { useTheme, radii, spacing, getTypography } from "../theme";
 import { useI18n } from "../i18n";
 import { getRoleById } from "../data/roles";
+import RoleIcon from "./RoleIcon";
 
 const NIGHT_ONE = ["cupid", "wildChild", "bear"];
 const FIRST_TWO_NIGHTS = ["fatherWolf"];
@@ -35,7 +36,7 @@ function TimelineRow({ roleId, index }) {
           {index + 1}
         </Text>
       </View>
-      <Text style={styles.roleIcon}>{role.icon}</Text>
+      <RoleIcon role={role} size={26} style={styles.roleIcon} />
       <Text
         style={[
           styles.roleName,

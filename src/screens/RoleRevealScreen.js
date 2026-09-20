@@ -252,7 +252,7 @@ export default function RoleRevealScreen({ navigation }) {
 
         {phase === PHASE.REVEALED && (
           <>
-            <RoleEmblem icon={role?.icon} />
+            <RoleEmblem role={role} icon={role?.icon} />
             <Text
               style={[
                 styles.youAre,

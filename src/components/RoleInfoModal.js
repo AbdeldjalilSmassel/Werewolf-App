@@ -3,6 +3,7 @@ import { Modal, Text, StyleSheet, Pressable, ScrollView } from "react-native";
 import { useTheme, elevation, radii, spacing, getTypography } from "../theme";
 import { useI18n } from "../i18n";
 import PrimaryButton from "./PrimaryButton";
+import RoleIcon from "./RoleIcon";
 
 export default function RoleInfoModal({ role, visible, onClose }) {
   const { colors } = useTheme();
@@ -38,9 +39,11 @@ export default function RoleInfoModal({ role, visible, onClose }) {
             showsVerticalScrollIndicator={false}
             contentContainerStyle={styles.copy}
           >
-            <Text style={[styles.icon, { color: colors.textPrimary }]}>
-              {role.icon}
-            </Text>
+            <RoleIcon
+              role={role}
+              size={80}
+              style={[styles.icon, { color: colors.textPrimary }]}
+            />
             <Text
               style={[styles.title, type.card, { color: colors.textPrimary }]}
             >

@@ -1,8 +1,9 @@
 import React from "react";
-import { View, Text, StyleSheet } from "react-native";
+import { View, StyleSheet } from "react-native";
 import { useTheme, elevation } from "../theme";
+import RoleIcon from "./RoleIcon";
 
-export default function RoleEmblem({ icon, size = 112 }) {
+export default function RoleEmblem({ role, icon, size = 112 }) {
   const { colors } = useTheme();
   const radius = size / 2;
   return (
@@ -30,9 +31,13 @@ export default function RoleEmblem({ icon, size = 112 }) {
           },
         ]}
       >
-        <Text style={[styles.icon, { fontSize: Math.round(size * 0.47) }]}>
-          {icon}
-        </Text>
+        <RoleIcon
+          role={role}
+          icon={icon}
+          size={size - 16}
+          isCircular={true}
+          style={[styles.icon, { fontSize: Math.round(size * 0.47) }]}
+        />
       </View>
     </View>
   );

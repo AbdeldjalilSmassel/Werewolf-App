@@ -3,6 +3,7 @@ import { View, Text, StyleSheet } from "react-native";
 import { useTheme, radii, spacing, getTypography } from "../theme";
 import { useI18n } from "../i18n";
 import IconButton from "./IconButton";
+import RoleIcon from "./RoleIcon";
 
 // Renders one configurable role as a quantity stepper rather than a
 // checkbox, since a role can be selected any number of times (see
@@ -36,7 +37,7 @@ export default function RoleQuantityRow({
           { flexDirection: isRTL ? "row-reverse" : "row" },
         ]}
       >
-        <Text style={styles.icon}>{role.icon}</Text>
+        <RoleIcon role={role} size={30} style={styles.icon} />
 
         <View style={styles.nameWrap}>
           <Text

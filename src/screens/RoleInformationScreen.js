@@ -12,6 +12,7 @@ import { useI18n } from "../i18n";
 import { ROLES, ABILITY_DEFINITIONS } from "../data/roles";
 import ScreenContainer from "../components/ScreenContainer";
 import PrimaryButton from "../components/PrimaryButton";
+import RoleIcon from "../components/RoleIcon";
 
 export default function RoleInformationScreen({ navigation }) {
   const { colors } = useTheme();
@@ -80,7 +81,7 @@ export default function RoleInformationScreen({ navigation }) {
                   { flexDirection: isRTL ? "row-reverse" : "row" },
                 ]}
               >
-                <Text style={styles.icon}>{role.icon}</Text>
+                <RoleIcon role={role} size={42} style={styles.icon} />
                 <View style={styles.roleCopy}>
                   <Text
                     style={[

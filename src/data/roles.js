@@ -177,11 +177,18 @@ const role = (
   };
 };
 
+export const WEREWOLF_ICON = require("../../design-assets/werewolf-icon/werewolf-icon.png");
+export const SEER_ICON = require("../../design-assets/role-icons/seer.png");
+export const PROTECTOR_ICON = require("../../design-assets/role-icons/protector.png");
+export const WITCH_ICON = require("../../design-assets/role-icons/witch.png");
+export const HUNTER_ICON = require("../../design-assets/role-icons/hunter.png");
+export const CUPID_ICON = require("../../design-assets/role-icons/cupid.png");
+
 export const ROLES = [
   role(
     "werewolf",
     CATEGORIES.WEREWOLF,
-    "🐺",
+    WEREWOLF_ICON,
     text("Werewolf", "Loup-garou", "مستذئب"),
     text(
       "The Werewolves collectively choose one player to kill each night.",
@@ -229,7 +236,7 @@ export const ROLES = [
   role(
     "seer",
     CATEGORIES.VILLAGE,
-    "🔮",
+    SEER_ICON,
     text("Seer", "Voyant", "العرافة"),
     text(
       "Each night, learn whether one player is Village or Werewolf. Infected Wolves appear as Village; Lycans appear as Werewolf.",
@@ -241,7 +248,7 @@ export const ROLES = [
   role(
     "doctor",
     CATEGORIES.VILLAGE,
-    "🛡️",
+    PROTECTOR_ICON,
     text("Protector", "Protecteur", "الحامي"),
     text(
       "Protect one living player from Werewolf attacks each night. You may protect yourself, but not the same player on consecutive nights.",
@@ -254,7 +261,7 @@ export const ROLES = [
   role(
     "witch",
     CATEGORIES.VILLAGE,
-    "🧪",
+    WITCH_ICON,
     text("Witch", "Sorcière", "الساحرة"),
     text(
       "Use healing and poison potions independently. Healing saves the Werewolves’ victim; poison kills one player. Both may be used in one night, but only one poison per night.",
@@ -302,7 +309,7 @@ export const ROLES = [
   role(
     "hunter",
     CATEGORIES.VILLAGE,
-    "🏹",
+    HUNTER_ICON,
     text("Hunter", "Chasseur", "الصياد"),
     text(
       "Whenever eliminated, immediately choose another living player to kill.",
@@ -314,7 +321,7 @@ export const ROLES = [
   role(
     "cupid",
     CATEGORIES.VILLAGE,
-    "💘",
+    CUPID_ICON,
     text("Cupid", "Cupidon", "كيوبيد"),
     text(
       "On Night 1, link two players as Lovers. They know they are connected but not each other’s identities; if one dies, the other dies.",

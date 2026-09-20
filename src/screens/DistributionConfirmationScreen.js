@@ -15,6 +15,7 @@ import { validateSetup } from "../game/validation";
 import ScreenContainer from "../components/ScreenContainer";
 import PrimaryButton from "../components/PrimaryButton";
 import ConfirmDialog from "../components/ConfirmDialog";
+import RoleIcon from "../components/RoleIcon";
 
 export default function DistributionConfirmationScreen({ navigation }) {
   const { colors } = useTheme();
@@ -93,7 +94,7 @@ export default function DistributionConfirmationScreen({ navigation }) {
                 { flexDirection: isRTL ? "row-reverse" : "row" },
               ]}
             >
-              <Text style={styles.icon}>{role.icon}</Text>
+              <RoleIcon role={role} size={30} style={styles.icon} />
               <Text
                 style={[
                   styles.roleName,

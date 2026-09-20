@@ -36,7 +36,7 @@ export default function NarratorRoleRevealScreen({ navigation, route }) {
         >
           {assignment.playerName}
         </Text>
-        <RoleEmblem icon={role.icon} />
+        <RoleEmblem role={role} icon={role.icon} />
         <Text
           style={[styles.roleName, type.display, { color: colors.primary }]}
         >
