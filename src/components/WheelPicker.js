@@ -13,7 +13,7 @@ const ITEM_HEIGHT = 44;
 const VISIBLE_ITEMS = 3;
 const PICKER_HEIGHT = ITEM_HEIGHT * VISIBLE_ITEMS; // 132px
 
-export default function WheelPicker({
+const WheelPicker = React.memo(function WheelPicker({
   value = 0,
   onValueChange,
   min = 0,
@@ -24,7 +24,7 @@ export default function WheelPicker({
   const { colors } = useTheme();
   const listRef = useRef(null);
   const isUserScrolling = useRef(false);
-  const scrollTimeoutRef = useRef(null);
+  const lastIndexRef = useRef(value);
   const [internalValue, setInternalValue] = useState(value);
 
   // Generate numbers array [0, 1, ..., max]
@@ -32,55 +32,61 @@ export default function WheelPicker({
     Array.from({ length: max - min + 1 }, (_, i) => min + i)
   ).current;
 
-  // Sync internal value when prop changes from outside
+  // Sync internal value when prop changes from outside (e.g. reset or initial open)
   useEffect(() => {
-    setInternalValue(value);
-    if (!isUserScrolling.current && listRef.current) {
-      listRef.current.scrollToOffset({
-        offset: (value - min) * ITEM_HEIGHT,
-        animated: false,
-      });
+    if (value !== lastIndexRef.current) {
+      lastIndexRef.current = value;
+      setInternalValue(value);
+      if (!isUserScrolling.current && listRef.current) {
+        listRef.current.scrollToOffset({
+          offset: (value - min) * ITEM_HEIGHT,
+          animated: false,
+        });
+      }
     }
   }, [value, min]);
 
-  const commitValueFromOffset = useCallback(
-    (offsetY) => {
-      const index = Math.round(offsetY / ITEM_HEIGHT);
-      const clamped = Math.max(min, Math.min(max, index + min));
-      setInternalValue(clamped);
-      if (onValueChange && clamped !== value) {
-        onValueChange(clamped);
+  // Active scroll handler: fires on every frame during swipe / momentum
+  const handleScroll = useCallback(
+    (e) => {
+      const offsetY = e.nativeEvent.contentOffset.y;
+      const rawIndex = Math.round(offsetY / ITEM_HEIGHT);
+      const clamped = Math.max(min, Math.min(max, rawIndex + min));
+
+      // Performance requirement: ONLY trigger state & callback if centered index changed
+      if (clamped !== lastIndexRef.current) {
+        lastIndexRef.current = clamped;
+        setInternalValue(clamped);
+        if (onValueChange) {
+          onValueChange(clamped);
+        }
       }
     },
-    [min, max, onValueChange, value]
+    [min, max, onValueChange]
   );
 
   const handleScrollEnd = useCallback(
     (e) => {
       isUserScrolling.current = false;
-      commitValueFromOffset(e.nativeEvent.contentOffset.y);
-    },
-    [commitValueFromOffset]
-  );
+      const offsetY = e.nativeEvent.contentOffset.y;
+      const rawIndex = Math.round(offsetY / ITEM_HEIGHT);
+      const clamped = Math.max(min, Math.min(max, rawIndex + min));
 
-  const handleScroll = useCallback(
-    (e) => {
-      if (Platform.OS === "web") {
-        if (scrollTimeoutRef.current) {
-          clearTimeout(scrollTimeoutRef.current);
+      if (clamped !== lastIndexRef.current) {
+        lastIndexRef.current = clamped;
+        setInternalValue(clamped);
+        if (onValueChange) {
+          onValueChange(clamped);
         }
-        scrollTimeoutRef.current = setTimeout(() => {
-          isUserScrolling.current = false;
-          commitValueFromOffset(e.nativeEvent.contentOffset.y);
-        }, 120);
       }
     },
-    [commitValueFromOffset]
+    [min, max, onValueChange]
   );
 
   const handleItemPress = useCallback(
     (item) => {
       if (disabled) return;
+      lastIndexRef.current = item;
       setInternalValue(item);
       listRef.current?.scrollToOffset({
         offset: (item - min) * ITEM_HEIGHT,
@@ -147,6 +153,7 @@ export default function WheelPicker({
       <FlatList
         ref={listRef}
         data={data}
+        extraData={internalValue}
         keyExtractor={(item) => String(item)}
         renderItem={renderItem}
         getItemLayout={(_, index) => ({
@@ -175,7 +182,9 @@ export default function WheelPicker({
       />
     </View>
   );
-}
+});
+
+export default WheelPicker;
 
 const styles = StyleSheet.create({
   container: {

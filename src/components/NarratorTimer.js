@@ -28,27 +28,34 @@ export default function NarratorTimer() {
   const [running, setRunning] = useState(false);
 
   const endTimeRef = useRef(null);
+  const selectedMinutesRef = useRef(selectedMinutes);
+  const selectedSecondsRef = useRef(selectedSeconds);
+  selectedMinutesRef.current = selectedMinutes;
+  selectedSecondsRef.current = selectedSeconds;
+
   const totalSelectedSeconds = selectedMinutes * 60 + selectedSeconds;
 
   // Immediate duration update when scrolling wheels
   const handleMinutesChange = useCallback(
     (newMinutes) => {
+      selectedMinutesRef.current = newMinutes;
       setSelectedMinutes(newMinutes);
       if (!running) {
-        setRemaining(newMinutes * 60 + selectedSeconds);
+        setRemaining(newMinutes * 60 + selectedSecondsRef.current);
       }
     },
-    [running, selectedSeconds]
+    [running]
   );
 
   const handleSecondsChange = useCallback(
     (newSeconds) => {
+      selectedSecondsRef.current = newSeconds;
       setSelectedSeconds(newSeconds);
       if (!running) {
-        setRemaining(selectedMinutes * 60 + newSeconds);
+        setRemaining(selectedMinutesRef.current * 60 + newSeconds);
       }
     },
-    [running, selectedMinutes]
+    [running]
   );
 
   // Drift-Free Countdown Engine
