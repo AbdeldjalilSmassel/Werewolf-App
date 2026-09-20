@@ -21,7 +21,6 @@ const PHASE = {
   NAME_ENTRY: "name-entry",
   READY_TO_REVEAL: "ready-to-reveal",
   REVEALED: "revealed",
-  HIDDEN: "hidden",
 };
 
 export default function RoleRevealScreen({ navigation }) {
@@ -29,6 +28,7 @@ export default function RoleRevealScreen({ navigation }) {
   const { t, localize, isRTL } = useI18n();
   const type = getTypography(isRTL);
   const {
+    assignments,
     currentAssignment,
     currentPlayerIndex,
     totalPlayers,
@@ -98,15 +98,24 @@ export default function RoleRevealScreen({ navigation }) {
     setPhase(PHASE.REVEALED);
   };
 
-  const handleHide = () => setPhase(PHASE.HIDDEN);
+  const handleHide = () => {
+    const nextIndex = currentPlayerIndex + 1;
+    if (assignments && nextIndex < assignments.length) {
+      const nextAssignment = assignments[nextIndex];
+      setName(nextAssignment.playerName);
+      setNameError(null);
+      setPhase(
+        nextAssignment.playerName ? PHASE.READY_TO_REVEAL : PHASE.NAME_ENTRY,
+      );
+    } else {
+      setPhase(PHASE.NAME_ENTRY);
+    }
+    advanceToNextPlayer();
+  };
 
   const handleReadyReveal = () => {
     markCurrentPlayerRevealed();
     setPhase(PHASE.REVEALED);
-  };
-
-  const handleNext = () => {
-    advanceToNextPlayer();
   };
 
   const handleRestart = () => {
@@ -275,35 +284,6 @@ export default function RoleRevealScreen({ navigation }) {
             />
           </>
         )}
-
-        {phase === PHASE.HIDDEN && (
-          <>
-            <Text style={styles.hiddenIcon}>🙈</Text>
-            <Text
-              style={[
-                styles.hiddenText,
-                type.card,
-                { color: colors.textPrimary },
-              ]}
-            >
-              {t("roleHidden")}
-            </Text>
-            <Text
-              style={[
-                styles.passText,
-                type.helper,
-                { color: colors.textSecondary },
-              ]}
-            >
-              {t("passThePhone")}
-            </Text>
-            <PrimaryButton
-              label={t("nextPlayer")}
-              onPress={handleNext}
-              style={{ marginTop: 30 }}
-            />
-          </>
-        )}
       </View>
 
       <ConfirmDialog
@@ -393,7 +373,4 @@ const styles = StyleSheet.create({
     marginTop: 4,
     textAlign: "center",
   },
-  hiddenIcon: { fontSize: 56, marginBottom: 14 },
-  hiddenText: { ...typography.card, marginBottom: spacing.xs },
-  passText: { ...typography.helper, textAlign: "center" },
 });
