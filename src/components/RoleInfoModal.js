@@ -1,9 +1,17 @@
 import React from "react";
-import { Modal, Text, StyleSheet, Pressable, ScrollView } from "react-native";
+import {
+  Modal,
+  View,
+  Text,
+  Image,
+  StyleSheet,
+  Pressable,
+  ScrollView,
+} from "react-native";
 import { useTheme, elevation, radii, spacing, getTypography } from "../theme";
 import { useI18n } from "../i18n";
+import { getRoleCardAsset } from "../data/roleCards";
 import PrimaryButton from "./PrimaryButton";
-import RoleIcon from "./RoleIcon";
 
 export default function RoleInfoModal({ role, visible, onClose }) {
   const { colors } = useTheme();
@@ -11,6 +19,11 @@ export default function RoleInfoModal({ role, visible, onClose }) {
   const type = getTypography(isRTL);
 
   if (!role) return null;
+
+  const cardAsset = getRoleCardAsset(role);
+  const descriptionText = localize(
+    role.detailedDescriptions || role.descriptions,
+  );
 
   return (
     <Modal
@@ -29,53 +42,69 @@ export default function RoleInfoModal({ role, visible, onClose }) {
             {
               backgroundColor: colors.surfaceElevated,
               borderColor: colors.border,
-              direction: isRTL ? "rtl" : "ltr",
             },
             elevation.medium,
           ]}
-          onPress={() => {}}
+          onPress={(e) => e?.stopPropagation?.()}
         >
           <ScrollView
             showsVerticalScrollIndicator={false}
-            contentContainerStyle={styles.copy}
+            contentContainerStyle={styles.scrollContent}
           >
-            <RoleIcon
-              role={role}
-              size={80}
-              style={[styles.icon, { color: colors.textPrimary }]}
-            />
+            {cardAsset ? (
+              <View style={styles.imageWrap}>
+                <Image
+                  source={cardAsset}
+                  style={styles.cardImage}
+                  resizeMode="contain"
+                />
+              </View>
+            ) : null}
+
             <Text
-              style={[styles.title, type.card, { color: colors.textPrimary }]}
+              style={[
+                styles.title,
+                type.card,
+                { color: colors.textPrimary, textAlign: "center" },
+              ]}
             >
               {localize(role.names)}
             </Text>
+
+            <Text
+              style={[
+                styles.subtitle,
+                type.caption,
+                {
+                  color: colors.primary,
+                  textAlign: "center",
+                },
+              ]}
+            >
+              {t("roleInfoTitle")}
+            </Text>
+
+            <Text
+              style={[
+                styles.description,
+                type.body,
+                {
+                  color: colors.textPrimary,
+                  textAlign: isRTL ? "right" : "left",
+                },
+              ]}
+            >
+              {descriptionText}
+            </Text>
           </ScrollView>
-          <Text
-            style={[
-              styles.subtitle,
-              type.helper,
-              { color: colors.textSecondary },
-            ]}
-          >
-            {t("roleInfoTitle")}
-          </Text>
-          <Text
-            style={[
-              styles.description,
-              type.body,
-              {
-                color: colors.textPrimary,
-                textAlign: isRTL ? "right" : "left",
-              },
-            ]}
-          >
-            {localize(role.descriptions)}
-          </Text>
-          <PrimaryButton
-            label={t("close")}
-            onPress={onClose}
-            variant="outline"
-          />
+
+          <View style={styles.footer}>
+            <PrimaryButton
+              label={t("close")}
+              onPress={onClose}
+              variant="outline"
+            />
+          </View>
         </Pressable>
       </Pressable>
     </Modal>
@@ -87,19 +116,49 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    padding: 24,
+    padding: spacing.lg,
   },
   card: {
     width: "100%",
     maxWidth: 380,
-    borderRadius: radii.lg,
+    maxHeight: "85%",
+    borderRadius: radii.xl,
     borderWidth: 1,
-    padding: spacing.xl,
-    maxHeight: "90%",
+    padding: spacing.lg,
   },
-  copy: { paddingBottom: spacing.md },
-  icon: { fontSize: 36, textAlign: "center", marginBottom: spacing.sm },
-  title: { marginBottom: 2, textAlign: "center" },
-  subtitle: { marginBottom: spacing.md, textAlign: "center" },
-  description: { fontSize: 15, marginBottom: spacing.lg },
+  scrollContent: {
+    alignItems: "center",
+    paddingBottom: spacing.md,
+  },
+  imageWrap: {
+    width: 140,
+    height: 168,
+    marginBottom: spacing.md,
+    borderRadius: radii.md,
+    overflow: "hidden",
+  },
+  cardImage: {
+    width: "100%",
+    height: "100%",
+  },
+  title: {
+    fontSize: 20,
+    lineHeight: 26,
+    fontWeight: "700",
+    marginBottom: 4,
+  },
+  subtitle: {
+    marginBottom: spacing.md,
+    textTransform: "uppercase",
+    letterSpacing: 1,
+  },
+  description: {
+    fontSize: 15,
+    lineHeight: 22,
+    width: "100%",
+  },
+  footer: {
+    marginTop: spacing.md,
+    width: "100%",
+  },
 });

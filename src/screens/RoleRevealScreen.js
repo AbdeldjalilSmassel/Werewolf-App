@@ -15,7 +15,8 @@ import ScreenContainer from "../components/ScreenContainer";
 import PrimaryButton from "../components/PrimaryButton";
 import ProgressBadge from "../components/ProgressBadge";
 import ConfirmDialog from "../components/ConfirmDialog";
-import RoleEmblem from "../components/RoleEmblem";
+import RoleCard from "../components/RoleCard";
+import RoleInfoModal from "../components/RoleInfoModal";
 
 const PHASE = {
   NAME_ENTRY: "name-entry",
@@ -46,6 +47,7 @@ export default function RoleRevealScreen({ navigation }) {
   const [nameError, setNameError] = useState(null);
   const [restartVisible, setRestartVisible] = useState(false);
   const [leaveVisible, setLeaveVisible] = useState(false);
+  const [infoRole, setInfoRole] = useState(null);
 
   useEffect(() => {
     if (isComplete) {
@@ -261,7 +263,6 @@ export default function RoleRevealScreen({ navigation }) {
 
         {phase === PHASE.REVEALED && (
           <>
-            <RoleEmblem role={role} icon={role?.icon} />
             <Text
               style={[
                 styles.youAre,
@@ -271,20 +272,26 @@ export default function RoleRevealScreen({ navigation }) {
             >
               {t("youAre")}
             </Text>
-            <Text
-              style={[styles.roleName, type.display, { color: colors.primary }]}
-            >
-              {localize(role.names).toUpperCase()}
-            </Text>
+            <RoleCard
+              role={role}
+              variant="reveal"
+              onInfoPress={() => setInfoRole(role)}
+            />
             <PrimaryButton
               label={t("hideRole")}
               onPress={handleHide}
               variant="danger"
-              style={{ marginTop: 30 }}
+              style={{ marginTop: 24, width: "100%", maxWidth: 320 }}
             />
           </>
         )}
       </View>
+
+      <RoleInfoModal
+        role={infoRole}
+        visible={!!infoRole}
+        onClose={() => setInfoRole(null)}
+      />
 
       <ConfirmDialog
         visible={restartVisible}

@@ -54,18 +54,25 @@ export function AbilitySummary({ ability, value }) {
 }
 
 const styles = StyleSheet.create({
-  row: { alignItems: "center", gap: spacing.sm, minHeight: 48 },
-  icon: { fontSize: 20, width: 26, textAlign: "center" },
+  row: {
+    alignItems: "center",
+    gap: spacing.xs,
+    minHeight: 38,
+    flexWrap: "wrap",
+    paddingVertical: 2,
+  },
+  icon: { fontSize: 18, width: 24, textAlign: "center" },
   label: {
     flex: 1,
-    minWidth: 0,
+    minWidth: 60,
     flexShrink: 1,
     fontWeight: "600",
+    fontSize: 12,
   },
   value: {
-    minWidth: 24,
+    minWidth: 22,
     textAlign: "center",
-    fontSize: 16,
+    fontSize: 15,
   },
   summary: { fontSize: 13, lineHeight: 19 },
 });

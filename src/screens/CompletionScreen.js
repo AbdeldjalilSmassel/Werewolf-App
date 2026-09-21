@@ -18,6 +18,8 @@ import ConfirmDialog from "../components/ConfirmDialog";
 import NarratorTimer from "../components/NarratorTimer";
 import NightOrderTimeline from "../components/NightOrderTimeline";
 import RoleIcon from "../components/RoleIcon";
+import RoleCard from "../components/RoleCard";
+import RoleInfoModal from "../components/RoleInfoModal";
 
 export default function CompletionScreen({ navigation }) {
   const { colors } = useTheme();
@@ -25,6 +27,7 @@ export default function CompletionScreen({ navigation }) {
   const type = getTypography(isRTL);
   const [newDistributionVisible, setNewDistributionVisible] = useState(false);
   const [mainMenuVisible, setMainMenuVisible] = useState(false);
+  const [infoRole, setInfoRole] = useState(null);
   const {
     totalPlayers,
     assignments,
@@ -47,101 +50,81 @@ export default function CompletionScreen({ navigation }) {
     navigation.reset({ index: 0, routes: [{ name: "GameSetup" }] });
   };
 
-  const renderAssignment = (assignment, index) => {
-    const role = getRoleById(assignment.roleId);
-    return (
-      <Pressable
-        key={assignment.playerId}
-        onPress={() =>
-          navigation.navigate("NarratorRoleReveal", {
-            playerId: assignment.playerId,
-          })
-        }
-        style={({ pressed }) => [
-          styles.playerRow,
-          {
-            backgroundColor: assignment.alive
-              ? colors.surface
-              : colors.surfaceVariant,
-            borderColor: colors.border,
-            flexDirection: isRTL ? "row-reverse" : "row",
-          },
-          pressed && styles.playerRowPressed,
-          !assignment.alive && styles.deadPlayerRow,
-        ]}
-      >
-        <Text style={styles.avatar}>👤</Text>
-        <Text
-          style={[
-            styles.playerName,
-            type.card,
-            {
-              color: colors.textPrimary,
-              textAlign: isRTL ? "right" : "left",
-            },
-          ]}
-        >
-          {assignment.playerName}
-        </Text>
-        <RoleIcon role={role} size={30} style={styles.roleIcon} />
-        <Text
-          style={[
-            styles.assignedRole,
-            type.helper,
-            {
-              color: colors.textSecondary,
-              textAlign: isRTL ? "right" : "left",
-            },
-          ]}
-        >
-          {role ? localize(role.names) : ""}
-        </Text>
+  const renderAssignmentGrid = (list) => {
+    return Array.from({ length: Math.ceil(list.length / 2) }, (_, rowIndex) => {
+      const firstAssignment = list[rowIndex * 2];
+      const secondAssignment = list[rowIndex * 2 + 1];
+
+      const firstRole = getRoleById(firstAssignment.roleId);
+      const firstIndex = assignments.indexOf(firstAssignment);
+
+      const secondRole = secondAssignment
+        ? getRoleById(secondAssignment.roleId)
+        : null;
+      const secondIndex = secondAssignment
+        ? assignments.indexOf(secondAssignment)
+        : -1;
+
+      return (
         <View
-          style={styles.playerActions}
-          onStartShouldSetResponder={() => true}
+          key={firstAssignment.playerId}
+          style={[
+            styles.gridRow,
+            { flexDirection: isRTL ? "row-reverse" : "row" },
+          ]}
         >
-          <Text
-            style={[
-              styles.status,
-              type.helper,
-              { color: assignment.alive ? colors.success : colors.danger },
-            ]}
-          >
-            {assignment.alive ? t("statusAlive") : t("statusDead")}
-          </Text>
-          <PrimaryButton
-            label={assignment.alive ? t("markDead") : t("markAlive")}
-            onPress={() =>
-              setPlayerAlive(assignment.playerId, !assignment.alive)
+          <RoleCard
+            role={firstRole}
+            variant="roster"
+            playerName={firstAssignment.playerName}
+            isAlive={firstAssignment.alive}
+            onToggleAlive={() =>
+              setPlayerAlive(firstAssignment.playerId, !firstAssignment.alive)
             }
-            variant={assignment.alive ? "danger" : "primary"}
-            style={styles.actionButton}
+            onInfoPress={setInfoRole}
+            onPress={() =>
+              navigation.navigate("NarratorRoleReveal", {
+                playerId: firstAssignment.playerId,
+              })
+            }
+            abilities={firstRole?.abilities?.filter((a) => a.limited) || []}
+            abilityState={abilityState?.[firstIndex] || {}}
+            onAbilityChange={(abilityId, value) => {
+              const current = abilityState?.[firstIndex]?.[abilityId] || 0;
+              adjustAbilityRemaining(firstIndex, abilityId, value - current);
+            }}
           />
+          {secondAssignment && secondRole ? (
+            <RoleCard
+              role={secondRole}
+              variant="roster"
+              playerName={secondAssignment.playerName}
+              isAlive={secondAssignment.alive}
+              onToggleAlive={() =>
+                setPlayerAlive(
+                  secondAssignment.playerId,
+                  !secondAssignment.alive,
+                )
+              }
+              onInfoPress={setInfoRole}
+              onPress={() =>
+                navigation.navigate("NarratorRoleReveal", {
+                  playerId: secondAssignment.playerId,
+                })
+              }
+              abilities={secondRole?.abilities?.filter((a) => a.limited) || []}
+              abilityState={abilityState?.[secondIndex] || {}}
+              onAbilityChange={(abilityId, value) => {
+                const current = abilityState?.[secondIndex]?.[abilityId] || 0;
+                adjustAbilityRemaining(secondIndex, abilityId, value - current);
+              }}
+            />
+          ) : (
+            <View style={styles.gridPlaceholder} />
+          )}
         </View>
-        {role?.abilities?.some((ability) => ability.limited) && (
-          <View style={[styles.abilities, { borderTopColor: colors.border }]}>
-            <Text style={[styles.abilityTitle, { color: colors.textPrimary }]}>
-              {t("abilities")}
-            </Text>
-            {role.abilities
-              .filter((ability) => ability.limited)
-              .map((ability) => {
-                const current = abilityState?.[index]?.[ability.id] || 0;
-                return (
-                  <AbilityCounter
-                    key={ability.id}
-                    ability={ability}
-                    value={current}
-                    onChange={(value) =>
-                      adjustAbilityRemaining(index, ability.id, value - current)
-                    }
-                  />
-                );
-              })}
-          </View>
-        )}
-      </Pressable>
-    );
+      );
+    });
   };
 
   const aliveAssignments = assignments.filter((assignment) => assignment.alive);
@@ -180,9 +163,7 @@ export default function CompletionScreen({ navigation }) {
           {t("alivePlayers")}
         </Text>
         {aliveAssignments.length > 0 ? (
-          aliveAssignments.map((assignment) =>
-            renderAssignment(assignment, assignments.indexOf(assignment)),
-          )
+          renderAssignmentGrid(aliveAssignments)
         ) : (
           <Text style={[styles.emptySection, { color: colors.textSecondary }]}>
             {t("noLivingPlayers")}
@@ -193,9 +174,7 @@ export default function CompletionScreen({ navigation }) {
           {t("deadPlayers")}
         </Text>
         {deadAssignments.length > 0 ? (
-          deadAssignments.map((assignment) =>
-            renderAssignment(assignment, assignments.indexOf(assignment)),
-          )
+          renderAssignmentGrid(deadAssignments)
         ) : (
           <Text style={[styles.emptySection, { color: colors.textSecondary }]}>
             {t("noDeadPlayers")}
@@ -244,6 +223,12 @@ export default function CompletionScreen({ navigation }) {
         onConfirm={confirmMainMenu}
         onCancel={() => setMainMenuVisible(false)}
       />
+
+      <RoleInfoModal
+        role={infoRole}
+        visible={!!infoRole}
+        onClose={() => setInfoRole(null)}
+      />
     </ScreenContainer>
   );
 }
@@ -264,6 +249,13 @@ const styles = StyleSheet.create({
   },
   roster: { flex: 1, minHeight: 0 },
   rosterContent: { gap: spacing.sm, paddingBottom: spacing.lg },
+  gridRow: {
+    gap: spacing.sm,
+  },
+  gridPlaceholder: {
+    flex: 1,
+    minWidth: 0,
+  },
   sectionTitle: {
     ...typography.section,
     marginTop: spacing.sm,

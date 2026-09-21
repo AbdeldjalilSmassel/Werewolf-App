@@ -1,12 +1,13 @@
-import React from "react";
-import { View, Text, StyleSheet } from "react-native";
+import React, { useState } from "react";
+import { View, Text, StyleSheet, ScrollView } from "react-native";
 import { useTheme, radii, spacing, getTypography, elevation } from "../theme";
 import { useI18n } from "../i18n";
 import { useGame } from "../context/GameContext";
 import { getRoleById } from "../data/roles";
 import ScreenContainer from "../components/ScreenContainer";
 import PrimaryButton from "../components/PrimaryButton";
-import RoleEmblem from "../components/RoleEmblem";
+import RoleCard from "../components/RoleCard";
+import RoleInfoModal from "../components/RoleInfoModal";
 
 export default function NarratorRoleRevealScreen({ navigation, route }) {
   const { colors } = useTheme();
@@ -16,6 +17,7 @@ export default function NarratorRoleRevealScreen({ navigation, route }) {
   const playerId = route.params?.playerId;
   const assignment = assignments?.find((item) => item.playerId === playerId);
   const role = assignment ? getRoleById(assignment.roleId) : null;
+  const [infoRole, setInfoRole] = useState(null);
 
   if (!assignment || !role) {
     return (
@@ -27,7 +29,10 @@ export default function NarratorRoleRevealScreen({ navigation, route }) {
 
   return (
     <ScreenContainer>
-      <View style={styles.content}>
+      <ScrollView
+        contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}
+      >
         <Text style={[styles.eyebrow, type.caption, { color: colors.accent }]}>
           {t("rosterTitle")}
         </Text>
@@ -36,12 +41,11 @@ export default function NarratorRoleRevealScreen({ navigation, route }) {
         >
           {assignment.playerName}
         </Text>
-        <RoleEmblem role={role} icon={role.icon} />
-        <Text
-          style={[styles.roleName, type.display, { color: colors.primary }]}
-        >
-          {localize(role.names)}
-        </Text>
+        <RoleCard
+          role={role}
+          variant="reveal"
+          onInfoPress={() => setInfoRole(role)}
+        />
         <Text
           style={[
             styles.description,
@@ -54,34 +58,38 @@ export default function NarratorRoleRevealScreen({ navigation, route }) {
             },
           ]}
         >
-          {localize(role.detailedDescriptions)}
+          {localize(role.detailedDescriptions || role.descriptions)}
         </Text>
-      </View>
+      </ScrollView>
       <View style={styles.footer}>
         <PrimaryButton label={t("done")} onPress={() => navigation.goBack()} />
       </View>
+
+      <RoleInfoModal
+        role={infoRole}
+        visible={!!infoRole}
+        onClose={() => setInfoRole(null)}
+      />
     </ScreenContainer>
   );
 }
 
 const styles = StyleSheet.create({
   content: {
-    flex: 1,
-    justifyContent: "center",
     alignItems: "center",
-    padding: spacing.lg,
+    paddingVertical: spacing.lg,
+    paddingHorizontal: spacing.md,
     gap: spacing.md,
   },
   eyebrow: { letterSpacing: 1.5, textTransform: "uppercase" },
   playerName: { textAlign: "center" },
-  roleName: { fontSize: 30, textAlign: "center" },
   description: {
     width: "100%",
-    maxWidth: 520,
+    maxWidth: 360,
     borderRadius: radii.md,
     borderWidth: 1,
     padding: spacing.lg,
     ...elevation.low,
   },
-  footer: { paddingBottom: spacing.lg },
+  footer: { paddingBottom: spacing.lg, paddingTop: spacing.sm },
 });

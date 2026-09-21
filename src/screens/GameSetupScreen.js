@@ -26,7 +26,7 @@ import { MAX_PLAYERS, MIN_PLAYERS, validateSetup } from "../game/validation";
 import ScreenContainer from "../components/ScreenContainer";
 import PrimaryButton from "../components/PrimaryButton";
 import IconButton from "../components/IconButton";
-import RoleQuantityRow from "../components/RoleQuantityRow";
+import RoleCard from "../components/RoleCard";
 import RoleInfoModal from "../components/RoleInfoModal";
 import ConfirmDialog from "../components/ConfirmDialog";
 
@@ -315,27 +315,75 @@ export default function GameSetupScreen({ navigation }) {
               >
                 {t(`category_${category}`).toUpperCase()}
               </Text>
-              {rolesInCategory.map((role) => (
-                <RoleQuantityRow
-                  key={role.id}
-                  role={role}
-                  quantity={setup.roleQuantities[role.id] || 0}
-                  onIncrement={() =>
-                    setRoleQuantity(
-                      role.id,
-                      (setup.roleQuantities[role.id] || 0) + 1,
-                    )
-                  }
-                  onDecrement={() =>
-                    setRoleQuantity(
-                      role.id,
-                      Math.max(0, (setup.roleQuantities[role.id] || 0) - 1),
-                    )
-                  }
-                  incrementDisabled={validation.assigned >= setup.playerCount}
-                  onInfoPress={setInfoRole}
-                />
-              ))}
+              {Array.from(
+                { length: Math.ceil(rolesInCategory.length / 2) },
+                (_, rowIndex) => {
+                  const firstRole = rolesInCategory[rowIndex * 2];
+                  const secondRole = rolesInCategory[rowIndex * 2 + 1];
+                  return (
+                    <View
+                      key={rowIndex}
+                      style={[
+                        styles.gridRow,
+                        { flexDirection: isRTL ? "row-reverse" : "row" },
+                      ]}
+                    >
+                      <RoleCard
+                        role={firstRole}
+                        variant="setup"
+                        quantity={setup.roleQuantities[firstRole.id] || 0}
+                        onIncrement={() =>
+                          setRoleQuantity(
+                            firstRole.id,
+                            (setup.roleQuantities[firstRole.id] || 0) + 1,
+                          )
+                        }
+                        onDecrement={() =>
+                          setRoleQuantity(
+                            firstRole.id,
+                            Math.max(
+                              0,
+                              (setup.roleQuantities[firstRole.id] || 0) - 1,
+                            ),
+                          )
+                        }
+                        incrementDisabled={
+                          validation.assigned >= setup.playerCount
+                        }
+                        onInfoPress={setInfoRole}
+                      />
+                      {secondRole ? (
+                        <RoleCard
+                          role={secondRole}
+                          variant="setup"
+                          quantity={setup.roleQuantities[secondRole.id] || 0}
+                          onIncrement={() =>
+                            setRoleQuantity(
+                              secondRole.id,
+                              (setup.roleQuantities[secondRole.id] || 0) + 1,
+                            )
+                          }
+                          onDecrement={() =>
+                            setRoleQuantity(
+                              secondRole.id,
+                              Math.max(
+                                0,
+                                (setup.roleQuantities[secondRole.id] || 0) - 1,
+                              ),
+                            )
+                          }
+                          incrementDisabled={
+                            validation.assigned >= setup.playerCount
+                          }
+                          onInfoPress={setInfoRole}
+                        />
+                      ) : (
+                        <View style={styles.gridPlaceholder} />
+                      )}
+                    </View>
+                  );
+                },
+              )}
             </View>
           );
         })}
@@ -529,6 +577,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
   },
   categoryBlock: { marginBottom: spacing.lg },
+  gridRow: {
+    gap: spacing.sm,
+  },
+  gridPlaceholder: {
+    flex: 1,
+    minWidth: 0,
+  },
   potionCard: {
     borderWidth: 1,
     borderRadius: radii.lg,
