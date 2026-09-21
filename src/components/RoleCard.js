@@ -6,6 +6,7 @@ import {
   Pressable,
   StyleSheet,
   Platform,
+  useWindowDimensions,
 } from "react-native";
 import { useTheme, radii, spacing, getTypography } from "../theme";
 import { useI18n } from "../i18n";
@@ -17,18 +18,21 @@ import AbilityCounter from "./AbilityCounter";
 /**
  * Reusable RoleCard component.
  *
- * NOTE: The artwork image itself IS the card (it contains its own frame/border).
- * There are NO surrounding card borders, boxes, backgrounds, or elevations.
+ * DESIGN PRINCIPLE: THE ARTWORK IS THE CARD.
+ * - No outer borders, boxes, or card backgrounds around the artwork.
+ * - No separate role name text rendered outside the card (the artwork contains the role name).
+ * - Small 'i' info button is positioned INSIDE the card boundaries as an overlay.
  *
  * Supported variants:
- * - 'normal': Role image + role name + 'i' info button.
- * - 'setup': Role image + role name + 'i' info button + minimal [- count +] stepper below.
- * - 'reveal': Hero presentation on Role Reveal screen.
- * - 'roster': Player name + role image + role name + 'i' info button + narrator controls below.
+ * - 'normal': Role card image with overlay 'i' info button.
+ * - 'setup': Role card image in 2-column grid + minimal [- count +] stepper directly below.
+ * - 'reveal': Centered, prominent responsive role card for the Role Reveal screen.
+ * - 'inspection': Focused, well-proportioned role card for narrator player inspection.
+ * - 'roster': Minimal player name header + role card in 2-column grid + narrator controls.
  */
 export default function RoleCard({
   role,
-  variant = "normal", // 'normal' | 'setup' | 'reveal' | 'roster'
+  variant = "normal", // 'normal' | 'setup' | 'reveal' | 'inspection' | 'roster'
   onInfoPress,
   onPress,
   // Setup variant props
@@ -46,16 +50,18 @@ export default function RoleCard({
   style,
 }) {
   const { colors } = useTheme();
-  const { t, localize, isRTL } = useI18n();
+  const { t, isRTL } = useI18n();
   const type = getTypography(isRTL);
+  const { width: screenWidth, height: screenHeight } = useWindowDimensions();
 
   if (!role) return null;
 
   const cardAsset = getRoleCardAsset(role);
-  const localizedName = localize(role.names);
   const isSelected = variant === "setup" && quantity > 0;
   const isDead = variant === "roster" && !isAlive;
+  const isGrid = variant === "setup" || variant === "roster";
   const isReveal = variant === "reveal";
+  const isInspection = variant === "inspection";
 
   const handleInfoPress = (e) => {
     e?.stopPropagation?.();
@@ -64,8 +70,42 @@ export default function RoleCard({
     }
   };
 
+  // Card aspect ratio: 1024 / 1228 = 0.833876 (Height = Width * 1.1992)
+  const CARD_RATIO = 1024 / 1228;
+
+  let cardWidth;
+  let cardHeight;
+
+  if (isReveal) {
+    // Reveal: prominent centerpiece.
+    // Leave space for topBar, progress badge, "You are", and "Hide Role" button (~270px non-card space).
+    const maxAvailableH = Math.max(180, (screenHeight - 270) * 0.82);
+    const maxAvailableW = Math.min(screenWidth - 48, 280);
+    cardWidth = maxAvailableW;
+    cardHeight = Math.round(cardWidth / CARD_RATIO);
+    if (cardHeight > maxAvailableH) {
+      cardHeight = Math.round(maxAvailableH);
+      cardWidth = Math.round(cardHeight * CARD_RATIO);
+    }
+  } else if (isInspection) {
+    // Inspection: focused card leaving room for player name, description box, and "Done" button (~320px non-card space).
+    const maxAvailableH = Math.max(150, (screenHeight - 330) * 0.65);
+    const maxAvailableW = Math.min(screenWidth - 64, 210);
+    cardWidth = maxAvailableW;
+    cardHeight = Math.round(cardWidth / CARD_RATIO);
+    if (cardHeight > maxAvailableH) {
+      cardHeight = Math.round(maxAvailableH);
+      cardWidth = Math.round(cardHeight * CARD_RATIO);
+    }
+  }
+
   return (
-    <View style={[styles.container, style]}>
+    <View
+      style={[
+        isGrid ? styles.gridContainer : styles.standaloneContainer,
+        style,
+      ]}
+    >
       {/* Roster variant: Minimal Player Name Header */}
       {variant === "roster" && playerName && (
         <View
@@ -91,13 +131,15 @@ export default function RoleCard({
         </View>
       )}
 
-      {/* Role Image — The image ITSELF is the card. No outer border, no card container. */}
+      {/* Role Card Image — THE ARTWORK IS THE CARD.
+          Deterministic dimensions prevent any overflow, jumping, or clipping. */}
       <Pressable
         onPress={onPress}
         disabled={!onPress}
         style={({ pressed }) => [
-          styles.imageWrapper,
-          isReveal && styles.revealImageWrapper,
+          isGrid
+            ? styles.gridImageWrapper
+            : { width: cardWidth, height: cardHeight },
           isDead && styles.deadImageWrapper,
           pressed && onPress && styles.imagePressed,
         ]}
@@ -110,56 +152,30 @@ export default function RoleCard({
           />
         ) : (
           <View style={styles.imageFallback}>
-            <Text style={{ fontSize: isReveal ? 54 : 36 }}>{role.icon || "🃏"}</Text>
+            <Text style={{ fontSize: isReveal ? 54 : 36 }}>
+              {role.icon || "🃏"}
+            </Text>
           </View>
         )}
-      </Pressable>
 
-      {/* Role Name + Info Button Row */}
-      <View
-        style={[
-          styles.nameRow,
-          { flexDirection: isRTL ? "row-reverse" : "row" },
-        ]}
-      >
-        <Text
-          style={[
-            styles.roleName,
-            isReveal ? type.display : type.card,
-            {
-              color: isDead ? colors.textSecondary : colors.textPrimary,
-              textAlign: "center",
-            },
-          ]}
-        >
-          {localizedName}
-        </Text>
-
+        {/* Small 'i' info button positioned INSIDE the card boundaries */}
         {onInfoPress && (
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={t("roleInformation")}
-            hitSlop={8}
+            hitSlop={12}
             onPress={handleInfoPress}
             style={[
               styles.infoButton,
               {
-                borderColor: colors.borderStrong || colors.border,
-                backgroundColor: colors.surfaceVariant,
+                [isRTL ? "left" : "right"]: 8,
               },
             ]}
           >
-            <Text
-              style={[
-                styles.infoButtonText,
-                { color: colors.textPrimary },
-              ]}
-            >
-              i
-            </Text>
+            <Text style={styles.infoButtonText}>i</Text>
           </Pressable>
         )}
-      </View>
+      </Pressable>
 
       {/* Setup variant: Add / Remove controls immediately BELOW the card (minimal UI controls, no outer box) */}
       {variant === "setup" && (
@@ -255,11 +271,17 @@ export default function RoleCard({
 }
 
 const styles = StyleSheet.create({
-  container: {
+  gridContainer: {
     flex: 1,
     minWidth: 0,
-    marginBottom: spacing.lg,
+    marginBottom: spacing.md,
     alignItems: "center",
+  },
+  standaloneContainer: {
+    alignItems: "center",
+    justifyContent: "center",
+    flexGrow: 0,
+    flexShrink: 0,
   },
   playerHeader: {
     paddingHorizontal: spacing.xs,
@@ -276,20 +298,15 @@ const styles = StyleSheet.create({
     fontWeight: "700",
     fontSize: 13,
   },
-  imageWrapper: {
+  gridImageWrapper: {
     width: "100%",
     aspectRatio: 1024 / 1228,
+    position: "relative",
     alignItems: "center",
     justifyContent: "center",
   },
-  revealImageWrapper: {
-    width: "100%",
-    maxWidth: 320,
-    aspectRatio: 1024 / 1228,
-    alignSelf: "center",
-  },
   deadImageWrapper: {
-    opacity: 0.52,
+    opacity: 0.48,
   },
   imagePressed: {
     opacity: 0.85,
@@ -303,35 +320,25 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  nameRow: {
-    marginTop: 6,
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 6,
-    paddingHorizontal: 2,
-    flexWrap: "wrap",
-    width: "100%",
-  },
-  roleName: {
-    fontSize: 14,
-    lineHeight: 18,
-    fontWeight: "700",
-    textAlign: "center",
-    flexShrink: 1,
-  },
   infoButton: {
-    width: 20,
-    height: 20,
-    borderRadius: 10,
+    position: "absolute",
+    top: 8,
+    width: 22,
+    height: 22,
+    borderRadius: 11,
     borderWidth: 1,
+    borderColor: "rgba(255, 255, 255, 0.75)",
+    backgroundColor: "rgba(20, 24, 28, 0.68)",
     alignItems: "center",
     justifyContent: "center",
+    zIndex: 10,
     ...Platform.select({
       web: { cursor: "pointer" },
       default: {},
     }),
   },
   infoButtonText: {
+    color: "#FFFFFF",
     fontSize: 12,
     fontWeight: "800",
     fontFamily: Platform.select({ ios: "Georgia", default: "serif" }),
@@ -340,7 +347,7 @@ const styles = StyleSheet.create({
     marginTop: Platform.select({ ios: -1, android: -1.5, default: 0 }),
   },
   stepperRow: {
-    marginTop: 8,
+    marginTop: 6,
     alignItems: "center",
     justifyContent: "center",
     gap: spacing.sm,
@@ -356,7 +363,7 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   rosterControls: {
-    marginTop: 8,
+    marginTop: 6,
     gap: spacing.xs,
     width: "100%",
   },

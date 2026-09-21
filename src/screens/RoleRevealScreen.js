@@ -262,7 +262,7 @@ export default function RoleRevealScreen({ navigation }) {
         )}
 
         {phase === PHASE.REVEALED && (
-          <>
+          <View style={styles.revealedContent}>
             <Text
               style={[
                 styles.youAre,
@@ -281,9 +281,9 @@ export default function RoleRevealScreen({ navigation }) {
               label={t("hideRole")}
               onPress={handleHide}
               variant="danger"
-              style={{ marginTop: 24, width: "100%", maxWidth: 320 }}
+              style={styles.hideButton}
             />
-          </>
+          </View>
         )}
       </View>
 
@@ -370,14 +370,21 @@ const styles = StyleSheet.create({
     minHeight: 52,
   },
   errorText: { marginTop: spacing.sm, ...typography.helper, fontWeight: "600" },
-  youAre: { ...typography.body, fontWeight: "600" },
-  roleName: {
-    maxWidth: "100%",
-    flexShrink: 1,
-    ...typography.display,
-    fontSize: 32,
-    letterSpacing: 1,
-    marginTop: 4,
+  revealedContent: {
+    width: "100%",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: spacing.md,
+  },
+  youAre: {
+    ...typography.body,
+    fontWeight: "700",
+    letterSpacing: 1.5,
+    textTransform: "uppercase",
     textAlign: "center",
+  },
+  hideButton: {
+    width: "100%",
+    maxWidth: 280,
   },
 });

@@ -30,40 +30,62 @@ export default function NarratorRoleRevealScreen({ navigation, route }) {
   return (
     <ScreenContainer>
       <ScrollView
-        contentContainerStyle={styles.content}
+        contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        <Text style={[styles.eyebrow, type.caption, { color: colors.accent }]}>
-          {t("rosterTitle")}
-        </Text>
-        <Text
-          style={[styles.playerName, type.title, { color: colors.textPrimary }]}
-        >
-          {assignment.playerName}
-        </Text>
-        <RoleCard
-          role={role}
-          variant="reveal"
-          onInfoPress={() => setInfoRole(role)}
-        />
-        <Text
-          style={[
-            styles.description,
-            type.body,
-            {
-              color: colors.textSecondary,
-              textAlign: isRTL ? "right" : "left",
-              backgroundColor: colors.surface,
-              borderColor: colors.border,
-            },
-          ]}
-        >
-          {localize(role.detailedDescriptions || role.descriptions)}
-        </Text>
+        <View style={styles.inspectionGroup}>
+          <Text
+            style={[styles.eyebrow, type.caption, { color: colors.accent }]}
+          >
+            {t("rosterTitle")}
+          </Text>
+
+          <Text
+            style={[
+              styles.playerName,
+              type.title,
+              { color: colors.textPrimary },
+            ]}
+          >
+            {assignment.playerName}
+          </Text>
+
+          <RoleCard
+            role={role}
+            variant="inspection"
+            onInfoPress={() => setInfoRole(role)}
+          />
+
+          <View
+            style={[
+              styles.descriptionBox,
+              {
+                backgroundColor: colors.surface,
+                borderColor: colors.border,
+              },
+            ]}
+          >
+            <Text
+              style={[
+                styles.descriptionText,
+                type.body,
+                {
+                  color: colors.textSecondary,
+                  textAlign: isRTL ? "right" : "left",
+                },
+              ]}
+            >
+              {localize(role.detailedDescriptions || role.descriptions)}
+            </Text>
+          </View>
+
+          <PrimaryButton
+            label={t("done")}
+            onPress={() => navigation.goBack()}
+            style={styles.doneButton}
+          />
+        </View>
       </ScrollView>
-      <View style={styles.footer}>
-        <PrimaryButton label={t("done")} onPress={() => navigation.goBack()} />
-      </View>
 
       <RoleInfoModal
         role={infoRole}
@@ -75,21 +97,43 @@ export default function NarratorRoleRevealScreen({ navigation, route }) {
 }
 
 const styles = StyleSheet.create({
-  content: {
+  scrollContent: {
+    flexGrow: 1,
     alignItems: "center",
+    justifyContent: "center",
     paddingVertical: spacing.lg,
     paddingHorizontal: spacing.md,
-    gap: spacing.md,
   },
-  eyebrow: { letterSpacing: 1.5, textTransform: "uppercase" },
-  playerName: { textAlign: "center" },
-  description: {
+  inspectionGroup: {
     width: "100%",
-    maxWidth: 360,
+    maxWidth: 340,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: spacing.sm,
+  },
+  eyebrow: {
+    letterSpacing: 1.5,
+    textTransform: "uppercase",
+    textAlign: "center",
+  },
+  playerName: {
+    textAlign: "center",
+    marginBottom: spacing.xs,
+  },
+  descriptionBox: {
+    width: "100%",
     borderRadius: radii.md,
     borderWidth: 1,
-    padding: spacing.lg,
+    padding: spacing.md,
+    marginTop: spacing.xs,
     ...elevation.low,
   },
-  footer: { paddingBottom: spacing.lg, paddingTop: spacing.sm },
+  descriptionText: {
+    fontSize: 14,
+    lineHeight: 20,
+  },
+  doneButton: {
+    width: "100%",
+    marginTop: spacing.xs,
+  },
 });
