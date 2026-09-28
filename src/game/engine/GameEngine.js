@@ -3,6 +3,8 @@ import {
   ACTION_TYPES,
   TIE_BREAKERS,
   WINNERS,
+  GAME_MODES,
+  HANDOFF_STAGES,
 } from "./constants.js";
 import { getPlayerTeam, getInvestigativeTeam } from "./roleRegistry.js";
 import { getEligibleNightActions } from "./NightOrder.js";
@@ -83,6 +85,12 @@ export function createInitialGameState({ assignments = [], setup = {} }) {
     phaseReturnAfterDeathTrigger: null,
     votes: {},
     tieBreaker: setup.tieBreaker || TIE_BREAKERS.NO_ELIMINATION,
+    gameMode: setup.gameMode || GAME_MODES.NARRATOR,
+    passPlay: {
+      handoffQueue: [],
+      handoffIndex: 0,
+      handoffStage: HANDOFF_STAGES.HANDOFF,
+    },
     winner: null,
     gameOver: false,
     winReason: null,
@@ -106,6 +114,18 @@ export function startNight(state) {
       cupidTargets: null,
     },
   };
+
+  // If Pass & Play mode: queue all living players in player order for the night
+  if (state.gameMode === GAME_MODES.PASS_AND_PLAY) {
+    const livingPlayers = nextState.players.filter((p) => p.alive);
+    nextState.passPlay = {
+      handoffQueue: livingPlayers.map((p) => p.id),
+      handoffIndex: 0,
+      handoffStage: HANDOFF_STAGES.HANDOFF,
+    };
+    nextState.phase = GAME_PHASES.NIGHT_ACTION;
+    return nextState;
+  }
 
   const eligibleActions = getEligibleNightActions(nextState);
   nextState.currentNightActions = eligibleActions;
@@ -222,7 +242,28 @@ export function resolveNight(state) {
       deaths: resolution.confirmedDeaths,
     },
     pendingDeathTriggers: resolution.pendingDeathTriggers,
+    dayNumber: state.nightNumber,
   };
+
+  if (nextState.pendingDeathTriggers.length > 0) {
+    const nextTriggers = [...nextState.pendingDeathTriggers];
+    const activeTrigger = nextTriggers.shift();
+    const isPassPlay = nextState.gameMode === GAME_MODES.PASS_AND_PLAY;
+    return {
+      ...nextState,
+      phase: GAME_PHASES.DEATH_TRIGGER,
+      pendingDeathTriggers: nextTriggers,
+      activeDeathTrigger: activeTrigger,
+      phaseReturnAfterDeathTrigger: GAME_PHASES.DAYBREAK,
+      passPlay: isPassPlay
+        ? {
+            handoffQueue: [activeTrigger.hunterId],
+            handoffIndex: 0,
+            handoffStage: HANDOFF_STAGES.HANDOFF,
+          }
+        : nextState.passPlay,
+    };
+  }
 
   const win = checkWinCondition(nextState);
   if (win.ended) {
@@ -232,18 +273,6 @@ export function resolveNight(state) {
       gameOver: true,
       winner: win.winner,
       winReason: win.reason,
-    };
-  }
-
-  if (nextState.pendingDeathTriggers.length > 0) {
-    const nextTriggers = [...nextState.pendingDeathTriggers];
-    const activeTrigger = nextTriggers.shift();
-    return {
-      ...nextState,
-      phase: GAME_PHASES.DEATH_TRIGGER,
-      pendingDeathTriggers: nextTriggers,
-      activeDeathTrigger: activeTrigger,
-      phaseReturnAfterDeathTrigger: GAME_PHASES.DAYBREAK,
     };
   }
 
@@ -265,6 +294,20 @@ export function proceedToDiscussion(state) {
 
 export function proceedToVoting(state) {
   if (state.phase !== GAME_PHASES.DISCUSSION) return state;
+
+  if (state.gameMode === GAME_MODES.PASS_AND_PLAY) {
+    const livingPlayers = state.players.filter((p) => p.alive);
+    return {
+      ...state,
+      phase: GAME_PHASES.VOTING,
+      votes: {},
+      passPlay: {
+        handoffQueue: livingPlayers.map((p) => p.id),
+        handoffIndex: 0,
+        handoffStage: HANDOFF_STAGES.HANDOFF,
+      },
+    };
+  }
 
   return {
     ...state,
@@ -316,6 +359,26 @@ export function resolveVoting(state) {
     pendingDeathTriggers: resolution.pendingDeathTriggers,
   };
 
+  if (nextState.pendingDeathTriggers.length > 0) {
+    const nextTriggers = [...nextState.pendingDeathTriggers];
+    const activeTrigger = nextTriggers.shift();
+    const isPassPlay = nextState.gameMode === GAME_MODES.PASS_AND_PLAY;
+    return {
+      ...nextState,
+      phase: GAME_PHASES.DEATH_TRIGGER,
+      pendingDeathTriggers: nextTriggers,
+      activeDeathTrigger: activeTrigger,
+      phaseReturnAfterDeathTrigger: GAME_PHASES.VOTE_RESOLUTION,
+      passPlay: isPassPlay
+        ? {
+            handoffQueue: [activeTrigger.hunterId],
+            handoffIndex: 0,
+            handoffStage: HANDOFF_STAGES.HANDOFF,
+          }
+        : nextState.passPlay,
+    };
+  }
+
   const win = checkWinCondition(nextState);
   if (win.ended) {
     return {
@@ -324,18 +387,6 @@ export function resolveVoting(state) {
       gameOver: true,
       winner: win.winner,
       winReason: win.reason,
-    };
-  }
-
-  if (nextState.pendingDeathTriggers.length > 0) {
-    const nextTriggers = [...nextState.pendingDeathTriggers];
-    const activeTrigger = nextTriggers.shift();
-    return {
-      ...nextState,
-      phase: GAME_PHASES.DEATH_TRIGGER,
-      pendingDeathTriggers: nextTriggers,
-      activeDeathTrigger: activeTrigger,
-      phaseReturnAfterDeathTrigger: GAME_PHASES.VOTE_RESOLUTION,
     };
   }
 
@@ -405,12 +456,20 @@ export function submitDeathTrigger(state, payload = {}) {
   if (nextState.pendingDeathTriggers.length > 0) {
     const nextTriggers = [...nextState.pendingDeathTriggers];
     const nextActive = nextTriggers.shift();
+    const isPassPlay = nextState.gameMode === GAME_MODES.PASS_AND_PLAY;
     return {
       success: true,
       state: {
         ...nextState,
         pendingDeathTriggers: nextTriggers,
         activeDeathTrigger: nextActive,
+        passPlay: isPassPlay
+          ? {
+              handoffQueue: [nextActive.hunterId],
+              handoffIndex: 0,
+              handoffStage: HANDOFF_STAGES.HANDOFF,
+            }
+          : nextState.passPlay,
       },
     };
   }
@@ -428,4 +487,160 @@ export function submitDeathTrigger(state, payload = {}) {
 export function proceedToNextNight(state) {
   if (state.phase !== GAME_PHASES.VOTE_RESOLUTION) return state;
   return startNight(state);
+}
+
+// ---------------------------------------------------------------------------
+// Pass & Play Mode Specialized Dispatchers
+// ---------------------------------------------------------------------------
+
+export function setPassPlayHandoffStage(state, stage) {
+  return {
+    ...state,
+    passPlay: {
+      ...state.passPlay,
+      handoffStage: stage,
+    },
+  };
+}
+
+export function investigatePassPlayTarget(state, seerId, targetId) {
+  const player = state.players.find((p) => p.id === seerId);
+  if (!player || !player.alive || player.roleId !== "seer") {
+    return { success: false, error: "Only a living Seer can investigate.", state };
+  }
+  const targetPlayer = state.players.find((p) => p.id === targetId);
+  if (!targetPlayer || !targetPlayer.alive) {
+    return { success: false, error: "Must choose a living target.", state };
+  }
+  const resultTeam = getInvestigativeTeam(targetPlayer);
+  const investigation = {
+    targetId,
+    targetName: targetPlayer.name,
+    targetRole: targetPlayer.roleId,
+    resultTeam,
+  };
+  const nextState = {
+    ...state,
+    nightResults: {
+      ...state.nightResults,
+      investigation,
+    },
+    pendingNightActions: {
+      ...state.pendingNightActions,
+      seerTarget: targetId,
+    },
+    roleState: {
+      ...state.roleState,
+      seer: {
+        ...state.roleState.seer,
+        history: [...state.roleState.seer.history, investigation],
+      },
+    },
+  };
+  return { success: true, state: nextState, investigation };
+}
+
+export function submitPassPlayNightAction(state, playerId, payload = {}) {
+  const player = state.players.find((p) => p.id === playerId);
+  if (!player || !player.alive) {
+    return { success: false, error: "Player is not eligible to act.", state };
+  }
+
+  let nextState = {
+    ...state,
+    roleState: {
+      ...state.roleState,
+      witch: { ...state.roleState.witch },
+      doctor: { ...state.roleState.doctor },
+      seer: { ...state.roleState.seer, history: [...state.roleState.seer.history] },
+      hunter: { ...state.roleState.hunter },
+    },
+    pendingNightActions: { ...state.pendingNightActions },
+    nightResults: { ...state.nightResults },
+    passPlay: { ...state.passPlay },
+  };
+
+  if (player.roleId === "werewolf" && payload.targetId) {
+    nextState.pendingNightActions.werewolfTarget = payload.targetId;
+  } else if (player.roleId === "doctor" && payload.targetId) {
+    if (nextState.roleState.doctor.lastProtectedId === payload.targetId) {
+      return {
+        success: false,
+        error: "Cannot protect the same player two nights in a row.",
+        state,
+      };
+    }
+    nextState.pendingNightActions.doctorTarget = payload.targetId;
+    nextState.roleState.doctor.lastProtectedId = payload.targetId;
+  } else if (player.roleId === "seer" && payload.targetId) {
+    if (nextState.pendingNightActions.seerTarget !== payload.targetId) {
+      const targetPlayer = nextState.players.find((p) => p.id === payload.targetId);
+      const resultTeam = targetPlayer ? getInvestigativeTeam(targetPlayer) : null;
+      const investigation = {
+        targetId: payload.targetId,
+        targetName: targetPlayer?.name || "",
+        targetRole: targetPlayer?.roleId || "",
+        resultTeam,
+      };
+      nextState.nightResults.investigation = investigation;
+      nextState.roleState.seer.history.push(investigation);
+      nextState.pendingNightActions.seerTarget = payload.targetId;
+    }
+  } else if (player.roleId === "witch") {
+    if (payload.heal && (nextState.roleState.witch.healingPotions ?? 1) > 0) {
+      nextState.pendingNightActions.witchHeal = true;
+      nextState.roleState.witch.healingPotions = Math.max(
+        0,
+        nextState.roleState.witch.healingPotions - 1,
+      );
+    }
+    if (payload.poisonTargetId && (nextState.roleState.witch.poisonPotions ?? 1) > 0) {
+      nextState.pendingNightActions.witchPoisonTarget = payload.poisonTargetId;
+      nextState.roleState.witch.poisonPotions = Math.max(
+        0,
+        nextState.roleState.witch.poisonPotions - 1,
+      );
+    }
+  } else if (player.roleId === "cupid" && payload.targetA && payload.targetB) {
+    nextState.lovers = [payload.targetA, payload.targetB];
+  }
+
+  // Advance handoff queue
+  const nextIndex = state.passPlay.handoffIndex + 1;
+  if (nextIndex < state.passPlay.handoffQueue.length) {
+    nextState.passPlay.handoffIndex = nextIndex;
+    nextState.passPlay.handoffStage = HANDOFF_STAGES.HANDOFF;
+    return { success: true, state: nextState };
+  }
+
+  // All players done -> Automatically resolve night!
+  const resolved = resolveNight(nextState);
+  return { success: true, state: resolved };
+}
+
+export function submitPassPlayVote(state, voterId, targetId) {
+  const player = state.players.find((p) => p.id === voterId);
+  if (!player || !player.alive) {
+    return { success: false, error: "Dead players cannot vote.", state };
+  }
+
+  let nextState = {
+    ...state,
+    votes: {
+      ...state.votes,
+      [voterId]: targetId,
+    },
+    passPlay: { ...state.passPlay },
+  };
+
+  const nextIndex = state.passPlay.handoffIndex + 1;
+  if (nextIndex < state.passPlay.handoffQueue.length) {
+    nextState.passPlay.handoffIndex = nextIndex;
+    nextState.passPlay.handoffStage = HANDOFF_STAGES.HANDOFF;
+    return { success: true, state: nextState };
+  }
+
+  // All votes collected -> Automatically resolve voting!
+  const resolved = resolveVoting(nextState);
+  return { success: true, state: resolved };
 }

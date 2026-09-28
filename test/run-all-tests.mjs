@@ -6,6 +6,8 @@ import {
   TEAMS,
   WINNERS,
   TIE_BREAKERS,
+  GAME_MODES,
+  HANDOFF_STAGES,
 } from "../src/game/engine/constants.js";
 import {
   createInitialGameState,
@@ -19,7 +21,12 @@ import {
   resolveVoting,
   submitDeathTrigger,
   proceedToNextNight,
+  setPassPlayHandoffStage,
+  submitPassPlayNightAction,
+  submitPassPlayVote,
+  investigatePassPlayTarget,
 } from "../src/game/engine/GameEngine.js";
+import { getScopedPlayerView } from "../src/game/engine/PlayerViewFilter.js";
 
 // Helper to build standard game setups
 function createGame(roles) {
@@ -568,4 +575,232 @@ test("TEST 19: Lycan appears as Werewolf to Seer but belongs to Village team", (
   // But player team is Village
   assert.equal(state.players.find((p) => p.id === "p3").team, TEAMS.VILLAGE);
 });
+
+test("TEST 20: Pass & Play: All living players queued for night; privacy filter returns ONLY scoped player info", () => {
+  const roles = ["werewolf", "werewolf", "seer", "doctor", "villager"];
+  const assignments = roles.map((r, i) => ({
+    playerId: `p${i + 1}`,
+    playerName: `Player ${i + 1}`,
+    roleId: r,
+    alive: true,
+  }));
+  let state = createInitialGameState({
+    assignments,
+    setup: { gameMode: GAME_MODES.PASS_AND_PLAY },
+  });
+
+  state = startNight(state);
+
+  // All 5 living players must be in the queue in order
+  assert.equal(state.passPlay.handoffQueue.length, 5);
+  assert.deepEqual(state.passPlay.handoffQueue, ["p1", "p2", "p3", "p4", "p5"]);
+  assert.equal(state.passPlay.handoffIndex, 0);
+  assert.equal(state.passPlay.handoffStage, HANDOFF_STAGES.HANDOFF);
+
+  // Check scoped view for p1 (Werewolf)
+  const p1View = getScopedPlayerView(state, "p1");
+  assert.equal(p1View.roleId, "werewolf");
+  assert.equal(p1View.team, TEAMS.WEREWOLF);
+  assert.equal(p1View.wolfTeammates.length, 1);
+  assert.equal(p1View.wolfTeammates[0].id, "p2");
+  // CRITICAL: Must not leak roles of p3, p4, p5!
+  assert.equal(p1View.livingTargets.length, 5);
+  p1View.livingTargets.forEach((t) => {
+    assert.strictEqual(t.roleId, undefined);
+    assert.strictEqual(t.team, undefined);
+  });
+
+  // Check scoped view for p5 (Villager)
+  const p5View = getScopedPlayerView(state, "p5");
+  assert.equal(p5View.roleId, "villager");
+  assert.strictEqual(p5View.wolfTeammates, undefined);
+  assert.strictEqual(p5View.hasWolfAction, undefined);
+  assert.strictEqual(p5View.hasSeerAction, undefined);
+  assert.strictEqual(p5View.hasDoctorAction, undefined);
+  p5View.livingTargets.forEach((t) => {
+    assert.strictEqual(t.roleId, undefined);
+    assert.strictEqual(t.team, undefined);
+  });
+});
+
+test("TEST 21: Pass & Play: Full night cycle completes via handoffs and auto-resolves to Daybreak", () => {
+  const roles = ["werewolf", "doctor", "seer", "villager"];
+  const assignments = roles.map((r, i) => ({
+    playerId: `p${i + 1}`,
+    playerName: `Player ${i + 1}`,
+    roleId: r,
+    alive: true,
+  }));
+  let state = createInitialGameState({
+    assignments,
+    setup: { gameMode: GAME_MODES.PASS_AND_PLAY },
+  });
+
+  state = startNight(state);
+  assert.equal(state.phase, GAME_PHASES.NIGHT_ACTION);
+
+  // Player 1 (Werewolf) attacks Player 4
+  state = setPassPlayHandoffStage(state, HANDOFF_STAGES.CONFIRM);
+  state = setPassPlayHandoffStage(state, HANDOFF_STAGES.ACTIVE);
+  let res = submitPassPlayNightAction(state, "p1", { targetId: "p4" });
+  assert.equal(res.success, true);
+  state = res.state;
+  assert.equal(state.passPlay.handoffIndex, 1); // Advanced to Player 2
+  assert.equal(state.passPlay.handoffStage, HANDOFF_STAGES.HANDOFF);
+
+  // Player 2 (Doctor) protects Player 3 (Doctor does NOT protect p4)
+  res = submitPassPlayNightAction(state, "p2", { targetId: "p3" });
+  assert.equal(res.success, true);
+  state = res.state;
+  assert.equal(state.passPlay.handoffIndex, 2); // Advanced to Player 3
+
+  // Player 3 (Seer) investigates Player 1
+  const invRes = investigatePassPlayTarget(state, "p3", "p1");
+  assert.equal(invRes.success, true);
+  assert.equal(invRes.investigation.resultTeam, TEAMS.WEREWOLF);
+  state = invRes.state;
+
+  res = submitPassPlayNightAction(state, "p3", { targetId: "p1" });
+  assert.equal(res.success, true);
+  state = res.state;
+  assert.equal(state.passPlay.handoffIndex, 3); // Advanced to Player 4
+
+  // Player 4 (Villager) takes phone, sees sleeping text, passes
+  res = submitPassPlayNightAction(state, "p4", {});
+  assert.equal(res.success, true);
+  state = res.state;
+
+  // Last player finished -> Night AUTOMATICALLY resolved!
+  assert.equal(state.phase, GAME_PHASES.DAYBREAK);
+  assert.equal(state.dayNumber, 1);
+  // Player 4 was attacked and not protected -> died!
+  assert.equal(state.players.find((p) => p.id === "p4").alive, false);
+  assert.equal(state.nightResults.deaths.length, 1);
+  assert.equal(state.nightResults.deaths[0].playerId, "p4");
+});
+
+test("TEST 22: Pass & Play: Secret voting handoff queue auto-resolves elimination & win detection", () => {
+  const roles = ["werewolf", "villager", "villager"];
+  const assignments = roles.map((r, i) => ({
+    playerId: `p${i + 1}`,
+    playerName: `Player ${i + 1}`,
+    roleId: r,
+    alive: true,
+  }));
+  let state = createInitialGameState({
+    assignments,
+    setup: { gameMode: GAME_MODES.PASS_AND_PLAY },
+  });
+
+  // Jump to Discussion then Voting
+  state.phase = GAME_PHASES.DISCUSSION;
+  state = proceedToVoting(state);
+
+  assert.equal(state.phase, GAME_PHASES.VOTING);
+  assert.deepEqual(state.passPlay.handoffQueue, ["p1", "p2", "p3"]);
+  assert.equal(state.passPlay.handoffIndex, 0);
+
+  // Player 1 votes for p2
+  let res = submitPassPlayVote(state, "p1", "p2");
+  assert.equal(res.success, true);
+  state = res.state;
+  assert.equal(state.passPlay.handoffIndex, 1);
+
+  // Player 2 votes for p1 (werewolf)
+  res = submitPassPlayVote(state, "p2", "p1");
+  assert.equal(res.success, true);
+  state = res.state;
+  assert.equal(state.passPlay.handoffIndex, 2);
+
+  // Player 3 votes for p1 (werewolf)
+  res = submitPassPlayVote(state, "p3", "p1");
+  assert.equal(res.success, true);
+  state = res.state;
+
+  // All votes submitted -> Voting AUTOMATICALLY resolved!
+  // p1 had 2 votes vs p2 had 1 vote -> p1 eliminated -> Werewolf died -> Village Wins!
+  assert.equal(state.phase, GAME_PHASES.GAME_OVER);
+  assert.equal(state.gameOver, true);
+  assert.equal(state.winner, WINNERS.VILLAGE);
+  assert.equal(state.players.find((p) => p.id === "p1").alive, false);
+});
+
+test("TEST 23: Pass & Play: Hunter eliminated in voting gets queued for private death trigger handoff", () => {
+  const roles = ["werewolf", "hunter", "villager"];
+  const assignments = roles.map((r, i) => ({
+    playerId: `p${i + 1}`,
+    playerName: `Player ${i + 1}`,
+    roleId: r,
+    alive: true,
+  }));
+  let state = createInitialGameState({
+    assignments,
+    setup: { gameMode: GAME_MODES.PASS_AND_PLAY },
+  });
+
+  state.phase = GAME_PHASES.DISCUSSION;
+  state = proceedToVoting(state);
+
+  // p1 and p3 vote out Hunter (p2)
+  state = submitPassPlayVote(state, "p1", "p2").state;
+  state = submitPassPlayVote(state, "p2", "p1").state;
+  state = submitPassPlayVote(state, "p3", "p2").state;
+
+  // Voting resolved: p2 (hunter) died, but before ending, Hunter triggers death action!
+  assert.equal(state.phase, GAME_PHASES.DEATH_TRIGGER);
+  assert.equal(state.activeDeathTrigger.type, "hunter");
+  assert.deepEqual(state.passPlay.handoffQueue, ["p2"]);
+  assert.equal(state.passPlay.handoffStage, HANDOFF_STAGES.HANDOFF);
+
+  // Hunter (p2) gets phone, shoots werewolf (p1)
+  const res = submitDeathTrigger(state, { targetId: "p1" });
+  assert.equal(res.success, true);
+  state = res.state;
+
+  // Werewolf died -> Village Victory!
+  assert.equal(state.phase, GAME_PHASES.GAME_OVER);
+  assert.equal(state.winner, WINNERS.VILLAGE);
+});
+
+test("TEST 24: Pass & Play: Witch sees werewolf victim, heals victim, and poisons werewolf", () => {
+  const roles = ["werewolf", "witch", "villager"];
+  const assignments = roles.map((r, i) => ({
+    playerId: `p${i + 1}`,
+    playerName: `Player ${i + 1}`,
+    roleId: r,
+    alive: true,
+  }));
+  let state = createInitialGameState({
+    assignments,
+    setup: { gameMode: GAME_MODES.PASS_AND_PLAY },
+  });
+
+  state = startNight(state);
+
+  // Player 1 (Werewolf) attacks Player 3 (Villager)
+  state = submitPassPlayNightAction(state, "p1", { targetId: "p3" }).state;
+
+  // Player 2 (Witch) takes the phone
+  const witchView = getScopedPlayerView(state, "p2");
+  assert.equal(witchView.roleId, "witch");
+  assert.equal(witchView.werewolfVictim.id, "p3"); // Witch sees who was attacked
+  assert.equal(witchView.healingPotions, 1);
+  assert.equal(witchView.poisonPotions, 1);
+
+  // Witch heals p3 and poisons p1 (the werewolf!)
+  state = submitPassPlayNightAction(state, "p2", { heal: true, poisonTargetId: "p1" }).state;
+
+  // Player 3 (Villager) passes phone
+  state = submitPassPlayNightAction(state, "p3", {}).state;
+
+  // Night auto-resolved!
+  // p3 was healed -> alive!
+  // p1 was poisoned -> dead!
+  assert.equal(state.phase, GAME_PHASES.GAME_OVER);
+  assert.equal(state.winner, WINNERS.VILLAGE);
+  assert.equal(state.players.find((p) => p.id === "p3").alive, true);
+  assert.equal(state.players.find((p) => p.id === "p1").alive, false);
+});
+
+
 
