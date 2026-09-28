@@ -1,22 +1,400 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { GAME_PHASES, ACTION_TYPES, TEAMS, WINNERS } from "../src/game/engine/constants.js";
+import {
+  GAME_PHASES,
+  ACTION_TYPES,
+  TEAMS,
+  WINNERS,
+  TIE_BREAKERS,
+} from "../src/game/engine/constants.js";
+import {
+  createInitialGameState,
+  startNight,
+  proceedFromNightIntro,
+  submitNightAction,
+  resolveNight,
+  proceedToDiscussion,
+  proceedToVoting,
+  submitVote,
+  resolveVoting,
+  submitDeathTrigger,
+  proceedToNextNight,
+} from "../src/game/engine/GameEngine.js";
 
-test("Constants: GAME_PHASES contains core phases", () => {
-  assert.equal(GAME_PHASES.NIGHT_INTRO, "night_intro");
-  assert.equal(GAME_PHASES.NIGHT_ACTION, "night_action");
-  assert.equal(GAME_PHASES.DAYBREAK, "daybreak");
-  assert.equal(GAME_PHASES.DISCUSSION, "discussion");
-  assert.equal(GAME_PHASES.VOTING, "voting");
-  assert.equal(GAME_PHASES.GAME_OVER, "game_over");
+// Helper to build standard game setups
+function createGame(roles) {
+  const assignments = roles.map((roleId, idx) => ({
+    playerId: `p${idx + 1}`,
+    playerName: `Player ${idx + 1}`,
+    roleId,
+    alive: true,
+  }));
+  return createInitialGameState({ assignments });
+}
+
+test("TEST 1: 3+ villagers + werewolf + seer + doctor initializes properly", () => {
+  const state = createGame([
+    "villager",
+    "villager",
+    "villager",
+    "werewolf",
+    "seer",
+    "doctor",
+  ]);
+
+  assert.equal(state.players.length, 6);
+  assert.equal(state.players.filter((p) => p.alive).length, 6);
+  assert.equal(state.phase, GAME_PHASES.SETUP);
+
+  const night1 = startNight(state);
+  assert.equal(night1.phase, GAME_PHASES.NIGHT_INTRO);
+  assert.equal(night1.nightNumber, 1);
+  // Default order: doctor, werewolf, seer
+  assert.equal(night1.currentNightActions.length, 3);
+  assert.equal(night1.currentNightActions[0].roleId, "doctor");
+  assert.equal(night1.currentNightActions[1].roleId, "werewolf");
+  assert.equal(night1.currentNightActions[2].roleId, "seer");
 });
 
-test("Constants: ACTION_TYPES contains all core actions", () => {
-  assert.equal(ACTION_TYPES.WEREWOLF_KILL, "werewolf_kill");
-  assert.equal(ACTION_TYPES.SEER_INVESTIGATE, "seer_investigate");
-  assert.equal(ACTION_TYPES.DOCTOR_PROTECT, "doctor_protect");
-  assert.equal(ACTION_TYPES.WITCH_ACT, "witch_act");
-  assert.equal(ACTION_TYPES.CUPID_LINK, "cupid_link");
-  assert.equal(ACTION_TYPES.HUNTER_SHOOT, "hunter_shoot");
-  assert.equal(ACTION_TYPES.VOTE, "vote");
+test("TEST 2: Werewolf attacks player, Doctor protects that player -> player survives", () => {
+  let state = createGame(["werewolf", "doctor", "villager", "villager"]);
+  state = startNight(state);
+  state = proceedFromNightIntro(state);
+
+  // Doctor acts -> protects p3 (villager)
+  assert.equal(state.currentNightActions[state.currentNightActionIndex].roleId, "doctor");
+  let res = submitNightAction(state, {
+    actionType: ACTION_TYPES.DOCTOR_PROTECT,
+    targetId: "p3",
+  });
+  assert.equal(res.success, true);
+  state = res.state;
+
+  // Werewolf acts -> attacks p3 (villager)
+  assert.equal(state.currentNightActions[state.currentNightActionIndex].roleId, "werewolf");
+  res = submitNightAction(state, {
+    actionType: ACTION_TYPES.WEREWOLF_KILL,
+    targetId: "p3",
+  });
+  assert.equal(res.success, true);
+  state = res.state;
+
+  // All night actions finished, should be at DAYBREAK
+  assert.equal(state.phase, GAME_PHASES.DAYBREAK);
+  assert.equal(state.nightResults.deaths.length, 0);
+  assert.equal(state.players.find((p) => p.id === "p3").alive, true);
+});
+
+test("TEST 3: Werewolf attacks player, Doctor protects someone else -> target dies", () => {
+  let state = createGame(["werewolf", "doctor", "villager", "villager", "villager"]);
+  state = startNight(state);
+  state = proceedFromNightIntro(state);
+
+  // Doctor protects p4
+  let res = submitNightAction(state, {
+    actionType: ACTION_TYPES.DOCTOR_PROTECT,
+    targetId: "p4",
+  });
+  state = res.state;
+
+  // Werewolves attack p3
+  res = submitNightAction(state, {
+    actionType: ACTION_TYPES.WEREWOLF_KILL,
+    targetId: "p3",
+  });
+  state = res.state;
+
+  assert.equal(state.phase, GAME_PHASES.DAYBREAK);
+  assert.equal(state.nightResults.deaths.length, 1);
+  assert.equal(state.nightResults.deaths[0].playerId, "p3");
+  assert.equal(state.players.find((p) => p.id === "p3").alive, false);
+});
+
+test("TEST 4: Seer investigates Werewolf -> Seer receives Werewolf-side result", () => {
+  let state = createGame(["werewolf", "seer", "villager", "villager"]);
+  state = startNight(state);
+  state = proceedFromNightIntro(state);
+
+  // Werewolf attacks p3
+  let res = submitNightAction(state, {
+    actionType: ACTION_TYPES.WEREWOLF_KILL,
+    targetId: "p3",
+  });
+  state = res.state;
+
+  // Seer investigates p1 (werewolf)
+  res = submitNightAction(state, {
+    actionType: ACTION_TYPES.SEER_INVESTIGATE,
+    targetId: "p1",
+  });
+  state = res.state;
+
+  assert.ok(state.nightResults.investigation);
+  assert.equal(state.nightResults.investigation.targetId, "p1");
+  assert.equal(state.nightResults.investigation.resultTeam, TEAMS.WEREWOLF);
+});
+
+test("TEST 5: Witch saves werewolf victim -> victim survives -> potion becomes unavailable", () => {
+  let state = createGame(["werewolf", "witch", "villager", "villager", "villager"]);
+  state = startNight(state);
+  state = proceedFromNightIntro(state);
+
+  // Werewolves attack p3
+  let res = submitNightAction(state, {
+    actionType: ACTION_TYPES.WEREWOLF_KILL,
+    targetId: "p3",
+  });
+  state = res.state;
+
+  // Witch saves victim
+  assert.equal(state.currentNightActions[state.currentNightActionIndex].roleId, "witch");
+  assert.equal(state.roleState.witch.healingPotions, 1);
+
+  res = submitNightAction(state, {
+    actionType: ACTION_TYPES.WITCH_ACT,
+    heal: true,
+  });
+  state = res.state;
+
+  assert.equal(state.phase, GAME_PHASES.DAYBREAK);
+  assert.equal(state.nightResults.deaths.length, 0);
+  assert.equal(state.players.find((p) => p.id === "p3").alive, true);
+  assert.equal(state.roleState.witch.healingPotions, 0);
+});
+
+test("TEST 6: Witch poisons player -> player dies -> poison becomes unavailable", () => {
+  let state = createGame(["werewolf", "witch", "villager", "villager", "villager"]);
+  state = startNight(state);
+  state = proceedFromNightIntro(state);
+
+  // Werewolves attack p3
+  let res = submitNightAction(state, {
+    actionType: ACTION_TYPES.WEREWOLF_KILL,
+    targetId: "p3",
+  });
+  state = res.state;
+
+  // Witch heals p3 and poisons p4
+  res = submitNightAction(state, {
+    actionType: ACTION_TYPES.WITCH_ACT,
+    heal: true,
+    poisonTargetId: "p4",
+  });
+  state = res.state;
+
+  assert.equal(state.phase, GAME_PHASES.DAYBREAK);
+  // p3 survived (healed), p4 died (poisoned)
+  assert.equal(state.nightResults.deaths.length, 1);
+  assert.equal(state.nightResults.deaths[0].playerId, "p4");
+  assert.equal(state.players.find((p) => p.id === "p4").alive, false);
+  assert.equal(state.players.find((p) => p.id === "p3").alive, true);
+  assert.equal(state.roleState.witch.poisonPotions, 0);
+  assert.equal(state.roleState.witch.healingPotions, 0);
+});
+
+test("TEST 7: Hunter dies -> Hunter gets death-triggered action", () => {
+  let state = createGame(["werewolf", "hunter", "villager", "villager", "villager"]);
+  state = startNight(state);
+  state = proceedFromNightIntro(state);
+
+  // Werewolf kills hunter (p2)
+  let res = submitNightAction(state, {
+    actionType: ACTION_TYPES.WEREWOLF_KILL,
+    targetId: "p2",
+  });
+  state = res.state;
+
+  // Hunter died -> triggers death action before daybreak
+  assert.equal(state.phase, GAME_PHASES.DEATH_TRIGGER);
+  assert.equal(state.activeDeathTrigger.type, "hunter");
+
+  // Hunter shoots werewolf p1!
+  res = submitDeathTrigger(state, { targetId: "p1" });
+  state = res.state;
+
+  // Werewolf died -> Village victory immediately detected!
+  assert.equal(state.phase, GAME_PHASES.GAME_OVER);
+  assert.equal(state.winner, WINNERS.VILLAGE);
+  assert.equal(state.players.find((p) => p.id === "p1").alive, false);
+  assert.equal(state.players.find((p) => p.id === "p2").alive, false);
+});
+
+test("TEST 8: Cupid links two players -> one lover dies -> other lover dies according to rules", () => {
+  let state = createGame(["cupid", "werewolf", "villager", "villager", "villager", "villager"]);
+  state = startNight(state);
+  state = proceedFromNightIntro(state);
+
+  // Cupid links p3 and p4
+  assert.equal(state.currentNightActions[state.currentNightActionIndex].roleId, "cupid");
+  let res = submitNightAction(state, {
+    actionType: ACTION_TYPES.CUPID_LINK,
+    targetA: "p3",
+    targetB: "p4",
+  });
+  state = res.state;
+
+  // Werewolf kills lover p3
+  res = submitNightAction(state, {
+    actionType: ACTION_TYPES.WEREWOLF_KILL,
+    targetId: "p3",
+  });
+  state = res.state;
+
+  assert.equal(state.phase, GAME_PHASES.DAYBREAK);
+  // Both lovers die!
+  assert.equal(state.nightResults.deaths.length, 2);
+  const deadIds = state.nightResults.deaths.map((d) => d.playerId);
+  assert.ok(deadIds.includes("p3"));
+  assert.ok(deadIds.includes("p4"));
+  assert.equal(state.players.find((p) => p.id === "p3").alive, false);
+  assert.equal(state.players.find((p) => p.id === "p4").alive, false);
+});
+
+test("TEST 9: Dead player attempts night action -> rejected", () => {
+  let state = createGame(["werewolf", "seer", "villager", "villager"]);
+  // Mark seer as dead
+  state.players.find((p) => p.id === "p2").alive = false;
+
+  state = startNight(state);
+  // Seer should not even be in eligible actions
+  const seerAction = state.currentNightActions.find((a) => a.roleId === "seer");
+  assert.equal(seerAction, undefined);
+
+  state = proceedFromNightIntro(state);
+  // If we try to submit seer action anyway, it should be rejected
+  const res = submitNightAction(state, {
+    actionType: ACTION_TYPES.SEER_INVESTIGATE,
+    targetId: "p1",
+  });
+  assert.equal(res.success, false);
+});
+
+test("TEST 10: Dead player attempts vote -> rejected", () => {
+  let state = createGame(["werewolf", "villager", "villager", "villager"]);
+  // Mark p2 dead
+  state.players.find((p) => p.id === "p2").alive = false;
+
+  state.phase = GAME_PHASES.VOTING;
+  const res = submitVote(state, { voterId: "p2", targetId: "p1" });
+  assert.equal(res.success, false);
+  assert.ok(res.error.includes("Dead players"));
+});
+
+test("TEST 11: All Werewolves die -> Village victory immediately detected", () => {
+  let state = createGame(["werewolf", "villager", "villager", "villager"]);
+  state.phase = GAME_PHASES.VOTING;
+
+  // Living villagers vote out p1 (werewolf)
+  submitVote(state, { voterId: "p2", targetId: "p1" });
+  submitVote(state, { voterId: "p3", targetId: "p1" });
+  state.votes = { p2: "p1", p3: "p1" };
+
+  state = resolveVoting(state);
+
+  assert.equal(state.phase, GAME_PHASES.GAME_OVER);
+  assert.equal(state.winner, WINNERS.VILLAGE);
+});
+
+test("TEST 12: Werewolves reach their configured victory condition -> Werewolf victory immediately detected", () => {
+  // 2 werewolves and 2 villagers -> Parity reached!
+  let state = createGame(["werewolf", "werewolf", "villager", "villager", "villager"]);
+  state = startNight(state);
+  state = proceedFromNightIntro(state);
+
+  // Wolves kill p3 -> living werewolves (2), living villagers (2) -> Parity!
+  let res = submitNightAction(state, {
+    actionType: ACTION_TYPES.WEREWOLF_KILL,
+    targetId: "p3",
+  });
+  state = res.state;
+
+  assert.equal(state.phase, GAME_PHASES.GAME_OVER);
+  assert.equal(state.winner, WINNERS.WEREWOLF);
+});
+
+test("TEST 13: Multiple simultaneous deaths -> all effects resolve correctly", () => {
+  // Werewolf kills p3, Witch poisons p4, p3 and p5 are lovers
+  let state = createGame(["cupid", "werewolf", "witch", "villager", "villager", "villager", "villager"]);
+  state = startNight(state);
+  state = proceedFromNightIntro(state);
+
+  // Cupid links p4 and p5
+  let res = submitNightAction(state, {
+    actionType: ACTION_TYPES.CUPID_LINK,
+    targetA: "p4",
+    targetB: "p5",
+  });
+  state = res.state;
+
+  // Werewolf kills p6
+  res = submitNightAction(state, {
+    actionType: ACTION_TYPES.WEREWOLF_KILL,
+    targetId: "p6",
+  });
+  state = res.state;
+
+  // Witch poisons p4 (lover)
+  res = submitNightAction(state, {
+    actionType: ACTION_TYPES.WITCH_ACT,
+    poisonTargetId: "p4",
+  });
+  state = res.state;
+
+  assert.equal(state.phase, GAME_PHASES.DAYBREAK);
+  // p6 died by wolf, p4 died by poison, p5 died by heartbreak from p4!
+  const deadIds = state.nightResults.deaths.map((d) => d.playerId);
+  assert.equal(deadIds.length, 3);
+  assert.ok(deadIds.includes("p6"));
+  assert.ok(deadIds.includes("p4"));
+  assert.ok(deadIds.includes("p5"));
+});
+
+test("TEST 14: Tie vote -> correct configured tie behavior (no elimination)", () => {
+  let state = createGame(["werewolf", "villager", "villager", "villager"]);
+  state.phase = GAME_PHASES.VOTING;
+  state.tieBreaker = TIE_BREAKERS.NO_ELIMINATION;
+
+  // p1 votes for p2, p2 votes for p1
+  state.votes = { p1: "p2", p2: "p1" };
+
+  state = resolveVoting(state);
+
+  assert.equal(state.phase, GAME_PHASES.VOTE_RESOLUTION);
+  assert.equal(state.dayResults.eliminatedPlayerId, null);
+  assert.equal(state.dayResults.deaths.length, 0);
+  assert.equal(state.players.filter((p) => p.alive).length, 4);
+});
+
+test("TEST 15: First night -> first-night-only actions occur, normal-night behaves correctly", () => {
+  let state = createGame(["cupid", "werewolf", "doctor", "villager", "villager", "villager"]);
+  
+  // Night 1: Cupid should be eligible
+  state = startNight(state);
+  assert.equal(state.nightNumber, 1);
+  const night1Roles = state.currentNightActions.map((a) => a.roleId);
+  assert.ok(night1Roles.includes("cupid"));
+
+  state = proceedFromNightIntro(state);
+  // Cupid links
+  state = submitNightAction(state, { actionType: ACTION_TYPES.CUPID_LINK, targetA: "p4", targetB: "p5" }).state;
+  // Doctor protects
+  state = submitNightAction(state, { actionType: ACTION_TYPES.DOCTOR_PROTECT, targetId: "p4" }).state;
+  // Wolves attack
+  state = submitNightAction(state, { actionType: ACTION_TYPES.WEREWOLF_KILL, targetId: "p6" }).state;
+
+  assert.equal(state.phase, GAME_PHASES.DAYBREAK);
+
+  // Transition through Day
+  state = proceedToDiscussion(state);
+  state = proceedToVoting(state);
+  state = resolveVoting(state);
+  assert.equal(state.phase, GAME_PHASES.VOTE_RESOLUTION);
+
+  // Night 2: Cupid should NOT be eligible
+  state = proceedToNextNight(state);
+  assert.equal(state.nightNumber, 2);
+  const night2Roles = state.currentNightActions.map((a) => a.roleId);
+  assert.ok(!night2Roles.includes("cupid"));
+  assert.ok(night2Roles.includes("doctor"));
+  assert.ok(night2Roles.includes("werewolf"));
 });

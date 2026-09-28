@@ -1,0 +1,95 @@
+import { TIE_BREAKERS } from "./constants.js";
+
+export function getPlayerVoteWeight(playerId, gameState) {
+  const player = gameState.players.find((p) => p.id === playerId);
+  if (!player || !player.alive) return 0;
+
+  let weight = 1;
+
+  // Mayor bonus (configurable, default +1 vote)
+  if (gameState.mayorPlayerId && gameState.mayorPlayerId === playerId) {
+    weight += 1;
+  }
+
+  return weight;
+}
+
+export function tallyVotes(gameState, votes = {}) {
+  const livingPlayersMap = new Map(
+    gameState.players.filter((p) => p.alive).map((p) => [p.id, p]),
+  );
+
+  const tally = {};
+  const voterList = [];
+
+  for (const [voterId, targetId] of Object.entries(votes)) {
+    // Only living players count
+    if (!livingPlayersMap.has(voterId)) continue;
+    if (!targetId || targetId === "abstain") continue;
+    if (!livingPlayersMap.has(targetId)) continue;
+
+    const weight = getPlayerVoteWeight(voterId, gameState);
+    tally[targetId] = (tally[targetId] || 0) + weight;
+    voterList.push({ voterId, targetId, weight });
+  }
+
+  // Also include raven bonus if present in gameState
+  if (gameState.ravenTargetId && livingPlayersMap.has(gameState.ravenTargetId)) {
+    tally[gameState.ravenTargetId] = (tally[gameState.ravenTargetId] || 0) + 2;
+  }
+
+  let maxVotes = 0;
+  let tiedPlayerIds = [];
+
+  for (const [targetId, total] of Object.entries(tally)) {
+    if (total > maxVotes) {
+      maxVotes = total;
+      tiedPlayerIds = [targetId];
+    } else if (total === maxVotes && total > 0) {
+      tiedPlayerIds.push(targetId);
+    }
+  }
+
+  const isTie = tiedPlayerIds.length > 1;
+  const eliminatedPlayerId = isTie || tiedPlayerIds.length === 0 ? null : tiedPlayerIds[0];
+
+  return {
+    tally,
+    maxVotes,
+    isTie,
+    tiedPlayerIds,
+    eliminatedPlayerId,
+    voters: voterList,
+  };
+}
+
+export function resolveVoteResult(
+  gameState,
+  votes = {},
+  tieBreaker = TIE_BREAKERS.NO_ELIMINATION,
+) {
+  const result = tallyVotes(gameState, votes);
+
+  if (result.isTie) {
+    if (tieBreaker === TIE_BREAKERS.NO_ELIMINATION) {
+      return {
+        ...result,
+        eliminatedPlayerId: null,
+        message: "Vote ended in a tie. No player was eliminated.",
+      };
+    }
+  }
+
+  if (!result.eliminatedPlayerId) {
+    return {
+      ...result,
+      eliminatedPlayerId: null,
+      message: "No votes were cast. No player was eliminated.",
+    };
+  }
+
+  return {
+    ...result,
+    message: null,
+  };
+}
