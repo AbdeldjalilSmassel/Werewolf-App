@@ -19,6 +19,10 @@ import {
   resolveVoting,
   submitDeathTrigger,
   proceedToNextNight,
+  setPassPlayHandoffStage,
+  submitPassPlayNightAction,
+  submitPassPlayVote,
+  investigatePassPlayTarget,
 } from "../game/engine/GameEngine.js";
 import { GAME_MODES } from "../game/engine/constants.js";
 
@@ -192,6 +196,54 @@ export function GameProvider({ children }) {
       return next;
     });
   }, [syncAssignmentsFromGameState]);
+
+  const engineSetPassPlayHandoffStage = useCallback((stage) => {
+    setGameState((prev) => (prev ? setPassPlayHandoffStage(prev, stage) : prev));
+  }, []);
+
+  const engineInvestigatePassPlayTarget = useCallback((seerId, targetId) => {
+    let result = { success: false, error: "No active game" };
+    setGameState((prev) => {
+      if (!prev) return prev;
+      result = investigatePassPlayTarget(prev, seerId, targetId);
+      return result.success ? result.state : prev;
+    });
+    return result;
+  }, []);
+
+  const engineSubmitPassPlayNightAction = useCallback(
+    (playerId, payload) => {
+      let result = { success: false, error: "No active game" };
+      setGameState((prev) => {
+        if (!prev) return prev;
+        result = submitPassPlayNightAction(prev, playerId, payload);
+        if (result.success) {
+          syncAssignmentsFromGameState(result.state);
+          return result.state;
+        }
+        return prev;
+      });
+      return result;
+    },
+    [syncAssignmentsFromGameState],
+  );
+
+  const engineSubmitPassPlayVote = useCallback(
+    (voterId, targetId) => {
+      let result = { success: false, error: "No active game" };
+      setGameState((prev) => {
+        if (!prev) return prev;
+        result = submitPassPlayVote(prev, voterId, targetId);
+        if (result.success) {
+          syncAssignmentsFromGameState(result.state);
+          return result.state;
+        }
+        return prev;
+      });
+      return result;
+    },
+    [syncAssignmentsFromGameState],
+  );
 
   const setPlayerCount = useCallback((count) => {
     const nextPlayerCount = clampPlayerCount(count);
@@ -402,6 +454,10 @@ export function GameProvider({ children }) {
       engineResolveVoting,
       engineSubmitDeathTrigger,
       engineProceedToNextNight,
+      engineSetPassPlayHandoffStage,
+      engineInvestigatePassPlayTarget,
+      engineSubmitPassPlayNightAction,
+      engineSubmitPassPlayVote,
       startDistribution,
       adjustAbilityRemaining,
       setSecretWord,
@@ -433,6 +489,10 @@ export function GameProvider({ children }) {
       engineResolveVoting,
       engineSubmitDeathTrigger,
       engineProceedToNextNight,
+      engineSetPassPlayHandoffStage,
+      engineInvestigatePassPlayTarget,
+      engineSubmitPassPlayNightAction,
+      engineSubmitPassPlayVote,
       currentPlayerIndex,
       currentAssignment,
       totalPlayers,
