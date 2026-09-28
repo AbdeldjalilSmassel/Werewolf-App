@@ -45,3 +45,14 @@ export const NIGHT_AVAILABILITY = {
   EVERY_NIGHT: "every_night",
   SUBSEQUENT_NIGHTS_ONLY: "subsequent_nights_only",
 };
+
+export const GAME_MODES = {
+  PASS_AND_PLAY: "pass_and_play",
+  NARRATOR: "narrator",
+};
+
+export const HANDOFF_STAGES = {
+  HANDOFF: "handoff",
+  CONFIRM: "confirm",
+  ACTIVE: "active",
+};
