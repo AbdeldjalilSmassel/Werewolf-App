@@ -8,6 +8,18 @@ import React, {
 import { countAssignedRoles, generateDistribution } from "../game/distribution";
 import { MAX_PLAYERS, MIN_PLAYERS } from "../game/validation";
 import { getRoleById } from "../data/roles";
+import {
+  createInitialGameState,
+  startNight,
+  proceedFromNightIntro,
+  submitNightAction,
+  proceedToDiscussion,
+  proceedToVoting,
+  submitVote,
+  resolveVoting,
+  submitDeathTrigger,
+  proceedToNextNight,
+} from "../game/engine/GameEngine.js";
 
 const DEFAULT_PLAYER_COUNT = 8;
 
@@ -70,6 +82,114 @@ export function GameProvider({ children }) {
   const [currentPlayerIndex, setCurrentPlayerIndex] = useState(0);
   const [abilityState, setAbilityState] = useState(null);
   const [secretWord, setSecretWordState] = useState("");
+  const [gameState, setGameState] = useState(null);
+
+  const syncAssignmentsFromGameState = useCallback((nextState) => {
+    if (!nextState || !nextState.players) return;
+    setAssignments((prev) => {
+      if (!prev) return prev;
+      const deadSet = new Set(
+        nextState.players.filter((p) => !p.alive).map((p) => p.id),
+      );
+      return prev.map((a) => ({
+        ...a,
+        alive: !deadSet.has(a.playerId),
+      }));
+    });
+  }, []);
+
+  const initGameplay = useCallback(() => {
+    if (!assignments) return null;
+    const initial = createInitialGameState({ assignments, setup });
+    setGameState(initial);
+    return initial;
+  }, [assignments, setup]);
+
+  const engineStartNight = useCallback(() => {
+    setGameState((prev) => {
+      const current = prev || createInitialGameState({ assignments, setup });
+      const next = startNight(current);
+      syncAssignmentsFromGameState(next);
+      return next;
+    });
+  }, [assignments, setup, syncAssignmentsFromGameState]);
+
+  const engineProceedFromNightIntro = useCallback(() => {
+    setGameState((prev) => (prev ? proceedFromNightIntro(prev) : prev));
+  }, []);
+
+  const engineSubmitNightAction = useCallback(
+    (payload) => {
+      let result = { success: false, error: "No active game" };
+      setGameState((prev) => {
+        if (!prev) return prev;
+        result = submitNightAction(prev, payload);
+        if (result.success) {
+          syncAssignmentsFromGameState(result.state);
+          return result.state;
+        }
+        return prev;
+      });
+      return result;
+    },
+    [syncAssignmentsFromGameState],
+  );
+
+  const engineProceedToDiscussion = useCallback(() => {
+    setGameState((prev) => (prev ? proceedToDiscussion(prev) : prev));
+  }, []);
+
+  const engineProceedToVoting = useCallback(() => {
+    setGameState((prev) => (prev ? proceedToVoting(prev) : prev));
+  }, []);
+
+  const engineSubmitVote = useCallback((vote) => {
+    let result = { success: false, error: "No active game" };
+    setGameState((prev) => {
+      if (!prev) return prev;
+      result = submitVote(prev, vote);
+      if (result.success) {
+        return result.state;
+      }
+      return prev;
+    });
+    return result;
+  }, []);
+
+  const engineResolveVoting = useCallback(() => {
+    setGameState((prev) => {
+      if (!prev) return prev;
+      const next = resolveVoting(prev);
+      syncAssignmentsFromGameState(next);
+      return next;
+    });
+  }, [syncAssignmentsFromGameState]);
+
+  const engineSubmitDeathTrigger = useCallback(
+    (payload) => {
+      let result = { success: false, error: "No active game" };
+      setGameState((prev) => {
+        if (!prev) return prev;
+        result = submitDeathTrigger(prev, payload);
+        if (result.success) {
+          syncAssignmentsFromGameState(result.state);
+          return result.state;
+        }
+        return prev;
+      });
+      return result;
+    },
+    [syncAssignmentsFromGameState],
+  );
+
+  const engineProceedToNextNight = useCallback(() => {
+    setGameState((prev) => {
+      if (!prev) return prev;
+      const next = proceedToNextNight(prev);
+      syncAssignmentsFromGameState(next);
+      return next;
+    });
+  }, [syncAssignmentsFromGameState]);
 
   const setPlayerCount = useCallback((count) => {
     const nextPlayerCount = clampPlayerCount(count);
@@ -210,6 +330,15 @@ export function GameProvider({ children }) {
           : assignment,
       );
     });
+    setGameState((prev) => {
+      if (!prev) return prev;
+      return {
+        ...prev,
+        players: prev.players.map((p) =>
+          p.id === playerId ? { ...p, alive } : p,
+        ),
+      };
+    });
   }, []);
 
   const advanceToNextPlayer = useCallback(() => {
@@ -224,6 +353,7 @@ export function GameProvider({ children }) {
     setAbilityState(null);
     setCurrentPlayerIndex(0);
     setSecretWordState("");
+    setGameState(null);
   }, []);
 
   // Full reset back to defaults (used by "Return to Main Screen").
@@ -233,6 +363,7 @@ export function GameProvider({ children }) {
     setAbilityState(null);
     setCurrentPlayerIndex(0);
     setSecretWordState("");
+    setGameState(null);
   }, []);
 
   const totalPlayers = setup.playerCount;
@@ -253,6 +384,17 @@ export function GameProvider({ children }) {
       assignments,
       abilityState,
       secretWord,
+      gameState,
+      initGameplay,
+      engineStartNight,
+      engineProceedFromNightIntro,
+      engineSubmitNightAction,
+      engineProceedToDiscussion,
+      engineProceedToVoting,
+      engineSubmitVote,
+      engineResolveVoting,
+      engineSubmitDeathTrigger,
+      engineProceedToNextNight,
       startDistribution,
       adjustAbilityRemaining,
       setSecretWord,
@@ -273,6 +415,17 @@ export function GameProvider({ children }) {
       assignments,
       abilityState,
       secretWord,
+      gameState,
+      initGameplay,
+      engineStartNight,
+      engineProceedFromNightIntro,
+      engineSubmitNightAction,
+      engineProceedToDiscussion,
+      engineProceedToVoting,
+      engineSubmitVote,
+      engineResolveVoting,
+      engineSubmitDeathTrigger,
+      engineProceedToNextNight,
       currentPlayerIndex,
       currentAssignment,
       totalPlayers,

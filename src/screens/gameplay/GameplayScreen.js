@@ -1,0 +1,252 @@
+import React, { useEffect, useState } from "react";
+import { View, Text, StyleSheet, BackHandler } from "react-native";
+import {
+  useTheme,
+  spacing,
+  radii,
+  getTypography,
+  elevation,
+} from "../../theme";
+import { useI18n } from "../../i18n";
+import { useGame } from "../../context/GameContext";
+import { GAME_PHASES } from "../../game/engine/constants";
+import ScreenContainer from "../../components/ScreenContainer";
+import PrimaryButton from "../../components/PrimaryButton";
+import ConfirmDialog from "../../components/ConfirmDialog";
+
+// Sub-views
+import NightIntroView from "./NightIntroView";
+import NightActionView from "./NightActionView";
+import DaybreakView from "./DaybreakView";
+import DiscussionView from "./DiscussionView";
+import VotingView from "./VotingView";
+import VoteResolutionView from "./VoteResolutionView";
+import DeathTriggerView from "./DeathTriggerView";
+import GameOverView from "./GameOverView";
+
+export default function GameplayScreen({ navigation }) {
+  const { colors } = useTheme();
+  const { t, isRTL } = useI18n();
+  const type = getTypography(isRTL);
+
+  const {
+    gameState,
+    initGameplay,
+    engineStartNight,
+    engineProceedFromNightIntro,
+    engineSubmitNightAction,
+    engineProceedToDiscussion,
+    engineProceedToVoting,
+    engineSubmitVote,
+    engineResolveVoting,
+    engineSubmitDeathTrigger,
+    engineProceedToNextNight,
+    resetSetup,
+  } = useGame();
+
+  const [leaveModalVisible, setLeaveModalVisible] = useState(false);
+
+  // Initialize gameplay on first mount if not already present
+  useEffect(() => {
+    if (!gameState) {
+      initGameplay();
+      engineStartNight();
+    }
+  }, [gameState, initGameplay, engineStartNight]);
+
+  // Intercept back button
+  useEffect(() => {
+    const onBackPress = () => {
+      setLeaveModalVisible(true);
+      return true;
+    };
+    const sub = BackHandler.addEventListener("hardwareBackPress", onBackPress);
+    return () => sub.remove();
+  }, []);
+
+  if (!gameState) {
+    return (
+      <ScreenContainer style={styles.center}>
+        <Text style={[styles.loadingText, { color: colors.textPrimary }]}>
+          Loading Game...
+        </Text>
+      </ScreenContainer>
+    );
+  }
+
+  const { phase, nightNumber, dayNumber, players } = gameState;
+  const livingCount = players.filter((p) => p.alive).length;
+  const currentActionDef =
+    gameState.currentNightActions?.[gameState.currentNightActionIndex];
+
+  const handleConfirmLeave = () => {
+    setLeaveModalVisible(false);
+    resetSetup();
+    navigation.reset({ index: 0, routes: [{ name: "Main" }] });
+  };
+
+  const handlePlayAgain = () => {
+    initGameplay();
+    engineStartNight();
+  };
+
+  const handleViewRoster = () => {
+    navigation.navigate("Completion");
+  };
+
+  // Phase title helper
+  let phaseTitle = "";
+  if (phase === GAME_PHASES.NIGHT_INTRO || phase === GAME_PHASES.NIGHT_ACTION) {
+    phaseTitle = `🌙 Night ${nightNumber || 1}`;
+  } else if (phase === GAME_PHASES.DAYBREAK) {
+    phaseTitle = `☀️ Morning ${nightNumber || 1}`;
+  } else if (phase === GAME_PHASES.DISCUSSION) {
+    phaseTitle = `🗣️ Day ${dayNumber || nightNumber || 1}`;
+  } else if (phase === GAME_PHASES.VOTING || phase === GAME_PHASES.VOTE_RESOLUTION) {
+    phaseTitle = `⚖️ Vote ${dayNumber || nightNumber || 1}`;
+  } else if (phase === GAME_PHASES.DEATH_TRIGGER) {
+    phaseTitle = "🏹 Death Action";
+  } else if (phase === GAME_PHASES.GAME_OVER) {
+    phaseTitle = "🏆 Game Over";
+  }
+
+  return (
+    <ScreenContainer style={styles.container}>
+      {/* Top Gameplay Bar */}
+      <View
+        style={[
+          styles.topBar,
+          {
+            backgroundColor: colors.surface,
+            borderColor: colors.border,
+            flexDirection: isRTL ? "row-reverse" : "row",
+          },
+        ]}
+      >
+        <View style={styles.phaseInfo}>
+          <Text
+            style={[
+              styles.phaseTitle,
+              type.card,
+              { color: colors.primary, textAlign: isRTL ? "right" : "left" },
+            ]}
+          >
+            {phaseTitle}
+          </Text>
+          <Text
+            style={[
+              styles.livingCount,
+              type.caption,
+              { color: colors.textSecondary, textAlign: isRTL ? "right" : "left" },
+            ]}
+          >
+            {livingCount} living players
+          </Text>
+        </View>
+
+        <PrimaryButton
+          label={t("close")}
+          variant="outline"
+          onPress={() => setLeaveModalVisible(true)}
+          style={styles.exitBtn}
+        />
+      </View>
+
+      {/* Main Phase View */}
+      <View style={styles.viewContainer}>
+        {phase === GAME_PHASES.NIGHT_INTRO && (
+          <NightIntroView
+            nightNumber={nightNumber}
+            onProceed={engineProceedFromNightIntro}
+          />
+        )}
+
+        {phase === GAME_PHASES.NIGHT_ACTION && currentActionDef && (
+          <NightActionView
+            gameState={gameState}
+            currentActionDef={currentActionDef}
+            onSubmitAction={engineSubmitNightAction}
+          />
+        )}
+
+        {phase === GAME_PHASES.DAYBREAK && (
+          <DaybreakView
+            gameState={gameState}
+            onProceedToDiscussion={engineProceedToDiscussion}
+          />
+        )}
+
+        {phase === GAME_PHASES.DISCUSSION && (
+          <DiscussionView
+            gameState={gameState}
+            onProceedToVoting={engineProceedToVoting}
+          />
+        )}
+
+        {phase === GAME_PHASES.VOTING && (
+          <VotingView
+            gameState={gameState}
+            onSubmitVote={engineSubmitVote}
+            onResolveVoting={engineResolveVoting}
+          />
+        )}
+
+        {phase === GAME_PHASES.VOTE_RESOLUTION && (
+          <VoteResolutionView
+            gameState={gameState}
+            onProceedToNextNight={engineProceedToNextNight}
+          />
+        )}
+
+        {phase === GAME_PHASES.DEATH_TRIGGER && (
+          <DeathTriggerView
+            gameState={gameState}
+            activeTrigger={gameState.activeDeathTrigger}
+            onSubmitDeathTrigger={engineSubmitDeathTrigger}
+          />
+        )}
+
+        {phase === GAME_PHASES.GAME_OVER && (
+          <GameOverView
+            gameState={gameState}
+            onPlayAgain={handlePlayAgain}
+            onViewRoster={handleViewRoster}
+            onReturnHome={handleConfirmLeave}
+          />
+        )}
+      </View>
+
+      {/* Leave Confirmation Dialog */}
+      <ConfirmDialog
+        visible={leaveModalVisible}
+        title={t("leaveConfirmTitle")}
+        body={t("leaveConfirmBody")}
+        confirmLabel={t("leaveGame")}
+        cancelLabel={t("cancel")}
+        onConfirm={handleConfirmLeave}
+        onCancel={() => setLeaveModalVisible(false)}
+      />
+    </ScreenContainer>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1, paddingVertical: spacing.sm },
+  center: { flex: 1, justifyContent: "center", alignItems: "center" },
+  loadingText: { fontSize: 18, fontWeight: "700" },
+  topBar: {
+    borderWidth: 1,
+    borderRadius: radii.lg,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: spacing.sm,
+    ...elevation.low,
+  },
+  phaseInfo: { flex: 1 },
+  phaseTitle: { fontSize: 18, fontWeight: "900" },
+  livingCount: { fontWeight: "700" },
+  exitBtn: { minHeight: 38, paddingHorizontal: spacing.md },
+  viewContainer: { flex: 1 },
+});

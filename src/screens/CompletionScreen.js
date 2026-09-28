@@ -33,6 +33,8 @@ export default function CompletionScreen({ navigation }) {
     setPlayerAlive,
     resetSetup,
     resetGame,
+    initGameplay,
+    engineStartNight,
   } = useGame();
 
   const confirmMainMenu = () => {
@@ -171,6 +173,15 @@ export default function CompletionScreen({ navigation }) {
           >
             {t("gameReadyToBegin")}
           </Text>
+          <PrimaryButton
+            label={`🌙  ${t("beginNightOne")}`}
+            onPress={() => {
+              initGameplay();
+              engineStartNight();
+              navigation.navigate("Gameplay");
+            }}
+            style={{ width: "100%", marginTop: spacing.sm, marginBottom: spacing.sm }}
+          />
           <NarratorTimer />
         </View>
 
