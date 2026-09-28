@@ -9,7 +9,7 @@ import {
 } from "../../theme";
 import { useI18n } from "../../i18n";
 import { useGame } from "../../context/GameContext";
-import { GAME_PHASES } from "../../game/engine/constants";
+import { GAME_PHASES, GAME_MODES } from "../../game/engine/constants";
 import ScreenContainer from "../../components/ScreenContainer";
 import PrimaryButton from "../../components/PrimaryButton";
 import ConfirmDialog from "../../components/ConfirmDialog";
@@ -23,6 +23,9 @@ import VotingView from "./VotingView";
 import VoteResolutionView from "./VoteResolutionView";
 import DeathTriggerView from "./DeathTriggerView";
 import GameOverView from "./GameOverView";
+import PassPlayNightView from "./PassPlayNightView";
+import PassPlayVotingView from "./PassPlayVotingView";
+import PassPlayDeathTriggerView from "./PassPlayDeathTriggerView";
 
 export default function GameplayScreen({ navigation }) {
   const { colors } = useTheme();
@@ -41,6 +44,10 @@ export default function GameplayScreen({ navigation }) {
     engineResolveVoting,
     engineSubmitDeathTrigger,
     engineProceedToNextNight,
+    engineSetPassPlayHandoffStage,
+    engineInvestigatePassPlayTarget,
+    engineSubmitPassPlayNightAction,
+    engineSubmitPassPlayVote,
     resetSetup,
   } = useGame();
 
@@ -76,6 +83,7 @@ export default function GameplayScreen({ navigation }) {
 
   const { phase, nightNumber, dayNumber, players } = gameState;
   const livingCount = players.filter((p) => p.alive).length;
+  const isPassPlay = gameState.gameMode === GAME_MODES.PASS_AND_PLAY;
   const currentActionDef =
     gameState.currentNightActions?.[gameState.currentNightActionIndex];
 
@@ -161,12 +169,21 @@ export default function GameplayScreen({ navigation }) {
           />
         )}
 
-        {phase === GAME_PHASES.NIGHT_ACTION && currentActionDef && (
-          <NightActionView
-            gameState={gameState}
-            currentActionDef={currentActionDef}
-            onSubmitAction={engineSubmitNightAction}
-          />
+        {phase === GAME_PHASES.NIGHT_ACTION && (
+          isPassPlay ? (
+            <PassPlayNightView
+              gameState={gameState}
+              onSetStage={engineSetPassPlayHandoffStage}
+              onSubmitNightAction={engineSubmitPassPlayNightAction}
+              onInvestigate={engineInvestigatePassPlayTarget}
+            />
+          ) : currentActionDef ? (
+            <NightActionView
+              gameState={gameState}
+              currentActionDef={currentActionDef}
+              onSubmitAction={engineSubmitNightAction}
+            />
+          ) : null
         )}
 
         {phase === GAME_PHASES.DAYBREAK && (
@@ -184,11 +201,19 @@ export default function GameplayScreen({ navigation }) {
         )}
 
         {phase === GAME_PHASES.VOTING && (
-          <VotingView
-            gameState={gameState}
-            onSubmitVote={engineSubmitVote}
-            onResolveVoting={engineResolveVoting}
-          />
+          isPassPlay ? (
+            <PassPlayVotingView
+              gameState={gameState}
+              onSetStage={engineSetPassPlayHandoffStage}
+              onSubmitVote={engineSubmitPassPlayVote}
+            />
+          ) : (
+            <VotingView
+              gameState={gameState}
+              onSubmitVote={engineSubmitVote}
+              onResolveVoting={engineResolveVoting}
+            />
+          )
         )}
 
         {phase === GAME_PHASES.VOTE_RESOLUTION && (
@@ -199,11 +224,19 @@ export default function GameplayScreen({ navigation }) {
         )}
 
         {phase === GAME_PHASES.DEATH_TRIGGER && (
-          <DeathTriggerView
-            gameState={gameState}
-            activeTrigger={gameState.activeDeathTrigger}
-            onSubmitDeathTrigger={engineSubmitDeathTrigger}
-          />
+          isPassPlay ? (
+            <PassPlayDeathTriggerView
+              gameState={gameState}
+              onSetStage={engineSetPassPlayHandoffStage}
+              onSubmitDeathTrigger={engineSubmitDeathTrigger}
+            />
+          ) : (
+            <DeathTriggerView
+              gameState={gameState}
+              activeTrigger={gameState.activeDeathTrigger}
+              onSubmitDeathTrigger={engineSubmitDeathTrigger}
+            />
+          )
         )}
 
         {phase === GAME_PHASES.GAME_OVER && (

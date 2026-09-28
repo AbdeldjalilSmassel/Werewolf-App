@@ -1,0 +1,758 @@
+import React, { useState, useEffect } from "react";
+import {
+  View,
+  Text,
+  StyleSheet,
+  ScrollView,
+  Pressable,
+} from "react-native";
+import {
+  useTheme,
+  spacing,
+  radii,
+  getTypography,
+  elevation,
+} from "../../theme";
+import { useI18n } from "../../i18n";
+import { HANDOFF_STAGES, TEAMS } from "../../game/engine/constants";
+import { getRoleById } from "../../data/roles";
+import { getScopedPlayerView } from "../../game/engine/PlayerViewFilter";
+import PrimaryButton from "../../components/PrimaryButton";
+import RoleIcon from "../../components/RoleIcon";
+
+export default function PassPlayNightView({
+  gameState,
+  onSetStage,
+  onSubmitNightAction,
+  onInvestigate,
+}) {
+  const { colors } = useTheme();
+  const { t, localize, isRTL } = useI18n();
+  const type = getTypography(isRTL);
+
+  const { passPlay, players } = gameState;
+  const currentHandoffPlayerId = passPlay?.handoffQueue?.[passPlay?.handoffIndex];
+  const currentPlayer = players.find((p) => p.id === currentHandoffPlayerId);
+  const stage = passPlay?.handoffStage || HANDOFF_STAGES.HANDOFF;
+
+  // Local private interaction states (cleared per player)
+  const [selectedTargetId, setSelectedTargetId] = useState(null);
+  const [witchHeal, setWitchHeal] = useState(false);
+  const [witchPoisonTargetId, setWitchPoisonTargetId] = useState(null);
+  const [cupidSelection, setCupidSelection] = useState([]);
+  const [investigationCard, setInvestigationCard] = useState(null);
+  const [errorMsg, setErrorMsg] = useState(null);
+
+  // Reset local state whenever player changes
+  useEffect(() => {
+    setSelectedTargetId(null);
+    setWitchHeal(false);
+    setWitchPoisonTargetId(null);
+    setCupidSelection([]);
+    setInvestigationCard(null);
+    setErrorMsg(null);
+  }, [currentHandoffPlayerId]);
+
+  if (!currentPlayer) {
+    return null;
+  }
+
+  // Scoped view ONLY accessible in ACTIVE stage
+  const scopedView =
+    stage === HANDOFF_STAGES.ACTIVE
+      ? getScopedPlayerView(gameState, currentPlayer.id)
+      : null;
+
+  // Role metadata
+  const roleDef = scopedView ? getRoleById(scopedView.roleId) : null;
+  const roleDisplayName = roleDef ? localize(roleDef.names) : scopedView?.roleId || "";
+
+  // ---------------------------------------------------------------------------
+  // Hand-off Screen (Neutral, Zero Leaks)
+  // ---------------------------------------------------------------------------
+  if (stage === HANDOFF_STAGES.HANDOFF) {
+    return (
+      <View style={[styles.centeredContainer, { backgroundColor: colors.background }]}>
+        <View
+          style={[
+            styles.handoffCard,
+            { backgroundColor: colors.surface, borderColor: colors.border },
+          ]}
+        >
+          <Text style={styles.handoffIcon}>📱</Text>
+          <Text
+            style={[
+              styles.handoffTitle,
+              type.title,
+              { color: colors.textPrimary, textAlign: "center" },
+            ]}
+          >
+            {t("passThePhoneTitle")}
+          </Text>
+
+          <Text
+            style={[
+              styles.handoffName,
+              type.h2,
+              { color: colors.primary, textAlign: "center" },
+            ]}
+          >
+            {t("givePhoneTo", { name: currentPlayer.name })}
+          </Text>
+
+          <Text
+            style={[
+              styles.handoffNotice,
+              type.caption,
+              { color: colors.textSecondary, textAlign: "center" },
+            ]}
+          >
+            {t("ensurePrivate")}
+          </Text>
+
+          <PrimaryButton
+            label={t("imReady")}
+            onPress={() => onSetStage(HANDOFF_STAGES.CONFIRM)}
+            style={styles.actionBtn}
+          />
+        </View>
+      </View>
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // Privacy Confirmation Gate
+  // ---------------------------------------------------------------------------
+  if (stage === HANDOFF_STAGES.CONFIRM) {
+    return (
+      <View style={[styles.centeredContainer, { backgroundColor: colors.background }]}>
+        <View
+          style={[
+            styles.handoffCard,
+            { backgroundColor: colors.surface, borderColor: colors.border },
+          ]}
+        >
+          <Text style={styles.handoffIcon}>🤫</Text>
+          <Text
+            style={[
+              styles.handoffTitle,
+              type.title,
+              { color: colors.textPrimary, textAlign: "center" },
+            ]}
+          >
+            {currentPlayer.name}
+          </Text>
+
+          <Text
+            style={[
+              styles.privacyWarning,
+              type.body,
+              { color: colors.textSecondary, textAlign: "center" },
+            ]}
+          >
+            {t("ensurePrivate")}
+          </Text>
+
+          <PrimaryButton
+            label={t("revealMyRoleAndActions")}
+            onPress={() => onSetStage(HANDOFF_STAGES.ACTIVE)}
+            style={styles.actionBtn}
+          />
+        </View>
+      </View>
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // Active Scoped Interaction Screen
+  // ---------------------------------------------------------------------------
+  const handleSelectTarget = (targetId) => {
+    setErrorMsg(null);
+    setSelectedTargetId(targetId);
+
+    // If Seer, perform live investigation
+    if (scopedView?.roleId === "seer") {
+      const res = onInvestigate(currentPlayer.id, targetId);
+      if (res.success && res.investigation) {
+        setInvestigationCard(res.investigation);
+      }
+    }
+  };
+
+  const toggleCupidTarget = (targetId) => {
+    setErrorMsg(null);
+    if (cupidSelection.includes(targetId)) {
+      setCupidSelection(cupidSelection.filter((id) => id !== targetId));
+    } else {
+      if (cupidSelection.length < 2) {
+        setCupidSelection([...cupidSelection, targetId]);
+      } else {
+        setCupidSelection([cupidSelection[1], targetId]);
+      }
+    }
+  };
+
+  const handleFinishTurn = () => {
+    if (scopedView?.roleId === "cupid" && scopedView.hasCupidAction) {
+      if (cupidSelection.length !== 2) {
+        setErrorMsg(t("cupidSelectTwoPrompt"));
+        return;
+      }
+    }
+
+    const payload = {};
+    if (scopedView?.roleId === "werewolf") {
+      payload.targetId = selectedTargetId || scopedView.currentWolfTarget;
+    } else if (scopedView?.roleId === "doctor") {
+      payload.targetId = selectedTargetId;
+    } else if (scopedView?.roleId === "seer") {
+      payload.targetId = selectedTargetId;
+    } else if (scopedView?.roleId === "witch") {
+      payload.heal = witchHeal;
+      payload.poisonTargetId = witchPoisonTargetId;
+    } else if (scopedView?.roleId === "cupid" && scopedView.hasCupidAction) {
+      payload.targetA = cupidSelection[0];
+      payload.targetB = cupidSelection[1];
+    }
+
+    // Submit private action & wipe local state
+    setSelectedTargetId(null);
+    setWitchHeal(false);
+    setWitchPoisonTargetId(null);
+    setCupidSelection([]);
+    setInvestigationCard(null);
+    onSubmitNightAction(currentPlayer.id, payload);
+  };
+
+  // Teammates text for Werewolf
+  const wolfTeammatesText =
+    scopedView?.wolfTeammates && scopedView.wolfTeammates.length > 0
+      ? t("werewolfTeammates", {
+          names: scopedView.wolfTeammates.map((w) => w.name).join(", "),
+        })
+      : t("loneWerewolf");
+
+  return (
+    <ScrollView
+      style={[styles.container, { backgroundColor: colors.background }]}
+      contentContainerStyle={styles.contentContainer}
+    >
+      {/* Player & Role Header */}
+      <View
+        style={[
+          styles.roleCard,
+          { backgroundColor: colors.surface, borderColor: colors.border },
+        ]}
+      >
+        <View style={styles.headerRow}>
+          <RoleIcon roleId={scopedView?.roleId} size={48} />
+          <View style={styles.headerInfo}>
+            <Text style={[styles.playerBadge, type.caption, { color: colors.textSecondary }]}>
+              {currentPlayer.name}
+            </Text>
+            <Text style={[styles.roleName, type.h2, { color: colors.textPrimary }]}>
+              {roleDisplayName}
+            </Text>
+            <Text
+              style={[
+                styles.teamBadge,
+                type.caption,
+                {
+                  color:
+                    scopedView?.team === TEAMS.WEREWOLF ? colors.error : colors.accent,
+                },
+              ]}
+            >
+              {scopedView?.team === TEAMS.WEREWOLF ? t("teamWerewolf") : t("teamVillage")}
+            </Text>
+          </View>
+        </View>
+
+        {/* Lover Notice */}
+        {scopedView?.loverPartner && (
+          <View
+            style={[
+              styles.loverBanner,
+              { backgroundColor: colors.surfaceHover, borderColor: colors.primary },
+            ]}
+          >
+            <Text style={[styles.loverText, type.body, { color: colors.primary }]}>
+              {t("loversPartnerNotice", { name: scopedView.loverPartner.name })}
+            </Text>
+          </View>
+        )}
+      </View>
+
+      {/* Role-Specific Private Sections */}
+      {/* 1. Villager / Plain Role */}
+      {scopedView?.roleId === "villager" && (
+        <View
+          style={[
+            styles.infoCard,
+            { backgroundColor: colors.surface, borderColor: colors.border },
+          ]}
+        >
+          <Text style={[styles.villagerSleepText, type.body, { color: colors.textSecondary }]}>
+            {t("noNightActionVillager")}
+          </Text>
+        </View>
+      )}
+
+      {/* 2. Werewolf Pack */}
+      {scopedView?.roleId === "werewolf" && (
+        <View
+          style={[
+            styles.infoCard,
+            { backgroundColor: colors.surface, borderColor: colors.border },
+          ]}
+        >
+          <Text style={[styles.sectionSubtitle, type.body, { color: colors.textSecondary }]}>
+            {wolfTeammatesText}
+          </Text>
+
+          {scopedView.currentWolfTarget && (
+            <View style={styles.wolfCurrentTargetNotice}>
+              <Text style={[type.caption, { color: colors.error, fontWeight: "700" }]}>
+                {t("currentWolfTargetLabel", {
+                  name:
+                    scopedView.livingTargets.find((t) => t.id === scopedView.currentWolfTarget)
+                      ?.name || "",
+                })}
+              </Text>
+            </View>
+          )}
+
+          <Text
+            style={[
+              styles.pickerTitle,
+              type.card,
+              { color: colors.textPrimary, marginTop: spacing.sm },
+            ]}
+          >
+            {t("chooseWolfTarget")}
+          </Text>
+
+          <View style={styles.targetsList}>
+            {scopedView.livingTargets
+              .filter(
+                (target) =>
+                  !scopedView.wolfTeammates?.some((w) => w.id === target.id) &&
+                  target.id !== currentPlayer.id,
+              )
+              .map((target) => {
+                const isSelected =
+                  selectedTargetId === target.id ||
+                  (!selectedTargetId && scopedView.currentWolfTarget === target.id);
+                return (
+                  <Pressable
+                    key={target.id}
+                    onPress={() => handleSelectTarget(target.id)}
+                    style={[
+                      styles.targetRow,
+                      {
+                        backgroundColor: isSelected ? colors.surfaceHover : colors.surface,
+                        borderColor: isSelected ? colors.error : colors.border,
+                      },
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.targetName,
+                        type.body,
+                        {
+                          color: isSelected ? colors.error : colors.textPrimary,
+                          fontWeight: isSelected ? "700" : "500",
+                        },
+                      ]}
+                    >
+                      {target.name}
+                    </Text>
+                    {isSelected && <Text style={styles.checkIcon}>🐺</Text>}
+                  </Pressable>
+                );
+              })}
+          </View>
+        </View>
+      )}
+
+      {/* 3. Seer Investigation */}
+      {scopedView?.roleId === "seer" && (
+        <View
+          style={[
+            styles.infoCard,
+            { backgroundColor: colors.surface, borderColor: colors.border },
+          ]}
+        >
+          <Text style={[styles.pickerTitle, type.card, { color: colors.textPrimary }]}>
+            {t("seerWakePrompt")}
+          </Text>
+
+          {investigationCard && (
+            <View
+              style={[
+                styles.investigationResultBox,
+                {
+                  backgroundColor:
+                    investigationCard.resultTeam === TEAMS.WEREWOLF
+                      ? "rgba(239, 68, 68, 0.15)"
+                      : "rgba(16, 185, 129, 0.15)",
+                  borderColor:
+                    investigationCard.resultTeam === TEAMS.WEREWOLF
+                      ? colors.error
+                      : colors.accent,
+                },
+              ]}
+            >
+              <Text
+                style={[
+                  styles.investigationText,
+                  type.body,
+                  {
+                    color:
+                      investigationCard.resultTeam === TEAMS.WEREWOLF
+                        ? colors.error
+                        : colors.accent,
+                    fontWeight: "700",
+                    textAlign: "center",
+                  },
+                ]}
+              >
+                {t("seerInvestigationResult", {
+                  name: investigationCard.targetName,
+                  team:
+                    investigationCard.resultTeam === TEAMS.WEREWOLF
+                      ? t("teamWerewolf")
+                      : t("teamVillage"),
+                })}
+              </Text>
+            </View>
+          )}
+
+          <View style={styles.targetsList}>
+            {scopedView.livingTargets
+              .filter((target) => target.id !== currentPlayer.id)
+              .map((target) => {
+                const isSelected = selectedTargetId === target.id;
+                return (
+                  <Pressable
+                    key={target.id}
+                    onPress={() => handleSelectTarget(target.id)}
+                    style={[
+                      styles.targetRow,
+                      {
+                        backgroundColor: isSelected ? colors.surfaceHover : colors.surface,
+                        borderColor: isSelected ? colors.primary : colors.border,
+                      },
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.targetName,
+                        type.body,
+                        {
+                          color: isSelected ? colors.primary : colors.textPrimary,
+                          fontWeight: isSelected ? "700" : "500",
+                        },
+                      ]}
+                    >
+                      {target.name}
+                    </Text>
+                    {isSelected && <Text style={styles.checkIcon}>🔮</Text>}
+                  </Pressable>
+                );
+              })}
+          </View>
+        </View>
+      )}
+
+      {/* 4. Doctor Protection */}
+      {scopedView?.roleId === "doctor" && (
+        <View
+          style={[
+            styles.infoCard,
+            { backgroundColor: colors.surface, borderColor: colors.border },
+          ]}
+        >
+          <Text style={[styles.pickerTitle, type.card, { color: colors.textPrimary }]}>
+            {t("doctorProtectPrompt")}
+          </Text>
+
+          {scopedView.lastProtectedId && (
+            <Text style={[type.caption, { color: colors.warning, marginBottom: spacing.xs }]}>
+              {t("doctorCannotRepeat")}
+            </Text>
+          )}
+
+          <View style={styles.targetsList}>
+            {scopedView.livingTargets.map((target) => {
+              const isRestricted = target.id === scopedView.lastProtectedId;
+              const isSelected = selectedTargetId === target.id;
+              return (
+                <Pressable
+                  key={target.id}
+                  disabled={isRestricted}
+                  onPress={() => handleSelectTarget(target.id)}
+                  style={[
+                    styles.targetRow,
+                    {
+                      backgroundColor: isSelected ? colors.surfaceHover : colors.surface,
+                      borderColor: isSelected ? colors.primary : colors.border,
+                      opacity: isRestricted ? 0.4 : 1,
+                    },
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.targetName,
+                      type.body,
+                      {
+                        color: isSelected ? colors.primary : colors.textPrimary,
+                        fontWeight: isSelected ? "700" : "500",
+                      },
+                    ]}
+                  >
+                    {target.name}
+                  </Text>
+                  {isSelected && <Text style={styles.checkIcon}>🛡️</Text>}
+                </Pressable>
+              );
+            })}
+          </View>
+        </View>
+      )}
+
+      {/* 5. Witch Potions */}
+      {scopedView?.roleId === "witch" && (
+        <View
+          style={[
+            styles.infoCard,
+            { backgroundColor: colors.surface, borderColor: colors.border },
+          ]}
+        >
+          {/* Healing Potion */}
+          {scopedView.werewolfVictim && (scopedView.healingPotions ?? 1) > 0 && (
+            <View style={styles.potionSection}>
+              <Text style={[type.body, { color: colors.textSecondary }]}>
+                {t("witchHealPrompt", { name: scopedView.werewolfVictim.name })}
+              </Text>
+              <Pressable
+                onPress={() => setWitchHeal(!witchHeal)}
+                style={[
+                  styles.potionToggle,
+                  {
+                    backgroundColor: witchHeal ? colors.accent : colors.surface,
+                    borderColor: witchHeal ? colors.accent : colors.border,
+                  },
+                ]}
+              >
+                <Text
+                  style={[
+                    type.card,
+                    { color: witchHeal ? "#ffffff" : colors.textPrimary },
+                  ]}
+                >
+                  🧪 {t("witchHealAction", { name: scopedView.werewolfVictim.name })}
+                </Text>
+              </Pressable>
+            </View>
+          )}
+
+          {/* Poison Potion */}
+          {(scopedView.poisonPotions ?? 1) > 0 && (
+            <View style={[styles.potionSection, { marginTop: spacing.md }]}>
+              <Text style={[styles.pickerTitle, type.card, { color: colors.textPrimary }]}>
+                {t("witchPoisonPrompt")}
+              </Text>
+              <View style={styles.targetsList}>
+                {scopedView.livingTargets.map((target) => {
+                  const isSelected = witchPoisonTargetId === target.id;
+                  return (
+                    <Pressable
+                      key={target.id}
+                      onPress={() =>
+                        setWitchPoisonTargetId(isSelected ? null : target.id)
+                      }
+                      style={[
+                        styles.targetRow,
+                        {
+                          backgroundColor: isSelected ? colors.surfaceHover : colors.surface,
+                          borderColor: isSelected ? colors.error : colors.border,
+                        },
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          styles.targetName,
+                          type.body,
+                          {
+                            color: isSelected ? colors.error : colors.textPrimary,
+                            fontWeight: isSelected ? "700" : "500",
+                          },
+                        ]}
+                      >
+                        {target.name}
+                      </Text>
+                      {isSelected && <Text style={styles.checkIcon}>☠️</Text>}
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </View>
+          )}
+        </View>
+      )}
+
+      {/* 6. Cupid Selection (Night 1 only) */}
+      {scopedView?.roleId === "cupid" && scopedView.hasCupidAction && (
+        <View
+          style={[
+            styles.infoCard,
+            { backgroundColor: colors.surface, borderColor: colors.border },
+          ]}
+        >
+          <Text style={[styles.pickerTitle, type.card, { color: colors.textPrimary }]}>
+            {t("cupidSelectTwoPrompt")}
+          </Text>
+
+          <View style={styles.targetsList}>
+            {scopedView.livingTargets.map((target) => {
+              const isSelected = cupidSelection.includes(target.id);
+              return (
+                <Pressable
+                  key={target.id}
+                  onPress={() => toggleCupidTarget(target.id)}
+                  style={[
+                    styles.targetRow,
+                    {
+                      backgroundColor: isSelected ? colors.surfaceHover : colors.surface,
+                      borderColor: isSelected ? colors.primary : colors.border,
+                    },
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.targetName,
+                      type.body,
+                      {
+                        color: isSelected ? colors.primary : colors.textPrimary,
+                        fontWeight: isSelected ? "700" : "500",
+                      },
+                    ]}
+                  >
+                    {target.name}
+                  </Text>
+                  {isSelected && <Text style={styles.checkIcon}>💘</Text>}
+                </Pressable>
+              );
+            })}
+          </View>
+        </View>
+      )}
+
+      {errorMsg && (
+        <Text style={[styles.errorText, type.caption, { color: colors.error }]}>
+          {errorMsg}
+        </Text>
+      )}
+
+      {/* Done & Hide Screen */}
+      <PrimaryButton
+        label={t("hideAndPass")}
+        onPress={handleFinishTurn}
+        style={styles.doneBtn}
+      />
+    </ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1 },
+  contentContainer: { padding: spacing.md, paddingBottom: spacing.xxl },
+  centeredContainer: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+    padding: spacing.lg,
+  },
+  handoffCard: {
+    width: "100%",
+    maxWidth: 420,
+    borderWidth: 1,
+    borderRadius: radii.xl,
+    padding: spacing.xl,
+    alignItems: "center",
+    ...elevation.high,
+  },
+  handoffIcon: { fontSize: 56, marginBottom: spacing.md },
+  handoffTitle: { fontSize: 22, fontWeight: "800", marginBottom: spacing.sm },
+  handoffName: { fontSize: 26, fontWeight: "900", marginBottom: spacing.sm },
+  handoffNotice: { fontSize: 14, marginBottom: spacing.xl, lineHeight: 20 },
+  privacyWarning: { fontSize: 16, marginBottom: spacing.xl, lineHeight: 22 },
+  actionBtn: { width: "100%", minHeight: 52 },
+  roleCard: {
+    borderWidth: 1,
+    borderRadius: radii.lg,
+    padding: spacing.md,
+    marginBottom: spacing.md,
+    ...elevation.low,
+  },
+  headerRow: { flexDirection: "row", alignItems: "center" },
+  headerInfo: { marginLeft: spacing.md, flex: 1 },
+  playerBadge: { fontSize: 13, fontWeight: "600" },
+  roleName: { fontSize: 20, fontWeight: "800" },
+  teamBadge: { fontSize: 12, fontWeight: "700", marginTop: 2 },
+  loverBanner: {
+    marginTop: spacing.sm,
+    padding: spacing.sm,
+    borderRadius: radii.md,
+    borderWidth: 1,
+  },
+  loverText: { fontSize: 13, fontWeight: "600" },
+  infoCard: {
+    borderWidth: 1,
+    borderRadius: radii.lg,
+    padding: spacing.md,
+    marginBottom: spacing.md,
+    ...elevation.low,
+  },
+  villagerSleepText: { fontSize: 15, lineHeight: 22, textAlign: "center", paddingVertical: spacing.md },
+  sectionSubtitle: { fontSize: 14, marginBottom: spacing.xs },
+  wolfCurrentTargetNotice: {
+    paddingVertical: spacing.xs,
+    paddingHorizontal: spacing.sm,
+    borderRadius: radii.sm,
+    backgroundColor: "rgba(239, 68, 68, 0.1)",
+    marginVertical: spacing.xs,
+  },
+  pickerTitle: { fontSize: 15, fontWeight: "700", marginBottom: spacing.xs },
+  targetsList: { marginTop: spacing.xs },
+  targetRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    borderWidth: 1,
+    borderRadius: radii.md,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.md,
+    marginBottom: spacing.xs,
+  },
+  targetName: { fontSize: 15 },
+  checkIcon: { fontSize: 18 },
+  investigationResultBox: {
+    padding: spacing.md,
+    borderRadius: radii.md,
+    borderWidth: 1,
+    marginVertical: spacing.sm,
+  },
+  investigationText: { fontSize: 16 },
+  potionSection: { marginVertical: spacing.xs },
+  potionToggle: {
+    marginTop: spacing.xs,
+    padding: spacing.sm,
+    borderRadius: radii.md,
+    borderWidth: 1,
+    alignItems: "center",
+  },
+  errorText: { textAlign: "center", marginBottom: spacing.sm, fontWeight: "600" },
+  doneBtn: { marginTop: spacing.sm, minHeight: 52 },
+});
