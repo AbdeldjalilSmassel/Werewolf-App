@@ -56,3 +56,9 @@ export const HANDOFF_STAGES = {
   CONFIRM: "confirm",
   ACTIVE: "active",
 };
+
+export const PASS_PLAY_PHASES = {
+  NIGHT_PASS: "night_pass",
+  VOTE_PASS: "vote_pass",
+  HUNTER_PASS: "hunter_pass",
+};

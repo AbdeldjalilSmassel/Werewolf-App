@@ -20,11 +20,13 @@ import {
   submitDeathTrigger,
   proceedToNextNight,
 } from "../game/engine/GameEngine.js";
+import { GAME_MODES } from "../game/engine/constants.js";
 
 const DEFAULT_PLAYER_COUNT = 8;
 
 const initialSetup = {
   playerCount: DEFAULT_PLAYER_COUNT,
+  gameMode: GAME_MODES.PASS_AND_PLAY,
   // roleId -> quantity. Any role missing here is treated as 0.
   // This is the single source of truth for "how many of each role"
   // and is what makes multiple instances of the same role a simple
@@ -199,6 +201,10 @@ export function GameProvider({ children }) {
       roleQuantities: limitRoleQuantities(prev.roleQuantities, nextPlayerCount),
       playerNames: prev.playerNames.slice(0, nextPlayerCount),
     }));
+  }, []);
+
+  const setGameMode = useCallback((gameMode) => {
+    setSetup((prev) => ({ ...prev, gameMode }));
   }, []);
 
   const setRoleQuantity = useCallback((roleId, quantity) => {
@@ -376,6 +382,7 @@ export function GameProvider({ children }) {
   const value = useMemo(
     () => ({
       setup,
+      setGameMode,
       setPlayerCount,
       setRoleQuantity,
       setWitchPotionQuantity,
@@ -430,6 +437,7 @@ export function GameProvider({ children }) {
       currentAssignment,
       totalPlayers,
       isComplete,
+      setGameMode,
       setPlayerCount,
       setRoleQuantity,
       setWitchPotionQuantity,

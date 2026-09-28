@@ -23,6 +23,7 @@ import {
   getRolesByCategory,
 } from "../data/roles";
 import { MAX_PLAYERS, MIN_PLAYERS, validateSetup } from "../game/validation";
+import { GAME_MODES } from "../game/engine/constants";
 import ScreenContainer from "../components/ScreenContainer";
 import PrimaryButton from "../components/PrimaryButton";
 import IconButton from "../components/IconButton";
@@ -90,6 +91,7 @@ export default function GameSetupScreen({ navigation }) {
   const type = getTypography(isRTL);
   const {
     setup,
+    setGameMode,
     setPlayerCount,
     setRoleQuantity,
     setWitchPotionQuantity,
@@ -148,6 +150,106 @@ export default function GameSetupScreen({ navigation }) {
         >
           {t("gameSetup")}
         </Text>
+
+        <Text
+          style={[
+            styles.label,
+            type.caption,
+            {
+              color: colors.textSecondary,
+              textAlign: isRTL ? "right" : "left",
+            },
+          ]}
+        >
+          {t("gameMode")}
+        </Text>
+        <View style={styles.modeContainer}>
+          <Pressable
+            onPress={() => setGameMode(GAME_MODES.PASS_AND_PLAY)}
+            style={[
+              styles.modeCard,
+              {
+                backgroundColor:
+                  setup.gameMode === GAME_MODES.PASS_AND_PLAY
+                    ? colors.primary + "18"
+                    : colors.surface,
+                borderColor:
+                  setup.gameMode === GAME_MODES.PASS_AND_PLAY
+                    ? colors.primary
+                    : colors.border,
+              },
+            ]}
+          >
+            <View style={[styles.modeHeaderRow, { flexDirection: isRTL ? "row-reverse" : "row" }]}>
+              <Text style={{ fontSize: 20 }}>📱</Text>
+              <Text
+                style={[
+                  styles.modeTitle,
+                  {
+                    color:
+                      setup.gameMode === GAME_MODES.PASS_AND_PLAY
+                        ? colors.primary
+                        : colors.textPrimary,
+                    textAlign: isRTL ? "right" : "left",
+                  },
+                ]}
+              >
+                {t("modePassAndPlay")}
+              </Text>
+            </View>
+            <Text
+              style={[
+                type.caption,
+                { color: colors.textSecondary, marginTop: 4, textAlign: isRTL ? "right" : "left" },
+              ]}
+            >
+              {t("modePassAndPlayDesc")}
+            </Text>
+          </Pressable>
+
+          <Pressable
+            onPress={() => setGameMode(GAME_MODES.NARRATOR)}
+            style={[
+              styles.modeCard,
+              {
+                backgroundColor:
+                  setup.gameMode === GAME_MODES.NARRATOR
+                    ? colors.primary + "18"
+                    : colors.surface,
+                borderColor:
+                  setup.gameMode === GAME_MODES.NARRATOR
+                    ? colors.primary
+                    : colors.border,
+              },
+            ]}
+          >
+            <View style={[styles.modeHeaderRow, { flexDirection: isRTL ? "row-reverse" : "row" }]}>
+              <Text style={{ fontSize: 20 }}>🎭</Text>
+              <Text
+                style={[
+                  styles.modeTitle,
+                  {
+                    color:
+                      setup.gameMode === GAME_MODES.NARRATOR
+                        ? colors.primary
+                        : colors.textPrimary,
+                    textAlign: isRTL ? "right" : "left",
+                  },
+                ]}
+              >
+                {t("modeNarrator")}
+              </Text>
+            </View>
+            <Text
+              style={[
+                type.caption,
+                { color: colors.textSecondary, marginTop: 4, textAlign: isRTL ? "right" : "left" },
+              ]}
+            >
+              {t("modeNarratorDesc")}
+            </Text>
+          </Pressable>
+        </View>
 
         <Text
           style={[
@@ -560,4 +662,22 @@ const styles = StyleSheet.create({
   error: { ...typography.helper, marginTop: spacing.sm, fontWeight: "600" },
   ready: { ...typography.helper, marginTop: spacing.sm, fontWeight: "700" },
   footer: { paddingVertical: spacing.lg },
+  modeContainer: {
+    gap: spacing.sm,
+    marginBottom: spacing.lg,
+  },
+  modeCard: {
+    borderWidth: 1.5,
+    borderRadius: radii.md,
+    padding: spacing.md,
+    ...elevation.low,
+  },
+  modeHeaderRow: {
+    alignItems: "center",
+    gap: spacing.sm,
+  },
+  modeTitle: {
+    fontSize: 16,
+    fontWeight: "800",
+  },
 });
