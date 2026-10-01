@@ -1,7 +1,8 @@
+import { TEAMS } from "./constants.js";
 import { checkWinCondition } from "./WinCondition.js";
 
 /**
- * Resolves a list of pending kills through lover links and death triggers.
+ * Resolves a list of pending kills through lover links, wild child transformations, and death triggers.
  */
 function processDeathCascade(initialKills, gameState) {
   const confirmedDeaths = [];
@@ -10,6 +11,10 @@ function processDeathCascade(initialKills, gameState) {
   const pendingDeathTriggers = [...(gameState.pendingDeathTriggers || [])];
 
   const playersMap = new Map(gameState.players.map((p) => [p.id, { ...p }]));
+  const nextRoleState = {
+    ...gameState.roleState,
+    wildChild: { ...(gameState.roleState?.wildChild || {}) },
+  };
 
   while (queue.length > 0) {
     const { playerId, reason } = queue.shift();
@@ -57,6 +62,17 @@ function processDeathCascade(initialKills, gameState) {
         });
       }
     }
+
+    // 3. Wild Child transformation trigger
+    if (nextRoleState.wildChild?.fatherId === playerId) {
+      for (const p of playersMap.values()) {
+        if (p.roleId === "wildChild" && p.alive && !p.transformed) {
+          p.team = TEAMS.WEREWOLF;
+          p.transformed = true;
+          nextRoleState.wildChild.transformed = true;
+        }
+      }
+    }
   }
 
   const updatedPlayers = gameState.players.map((p) =>
@@ -67,6 +83,7 @@ function processDeathCascade(initialKills, gameState) {
     updatedPlayers,
     confirmedDeaths,
     pendingDeathTriggers,
+    updatedRoleState: nextRoleState,
   };
 }
 
