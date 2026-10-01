@@ -54,12 +54,19 @@ export function checkInitialComposition({ werewolfCount, villagerCount }) {
   };
 }
 
-export function checkWinCondition(gameState) {
+export function checkWinCondition(gameStateOrPlayers) {
+  const players = Array.isArray(gameStateOrPlayers)
+    ? gameStateOrPlayers
+    : gameStateOrPlayers?.players || [];
+  const lovers = Array.isArray(gameStateOrPlayers)
+    ? null
+    : gameStateOrPlayers?.lovers;
+
   const {
     livingPlayers,
     werewolfCount,
     villagerCount,
-  } = getLivingTeamCounts(gameState.players);
+  } = getLivingTeamCounts(players);
 
   // 1. Draw if all are dead
   if (livingPlayers.length === 0) {
@@ -74,10 +81,10 @@ export function checkWinCondition(gameState) {
   // If exactly 2 players are alive and they are lovers
   if (
     livingPlayers.length === 2 &&
-    gameState.lovers &&
-    gameState.lovers.length === 2
+    lovers &&
+    lovers.length === 2
   ) {
-    const [loverA, loverB] = gameState.lovers;
+    const [loverA, loverB] = lovers;
     const livingIds = new Set(livingPlayers.map((p) => p.id));
     if (livingIds.has(loverA) && livingIds.has(loverB)) {
       return {

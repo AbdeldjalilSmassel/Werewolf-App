@@ -1,5 +1,5 @@
-import { countAssignedRoles } from "./distribution";
-import { CATEGORIES, CONFIGURABLE_ROLES } from "../data/roles";
+import { countAssignedRoles } from "./distribution.js";
+import { CATEGORIES, CONFIGURABLE_ROLES } from "../data/roles.js";
 import { checkInitialComposition } from "./engine/WinCondition.js";
 
 export const MIN_PLAYERS = 3;

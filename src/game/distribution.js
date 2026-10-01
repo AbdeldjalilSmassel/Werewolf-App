@@ -1,4 +1,4 @@
-import { CONFIGURABLE_ROLES, FALLBACK_ROLE } from '../data/roles';
+import { CONFIGURABLE_ROLES, FALLBACK_ROLE } from '../data/roles.js';
 
 // Fisher-Yates shuffle. Returns a new array; never mutates the input,
 // so callers can trust the original pool/order is untouched.
