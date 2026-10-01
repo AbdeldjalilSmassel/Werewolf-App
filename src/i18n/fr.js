@@ -49,6 +49,8 @@ export default {
   errorTooManyRoles:
     "{assigned} rôles pour seulement {players} joueurs. Retirez-en {over}.",
   errorNoWerewolf: "Ajoutez au moins un Loup-garou.",
+  errorWolvesAlreadyWin:
+    "Impossible de commencer : les Loups-garous remplissent déjà leur condition de victoire avec cette composition ({werewolfCount} Loups / {villagerCount} Village). Ajoutez plus de villageois.",
   errorPlayerNamesRequired: "Saisissez un nom pour chaque joueur ou désactivez cette option.",
   errorPlayerNamesDuplicate: "Chaque joueur doit avoir un nom différent.",
   configReady: "Configuration prête.",

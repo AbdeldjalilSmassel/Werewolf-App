@@ -41,6 +41,8 @@ function errorKeyFor(code) {
       return "errorTooManyRoles";
     case "NO_WEREWOLF":
       return "errorNoWerewolf";
+    case "WOLVES_ALREADY_WIN":
+      return "errorWolvesAlreadyWin";
     case "PLAYER_NAMES_REQUIRED":
       return "errorPlayerNamesRequired";
     case "PLAYER_NAMES_DUPLICATE":

@@ -40,6 +40,8 @@ export default {
   errorTooManyRoles:
     "لقد حددت {assigned} دورًا لعدد {players} لاعبين فقط. قم بإزالة {over} دور.",
   errorNoWerewolf: "أضف مستذئبًا واحدًا على الأقل لبدء اللعبة.",
+  errorWolvesAlreadyWin:
+    "لا يمكن بدء اللعبة: المستذئبون يحققون شرط الفوز بالفعل بهذه التشكيلة ({werewolfCount} مستذئب، {villagerCount} قروي). أضف المزيد من القرويين.",
   errorPlayerNamesRequired: "أدخل اسمًا لكل لاعب أو أوقف خيار أسماء اللاعبين.",
   errorPlayerNamesDuplicate: "يجب أن يكون لكل لاعب اسم مختلف.",
   configReady: "الإعداد جاهز.",

@@ -1,5 +1,6 @@
 import { countAssignedRoles } from "./distribution";
 import { CATEGORIES, CONFIGURABLE_ROLES } from "../data/roles";
+import { checkInitialComposition } from "./engine/WinCondition";
 
 export const MIN_PLAYERS = 3;
 export const MAX_PLAYERS = 40;
@@ -39,8 +40,22 @@ export function validateSetup({
       Math.max(0, Math.floor((roleQuantities && roleQuantities[role.id]) || 0)),
     0,
   );
-  if (werewolfCount < 1) {
-    errors.push({ code: "NO_WEREWOLF" });
+
+  const villagerCount = Math.max(0, count - werewolfCount);
+  const compositionCheck = checkInitialComposition({ werewolfCount, villagerCount });
+  if (!compositionCheck.valid) {
+    if (compositionCheck.code === "NO_WEREWOLF") {
+      errors.push({ code: "NO_WEREWOLF" });
+    } else {
+      errors.push({
+        code: compositionCheck.code,
+        params: {
+          werewolfCount,
+          villagerCount,
+          reason: compositionCheck.reason,
+        },
+      });
+    }
   }
 
   if (collectPlayerNames) {

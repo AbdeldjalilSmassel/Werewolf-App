@@ -42,6 +42,8 @@ export default {
   errorTooManyRoles:
     "You assigned {assigned} roles for only {players} players. Remove {over} role(s).",
   errorNoWerewolf: "Add at least one Werewolf to start the game.",
+  errorWolvesAlreadyWin:
+    "Cannot start: Werewolves already satisfy their victory condition with this composition ({werewolfCount} Werewolf, {villagerCount} Village). Add more villagers.",
   errorPlayerNamesRequired: "Enter a name for every player, or turn off player names.",
   errorPlayerNamesDuplicate: "Each player needs a different name.",
   configReady: "Your configuration is ready.",

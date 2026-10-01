@@ -24,6 +24,36 @@ export function getLivingTeamCounts(players = []) {
   };
 }
 
+/**
+ * Validates initial setup composition against win conditions.
+ * Prevents starting games where a victory condition is already satisfied.
+ */
+export function checkInitialComposition({ werewolfCount, villagerCount }) {
+  if (werewolfCount < 1) {
+    return {
+      valid: false,
+      code: "NO_WEREWOLF",
+      reason: "No werewolves configured.",
+    };
+  }
+
+  if (werewolfCount >= villagerCount || (werewolfCount === 1 && villagerCount <= 2)) {
+    return {
+      valid: false,
+      code: "WOLVES_ALREADY_WIN",
+      winner: WINNERS.WEREWOLF,
+      reason: "Werewolves already satisfy their victory condition with this composition.",
+    };
+  }
+
+  return {
+    valid: true,
+    code: null,
+    winner: null,
+    reason: null,
+  };
+}
+
 export function checkWinCondition(gameState) {
   const {
     livingPlayers,
