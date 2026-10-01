@@ -20,6 +20,11 @@ export default {
   close: "إغلاق",
 
   gameSetup: "إعداد اللعبة",
+  gamePresets: "الإعدادات الجاهزة للعبة",
+  customPreset: "مخصص",
+  preset8Players: "8 لاعبين",
+  preset10Players: "10 لاعبين",
+  preset15Players: "15 لاعبين",
   players: "اللاعبون",
   numberOfPlayers: "عدد اللاعبين",
   enterNamesBefore: "أدخل أسماء اللاعبين أولاً",

@@ -21,6 +21,11 @@ export default {
 
   // Setup
   gameSetup: "Game Setup",
+  gamePresets: "Game Presets",
+  customPreset: "Custom",
+  preset8Players: "8 Players",
+  preset10Players: "10 Players",
+  preset15Players: "15 Players",
   players: "Players",
   numberOfPlayers: "Number of Players",
   enterNamesBefore: "Enter player names first",

@@ -23,6 +23,7 @@ import {
   getRolesByCategory,
 } from "../data/roles";
 import { MAX_PLAYERS, MIN_PLAYERS, validateSetup } from "../game/validation";
+import { getAllPresets, getPresetById } from "../game/presets";
 import { GAME_MODES } from "../game/engine/constants";
 import ScreenContainer from "../components/ScreenContainer";
 import PrimaryButton from "../components/PrimaryButton";
@@ -89,10 +90,11 @@ function SummaryLine({ label, value, colors, isRTL }) {
 
 export default function GameSetupScreen({ navigation }) {
   const { colors } = useTheme();
-  const { t, isRTL } = useI18n();
+  const { t, localize, isRTL } = useI18n();
   const type = getTypography(isRTL);
   const {
     setup,
+    applyPreset,
     setGameMode,
     setPlayerCount,
     setRoleQuantity,
@@ -103,6 +105,12 @@ export default function GameSetupScreen({ navigation }) {
   } = useGame();
   const [infoRole, setInfoRole] = useState(null);
   const [leaveVisible, setLeaveVisible] = useState(false);
+
+  const allPresets = useMemo(() => getAllPresets(), []);
+  const activePreset = useMemo(
+    () => getPresetById(setup.selectedPresetId),
+    [setup.selectedPresetId],
+  );
 
   const validation = useMemo(() => validateSetup(setup), [setup]);
 
@@ -252,6 +260,107 @@ export default function GameSetupScreen({ navigation }) {
             </Text>
           </Pressable>
         </View>
+
+        {/* Game Presets Selector */}
+        <Text
+          style={[
+            styles.label,
+            type.caption,
+            {
+              color: colors.textSecondary,
+              textAlign: isRTL ? "right" : "left",
+            },
+          ]}
+        >
+          {t("gamePresets")}
+        </Text>
+        <View style={[styles.presetContainer, { flexDirection: isRTL ? "row-reverse" : "row" }]}>
+          <Pressable
+            onPress={() => applyPreset("custom")}
+            style={[
+              styles.presetCard,
+              {
+                backgroundColor:
+                  setup.selectedPresetId === "custom" || !setup.selectedPresetId
+                    ? colors.primary + "18"
+                    : colors.surface,
+                borderColor:
+                  setup.selectedPresetId === "custom" || !setup.selectedPresetId
+                    ? colors.primary
+                    : colors.border,
+              },
+            ]}
+          >
+            <Text
+              style={[
+                styles.presetTitle,
+                type.body,
+                {
+                  color:
+                    setup.selectedPresetId === "custom" || !setup.selectedPresetId
+                      ? colors.primary
+                      : colors.textPrimary,
+                  fontWeight: "700",
+                },
+              ]}
+            >
+              {t("customPreset")}
+            </Text>
+          </Pressable>
+
+          {allPresets.map((preset) => {
+            const isSelected = setup.selectedPresetId === preset.id;
+            return (
+              <Pressable
+                key={preset.id}
+                onPress={() => applyPreset(preset.id)}
+                style={[
+                  styles.presetCard,
+                  {
+                    backgroundColor: isSelected
+                      ? colors.primary + "18"
+                      : colors.surface,
+                    borderColor: isSelected ? colors.primary : colors.border,
+                  },
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.presetTitle,
+                    type.body,
+                    {
+                      color: isSelected ? colors.primary : colors.textPrimary,
+                      fontWeight: "700",
+                    },
+                  ]}
+                >
+                  {preset.playerCount} {t("players")}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+
+        {activePreset && (
+          <View
+            style={[
+              styles.presetInfoBanner,
+              {
+                backgroundColor: colors.surface,
+                borderColor: colors.border,
+              },
+            ]}
+          >
+            <Text
+              style={[
+                type.caption,
+                { color: colors.textSecondary, textAlign: isRTL ? "right" : "left" },
+              ]}
+            >
+              📋 {localize(activePreset.descriptions)}
+            </Text>
+          </View>
+        )}
 
         <Text
           style={[
@@ -681,5 +790,30 @@ const styles = StyleSheet.create({
   modeTitle: {
     fontSize: 16,
     fontWeight: "800",
+  },
+  presetContainer: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: spacing.sm,
+    marginBottom: spacing.md,
+  },
+  presetCard: {
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.md,
+    borderRadius: radii.md,
+    borderWidth: 1.5,
+    minHeight: 44,
+    justifyContent: "center",
+    alignItems: "center",
+    ...elevation.low,
+  },
+  presetTitle: {
+    fontSize: 14,
+  },
+  presetInfoBanner: {
+    borderWidth: 1,
+    borderRadius: radii.md,
+    padding: spacing.md,
+    marginBottom: spacing.lg,
   },
 });

@@ -8,6 +8,7 @@ import React, {
 import { countAssignedRoles, generateDistribution } from "../game/distribution";
 import { MAX_PLAYERS, MIN_PLAYERS } from "../game/validation";
 import { getRoleById } from "../data/roles";
+import { applyPresetToSetup } from "../game/presets";
 import {
   createInitialGameState,
   startNight,
@@ -30,6 +31,7 @@ import { checkWinCondition } from "../game/engine/WinCondition.js";
 const DEFAULT_PLAYER_COUNT = 8;
 
 const initialSetup = {
+  selectedPresetId: "custom",
   playerCount: DEFAULT_PLAYER_COUNT,
   gameMode: GAME_MODES.PASS_AND_PLAY,
   // roleId -> quantity. Any role missing here is treated as 0.
@@ -246,10 +248,22 @@ export function GameProvider({ children }) {
     [syncAssignmentsFromGameState],
   );
 
+  const applyPreset = useCallback((presetId) => {
+    if (!presetId || presetId === "custom") {
+      setSetup((prev) => ({
+        ...prev,
+        selectedPresetId: "custom",
+      }));
+      return;
+    }
+    setSetup((prev) => applyPresetToSetup(prev, presetId));
+  }, []);
+
   const setPlayerCount = useCallback((count) => {
     const nextPlayerCount = clampPlayerCount(count);
     setSetup((prev) => ({
       ...prev,
+      selectedPresetId: "custom",
       playerCount: nextPlayerCount,
       roleQuantities: limitRoleQuantities(prev.roleQuantities, nextPlayerCount),
       playerNames: prev.playerNames.slice(0, nextPlayerCount),
@@ -276,6 +290,7 @@ export function GameProvider({ children }) {
 
       return {
         ...prev,
+        selectedPresetId: "custom",
         roleQuantities: {
           ...prev.roleQuantities,
           [roleId]: nextQuantity,
@@ -287,6 +302,7 @@ export function GameProvider({ children }) {
   const setWitchPotionQuantity = useCallback((key, quantity) => {
     setSetup((prev) => ({
       ...prev,
+      selectedPresetId: "custom",
       [key]: Math.max(0, Math.floor(Number(quantity) || 0)),
     }));
   }, []);
@@ -510,6 +526,7 @@ export function GameProvider({ children }) {
       totalPlayers,
       isComplete,
       setGameMode,
+      applyPreset,
       setPlayerCount,
       setRoleQuantity,
       setWitchPotionQuantity,
