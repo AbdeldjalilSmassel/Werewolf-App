@@ -239,4 +239,9 @@ export default {
   hunterDyingShotPrompt: "You were eliminated! Shoot one living player with your dying breath:",
   currentWolfTargetLabel: "Current pack target: {name}",
   chooseWolfTarget: "Choose a target to eliminate:",
+  handPhoneToAnyPlayer: "Hand Phone to Any Player",
+  handPhoneToAnyPlayerDesc:
+    "Any player can receive the phone to present and announce the night's results to the village.",
+  presentNightResults: "I Have the Phone — Announce Results",
+  presenterLabel: "Announced by {name}",
 };

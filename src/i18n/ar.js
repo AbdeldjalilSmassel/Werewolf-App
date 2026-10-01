@@ -232,4 +232,9 @@ export default {
   hunterDyingShotPrompt: "لقد أُقصيت! أطلق النار على لاعب حي في أنفاسك الأخيرة:",
   currentWolfTargetLabel: "هدف القطيع الحالي: {name}",
   chooseWolfTarget: "اختر هدفًا لإقصائه:",
+  handPhoneToAnyPlayer: "مرّر الهاتف إلى أي لاعب",
+  handPhoneToAnyPlayerDesc:
+    "يمكن لأي لاعب استلام الهاتف لعرض وإعلان نتائج الليلة على القرية.",
+  presentNightResults: "معي الهاتف — إعلان النتائج",
+  presenterLabel: "المعلن: {name}",
 };

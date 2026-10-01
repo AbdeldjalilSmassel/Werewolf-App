@@ -225,4 +225,9 @@ export default {
   hunterDyingShotPrompt: "Vous avez été éliminé ! Tirez sur un joueur vivant dans votre dernier souffle :",
   currentWolfTargetLabel: "Cible actuelle de la meute : {name}",
   chooseWolfTarget: "Choisissez une cible à éliminer :",
+  handPhoneToAnyPlayer: "Donner le téléphone à n'importe quel joueur",
+  handPhoneToAnyPlayerDesc:
+    "N'importe quel joueur peut prendre le téléphone pour annoncer les résultats de la nuit au village.",
+  presentNightResults: "J'ai le téléphone — Annoncer les résultats",
+  presenterLabel: "Annoncé par {name}",
 };

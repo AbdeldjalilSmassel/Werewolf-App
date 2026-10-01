@@ -1,5 +1,5 @@
-import React from "react";
-import { View, Text, StyleSheet, ScrollView } from "react-native";
+import React, { useState } from "react";
+import { View, Text, StyleSheet, ScrollView, Pressable } from "react-native";
 import {
   useTheme,
   spacing,
@@ -8,6 +8,7 @@ import {
   elevation,
 } from "../../theme";
 import { useI18n } from "../../i18n";
+import { GAME_MODES } from "../../game/engine/constants";
 import PrimaryButton from "../../components/PrimaryButton";
 
 export default function DaybreakView({ gameState, onProceedToDiscussion }) {
@@ -15,8 +16,110 @@ export default function DaybreakView({ gameState, onProceedToDiscussion }) {
   const { t, isRTL } = useI18n();
   const type = getTypography(isRTL);
 
+  const isPassPlay = gameState.gameMode === GAME_MODES.PASS_AND_PLAY;
+  const [selectedPresenterId, setSelectedPresenterId] = useState(null);
+  const [isPresented, setIsPresented] = useState(!isPassPlay);
+
   const deaths = gameState.nightResults?.deaths || [];
   const hasCasualties = deaths.length > 0;
+  const livingPlayers = gameState.players.filter((p) => p.alive);
+  const presenter = livingPlayers.find((p) => p.id === selectedPresenterId);
+
+  if (isPassPlay && !isPresented) {
+    return (
+      <ScrollView
+        style={styles.container}
+        contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}
+      >
+        <View
+          style={[
+            styles.card,
+            { backgroundColor: colors.surface, borderColor: colors.border },
+          ]}
+        >
+          <Text style={{ fontSize: 54 }}>📱</Text>
+          <Text
+            style={[
+              styles.title,
+              type.screen,
+              { color: colors.textPrimary, textAlign: "center" },
+            ]}
+          >
+            {t("handPhoneToAnyPlayer")}
+          </Text>
+          <Text
+            style={[
+              styles.subtitle,
+              type.body,
+              { color: colors.textSecondary, textAlign: "center" },
+            ]}
+          >
+            {t("handPhoneToAnyPlayerDesc")}
+          </Text>
+        </View>
+
+        <View style={styles.presenterSection}>
+          <Text
+            style={[
+              type.caption,
+              {
+                color: colors.textSecondary,
+                textAlign: isRTL ? "right" : "left",
+                marginBottom: spacing.xs,
+              },
+            ]}
+          >
+            {t("players")}:
+          </Text>
+          <View style={styles.chipGrid}>
+            {livingPlayers.map((player) => {
+              const isSelected = selectedPresenterId === player.id;
+              return (
+                <Pressable
+                  key={player.id}
+                  onPress={() =>
+                    setSelectedPresenterId(isSelected ? null : player.id)
+                  }
+                  style={[
+                    styles.playerChip,
+                    {
+                      backgroundColor: isSelected
+                        ? colors.primary + "22"
+                        : colors.surface,
+                      borderColor: isSelected ? colors.primary : colors.border,
+                    },
+                  ]}
+                >
+                  <Text
+                    style={[
+                      type.body,
+                      {
+                        color: isSelected ? colors.primary : colors.textPrimary,
+                        fontWeight: isSelected ? "700" : "500",
+                      },
+                    ]}
+                  >
+                    👤 {player.name}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        </View>
+
+        <PrimaryButton
+          label={
+            presenter
+              ? `${presenter.name} — ${t("presentNightResults")}`
+              : t("presentNightResults")
+          }
+          onPress={() => setIsPresented(true)}
+          style={styles.button}
+        />
+      </ScrollView>
+    );
+  }
 
   return (
     <ScrollView
@@ -49,6 +152,16 @@ export default function DaybreakView({ gameState, onProceedToDiscussion }) {
         >
           {t("everyoneWakeUp")}
         </Text>
+        {presenter && (
+          <Text
+            style={[
+              type.caption,
+              { color: colors.primary, fontWeight: "700", marginTop: spacing.xs },
+            ]}
+          >
+            📢 {t("presenterLabel", { name: presenter.name })}
+          </Text>
+        )}
       </View>
 
       {/* Casualties announcement card */}
@@ -168,4 +281,18 @@ const styles = StyleSheet.create({
   },
   deadPlayerName: { fontSize: 16, fontWeight: "800" },
   button: { width: "100%", marginTop: spacing.md },
+  presenterSection: {
+    gap: spacing.sm,
+  },
+  chipGrid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: spacing.sm,
+  },
+  playerChip: {
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    borderRadius: radii.full,
+    borderWidth: 1,
+  },
 });
