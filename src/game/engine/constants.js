@@ -14,11 +14,18 @@ export const GAME_PHASES = {
 
 export const ACTION_TYPES = {
   WEREWOLF_KILL: "werewolf_kill",
+  FATHER_WOLF_INFECT: "father_wolf_infect",
+  BLACK_WOLF_SILENCE: "black_wolf_silence",
+  MYSTIC_INVESTIGATE: "mystic_investigate",
   SEER_INVESTIGATE: "seer_investigate",
   DOCTOR_PROTECT: "doctor_protect",
   WITCH_ACT: "witch_act",
   CUPID_LINK: "cupid_link",
   HUNTER_SHOOT: "hunter_shoot",
+  FOX_INVESTIGATE: "fox_investigate",
+  BEAR_CHECK: "bear_check",
+  WILD_CHILD_CHOOSE: "wild_child_choose",
+  RAVEN_CURSE: "raven_curse",
   VOTE: "vote",
   MAYOR_VOTE: "mayor_vote",
   PASS: "pass",
