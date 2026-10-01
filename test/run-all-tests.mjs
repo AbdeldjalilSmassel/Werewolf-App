@@ -53,7 +53,21 @@ import {
   tallyWolfVotes,
   resolveWolfKillTarget,
 } from "../src/game/engine/WolfVoteResolver.js";
-import { getInvestigativeTeam } from "../src/game/engine/roleRegistry.js";
+import {
+  getInvestigativeTeam,
+  getSeerVisibleTeam,
+  getFoxVisibleTeam,
+  getMysticVisibleRole,
+  getActualRole,
+  getActualTeam,
+  isPlayerWolfTeam,
+} from "../src/game/engine/roleRegistry.js";
+import {
+  validateNightAction,
+  validateVote,
+  validateDeathTrigger,
+} from "../src/game/engine/ActionValidator.js";
+import { resolveElimination } from "../src/game/engine/DeathSystem.js";
 
 // Helper to build standard game setups
 function createGame(roles) {
@@ -1493,6 +1507,594 @@ test("TEST 34: Pass & Play Mayor election: handoff queue, secret voting, revote 
   assert.equal(discState.mayorPlayerId, "p2");
 });
 
+test("TEST 35: Seer: infected wolf seen as village, lycan seen as werewolf, repeat inspections allowed, target hidden from public", () => {
+  const state = createGame(["seer", "werewolf", "villager", "lycan"]);
+  // 1. Regular werewolf appears as Werewolf team
+  const wolfPlayer = state.players.find((p) => p.roleId === "werewolf");
+  assert.equal(getSeerVisibleTeam(wolfPlayer), TEAMS.WEREWOLF);
 
+  // 2. Villager appears as Village team
+  const villager = state.players.find((p) => p.roleId === "villager");
+  assert.equal(getSeerVisibleTeam(villager), TEAMS.VILLAGE);
 
+  // 3. Lycan appears as Werewolf team (even though actual team is Village)
+  const lycan = state.players.find((p) => p.roleId === "lycan");
+  assert.equal(lycan.team, TEAMS.VILLAGE);
+  assert.equal(getSeerVisibleTeam(lycan), TEAMS.WEREWOLF);
 
+  // 4. Infected player appears as Village team (even though actual team is Werewolf)
+  const infectedPlayer = { id: "p5", name: "Infected Villager", roleId: "villager", team: TEAMS.WEREWOLF, infected: true, alive: true };
+  assert.equal(getActualTeam(infectedPlayer), TEAMS.WEREWOLF);
+  assert.equal(getSeerVisibleTeam(infectedPlayer), TEAMS.VILLAGE);
+
+  // 5. Repeat inspections allowed across nights
+  let n1State = startNight(state);
+  const seerActionDef = {
+    roleId: "seer",
+    actionType: ACTION_TYPES.SEER_INVESTIGATE,
+    playerIds: [state.players[0].id],
+  };
+  const validation1 = validateNightAction(
+    { ...n1State, phase: GAME_PHASES.NIGHT_ACTION },
+    seerActionDef,
+    { targetId: villager.id }
+  );
+  assert.equal(validation1.valid, true);
+
+  // Repeat inspection of same player is valid
+  const validation2 = validateNightAction(
+    { ...n1State, phase: GAME_PHASES.NIGHT_ACTION, roleState: { seer: { history: [{ targetId: villager.id }] } } },
+    seerActionDef,
+    { targetId: villager.id }
+  );
+  assert.equal(validation2.valid, true);
+
+  // 6. Privacy: Scoped player view for seer only contains seer's action
+  const seerPlayer = state.players.find((p) => p.roleId === "seer");
+  const seerScoped = getScopedPlayerView(n1State, seerPlayer.id);
+  assert.equal(seerScoped.hasSeerAction, true);
+  // Non-seer view does not expose investigation
+  const villagerScoped = getScopedPlayerView(n1State, villager.id);
+  assert.equal(villagerScoped.hasSeerAction, undefined);
+  assert.equal(villagerScoped.investigationResult, undefined);
+});
+
+test("TEST 36: Doctor: consecutive protection blocked, self-protection allowed, does NOT protect against Witch poison", () => {
+  let state = createGame(["doctor", "werewolf", "witch", "villager"]);
+  const doctor = state.players.find((p) => p.roleId === "doctor");
+  const villager = state.players.find((p) => p.roleId === "villager");
+
+  const doctorActionDef = {
+    roleId: "doctor",
+    actionType: ACTION_TYPES.DOCTOR_PROTECT,
+    playerIds: [doctor.id],
+  };
+
+  // 1. Self-protection is allowed
+  const selfProt = validateNightAction(
+    { ...state, phase: GAME_PHASES.NIGHT_ACTION },
+    doctorActionDef,
+    { targetId: doctor.id }
+  );
+  assert.equal(selfProt.valid, true);
+
+  // 2. Consecutive protection on same target is blocked
+  const consecProt = validateNightAction(
+    {
+      ...state,
+      phase: GAME_PHASES.NIGHT_ACTION,
+      roleState: { doctor: { lastProtectedId: villager.id } },
+    },
+    doctorActionDef,
+    { targetId: villager.id }
+  );
+  assert.equal(consecProt.valid, false);
+  assert.match(consecProt.error, /cannot protect the same player two nights in a row/i);
+
+  // 3. Protection prevents werewolf kill, but does NOT prevent Witch poison
+  state.pendingNightActions = {
+    werewolfTarget: villager.id,
+    doctorTarget: villager.id,
+    witchPoisonTarget: villager.id,
+    witchHeal: false,
+    playerNightStatus: { [villager.id]: { protected: true } },
+  };
+  const resolved = resolveNight(state);
+  const deadVillager = resolved.players.find((p) => p.id === villager.id);
+  assert.equal(deadVillager.alive, false);
+  assert.equal(deadVillager.deathReason, "witch_poison");
+});
+
+test("TEST 37: Witch: sees successful wolf kill status without victim name, revive prevents death, poison eliminates, cannot revive if doctor protected", () => {
+  let state = createGame(["witch", "werewolf", "doctor", "villager"]);
+  const witch = state.players.find((p) => p.roleId === "witch");
+  const villager = state.players.find((p) => p.roleId === "villager");
+  const wolf = state.players.find((p) => p.roleId === "werewolf");
+
+  // 1. Case A: Wolves attack villager, doctor protects someone else -> successful kill exists
+  state.pendingNightActions = {
+    werewolfTarget: villager.id,
+    doctorTarget: witch.id,
+  };
+  let scopedWitch = getScopedPlayerView(state, witch.id);
+  assert.equal(scopedWitch.hasSuccessfulWolfKill, true);
+  // Privacy: Witch is NOT given the victim's name or identity, only the ID for engine tracking
+  assert.equal(scopedWitch.werewolfVictim.name, undefined);
+
+  // 2. Case B: Doctor protects werewolf victim -> attack fails -> Witch cannot use revive
+  state.pendingNightActions = {
+    werewolfTarget: villager.id,
+    doctorTarget: villager.id,
+  };
+  scopedWitch = getScopedPlayerView(state, witch.id);
+  assert.equal(scopedWitch.hasSuccessfulWolfKill, false);
+
+  const witchActionDef = {
+    roleId: "witch",
+    actionType: ACTION_TYPES.WITCH_ACT,
+    playerIds: [witch.id],
+  };
+  const invalidHeal = validateNightAction(
+    { ...state, phase: GAME_PHASES.NIGHT_ACTION },
+    witchActionDef,
+    { heal: true }
+  );
+  assert.equal(invalidHeal.valid, false);
+  assert.match(invalidHeal.error, /No successful werewolf kill exists to heal/i);
+
+  // 3. Revive prevents death, poison eliminates target
+  state.pendingNightActions = {
+    werewolfTarget: villager.id,
+    doctorTarget: null,
+    witchHeal: true,
+    witchPoisonTarget: wolf.id,
+  };
+  const resolved = resolveNight(state);
+  const resolvedVillager = resolved.players.find((p) => p.id === villager.id);
+  const resolvedWolf = resolved.players.find((p) => p.id === wolf.id);
+  assert.equal(resolvedVillager.alive, true); // Revived!
+  assert.equal(resolvedWolf.alive, false); // Poisoned!
+  assert.equal(resolvedWolf.deathReason, "witch_poison");
+});
+
+test("TEST 38: Hunter: triggers death shot on wolf attack, poison, or village lynch; cannot shoot self", () => {
+  const hunterGame = () => createGame(["hunter", "werewolf", "witch", "villager", "villager"]);
+
+  // 1. Hunter killed by werewolf -> death trigger
+  let state = hunterGame();
+  const hunter = state.players.find((p) => p.roleId === "hunter");
+  const wolf = state.players.find((p) => p.roleId === "werewolf");
+  state.pendingNightActions.werewolfTarget = hunter.id;
+  let resolved = resolveNight(state);
+  assert.equal(resolved.phase, GAME_PHASES.DEATH_TRIGGER);
+  assert.equal(resolved.activeDeathTrigger?.hunterId, hunter.id);
+
+  // Hunter cannot shoot themselves
+  const selfShot = validateDeathTrigger(resolved, resolved.activeDeathTrigger, {
+    targetId: hunter.id,
+  });
+  assert.equal(selfShot.valid, false);
+  assert.match(selfShot.error, /cannot choose themselves/i);
+
+  // Hunter shoots werewolf -> werewolf dies
+  const shotRes = submitDeathTrigger(resolved, { targetId: wolf.id });
+  assert.equal(shotRes.success, true);
+  const deadWolf = shotRes.state.players.find((p) => p.id === wolf.id);
+  assert.equal(deadWolf.alive, false);
+  assert.equal(deadWolf.deathReason, "hunter_shot");
+
+  // 2. Hunter killed by Witch poison -> death trigger
+  state = hunterGame();
+  state.pendingNightActions.witchPoisonTarget = hunter.id;
+  resolved = resolveNight(state);
+  assert.equal(resolved.phase, GAME_PHASES.DEATH_TRIGGER);
+  assert.equal(resolved.activeDeathTrigger?.hunterId, hunter.id);
+
+  // 3. Hunter lynched by Village vote -> death trigger
+  state = hunterGame();
+  resolved = resolveElimination(state, hunter.id);
+  assert.equal(resolved.pendingDeathTriggers.length, 1);
+  assert.equal(resolved.pendingDeathTriggers[0].hunterId, hunter.id);
+});
+
+test("TEST 39: Cupid & Lovers: lovers heartbreak cascade, hunter lover activates shot cascade, privacy hides partner ID", () => {
+  let state = createGame(["cupid", "hunter", "villager", "werewolf", "villager"]);
+  const hunter = state.players.find((p) => p.roleId === "hunter");
+  const villager = state.players.find((p) => p.roleId === "villager");
+
+  // Cupid links villager and hunter
+  state.lovers = [villager.id, hunter.id];
+
+  // Scoped view check: lover knows they are connected, but partner identity is NOT disclosed
+  const loverScoped = getScopedPlayerView(state, villager.id);
+  assert.equal(loverScoped.isLover, true);
+  assert.equal(loverScoped.loverPartner, null);
+
+  // Lynching the villager causes heartbreak for hunter, which triggers hunter's shot!
+  const elimRes = resolveElimination(state, villager.id);
+  const deadVillager = elimRes.updatedPlayers.find((p) => p.id === villager.id);
+  const deadHunter = elimRes.updatedPlayers.find((p) => p.id === hunter.id);
+  assert.equal(deadVillager.alive, false);
+  assert.equal(deadVillager.deathReason, "village_lynch");
+  assert.equal(deadHunter.alive, false);
+  assert.equal(deadHunter.deathReason, "heartbreak");
+
+  // Heartbreak also triggered hunter's death shot!
+  assert.equal(elimRes.pendingDeathTriggers.length, 1);
+  assert.equal(elimRes.pendingDeathTriggers[0].hunterId, hunter.id);
+});
+
+test("TEST 40: Bear: circular physical seating neighbor danger check (Night 1 only)", () => {
+  // Seating: [p1: Bear, p2: Villager, p3: Villager, p4: Werewolf]
+  // In circular seating: p1's left neighbor is p4 (Werewolf!), right neighbor is p2 (Villager).
+  // Bear must sense danger!
+  let stateDanger = createGame(["bear", "villager", "villager", "werewolf"]);
+  stateDanger.nightNumber = 1;
+  const p1 = stateDanger.players[0];
+  const scopedDanger = getScopedPlayerView(stateDanger, p1.id);
+  assert.equal(scopedDanger.hasBearAction, true);
+  assert.equal(scopedDanger.bearResult, "danger");
+
+  // Seating: [p1: Bear, p2: Villager, p3: Werewolf, p4: Villager]
+  // In circular seating: p1's left neighbor is p4 (Villager), right neighbor is p2 (Villager).
+  // Werewolf is p3 (not adjacent). Bear must be safe!
+  let stateSafe = createGame(["bear", "villager", "werewolf", "villager"]);
+  stateSafe.nightNumber = 1;
+  const scopedSafe = getScopedPlayerView(stateSafe, p1.id);
+  assert.equal(scopedSafe.hasBearAction, true);
+  assert.equal(scopedSafe.bearResult, "safe");
+
+  // On Night 2, bear action does not occur
+  stateDanger.nightNumber = 2;
+  const scopedN2 = getScopedPlayerView(stateDanger, p1.id);
+  assert.equal(scopedN2.hasBearAction, false);
+});
+
+test("TEST 41: Wild Child: father selection on Night 1; transforms into Werewolf when father dies", () => {
+  let state = createGame(["wildChild", "villager", "werewolf", "doctor", "villager"]);
+  const wc = state.players.find((p) => p.roleId === "wildChild");
+  const father = state.players.find((p) => p.roleId === "villager");
+  const wolf = state.players.find((p) => p.roleId === "werewolf");
+
+  // 1. Validation: Wild Child cannot pick a Werewolf as father
+  const wcActionDef = {
+    roleId: "wildChild",
+    actionType: ACTION_TYPES.WILD_CHILD_CHOOSE,
+    playerIds: [wc.id],
+  };
+  const invalidFather = validateNightAction(
+    { ...state, phase: GAME_PHASES.NIGHT_ACTION, nightNumber: 1 },
+    wcActionDef,
+    { fatherId: wolf.id }
+  );
+  assert.equal(invalidFather.valid, false);
+  assert.match(invalidFather.error, /father cannot be a Werewolf/i);
+
+  // 2. Wild Child chooses villager as father
+  state.nightNumber = 1;
+  state.roleState.wildChild.fatherId = father.id;
+  assert.equal(getActualTeam(wc), TEAMS.VILLAGE);
+
+  // 3. Father is eliminated in day voting
+  const elimRes = resolveElimination(state, father.id);
+  const transformedWc = elimRes.updatedPlayers.find((p) => p.id === wc.id);
+  assert.equal(transformedWc.team, TEAMS.WEREWOLF);
+  assert.equal(transformedWc.transformed, true);
+  assert.equal(getActualTeam(transformedWc), TEAMS.WEREWOLF);
+  assert.equal(isPlayerWolfTeam(transformedWc), true);
+});
+
+test("TEST 42: Father Wolf: infection on Night 1/2 cancels wolf kill; target joins Werewolves; infected hidden from Seer & Fox; Mystic Wolf sees exact role", () => {
+  let state = createGame(["fatherWolf", "villager", "seer", "mysticWolf", "fox", "villager"]);
+  state.gameMode = GAME_MODES.PASS_AND_PLAY;
+  state.nightNumber = 1;
+  const fatherWolf = state.players.find((p) => p.roleId === "fatherWolf");
+  const victim = state.players.find((p) => p.id === "p2");
+
+  // 1. Father Wolf infects p2 instead of killing
+  const actionRes = submitPassPlayNightAction(state, fatherWolf.id, {
+    fatherWolfAction: "infect",
+    infectTargetId: victim.id,
+  });
+  assert.equal(actionRes.success, true);
+  const nextState = actionRes.state;
+
+  // Victim is infected and on Werewolf team
+  const infectedVictim = nextState.players.find((p) => p.id === victim.id);
+  assert.equal(infectedVictim.infected, true);
+  assert.equal(getActualTeam(infectedVictim), TEAMS.WEREWOLF);
+  assert.equal(nextState.roleState.fatherWolf.infectionUsed, true);
+  // Normal wolf kill was cancelled
+  assert.equal(nextState.pendingNightActions.werewolfTarget, null);
+
+  // 2. Seer inspects infected victim -> seen as VILLAGE team
+  assert.equal(getSeerVisibleTeam(infectedVictim), TEAMS.VILLAGE);
+
+  // 3. Fox inspects infected victim -> seen as VILLAGE team
+  assert.equal(getFoxVisibleTeam(infectedVictim), TEAMS.VILLAGE);
+
+  // 4. Mystic Wolf inspects infected victim -> sees exact original role (villager)
+  assert.equal(getMysticVisibleRole(infectedVictim), "villager");
+
+  // 5. Father Wolf cannot infect again on Night 2
+  const fwActionDef = {
+    roleId: "fatherWolf",
+    actionType: ACTION_TYPES.FATHER_WOLF_INFECT,
+    playerIds: [fatherWolf.id],
+  };
+  const repeatInfect = validateNightAction(
+    { ...nextState, phase: GAME_PHASES.NIGHT_ACTION, nightNumber: 2 },
+    fwActionDef,
+    { targetId: "p6" }
+  );
+  assert.equal(repeatInfect.valid, false);
+  assert.match(repeatInfect.error, /already been used/i);
+});
+
+test("TEST 43: Black Wolf: silence applied to discussion/voting; expires on next night; cannot silence same player consecutively", () => {
+  let state = createGame(["blackWolf", "villager", "seer", "villager"]);
+  const blackWolf = state.players.find((p) => p.roleId === "blackWolf");
+  const victim = state.players.find((p) => p.roleId === "villager");
+
+  const bwActionDef = {
+    roleId: "blackWolf",
+    actionType: ACTION_TYPES.BLACK_WOLF_SILENCE,
+    playerIds: [blackWolf.id],
+  };
+
+  // 1. Consecutive silence is rejected
+  const consecSilence = validateNightAction(
+    {
+      ...state,
+      phase: GAME_PHASES.NIGHT_ACTION,
+      roleState: { blackWolf: { lastSilencedId: victim.id } },
+    },
+    bwActionDef,
+    { targetId: victim.id }
+  );
+  assert.equal(consecSilence.valid, false);
+  assert.match(consecSilence.error, /cannot silence the same player two nights in a row/i);
+
+  // 2. Black Wolf applies silence
+  state.gameMode = GAME_MODES.PASS_AND_PLAY;
+  state.nightNumber = 1;
+  const res = submitPassPlayNightAction(state, blackWolf.id, {
+    silenceTargetId: victim.id,
+    targetId: victim.id,
+  });
+  assert.equal(res.success, true);
+  assert.equal(res.state.silencedPlayerId, victim.id);
+
+  // Scoped view shows silenced
+  const scopedVictim = getScopedPlayerView(res.state, victim.id);
+  assert.equal(scopedVictim.isSilenced, true);
+
+  // 3. When next night starts, silence is cleared
+  const n2State = startNight(res.state);
+  assert.equal(n2State.silencedPlayerId, null);
+});
+
+test("TEST 44: Fox: 3 consecutive seating check; loses power on wolf detected; expires after 2 failed uses", () => {
+  // Seating: p1: Fox, p2: Villager, p3: Villager, p4: Werewolf, p5: Villager
+  let state = createGame(["fox", "villager", "villager", "werewolf", "villager"]);
+  const foxActionDef = {
+    roleId: "fox",
+    actionType: ACTION_TYPES.FOX_INVESTIGATE,
+    playerIds: ["p1"],
+  };
+
+  // 1. Non-consecutive players rejected
+  const invalidTrio = validateNightAction(
+    { ...state, phase: GAME_PHASES.NIGHT_ACTION },
+    foxActionDef,
+    { targets: ["p1", "p3", "p5"] }
+  );
+  assert.equal(invalidTrio.valid, false);
+  assert.match(invalidTrio.error, /three consecutive players/i);
+
+  // 2. Consecutive innocent trio [p1, p2, p3] -> all_innocent, retains power
+  state.phase = GAME_PHASES.NIGHT_ACTION;
+  state.currentNightActions = [foxActionDef];
+  state.currentNightActionIndex = 0;
+  let res = submitNightAction(state, {
+    actionType: ACTION_TYPES.FOX_INVESTIGATE,
+    targets: ["p1", "p2", "p3"],
+  });
+  assert.equal(res.success, true);
+  assert.equal(res.state.nightResults.foxResult.result, "all_innocent");
+  assert.equal(res.state.roleState.fox.usesRemaining, 1);
+
+  // 3. Consecutive trio with wolf [p3, p4, p5] -> wolf_detected, immediately loses power
+  res.state.phase = GAME_PHASES.NIGHT_ACTION;
+  res.state.currentNightActions = [foxActionDef];
+  res.state.currentNightActionIndex = 0;
+  res = submitNightAction(res.state, {
+    actionType: ACTION_TYPES.FOX_INVESTIGATE,
+    targets: ["p3", "p4", "p5"],
+  });
+  assert.equal(res.success, true);
+  assert.equal(res.state.nightResults.foxResult.result, "wolf_detected");
+  assert.equal(res.state.roleState.fox.usesRemaining, 0); // Power lost!
+});
+
+test("TEST 45: Mystic Wolf: inspects exact role of target and maintains investigation history", () => {
+  let state = createGame(["mysticWolf", "doctor", "seer", "villager"]);
+  state.gameMode = GAME_MODES.PASS_AND_PLAY;
+  state.nightNumber = 1;
+  const mystic = state.players.find((p) => p.roleId === "mysticWolf");
+  const doctor = state.players.find((p) => p.roleId === "doctor");
+
+  // Mystic wolf inspects Doctor
+  const res = submitPassPlayNightAction(state, mystic.id, {
+    mysticTargetId: doctor.id,
+    targetId: doctor.id,
+  });
+  assert.equal(res.success, true);
+  assert.equal(res.state.nightResults.mysticInvestigation.resultRole, "doctor");
+  assert.equal(res.state.roleState.mysticWolf.history.length, 1);
+  assert.equal(res.state.roleState.mysticWolf.history[0].resultRole, "doctor");
+
+  // Scoped player view returns history
+  const scopedMystic = getScopedPlayerView(res.state, mystic.id);
+  assert.equal(scopedMystic.hasMysticWolfAction, true);
+  assert.equal(scopedMystic.mysticWolfHistory.length, 1);
+  assert.equal(scopedMystic.mysticWolfHistory[0].resultRole, "doctor");
+});
+
+test("TEST 46: Raven: adds +2 votes to next vote only; clears after vote", () => {
+  let state = createGame(["raven", "werewolf", "villager", "villager"]);
+  const raven = state.players.find((p) => p.roleId === "raven");
+  const wolf = state.players.find((p) => p.roleId === "werewolf");
+  const v1 = state.players.find((p) => p.id === "p3");
+  const v2 = state.players.find((p) => p.id === "p4");
+
+  // Raven curses the werewolf
+  state.gameMode = GAME_MODES.PASS_AND_PLAY;
+  state.nightNumber = 1;
+  const actionRes = submitPassPlayNightAction(state, raven.id, {
+    ravenTargetId: wolf.id,
+  });
+  assert.equal(actionRes.success, true);
+  assert.equal(actionRes.state.ravenTargetId, wolf.id);
+
+  // Day voting:
+  // v1 votes v2 (1 vote)
+  // wolf votes v2 (1 vote) -> v2 has 2 votes
+  // v2 votes wolf (1 vote) -> wolf has 1 vote + 2 raven bonus = 3 votes!
+  let voteState = proceedToVoting(proceedToDiscussion(resolveNight(actionRes.state)));
+  voteState.votes = {
+    [v1.id]: v2.id,
+    [wolf.id]: v2.id,
+    [v2.id]: wolf.id,
+  };
+  const resolvedVote = resolveVoting(voteState);
+  assert.equal(resolvedVote.dayResults.tally[wolf.id], 3); // 1 normal vote + 2 raven bonus
+  assert.equal(resolvedVote.dayResults.eliminatedPlayerId, wolf.id);
+
+  // Raven bonus is cleared after the vote
+  assert.equal(resolvedVote.ravenTargetId, null);
+});
+
+test("TEST 47: Three-Faced: cycle Doctor (N1) -> Seer (N2) -> Witch (N3) -> Doctor (N4)", () => {
+  let state = createGame(["threeFaced", "villager", "werewolf", "villager"]);
+  const tf = state.players[0];
+
+  // Night 1: Doctor persona
+  state.nightNumber = 1;
+  let scoped = getScopedPlayerView(state, tf.id);
+  assert.equal(scoped.threeFacedPersona, "doctor");
+
+  // Night 2: Seer persona
+  state.nightNumber = 2;
+  scoped = getScopedPlayerView(state, tf.id);
+  assert.equal(scoped.threeFacedPersona, "seer");
+
+  // Night 3: Witch persona
+  state.nightNumber = 3;
+  scoped = getScopedPlayerView(state, tf.id);
+  assert.equal(scoped.threeFacedPersona, "witch");
+
+  // Night 4: Doctor persona again
+  state.nightNumber = 4;
+  scoped = getScopedPlayerView(state, tf.id);
+  assert.equal(scoped.threeFacedPersona, "doctor");
+});
+
+test("TEST 48: Little Girl: privacy view provides secret peeking instructions and does not expose wolves directly in data", () => {
+  const state = createGame(["littleGirl", "werewolf", "blackWolf", "villager"]);
+  const littleGirl = state.players[0];
+
+  const scoped = getScopedPlayerView(state, littleGirl.id);
+  assert.equal(scoped.isLittleGirl, true);
+  assert.equal(scoped.team, TEAMS.VILLAGE);
+  // Privacy: scoped view does NOT leak who the wolves are in data (she must physically peek)
+  assert.equal(scoped.wolfTeammates, undefined);
+  assert.equal(scoped.currentWolfTarget, undefined);
+});
+
+test("TEST 49: Three-Faced: End-to-End action execution across cycling nights (Doctor -> Seer -> Witch)", () => {
+  let state = createGame(["threeFaced", "werewolf", "villager", "villager"]);
+  state.gameMode = GAME_MODES.PASS_AND_PLAY;
+  const tf = state.players[0];
+  const wolf = state.players[1];
+  const v1 = state.players[2];
+  const v2 = state.players[3];
+
+  // Night 1: Doctor action
+  state.nightNumber = 1;
+  let res = submitPassPlayNightAction(state, tf.id, { targetId: v1.id });
+  assert.equal(res.success, true);
+  assert.equal(res.state.pendingNightActions.doctorTarget, v1.id);
+  assert.equal(res.state.roleState.threeFaced.lastProtectedId, v1.id);
+
+  // Night 2: Seer action
+  state = res.state;
+  state.nightNumber = 2;
+  res = submitPassPlayNightAction(state, tf.id, { targetId: wolf.id });
+  assert.equal(res.success, true);
+  assert.equal(res.state.nightResults.investigation.resultTeam, TEAMS.WEREWOLF);
+
+  // Night 3: Witch action
+  state = res.state;
+  state.nightNumber = 3;
+  state.pendingNightActions.werewolfTarget = v2.id;
+  res = submitPassPlayNightAction(state, tf.id, { heal: true, poisonTargetId: wolf.id });
+  assert.equal(res.success, true);
+  assert.equal(res.state.pendingNightActions.witchHeal, true);
+  assert.equal(res.state.pendingNightActions.witchPoisonTarget, wolf.id);
+  assert.equal(res.state.roleState.threeFaced.healingPotions, 0);
+  assert.equal(res.state.roleState.threeFaced.poisonPotions, 0);
+});
+
+test("TEST 50: Wild Child + Infected Wolf + Lovers compound cascade scenario", () => {
+  // Setup:
+  // p1: Father Wolf
+  // p2: Doctor
+  // p3: Villager (infected on Night 1 by Father Wolf, chosen as father by Wild Child p4, and lover of p5)
+  // p4: Wild Child (father is p3)
+  // p5: Villager (lover of p3)
+  // p6: Villager
+  let state = createGame(["fatherWolf", "doctor", "villager", "wildChild", "villager", "villager"]);
+  const p1 = state.players[0];
+  const p3 = state.players[2];
+  const p4 = state.players[3];
+  const p5 = state.players[4];
+
+  // Night 1:
+  // Father Wolf infects p3
+  p3.infected = true;
+  p3.team = TEAMS.WEREWOLF;
+  // Wild Child chooses p3 as father
+  state.roleState.wildChild.fatherId = p3.id;
+  // Cupid linked p3 and p5
+  state.lovers = [p3.id, p5.id];
+
+  assert.equal(getActualTeam(p4), TEAMS.VILLAGE);
+
+  // Day voting: Village lynches p3 (who is an infected wolf)
+  const elimRes = resolveElimination(state, p3.id);
+
+  // 1. p3 is dead by lynch
+  const deadP3 = elimRes.updatedPlayers.find((p) => p.id === p3.id);
+  assert.equal(deadP3.alive, false);
+  assert.equal(deadP3.deathReason, "village_lynch");
+
+  // 2. Lover heartbreak: p5 dies because p3 died
+  const deadP5 = elimRes.updatedPlayers.find((p) => p.id === p5.id);
+  assert.equal(deadP5.alive, false);
+  assert.equal(deadP5.deathReason, "heartbreak");
+
+  // 3. Wild Child transforms: p4 transforms into Werewolf because father p3 died
+  const transformedP4 = elimRes.updatedPlayers.find((p) => p.id === p4.id);
+  assert.equal(transformedP4.team, TEAMS.WEREWOLF);
+  assert.equal(transformedP4.transformed, true);
+  assert.equal(getActualTeam(transformedP4), TEAMS.WEREWOLF);
+
+  // Verify living counts:
+  // Living players: p1 (Father Wolf), p2 (Doctor), p4 (Transformed Wild Child / Werewolf), p6 (Villager)
+  // Total living: 4. Wolves: 2 (p1, p4). Villagers: 2 (p2, p6).
+  // Parity reached -> Werewolves win!
+  const win = checkWinCondition({ players: elimRes.updatedPlayers });
+  assert.equal(win.ended, true);
+  assert.equal(win.winner, WINNERS.WEREWOLF);
+});
