@@ -5,6 +5,7 @@ import {
   StyleSheet,
   ScrollView,
   Pressable,
+  TextInput,
 } from "react-native";
 import {
   useTheme,
@@ -42,6 +43,8 @@ export default function PassPlayNightView({
   const [cupidSelection, setCupidSelection] = useState([]);
   const [investigationCard, setInvestigationCard] = useState(null);
   const [errorMsg, setErrorMsg] = useState(null);
+  const [wolfMessage, setWolfMessage] = useState("");
+  const [wolfStep, setWolfStep] = useState("select");
 
   // Reset local state whenever player changes
   useEffect(() => {
@@ -51,6 +54,8 @@ export default function PassPlayNightView({
     setCupidSelection([]);
     setInvestigationCard(null);
     setErrorMsg(null);
+    setWolfMessage("");
+    setWolfStep("select");
   }, [currentHandoffPlayerId]);
 
   if (!currentPlayer) {
@@ -200,9 +205,15 @@ export default function PassPlayNightView({
       }
     }
 
+    const isWolf =
+      scopedView?.roleId === "werewolf" ||
+      scopedView?.hasWolfAction ||
+      scopedView?.team === TEAMS.WEREWOLF;
+
     const payload = {};
-    if (scopedView?.roleId === "werewolf") {
+    if (isWolf) {
       payload.targetId = selectedTargetId || scopedView.currentWolfTarget;
+      payload.message = wolfMessage;
     } else if (scopedView?.roleId === "doctor") {
       payload.targetId = selectedTargetId;
     } else if (scopedView?.roleId === "seer") {
@@ -221,6 +232,8 @@ export default function PassPlayNightView({
     setWitchPoisonTargetId(null);
     setCupidSelection([]);
     setInvestigationCard(null);
+    setWolfMessage("");
+    setWolfStep("select");
     onSubmitNightAction(currentPlayer.id, payload);
   };
 
@@ -299,7 +312,8 @@ export default function PassPlayNightView({
       )}
 
       {/* 2. Werewolf Pack */}
-      {scopedView?.roleId === "werewolf" && (
+      {/* 2. Werewolf Pack */}
+      {isWolf && (
         <View
           style={[
             styles.infoCard,
@@ -310,68 +324,145 @@ export default function PassPlayNightView({
             {wolfTeammatesText}
           </Text>
 
-          {scopedView.currentWolfTarget && (
-            <View style={styles.wolfCurrentTargetNotice}>
-              <Text style={[type.caption, { color: colors.error, fontWeight: "700" }]}>
-                {t("currentWolfTargetLabel", {
-                  name:
-                    scopedView.livingTargets.find((t) => t.id === scopedView.currentWolfTarget)
-                      ?.name || "",
-                })}
-              </Text>
-            </View>
-          )}
-
-          <Text
-            style={[
-              styles.pickerTitle,
-              type.card,
-              { color: colors.textPrimary, marginTop: spacing.sm },
-            ]}
-          >
-            {t("chooseWolfTarget")}
-          </Text>
-
-          <View style={styles.targetsList}>
-            {scopedView.livingTargets
-              .filter(
-                (target) =>
-                  !scopedView.wolfTeammates?.some((w) => w.id === target.id) &&
-                  target.id !== currentPlayer.id,
-              )
-              .map((target) => {
-                const isSelected =
-                  selectedTargetId === target.id ||
-                  (!selectedTargetId && scopedView.currentWolfTarget === target.id);
-                return (
-                  <Pressable
-                    key={target.id}
-                    onPress={() => handleSelectTarget(target.id)}
-                    style={[
-                      styles.targetRow,
-                      {
-                        backgroundColor: isSelected ? colors.surfaceHover : colors.surface,
-                        borderColor: isSelected ? colors.error : colors.border,
-                      },
-                    ]}
-                  >
-                    <Text
+          {wolfStep === "select" ? (
+            <>
+              {/* Previous Wolf Choices and Messages */}
+              {scopedView.previousWolfVotes && scopedView.previousWolfVotes.length > 0 ? (
+                <View style={styles.packDiscussionBox}>
+                  <Text style={[styles.packDiscussionTitle, type.card, { color: colors.error }]}>
+                    {t("packDiscussionTitle")}
+                  </Text>
+                  {scopedView.previousWolfVotes.map((vote, idx) => (
+                    <View
+                      key={vote.wolfId + "_" + idx}
                       style={[
-                        styles.targetName,
-                        type.body,
-                        {
-                          color: isSelected ? colors.error : colors.textPrimary,
-                          fontWeight: isSelected ? "700" : "500",
-                        },
+                        styles.wolfVoteCard,
+                        { borderColor: colors.border, backgroundColor: colors.background },
                       ]}
                     >
-                      {target.name}
+                      <Text style={[type.body, { color: colors.textPrimary, fontWeight: "700" }]}>
+                        🐺 {t("packVoteEntry", { wolf: vote.wolfName, target: vote.targetName })}
+                      </Text>
+                      <Text
+                        style={[
+                          type.caption,
+                          {
+                            color: vote.message ? colors.textPrimary : colors.textSecondary,
+                            fontStyle: "italic",
+                            marginTop: 4,
+                          },
+                        ]}
+                      >
+                        💬 {vote.message ? t("packMessageEntry", { message: vote.message }) : t("noPackMessage")}
+                      </Text>
+                    </View>
+                  ))}
+                </View>
+              ) : (
+                <View style={styles.firstWolfNoticeBox}>
+                  <Text style={[type.caption, { color: colors.textSecondary }]}>
+                    {t("firstWolfNotice")}
+                  </Text>
+                </View>
+              )}
+
+              <Text
+                style={[
+                  styles.pickerTitle,
+                  type.card,
+                  { color: colors.textPrimary, marginTop: spacing.md },
+                ]}
+              >
+                {t("chooseWolfTarget")}
+              </Text>
+
+              <View style={styles.targetsList}>
+                {scopedView.livingTargets
+                  .filter(
+                    (target) =>
+                      !scopedView.wolfTeammates?.some((w) => w.id === target.id) &&
+                      target.id !== currentPlayer.id,
+                  )
+                  .map((target) => {
+                    const isSelected =
+                      selectedTargetId === target.id ||
+                      (!selectedTargetId && scopedView.currentWolfTarget === target.id);
+                    return (
+                      <Pressable
+                        key={target.id}
+                        onPress={() => handleSelectTarget(target.id)}
+                        style={[
+                          styles.targetRow,
+                          {
+                            backgroundColor: isSelected ? colors.surfaceHover : colors.surface,
+                            borderColor: isSelected ? colors.error : colors.border,
+                          },
+                        ]}
+                      >
+                        <Text
+                          style={[
+                            styles.targetName,
+                            type.body,
+                            {
+                              color: isSelected ? colors.error : colors.textPrimary,
+                              fontWeight: isSelected ? "700" : "500",
+                            },
+                          ]}
+                        >
+                          {target.name}
+                        </Text>
+                        {isSelected && <Text style={styles.checkIcon}>🐺</Text>}
+                      </Pressable>
+                    );
+                  })}
+              </View>
+            </>
+          ) : (
+            /* wolfStep === "message" */
+            <View style={styles.wolfMessageSection}>
+              {(() => {
+                const targetId = selectedTargetId || scopedView.currentWolfTarget;
+                const chosenTarget = scopedView.livingTargets.find((t) => t.id === targetId);
+                return (
+                  <View style={styles.wolfTargetHighlight}>
+                    <Text style={[type.body, { color: colors.error, fontWeight: "700" }]}>
+                      🎯 {t("selectedWolfTargetLabel", { name: chosenTarget?.name || "" })}
                     </Text>
-                    {isSelected && <Text style={styles.checkIcon}>🐺</Text>}
-                  </Pressable>
+                  </View>
                 );
-              })}
-          </View>
+              })()}
+
+              <Text
+                style={[
+                  styles.pickerTitle,
+                  type.card,
+                  { color: colors.textPrimary, marginTop: spacing.sm },
+                ]}
+              >
+                {t("writeWolfMessageTitle")}
+              </Text>
+              <Text style={[type.caption, { color: colors.textSecondary, marginBottom: spacing.xs }]}>
+                {t("writeWolfMessageSubtitle")}
+              </Text>
+
+              <TextInput
+                value={wolfMessage}
+                onChangeText={setWolfMessage}
+                placeholder={t("writeWolfMessagePlaceholder")}
+                placeholderTextColor={colors.textSecondary}
+                multiline
+                numberOfLines={3}
+                style={[
+                  styles.messageInput,
+                  {
+                    color: colors.textPrimary,
+                    borderColor: colors.border,
+                    backgroundColor: colors.background,
+                  },
+                ]}
+              />
+            </View>
+          )}
         </View>
       )}
 
@@ -655,12 +746,52 @@ export default function PassPlayNightView({
         </Text>
       )}
 
-      {/* Done & Hide Screen */}
-      <PrimaryButton
-        label={t("hideAndPass")}
-        onPress={handleFinishTurn}
-        style={styles.doneBtn}
-      />
+      {/* Action / Done buttons */}
+      {isWolf ? (
+        wolfStep === "select" ? (
+          <PrimaryButton
+            label={t("nextPackMessageButton")}
+            onPress={() => {
+              const currentTarget =
+                selectedTargetId || scopedView?.currentWolfTarget;
+              if (!currentTarget) {
+                setErrorMsg(t("chooseWolfTarget"));
+              } else {
+                setErrorMsg(null);
+                setWolfStep("message");
+              }
+            }}
+            style={styles.doneBtn}
+          />
+        ) : (
+          <View style={styles.wolfButtonGroup}>
+            <Pressable
+              onPress={() => setWolfStep("select")}
+              style={[
+                styles.wolfBackBtn,
+                { borderColor: colors.border, backgroundColor: colors.surface },
+              ]}
+            >
+              <Text style={[type.body, { color: colors.textSecondary, fontWeight: "600" }]}>
+                ← {t("backToTargetSelection")}
+              </Text>
+            </Pressable>
+            <View style={{ flex: 2 }}>
+              <PrimaryButton
+                label={t("confirmAndPassWolf")}
+                onPress={handleFinishTurn}
+                style={{ width: "100%" }}
+              />
+            </View>
+          </View>
+        )
+      ) : (
+        <PrimaryButton
+          label={t("hideAndPass")}
+          onPress={handleFinishTurn}
+          style={styles.doneBtn}
+        />
+      )}
     </ScrollView>
   );
 }
@@ -755,4 +886,59 @@ const styles = StyleSheet.create({
   },
   errorText: { textAlign: "center", marginBottom: spacing.sm, fontWeight: "600" },
   doneBtn: { marginTop: spacing.sm, minHeight: 52 },
+  packDiscussionBox: {
+    marginTop: spacing.md,
+    gap: spacing.xs,
+  },
+  packDiscussionTitle: {
+    fontSize: 16,
+    fontWeight: "800",
+    marginBottom: spacing.xs,
+  },
+  wolfVoteCard: {
+    borderWidth: 1,
+    borderRadius: radii.md,
+    padding: spacing.sm,
+    gap: 4,
+  },
+  firstWolfNoticeBox: {
+    paddingVertical: spacing.xs,
+    paddingHorizontal: spacing.sm,
+    borderRadius: radii.sm,
+    backgroundColor: "rgba(239, 68, 68, 0.08)",
+    marginVertical: spacing.xs,
+  },
+  wolfMessageSection: {
+    gap: spacing.sm,
+    marginTop: spacing.sm,
+  },
+  wolfTargetHighlight: {
+    padding: spacing.sm,
+    borderRadius: radii.md,
+    backgroundColor: "rgba(239, 68, 68, 0.12)",
+    borderWidth: 1,
+    borderColor: "rgba(239, 68, 68, 0.3)",
+  },
+  messageInput: {
+    borderWidth: 1,
+    borderRadius: radii.md,
+    padding: spacing.md,
+    minHeight: 90,
+    textAlignVertical: "top",
+    fontSize: 15,
+  },
+  wolfButtonGroup: {
+    flexDirection: "row",
+    gap: spacing.sm,
+    marginTop: spacing.sm,
+    alignItems: "center",
+  },
+  wolfBackBtn: {
+    flex: 1,
+    borderWidth: 1,
+    borderRadius: radii.md,
+    paddingVertical: spacing.md,
+    alignItems: "center",
+    justifyContent: "center",
+  },
 });
