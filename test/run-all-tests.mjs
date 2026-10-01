@@ -28,7 +28,19 @@ import {
   investigatePassPlayTarget,
   generateNightHandoffQueue,
   generateVotingHandoffQueue,
+  generateMayorHandoffQueue,
+  startMayorElection,
+  submitMayorVote,
+  submitPassPlayMayorVote,
+  resolveMayorElection,
+  proceedFromMayorElection,
 } from "../src/game/engine/GameEngine.js";
+import {
+  GAME_PRESETS,
+  getAllPresets,
+  getPresetById,
+  applyPresetToSetup,
+} from "../src/game/presets.js";
 import { getScopedPlayerView } from "../src/game/engine/PlayerViewFilter.js";
 import {
   checkWinCondition,
@@ -36,6 +48,7 @@ import {
   getLivingTeamCounts,
 } from "../src/game/engine/WinCondition.js";
 import { validateSetup } from "../src/game/validation.js";
+import { buildRolePool } from "../src/game/distribution.js";
 import {
   tallyWolfVotes,
   resolveWolfKillTarget,
@@ -1218,6 +1231,268 @@ test("TEST 31: Wolf majority voting, single-resolution random tie-breaking, and 
   ];
   assert.equal(resolveWolfKillTarget(fwDeadVotes, livingWithoutFW), "A");
 });
+
+test("TEST 32: Predefined Game Presets (8, 10, 15 players), role compositions, potion counts, and setup validation", () => {
+  const presets = getAllPresets();
+  assert.equal(presets.length, 3);
+
+  // 1. 8-Player Preset
+  const p8 = getPresetById("preset-8-players");
+  assert.ok(p8);
+  assert.equal(p8.playerCount, 8);
+  assert.deepEqual(p8.roleQuantities, {
+    fatherWolf: 1,
+    witch: 1,
+    doctor: 1,
+    seer: 1,
+    villager: 4,
+  });
+  const totalRoles8 = Object.values(p8.roleQuantities).reduce((sum, n) => sum + n, 0);
+  assert.equal(totalRoles8, 8);
+
+  const applied8 = applyPresetToSetup({}, "preset-8-players");
+  assert.equal(applied8.playerCount, 8);
+  assert.equal(applied8.selectedPresetId, "preset-8-players");
+  assert.equal(applied8.witchHealingPotions, 1);
+  assert.equal(applied8.witchPoisonPotions, 1);
+
+  // Test setup validation for 8-player preset
+  const val8 = validateSetup({ playerCount: 8, roleQuantities: p8.roleQuantities });
+  assert.equal(val8.valid, true);
+  assert.equal(val8.errors.length, 0);
+
+  const pool8 = buildRolePool(p8.roleQuantities, 8);
+  assert.equal(pool8.length, 8);
+
+  // Test win condition check on initial composition (1 wolf vs 7 villagers)
+  const comp8 = checkInitialComposition({ werewolfCount: 1, villagerCount: 7 });
+  assert.equal(comp8.valid, true);
+
+  // 2. 10-Player Preset
+  const p10 = getPresetById("preset-10-players");
+  assert.ok(p10);
+  assert.equal(p10.playerCount, 10);
+  assert.deepEqual(p10.roleQuantities, {
+    blackWolf: 1,
+    fatherWolf: 1,
+    witch: 1,
+    seer: 1,
+    doctor: 1,
+    bear: 1,
+    villager: 4,
+  });
+  const totalRoles10 = Object.values(p10.roleQuantities).reduce((sum, n) => sum + n, 0);
+  assert.equal(totalRoles10, 10);
+
+  const applied10 = applyPresetToSetup({}, "preset-10-players");
+  assert.equal(applied10.playerCount, 10);
+  assert.equal(applied10.witchHealingPotions, 1);
+  assert.equal(applied10.witchPoisonPotions, 1);
+
+  const val10 = validateSetup({ playerCount: 10, roleQuantities: p10.roleQuantities });
+  assert.equal(val10.valid, true);
+  assert.equal(val10.errors.length, 0);
+
+  const pool10 = buildRolePool(p10.roleQuantities, 10);
+  assert.equal(pool10.length, 10);
+
+  // 2 wolves vs 8 villagers
+  const comp10 = checkInitialComposition({ werewolfCount: 2, villagerCount: 8 });
+  assert.equal(comp10.valid, true);
+
+  // 3. 15-Player Preset
+  const p15 = getPresetById("preset-15-players");
+  assert.ok(p15);
+  assert.equal(p15.playerCount, 15);
+  assert.deepEqual(p15.roleQuantities, {
+    werewolf: 1,
+    blackWolf: 1,
+    fatherWolf: 1,
+    witch: 1,
+    seer: 1,
+    doctor: 1,
+    bear: 1,
+    raven: 1,
+    hunter: 1,
+    villager: 6,
+  });
+  const totalRoles15 = Object.values(p15.roleQuantities).reduce((sum, n) => sum + n, 0);
+  assert.equal(totalRoles15, 15);
+
+  const applied15 = applyPresetToSetup({}, "preset-15-players");
+  assert.equal(applied15.playerCount, 15);
+  assert.equal(applied15.witchHealingPotions, 1);
+  assert.equal(applied15.witchPoisonPotions, 1);
+
+  const val15 = validateSetup({ playerCount: 15, roleQuantities: p15.roleQuantities });
+  assert.equal(val15.valid, true);
+  assert.equal(val15.errors.length, 0);
+
+  const pool15 = buildRolePool(p15.roleQuantities, 15);
+  assert.equal(pool15.length, 15);
+
+  // 3 wolves vs 12 villagers
+  const comp15 = checkInitialComposition({ werewolfCount: 3, villagerCount: 12 });
+  assert.equal(comp15.valid, true);
+});
+
+test("TEST 33: First-day Mayor election engine flow, eligibility, tie-breaking revote, and discussion transition", () => {
+  // Setup 5 players: 1 wolf, 1 seer, 1 doctor, 2 villagers
+  const state = createGame(["werewolf", "seer", "doctor", "villager", "villager"]);
+  // Simulate Day 1 reached (nightNumber: 1, dayNumber: 1)
+  state.nightNumber = 1;
+  state.dayNumber = 1;
+  state.phase = GAME_PHASES.DAYBREAK;
+
+  // Cannot start Mayor election if not Day 1
+  const day2State = { ...state, dayNumber: 2, nightNumber: 2 };
+  assert.equal(startMayorElection(day2State).phase, GAME_PHASES.DAYBREAK);
+
+  // Start Mayor Election on Day 1
+  let electionState = startMayorElection(state);
+  assert.equal(electionState.phase, GAME_PHASES.MAYOR_ELECTION);
+  assert.equal(electionState.mayorElection.round, 1);
+  assert.equal(electionState.mayorElection.isTie, false);
+  // All living players (wolves, villagers, special roles) are eligible candidates
+  assert.deepEqual(electionState.mayorElection.candidates, ["p1", "p2", "p3", "p4", "p5"]);
+
+  // Dead player cannot vote
+  const deadVoterState = {
+    ...electionState,
+    players: electionState.players.map((p) => (p.id === "p5" ? { ...p, alive: false } : p)),
+  };
+  const deadRes = submitMayorVote(deadVoterState, "p5", "p1");
+  assert.equal(deadRes.success, false);
+  assert.match(deadRes.error, /Dead players cannot vote/);
+
+  // Vote for non-candidate is rejected
+  const invalidTargetRes = submitMayorVote(electionState, "p1", "invalid_player_id");
+  assert.equal(invalidTargetRes.success, false);
+  assert.match(invalidTargetRes.error, /Target is not an eligible mayor candidate/);
+
+  // Round 1 Voting:
+  // p1 votes p1
+  // p2 votes p2
+  // p3 votes p1
+  // p4 votes p2
+  // p5 votes p3
+  // Tally: p1 has 2, p2 has 2, p3 has 1 -> Tie between p1 and p2!
+  electionState = submitMayorVote(electionState, "p1", "p1").state;
+  electionState = submitMayorVote(electionState, "p2", "p2").state;
+  electionState = submitMayorVote(electionState, "p3", "p1").state;
+  electionState = submitMayorVote(electionState, "p4", "p2").state;
+  electionState = submitMayorVote(electionState, "p5", "p3").state;
+
+  // Resolve Round 1
+  electionState = resolveMayorElection(electionState);
+  assert.equal(electionState.mayorElection.isTie, true);
+  assert.equal(electionState.mayorElection.round, 2);
+  assert.deepEqual(electionState.mayorElection.candidates, ["p1", "p2"]);
+  assert.deepEqual(electionState.mayorElection.tiedCandidates, ["p1", "p2"]);
+  assert.equal(electionState.mayorPlayerId, null);
+  assert.equal(electionState.mayorId, null);
+
+  // In Round 2: voting for eliminated candidate (p3) is rejected!
+  const voteP3Res = submitMayorVote(electionState, "p1", "p3");
+  assert.equal(voteP3Res.success, false);
+  assert.match(voteP3Res.error, /Target is not an eligible mayor candidate/);
+
+  // Round 2 Voting:
+  // p1 -> p1, p2 -> p2, p3 -> p1, p4 -> p1, p5 -> p2
+  // Tally: p1 has 3 votes, p2 has 2 votes -> p1 wins!
+  electionState = submitMayorVote(electionState, "p1", "p1").state;
+  electionState = submitMayorVote(electionState, "p2", "p2").state;
+  electionState = submitMayorVote(electionState, "p3", "p1").state;
+  electionState = submitMayorVote(electionState, "p4", "p1").state;
+  electionState = submitMayorVote(electionState, "p5", "p2").state;
+
+  // Resolve Round 2
+  electionState = resolveMayorElection(electionState);
+  assert.equal(electionState.mayorElection.isTie, false);
+  assert.equal(electionState.mayorElection.resolved, true);
+  assert.equal(electionState.mayorElection.electedMayorId, "p1");
+  assert.equal(electionState.mayorPlayerId, "p1");
+  assert.equal(electionState.mayorId, "p1");
+
+  // Verify Mayor's role and team were NOT changed: p1 remains werewolf on werewolf team
+  const p1 = electionState.players.find((p) => p.id === "p1");
+  assert.equal(p1.roleId, "werewolf");
+
+  // Attempting to re-run startMayorElection when mayor already exists does nothing
+  assert.equal(startMayorElection(electionState), electionState);
+
+  // Transition to Discussion
+  const discussionState = proceedFromMayorElection(electionState);
+  assert.equal(discussionState.phase, GAME_PHASES.DISCUSSION);
+  assert.equal(discussionState.mayorPlayerId, "p1");
+  assert.equal(discussionState.mayorId, "p1");
+});
+
+test("TEST 34: Pass & Play Mayor election: handoff queue, secret voting, revote queue regeneration, and auto-resolution", () => {
+  const state = createGame(["werewolf", "seer", "doctor", "villager"]);
+  state.gameMode = GAME_MODES.PASS_AND_PLAY;
+  state.nightNumber = 1;
+  state.dayNumber = 1;
+  state.phase = GAME_PHASES.DAYBREAK;
+
+  // Start Mayor Election in Pass & Play
+  let pnpState = startMayorElection(state, {
+    handoffQueue: ["p1", "p2", "p3", "p4"],
+  });
+  assert.equal(pnpState.phase, GAME_PHASES.MAYOR_ELECTION);
+  assert.deepEqual(pnpState.passPlay.handoffQueue, ["p1", "p2", "p3", "p4"]);
+  assert.equal(pnpState.passPlay.handoffIndex, 0);
+  assert.equal(pnpState.passPlay.handoffStage, HANDOFF_STAGES.HANDOFF);
+
+  // Voter 1: p1 votes p1
+  let res = submitPassPlayMayorVote(pnpState, "p1", "p1");
+  assert.equal(res.success, true);
+  pnpState = res.state;
+  assert.equal(pnpState.passPlay.handoffIndex, 1);
+  assert.equal(pnpState.passPlay.handoffStage, HANDOFF_STAGES.HANDOFF);
+
+  // Voter 2: p2 votes p2
+  res = submitPassPlayMayorVote(pnpState, "p2", "p2");
+  pnpState = res.state;
+  assert.equal(pnpState.passPlay.handoffIndex, 2);
+
+  // Voter 3: p3 votes p1
+  res = submitPassPlayMayorVote(pnpState, "p3", "p1");
+  pnpState = res.state;
+  assert.equal(pnpState.passPlay.handoffIndex, 3);
+
+  // Voter 4: p4 votes p2 -> ties p1 (2 votes) and p2 (2 votes)!
+  // Last voter automatically resolves election and sets up revote!
+  res = submitPassPlayMayorVote(pnpState, "p4", "p2", {
+    handoffQueue: ["p1", "p2", "p3", "p4"],
+  });
+  pnpState = res.state;
+  assert.equal(pnpState.mayorElection.isTie, true);
+  assert.equal(pnpState.mayorElection.round, 2);
+  assert.deepEqual(pnpState.mayorElection.candidates, ["p1", "p2"]);
+  // Handoff queue reset for round 2 revote
+  assert.equal(pnpState.passPlay.handoffIndex, 0);
+  assert.equal(pnpState.passPlay.handoffStage, HANDOFF_STAGES.HANDOFF);
+
+  // Revote: p1 -> p2, p2 -> p2, p3 -> p2, p4 -> p1
+  pnpState = submitPassPlayMayorVote(pnpState, "p1", "p2").state;
+  pnpState = submitPassPlayMayorVote(pnpState, "p2", "p2").state;
+  pnpState = submitPassPlayMayorVote(pnpState, "p3", "p2").state;
+  res = submitPassPlayMayorVote(pnpState, "p4", "p1");
+  pnpState = res.state;
+
+  // Auto-resolved to p2 winning!
+  assert.equal(pnpState.mayorElection.resolved, true);
+  assert.equal(pnpState.mayorElection.electedMayorId, "p2");
+  assert.equal(pnpState.mayorPlayerId, "p2");
+  assert.equal(pnpState.mayorId, "p2");
+
+  // Proceed to Discussion
+  const discState = proceedFromMayorElection(pnpState);
+  assert.equal(discState.phase, GAME_PHASES.DISCUSSION);
+  assert.equal(discState.mayorPlayerId, "p2");
+});
+
 
 
 
