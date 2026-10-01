@@ -323,11 +323,14 @@ export function validateDeathTrigger(gameState, activeTrigger, payload = {}) {
 
   if (activeTrigger.type === "hunter") {
     const { targetId } = payload;
-    if (!targetId || !livingPlayersMap.has(targetId)) {
+    if (!targetId) {
       return { valid: false, error: "Hunter must choose a living player to eliminate." };
     }
     if (activeTrigger.hunterId && targetId === activeTrigger.hunterId) {
       return { valid: false, error: "Hunter cannot choose themselves." };
+    }
+    if (!livingPlayersMap.has(targetId)) {
+      return { valid: false, error: "Hunter must choose a living player to eliminate." };
     }
     return { valid: true };
   }
