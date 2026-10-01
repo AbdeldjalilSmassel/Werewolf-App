@@ -81,13 +81,23 @@ export function resolveNightDeaths(gameState) {
   const doctorTarget = pendingNightActions?.doctorTarget;
   const witchHealed = pendingNightActions?.witchHeal;
   const witchPoisonTarget = pendingNightActions?.witchPoisonTarget;
+  const doctorProtections = pendingNightActions?.doctorProtections || [];
+  const witchRevivals = pendingNightActions?.witchRevivals || [];
+  const playerNightStatus = pendingNightActions?.playerNightStatus || {};
 
   // Werewolf attack resolution
   if (wolfTarget) {
-    const isProtected = doctorTarget && doctorTarget === wolfTarget;
-    const isHealed = witchHealed;
+    const isProtected =
+      (doctorTarget && doctorTarget === wolfTarget) ||
+      doctorProtections.some((p) => p.targetId === wolfTarget) ||
+      playerNightStatus[wolfTarget]?.protected;
 
-    if (!isProtected && !isHealed) {
+    const isRevived =
+      witchHealed ||
+      witchRevivals.some((r) => r.targetId === wolfTarget) ||
+      playerNightStatus[wolfTarget]?.revived;
+
+    if (!isProtected && !isRevived) {
       initialKills.push({ playerId: wolfTarget, reason: "werewolf" });
     }
   }

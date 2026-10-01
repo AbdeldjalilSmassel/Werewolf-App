@@ -80,6 +80,10 @@ export function createInitialGameState({ assignments = [], setup = {} }) {
       witchPoisonTarget: null,
       seerTarget: null,
       cupidTargets: null,
+      originalDeaths: [],
+      witchRevivals: [],
+      doctorProtections: [],
+      playerNightStatus: {},
     },
     nightResults: {
       deaths: [],
@@ -157,6 +161,10 @@ export function startNight(state, options = {}) {
       witchPoisonTarget: null,
       seerTarget: null,
       cupidTargets: null,
+      originalDeaths: [],
+      witchRevivals: [],
+      doctorProtections: [],
+      playerNightStatus: {},
     },
   };
 
@@ -213,20 +221,48 @@ export function submitNightAction(state, payload = {}) {
       seer: { ...state.roleState.seer, history: [...state.roleState.seer.history] },
       hunter: { ...state.roleState.hunter },
     },
-    pendingNightActions: { ...state.pendingNightActions },
+    pendingNightActions: {
+      ...state.pendingNightActions,
+      originalDeaths: [...(state.pendingNightActions?.originalDeaths || [])],
+      witchRevivals: [...(state.pendingNightActions?.witchRevivals || [])],
+      doctorProtections: [...(state.pendingNightActions?.doctorProtections || [])],
+      playerNightStatus: { ...(state.pendingNightActions?.playerNightStatus || {}) },
+    },
     nightResults: { ...state.nightResults },
   };
 
   if (payload.actionType !== ACTION_TYPES.PASS) {
     switch (currentAction.actionType) {
-      case ACTION_TYPES.WEREWOLF_KILL:
+      case ACTION_TYPES.WEREWOLF_KILL: {
         nextState.pendingNightActions.werewolfTarget = payload.targetId;
+        nextState.pendingNightActions.originalDeaths = [
+          ...nextState.pendingNightActions.originalDeaths.filter((d) => d.reason !== "werewolf"),
+          { playerId: payload.targetId, reason: "werewolf" },
+        ];
+        const prevStatus = nextState.pendingNightActions.playerNightStatus[payload.targetId] || {};
+        nextState.pendingNightActions.playerNightStatus[payload.targetId] = {
+          ...prevStatus,
+          attacked: true,
+          attackReason: "werewolf",
+          isAlive: !!prevStatus.revived || !!prevStatus.protected,
+        };
         break;
+      }
 
-      case ACTION_TYPES.DOCTOR_PROTECT:
+      case ACTION_TYPES.DOCTOR_PROTECT: {
         nextState.pendingNightActions.doctorTarget = payload.targetId;
         nextState.roleState.doctor.lastProtectedId = payload.targetId;
+        if (!nextState.pendingNightActions.doctorProtections.some((p) => p.targetId === payload.targetId)) {
+          nextState.pendingNightActions.doctorProtections.push({ targetId: payload.targetId });
+        }
+        const prevStatus = nextState.pendingNightActions.playerNightStatus[payload.targetId] || {};
+        nextState.pendingNightActions.playerNightStatus[payload.targetId] = {
+          ...prevStatus,
+          protected: true,
+          isAlive: true,
+        };
         break;
+      }
 
       case ACTION_TYPES.SEER_INVESTIGATE: {
         const targetPlayer = nextState.players.find((p) => p.id === payload.targetId);
@@ -245,13 +281,25 @@ export function submitNightAction(state, payload = {}) {
         break;
       }
 
-      case ACTION_TYPES.WITCH_ACT:
+      case ACTION_TYPES.WITCH_ACT: {
         if (payload.heal) {
+          const targetId = nextState.pendingNightActions.werewolfTarget;
           nextState.pendingNightActions.witchHeal = true;
-          nextState.roleState.witch.healingPotions = Math.max(
-            0,
-            nextState.roleState.witch.healingPotions - 1,
-          );
+          if (!nextState.pendingNightActions.witchRevivals.some((r) => r.targetId === targetId)) {
+            nextState.pendingNightActions.witchRevivals.push({ targetId });
+            nextState.roleState.witch.healingPotions = Math.max(
+              0,
+              nextState.roleState.witch.healingPotions - 1,
+            );
+          }
+          if (targetId) {
+            const prevStatus = nextState.pendingNightActions.playerNightStatus[targetId] || {};
+            nextState.pendingNightActions.playerNightStatus[targetId] = {
+              ...prevStatus,
+              revived: true,
+              isAlive: true,
+            };
+          }
         }
         if (payload.poisonTargetId) {
           nextState.pendingNightActions.witchPoisonTarget = payload.poisonTargetId;
@@ -259,8 +307,15 @@ export function submitNightAction(state, payload = {}) {
             0,
             nextState.roleState.witch.poisonPotions - 1,
           );
+          const prevStatus = nextState.pendingNightActions.playerNightStatus[payload.poisonTargetId] || {};
+          nextState.pendingNightActions.playerNightStatus[payload.poisonTargetId] = {
+            ...prevStatus,
+            poisoned: true,
+            isAlive: false,
+          };
         }
         break;
+      }
 
       case ACTION_TYPES.CUPID_LINK:
         nextState.lovers = [payload.targetA, payload.targetB];
@@ -604,13 +659,30 @@ export function submitPassPlayNightAction(state, playerId, payload = {}) {
       seer: { ...state.roleState.seer, history: [...state.roleState.seer.history] },
       hunter: { ...state.roleState.hunter },
     },
-    pendingNightActions: { ...state.pendingNightActions },
+    pendingNightActions: {
+      ...state.pendingNightActions,
+      originalDeaths: [...(state.pendingNightActions?.originalDeaths || [])],
+      witchRevivals: [...(state.pendingNightActions?.witchRevivals || [])],
+      doctorProtections: [...(state.pendingNightActions?.doctorProtections || [])],
+      playerNightStatus: { ...(state.pendingNightActions?.playerNightStatus || {}) },
+    },
     nightResults: { ...state.nightResults },
     passPlay: { ...state.passPlay },
   };
 
   if (player.roleId === "werewolf" && payload.targetId) {
     nextState.pendingNightActions.werewolfTarget = payload.targetId;
+    nextState.pendingNightActions.originalDeaths = [
+      ...nextState.pendingNightActions.originalDeaths.filter((d) => d.reason !== "werewolf"),
+      { playerId: payload.targetId, reason: "werewolf" },
+    ];
+    const prevStatus = nextState.pendingNightActions.playerNightStatus[payload.targetId] || {};
+    nextState.pendingNightActions.playerNightStatus[payload.targetId] = {
+      ...prevStatus,
+      attacked: true,
+      attackReason: "werewolf",
+      isAlive: !!prevStatus.revived || !!prevStatus.protected,
+    };
   } else if (player.roleId === "doctor" && payload.targetId) {
     if (nextState.roleState.doctor.lastProtectedId === payload.targetId) {
       return {
@@ -621,6 +693,18 @@ export function submitPassPlayNightAction(state, playerId, payload = {}) {
     }
     nextState.pendingNightActions.doctorTarget = payload.targetId;
     nextState.roleState.doctor.lastProtectedId = payload.targetId;
+    if (!nextState.pendingNightActions.doctorProtections.some((p) => p.targetId === payload.targetId)) {
+      nextState.pendingNightActions.doctorProtections.push({
+        targetId: payload.targetId,
+        doctorId: playerId,
+      });
+    }
+    const prevStatus = nextState.pendingNightActions.playerNightStatus[payload.targetId] || {};
+    nextState.pendingNightActions.playerNightStatus[payload.targetId] = {
+      ...prevStatus,
+      protected: true,
+      isAlive: true,
+    };
   } else if (player.roleId === "seer" && payload.targetId) {
     if (nextState.pendingNightActions.seerTarget !== payload.targetId) {
       const targetPlayer = nextState.players.find((p) => p.id === payload.targetId);
@@ -637,11 +721,23 @@ export function submitPassPlayNightAction(state, playerId, payload = {}) {
     }
   } else if (player.roleId === "witch") {
     if (payload.heal && (nextState.roleState.witch.healingPotions ?? 1) > 0) {
+      const targetId = nextState.pendingNightActions.werewolfTarget;
       nextState.pendingNightActions.witchHeal = true;
-      nextState.roleState.witch.healingPotions = Math.max(
-        0,
-        nextState.roleState.witch.healingPotions - 1,
-      );
+      if (!nextState.pendingNightActions.witchRevivals.some((r) => r.targetId === targetId)) {
+        nextState.pendingNightActions.witchRevivals.push({ targetId, witchId: playerId });
+        nextState.roleState.witch.healingPotions = Math.max(
+          0,
+          nextState.roleState.witch.healingPotions - 1,
+        );
+      }
+      if (targetId) {
+        const prevStatus = nextState.pendingNightActions.playerNightStatus[targetId] || {};
+        nextState.pendingNightActions.playerNightStatus[targetId] = {
+          ...prevStatus,
+          revived: true,
+          isAlive: true,
+        };
+      }
     }
     if (payload.poisonTargetId && (nextState.roleState.witch.poisonPotions ?? 1) > 0) {
       nextState.pendingNightActions.witchPoisonTarget = payload.poisonTargetId;
@@ -649,6 +745,12 @@ export function submitPassPlayNightAction(state, playerId, payload = {}) {
         0,
         nextState.roleState.witch.poisonPotions - 1,
       );
+      const prevStatus = nextState.pendingNightActions.playerNightStatus[payload.poisonTargetId] || {};
+      nextState.pendingNightActions.playerNightStatus[payload.poisonTargetId] = {
+        ...prevStatus,
+        poisoned: true,
+        isAlive: false,
+      };
     }
   } else if (player.roleId === "cupid" && payload.targetA && payload.targetB) {
     nextState.lovers = [payload.targetA, payload.targetB];
