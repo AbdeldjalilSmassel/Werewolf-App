@@ -591,9 +591,9 @@ test("TEST 20: Pass & Play: All living players queued for night; privacy filter 
 
   state = startNight(state);
 
-  // All 5 living players must be in the queue in order
+  // All 5 living players must be in the queue (randomized order)
   assert.equal(state.passPlay.handoffQueue.length, 5);
-  assert.deepEqual(state.passPlay.handoffQueue, ["p1", "p2", "p3", "p4", "p5"]);
+  assert.deepEqual([...state.passPlay.handoffQueue].sort(), ["p1", "p2", "p3", "p4", "p5"]);
   assert.equal(state.passPlay.handoffIndex, 0);
   assert.equal(state.passPlay.handoffStage, HANDOFF_STAGES.HANDOFF);
 
@@ -697,25 +697,17 @@ test("TEST 22: Pass & Play: Secret voting handoff queue auto-resolves eliminatio
   state = proceedToVoting(state);
 
   assert.equal(state.phase, GAME_PHASES.VOTING);
-  assert.deepEqual(state.passPlay.handoffQueue, ["p1", "p2", "p3"]);
+  assert.deepEqual([...state.passPlay.handoffQueue].sort(), ["p1", "p2", "p3"]);
   assert.equal(state.passPlay.handoffIndex, 0);
 
-  // Player 1 votes for p2
-  let res = submitPassPlayVote(state, "p1", "p2");
-  assert.equal(res.success, true);
-  state = res.state;
-  assert.equal(state.passPlay.handoffIndex, 1);
-
-  // Player 2 votes for p1 (werewolf)
-  res = submitPassPlayVote(state, "p2", "p1");
-  assert.equal(res.success, true);
-  state = res.state;
-  assert.equal(state.passPlay.handoffIndex, 2);
-
-  // Player 3 votes for p1 (werewolf)
-  res = submitPassPlayVote(state, "p3", "p1");
-  assert.equal(res.success, true);
-  state = res.state;
+  // Each player votes when they receive the phone (p1 votes p2, villagers vote p1)
+  while (state.phase === GAME_PHASES.VOTING) {
+    const currentVoterId = state.passPlay.handoffQueue[state.passPlay.handoffIndex];
+    const targetId = currentVoterId === "p1" ? "p2" : "p1";
+    const res = submitPassPlayVote(state, currentVoterId, targetId);
+    assert.equal(res.success, true);
+    state = res.state;
+  }
 
   // All votes submitted -> Voting AUTOMATICALLY resolved!
   // p1 had 2 votes vs p2 had 1 vote -> p1 eliminated -> Werewolf died -> Village Wins!

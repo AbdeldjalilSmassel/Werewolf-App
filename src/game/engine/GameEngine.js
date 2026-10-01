@@ -5,7 +5,18 @@ import {
   WINNERS,
   GAME_MODES,
   HANDOFF_STAGES,
+  TEAMS,
 } from "./constants.js";
+function shuffle(array) {
+  const result = array.slice();
+  for (let i = result.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1));
+    const temp = result[i];
+    result[i] = result[j];
+    result[j] = temp;
+  }
+  return result;
+}
 import { getPlayerTeam, getInvestigativeTeam } from "./roleRegistry.js";
 import { getEligibleNightActions } from "./NightOrder.js";
 import {
@@ -97,7 +108,41 @@ export function createInitialGameState({ assignments = [], setup = {} }) {
   };
 }
 
-export function startNight(state) {
+/**
+ * Generates a randomized turn order for Pass & Play night phase.
+ * Preserves role-specific sequences (Cupid night 1 -> Wolves -> other living roles).
+ */
+export function generateNightHandoffQueue(gameState, shuffleFn = shuffle) {
+  const livingPlayers = gameState.players.filter((p) => p.alive);
+  const isNight1 = (gameState.nightNumber || 1) === 1;
+
+  const cupidPlayers = isNight1
+    ? livingPlayers.filter((p) => p.roleId === "cupid")
+    : [];
+  const nonCupidLiving = livingPlayers.filter(
+    (p) => !isNight1 || p.roleId !== "cupid",
+  );
+
+  const livingWolves = nonCupidLiving.filter(
+    (p) => getPlayerTeam(p) === TEAMS.WEREWOLF,
+  );
+  const otherLiving = nonCupidLiving.filter(
+    (p) => getPlayerTeam(p) !== TEAMS.WEREWOLF,
+  );
+
+  return [
+    ...shuffleFn(cupidPlayers.map((p) => p.id)),
+    ...shuffleFn(livingWolves.map((p) => p.id)),
+    ...shuffleFn(otherLiving.map((p) => p.id)),
+  ];
+}
+
+export function generateVotingHandoffQueue(gameState, shuffleFn = shuffle) {
+  const livingPlayers = gameState.players.filter((p) => p.alive);
+  return shuffleFn(livingPlayers.map((p) => p.id));
+}
+
+export function startNight(state, options = {}) {
   const nextNightNumber = state.nightNumber + 1;
   const nextState = {
     ...state,
@@ -115,11 +160,13 @@ export function startNight(state) {
     },
   };
 
-  // If Pass & Play mode: queue all living players in player order for the night
+  // If Pass & Play mode: queue all living players in randomized order for the night
   if (state.gameMode === GAME_MODES.PASS_AND_PLAY) {
-    const livingPlayers = nextState.players.filter((p) => p.alive);
+    const queue =
+      options.handoffQueue ||
+      generateNightHandoffQueue(nextState, options.shuffleFn || shuffle);
     nextState.passPlay = {
-      handoffQueue: livingPlayers.map((p) => p.id),
+      handoffQueue: queue,
       handoffIndex: 0,
       handoffStage: HANDOFF_STAGES.HANDOFF,
     };
@@ -292,17 +339,19 @@ export function proceedToDiscussion(state) {
   };
 }
 
-export function proceedToVoting(state) {
+export function proceedToVoting(state, options = {}) {
   if (state.phase !== GAME_PHASES.DISCUSSION) return state;
 
   if (state.gameMode === GAME_MODES.PASS_AND_PLAY) {
-    const livingPlayers = state.players.filter((p) => p.alive);
+    const queue =
+      options.handoffQueue ||
+      generateVotingHandoffQueue(state, options.shuffleFn || shuffle);
     return {
       ...state,
       phase: GAME_PHASES.VOTING,
       votes: {},
       passPlay: {
-        handoffQueue: livingPlayers.map((p) => p.id),
+        handoffQueue: queue,
         handoffIndex: 0,
         handoffStage: HANDOFF_STAGES.HANDOFF,
       },
