@@ -96,6 +96,14 @@ export const ROLE_DEFINITIONS = {
       isTeamAction: true,
     },
   },
+  bear: {
+    id: "bear",
+    team: TEAMS.VILLAGE,
+  },
+  raven: {
+    id: "raven",
+    team: TEAMS.VILLAGE,
+  },
 };
 
 export function getRoleDefinition(roleId) {
