@@ -1,5 +1,5 @@
 import { TEAMS, ACTION_TYPES } from "./constants.js";
-import { getRoleDefinition } from "./roleRegistry.js";
+import { getRoleDefinition, getPlayerTeam } from "./roleRegistry.js";
 
 /**
  * Returns a strictly scoped, private view of the game state for a single player.
@@ -30,11 +30,36 @@ export function getScopedPlayerView(gameState, playerId) {
   // 1. Werewolf team information
   if (roleDef.team === TEAMS.WEREWOLF) {
     const teammates = gameState.players
-      .filter((p) => p.alive && p.id !== player.id && getRoleDefinition(p.roleId).team === TEAMS.WEREWOLF)
+      .filter((p) => p.alive && p.id !== player.id && getPlayerTeam(p) === TEAMS.WEREWOLF)
       .map((p) => ({ id: p.id, name: p.name }));
     scoped.wolfTeammates = teammates;
     scoped.hasWolfAction = true;
-    scoped.currentWolfTarget = gameState.pendingNightActions?.werewolfTarget || null;
+
+    // Previous wolves' votes and messages (progressive disclosure)
+    // ONLY include votes that occurred before this wolf's current turn
+    const allWolfVotes = gameState.pendingNightActions?.wolfVotes || [];
+    const queue = gameState.passPlay?.handoffQueue || [];
+    const myIndex = queue.indexOf(player.id);
+    let previousVotes = [];
+    if (myIndex > -1) {
+      const priorWolfIds = new Set(queue.slice(0, myIndex));
+      previousVotes = allWolfVotes.filter((v) => priorWolfIds.has(v.wolfId));
+    } else {
+      previousVotes = allWolfVotes.filter((v) => v.wolfId !== player.id);
+    }
+
+    scoped.previousWolfVotes = previousVotes.map((v) => ({
+      wolfId: v.wolfId,
+      wolfName: v.wolfName,
+      targetId: v.targetId,
+      targetName: v.targetName,
+      message: v.message,
+    }));
+
+    scoped.currentWolfTarget =
+      previousVotes.length > 0
+        ? previousVotes[previousVotes.length - 1].targetId
+        : null;
   }
 
   // 2. Seer private information
