@@ -177,20 +177,12 @@ const role = (
   };
 };
 
-const safeRequire = (path) => {
-  try {
-    return typeof require === "function" ? require(path) : null;
-  } catch {
-    return null;
-  }
-};
-
-export const WEREWOLF_ICON = safeRequire("../../design-assets/werewolf-icon/werewolf-icon.png");
-export const SEER_ICON = safeRequire("../../design-assets/role-icons/seer.png");
-export const PROTECTOR_ICON = safeRequire("../../design-assets/role-icons/protector.png");
-export const WITCH_ICON = safeRequire("../../design-assets/role-icons/witch.png");
-export const HUNTER_ICON = safeRequire("../../design-assets/role-icons/hunter.png");
-export const CUPID_ICON = safeRequire("../../design-assets/role-icons/cupid.png");
+export const WEREWOLF_ICON = require("../../design-assets/werewolf-icon/werewolf-icon.png");
+export const SEER_ICON = require("../../design-assets/role-icons/seer.png");
+export const PROTECTOR_ICON = require("../../design-assets/role-icons/protector.png");
+export const WITCH_ICON = require("../../design-assets/role-icons/witch.png");
+export const HUNTER_ICON = require("../../design-assets/role-icons/hunter.png");
+export const CUPID_ICON = require("../../design-assets/role-icons/cupid.png");
 
 export const ROLES = [
   role(
