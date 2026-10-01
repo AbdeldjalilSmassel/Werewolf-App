@@ -230,4 +230,7 @@ export default {
     "N'importe quel joueur peut prendre le téléphone pour annoncer les résultats de la nuit au village.",
   presentNightResults: "J'ai le téléphone — Annoncer les résultats",
   presenterLabel: "Annoncé par {name}",
+  seerVisionTitle: "Vision de la Voyante",
+  seerVisionWolf: "La Voyante a découvert un Loup-garou cette nuit !",
+  seerVisionInnocent: "La Voyante a découvert un villageois innocent cette nuit.",
 };

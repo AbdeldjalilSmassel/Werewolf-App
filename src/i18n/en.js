@@ -244,4 +244,7 @@ export default {
     "Any player can receive the phone to present and announce the night's results to the village.",
   presentNightResults: "I Have the Phone — Announce Results",
   presenterLabel: "Announced by {name}",
+  seerVisionTitle: "Seer's Vision",
+  seerVisionWolf: "The Seer discovered a Werewolf last night!",
+  seerVisionInnocent: "The Seer discovered an innocent villager last night.",
 };

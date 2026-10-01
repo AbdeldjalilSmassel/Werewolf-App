@@ -113,6 +113,10 @@ export function getPlayerTeam(player) {
 }
 
 export function getInvestigativeTeam(player) {
+  if (!player) return TEAMS.VILLAGE;
+  if (player.infected || player.roleId === "infectedWolf") {
+    return TEAMS.VILLAGE;
+  }
   const def = getRoleDefinition(player.roleId);
   if (def.investigationTeam) {
     return def.investigationTeam;

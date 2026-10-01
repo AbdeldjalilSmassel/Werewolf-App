@@ -8,7 +8,7 @@ import {
   elevation,
 } from "../../theme";
 import { useI18n } from "../../i18n";
-import { GAME_MODES } from "../../game/engine/constants";
+import { GAME_MODES, TEAMS } from "../../game/engine/constants";
 import PrimaryButton from "../../components/PrimaryButton";
 
 export default function DaybreakView({ gameState, onProceedToDiscussion }) {
@@ -22,6 +22,7 @@ export default function DaybreakView({ gameState, onProceedToDiscussion }) {
 
   const deaths = gameState.nightResults?.deaths || [];
   const hasCasualties = deaths.length > 0;
+  const investigation = gameState.nightResults?.investigation;
   const livingPlayers = gameState.players.filter((p) => p.alive);
   const presenter = livingPlayers.find((p) => p.id === selectedPresenterId);
 
@@ -235,6 +236,60 @@ export default function DaybreakView({ gameState, onProceedToDiscussion }) {
         )}
       </View>
 
+      {/* Seer investigation announcement card */}
+      {investigation?.resultTeam && (
+        <View
+          style={[
+            styles.seerCard,
+            {
+              backgroundColor: colors.surface,
+              borderColor:
+                investigation.resultTeam === TEAMS.WEREWOLF
+                  ? colors.danger
+                  : colors.primary,
+            },
+          ]}
+        >
+          <View
+            style={{
+              flexDirection: isRTL ? "row-reverse" : "row",
+              alignItems: "center",
+              gap: spacing.sm,
+            }}
+          >
+            <Text style={{ fontSize: 24 }}>🔮</Text>
+            <Text
+              style={[
+                styles.sectionTitle,
+                {
+                  color:
+                    investigation.resultTeam === TEAMS.WEREWOLF
+                      ? colors.danger
+                      : colors.primary,
+                  textAlign: isRTL ? "right" : "left",
+                },
+              ]}
+            >
+              {t("seerVisionTitle")}
+            </Text>
+          </View>
+          <Text
+            style={[
+              type.body,
+              {
+                color: colors.textPrimary,
+                textAlign: isRTL ? "right" : "left",
+                marginTop: spacing.xs,
+              },
+            ]}
+          >
+            {investigation.resultTeam === TEAMS.WEREWOLF
+              ? t("seerVisionWolf")
+              : t("seerVisionInnocent")}
+          </Text>
+        </View>
+      )}
+
       <PrimaryButton
         label={t("beginDiscussion")}
         onPress={onProceedToDiscussion}
@@ -294,5 +349,12 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.sm,
     borderRadius: radii.full,
     borderWidth: 1,
+  },
+  seerCard: {
+    borderWidth: 1,
+    borderRadius: radii.lg,
+    padding: spacing.lg,
+    gap: spacing.xs,
+    ...elevation.low,
   },
 });

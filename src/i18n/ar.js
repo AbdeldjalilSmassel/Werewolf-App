@@ -237,4 +237,7 @@ export default {
     "يمكن لأي لاعب استلام الهاتف لعرض وإعلان نتائج الليلة على القرية.",
   presentNightResults: "معي الهاتف — إعلان النتائج",
   presenterLabel: "المعلن: {name}",
+  seerVisionTitle: "رؤيا العرّافة",
+  seerVisionWolf: "اكتشفت العرّافة مستذئبًا الليلة الماضية!",
+  seerVisionInnocent: "اكتشفت العرّافة قرويًا بريئًا الليلة الماضية.",
 };
