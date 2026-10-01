@@ -24,7 +24,8 @@ import {
   submitPassPlayVote,
   investigatePassPlayTarget,
 } from "../game/engine/GameEngine.js";
-import { GAME_MODES } from "../game/engine/constants.js";
+import { GAME_MODES, GAME_PHASES } from "../game/engine/constants.js";
+import { checkWinCondition } from "../game/engine/WinCondition.js";
 
 const DEFAULT_PLAYER_COUNT = 8;
 
@@ -390,12 +391,23 @@ export function GameProvider({ children }) {
     });
     setGameState((prev) => {
       if (!prev) return prev;
-      return {
+      const next = {
         ...prev,
         players: prev.players.map((p) =>
           p.id === playerId ? { ...p, alive } : p,
         ),
       };
+      const win = checkWinCondition(next);
+      if (win.ended) {
+        return {
+          ...next,
+          phase: GAME_PHASES.GAME_OVER,
+          gameOver: true,
+          winner: win.winner,
+          winReason: win.reason,
+        };
+      }
+      return next;
     });
   }, []);
 

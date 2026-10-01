@@ -1,8 +1,35 @@
 import { WINNERS, TEAMS } from "./constants.js";
 import { getPlayerTeam } from "./roleRegistry.js";
 
+/**
+ * Counts living werewolves and village-side members.
+ * Dead players are strictly excluded.
+ * Only living players are counted.
+ */
+export function getLivingTeamCounts(players = []) {
+  const livingPlayers = players.filter((p) => p.alive);
+  const livingWerewolves = livingPlayers.filter(
+    (p) => getPlayerTeam(p) === TEAMS.WEREWOLF,
+  );
+  const livingVillagers = livingPlayers.filter(
+    (p) => getPlayerTeam(p) !== TEAMS.WEREWOLF,
+  );
+  return {
+    livingPlayers,
+    livingWerewolves,
+    livingVillagers,
+    werewolfCount: livingWerewolves.length,
+    villagerCount: livingVillagers.length,
+    totalLiving: livingPlayers.length,
+  };
+}
+
 export function checkWinCondition(gameState) {
-  const livingPlayers = gameState.players.filter((p) => p.alive);
+  const {
+    livingPlayers,
+    werewolfCount,
+    villagerCount,
+  } = getLivingTeamCounts(gameState.players);
 
   // 1. Draw if all are dead
   if (livingPlayers.length === 0) {
@@ -31,15 +58,8 @@ export function checkWinCondition(gameState) {
     }
   }
 
-  const livingWerewolves = livingPlayers.filter(
-    (p) => getPlayerTeam(p) === TEAMS.WEREWOLF,
-  );
-  const livingVillagers = livingPlayers.filter(
-    (p) => getPlayerTeam(p) !== TEAMS.WEREWOLF,
-  );
-
   // 3. Village Victory: All werewolves eliminated
-  if (livingWerewolves.length === 0) {
+  if (werewolfCount === 0) {
     return {
       ended: true,
       winner: WINNERS.VILLAGE,
@@ -48,7 +68,7 @@ export function checkWinCondition(gameState) {
   }
 
   // 4. Werewolf Victory: Parity (werewolves >= villagers)
-  if (livingWerewolves.length >= livingVillagers.length) {
+  if (werewolfCount >= villagerCount) {
     return {
       ended: true,
       winner: WINNERS.WEREWOLF,

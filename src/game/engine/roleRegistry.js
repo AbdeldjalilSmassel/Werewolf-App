@@ -65,6 +65,37 @@ export const ROLE_DEFINITIONS = {
     team: TEAMS.VILLAGE,
     investigationTeam: TEAMS.WEREWOLF, // Lycan appears as werewolf
   },
+  fatherWolf: {
+    id: "fatherWolf",
+    team: TEAMS.WEREWOLF,
+    voteWeight: 2,
+    nightAction: {
+      actionType: ACTION_TYPES.WEREWOLF_KILL,
+      availability: NIGHT_AVAILABILITY.EVERY_NIGHT,
+      order: 30,
+      isTeamAction: true,
+    },
+  },
+  blackWolf: {
+    id: "blackWolf",
+    team: TEAMS.WEREWOLF,
+    nightAction: {
+      actionType: ACTION_TYPES.WEREWOLF_KILL,
+      availability: NIGHT_AVAILABILITY.EVERY_NIGHT,
+      order: 30,
+      isTeamAction: true,
+    },
+  },
+  mysticWolf: {
+    id: "mysticWolf",
+    team: TEAMS.WEREWOLF,
+    nightAction: {
+      actionType: ACTION_TYPES.WEREWOLF_KILL,
+      availability: NIGHT_AVAILABILITY.EVERY_NIGHT,
+      order: 30,
+      isTeamAction: true,
+    },
+  },
 };
 
 export function getRoleDefinition(roleId) {
@@ -75,6 +106,8 @@ export function getRoleDefinition(roleId) {
 }
 
 export function getPlayerTeam(player) {
+  if (!player) return TEAMS.VILLAGE;
+  if (player.team) return player.team;
   const def = getRoleDefinition(player.roleId);
   return def.team || TEAMS.VILLAGE;
 }
