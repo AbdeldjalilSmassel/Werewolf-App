@@ -290,6 +290,55 @@ export default function DaybreakView({ gameState, onProceedToDiscussion }) {
         </View>
       )}
 
+      {/* Silenced player announcement card */}
+      {gameState.silencedPlayerId && (() => {
+        const silencedPlayer = gameState.players.find((p) => p.id === gameState.silencedPlayerId);
+        return (
+          <View
+            style={[
+              styles.seerCard,
+              {
+                backgroundColor: colors.surface,
+                borderColor: colors.warning || "#f59e0b",
+              },
+            ]}
+          >
+            <View
+              style={{
+                flexDirection: isRTL ? "row-reverse" : "row",
+                alignItems: "center",
+                gap: spacing.sm,
+              }}
+            >
+              <Text style={{ fontSize: 24 }}>🤐</Text>
+              <Text
+                style={[
+                  styles.sectionTitle,
+                  {
+                    color: colors.warning || "#f59e0b",
+                    textAlign: isRTL ? "right" : "left",
+                  },
+                ]}
+              >
+                Silenced by the Black Wolf
+              </Text>
+            </View>
+            <Text
+              style={[
+                type.body,
+                {
+                  color: colors.textPrimary,
+                  textAlign: isRTL ? "right" : "left",
+                  marginTop: spacing.xs,
+                },
+              ]}
+            >
+              {silencedPlayer?.name || "A player"} was silenced and cannot speak during today's discussion!
+            </Text>
+          </View>
+        );
+      })()}
+
       <PrimaryButton
         label={t("beginDiscussion")}
         onPress={onProceedToDiscussion}

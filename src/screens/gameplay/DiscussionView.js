@@ -100,6 +100,7 @@ export default function DiscussionView({ gameState, onProceedToVoting }) {
               >
                 {player.name}
                 {player.id === (gameState.mayorPlayerId || gameState.mayorId) ? ` • ${t("mayorBadge") || "Mayor"}` : ""}
+                {player.id === gameState.silencedPlayerId ? " • 🤐 Silenced" : ""}
               </Text>
             </View>
           ))}
