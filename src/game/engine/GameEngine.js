@@ -63,6 +63,8 @@ export function createInitialGameState({ assignments = [], setup = {} }) {
     players,
     lovers: null,
     mayorPlayerId: null,
+    mayorId: null,
+    mayorElection: null,
     roleState: {
       witch: {
         healingPotions: setup.witchHealingPotions ?? 1,
@@ -150,6 +152,11 @@ export function generateNightHandoffQueue(gameState, shuffleFn = shuffle) {
 }
 
 export function generateVotingHandoffQueue(gameState, shuffleFn = shuffle) {
+  const livingPlayers = gameState.players.filter((p) => p.alive);
+  return shuffleFn(livingPlayers.map((p) => p.id));
+}
+
+export function generateMayorHandoffQueue(gameState, shuffleFn = shuffle) {
   const livingPlayers = gameState.players.filter((p) => p.alive);
   return shuffleFn(livingPlayers.map((p) => p.id));
 }
@@ -406,6 +413,214 @@ export function resolveNight(state) {
   return {
     ...nextState,
     phase: GAME_PHASES.DAYBREAK,
+  };
+}
+
+export function startMayorElection(state, options = {}) {
+  // Mayor election only occurs on the first day
+  const isDay1 = state.nightNumber === 1 || state.dayNumber === 1;
+  if (!isDay1) {
+    return state;
+  }
+  // If Mayor is already elected, do not restart
+  if (state.mayorPlayerId) {
+    return state;
+  }
+
+  const livingPlayers = state.players.filter((p) => p.alive);
+  const candidates = options.candidates || livingPlayers.map((p) => p.id);
+  const isPassPlay = state.gameMode === GAME_MODES.PASS_AND_PLAY;
+  const queue =
+    options.handoffQueue ||
+    generateMayorHandoffQueue(state, options.shuffleFn || shuffle);
+
+  return {
+    ...state,
+    phase: GAME_PHASES.MAYOR_ELECTION,
+    mayorElection: {
+      round: 1,
+      candidates,
+      votes: {},
+      isTie: false,
+      tiedCandidates: [],
+      electedMayorId: null,
+      resolved: false,
+      tally: {},
+      maxVotes: 0,
+    },
+    passPlay: isPassPlay
+      ? {
+          handoffQueue: queue,
+          handoffIndex: 0,
+          handoffStage: HANDOFF_STAGES.HANDOFF,
+        }
+      : state.passPlay,
+  };
+}
+
+export function submitMayorVote(state, voterId, targetId) {
+  if (state.phase !== GAME_PHASES.MAYOR_ELECTION) {
+    return { success: false, error: "Not in mayor election phase", state };
+  }
+
+  const livingPlayersMap = new Map(
+    state.players.filter((p) => p.alive).map((p) => [p.id, p]),
+  );
+
+  if (!livingPlayersMap.has(voterId)) {
+    return { success: false, error: "Dead players cannot vote", state };
+  }
+
+  const candidates = state.mayorElection?.candidates || [];
+  if (targetId && !candidates.includes(targetId) && targetId !== "abstain") {
+    return {
+      success: false,
+      error: "Target is not an eligible mayor candidate",
+      state,
+    };
+  }
+
+  const nextVotes = {
+    ...(state.mayorElection?.votes || {}),
+    [voterId]: targetId,
+  };
+
+  const nextState = {
+    ...state,
+    mayorElection: {
+      ...state.mayorElection,
+      votes: nextVotes,
+    },
+  };
+
+  return { success: true, state: nextState };
+}
+
+export function resolveMayorElection(state, options = {}) {
+  const livingPlayersMap = new Map(
+    state.players.filter((p) => p.alive).map((p) => [p.id, p]),
+  );
+
+  const votes = state.mayorElection?.votes || {};
+  const candidates =
+    state.mayorElection?.candidates ||
+    state.players.filter((p) => p.alive).map((p) => p.id);
+  const candidatesSet = new Set(candidates);
+
+  const tally = {};
+  for (const cid of candidates) {
+    tally[cid] = 0;
+  }
+
+  for (const [voterId, targetId] of Object.entries(votes)) {
+    if (!livingPlayersMap.has(voterId)) continue;
+    if (!targetId || targetId === "abstain") continue;
+    if (!candidatesSet.has(targetId)) continue;
+
+    tally[targetId] = (tally[targetId] || 0) + 1;
+  }
+
+  let maxVotes = 0;
+  let tiedCandidateIds = [];
+
+  for (const [cid, count] of Object.entries(tally)) {
+    if (count > maxVotes) {
+      maxVotes = count;
+      tiedCandidateIds = [cid];
+    } else if (count === maxVotes && count > 0) {
+      tiedCandidateIds.push(cid);
+    }
+  }
+
+  // If no votes were cast at all, all current candidates are tied
+  if (maxVotes === 0 && tiedCandidateIds.length === 0) {
+    tiedCandidateIds = [...candidates];
+  }
+
+  // Single candidate with max votes -> Winner elected!
+  if (tiedCandidateIds.length === 1) {
+    const winnerId = tiedCandidateIds[0];
+    return {
+      ...state,
+      mayorPlayerId: winnerId,
+      mayorId: winnerId,
+      mayorElection: {
+        ...state.mayorElection,
+        tally,
+        maxVotes,
+        isTie: false,
+        tiedCandidates: [],
+        electedMayorId: winnerId,
+        resolved: true,
+      },
+    };
+  }
+
+  // Tie! Start revote between tied candidates
+  const isPassPlay = state.gameMode === GAME_MODES.PASS_AND_PLAY;
+  const queue =
+    options.handoffQueue ||
+    generateMayorHandoffQueue(state, options.shuffleFn || shuffle);
+  const nextRound = (state.mayorElection?.round || 1) + 1;
+
+  return {
+    ...state,
+    mayorPlayerId: null,
+    mayorId: null,
+    mayorElection: {
+      round: nextRound,
+      candidates: tiedCandidateIds,
+      votes: {},
+      isTie: true,
+      tiedCandidates: tiedCandidateIds,
+      electedMayorId: null,
+      resolved: false,
+      tally,
+      maxVotes,
+    },
+    passPlay: isPassPlay
+      ? {
+          handoffQueue: queue,
+          handoffIndex: 0,
+          handoffStage: HANDOFF_STAGES.HANDOFF,
+        }
+      : state.passPlay,
+  };
+}
+
+export function submitPassPlayMayorVote(state, voterId, targetId, options = {}) {
+  const res = submitMayorVote(state, voterId, targetId);
+  if (!res.success) return res;
+
+  let nextState = res.state;
+  const queue = nextState.passPlay?.handoffQueue || [];
+  const currentIndex = nextState.passPlay?.handoffIndex || 0;
+  const nextIndex = currentIndex + 1;
+
+  if (nextIndex < queue.length) {
+    nextState = {
+      ...nextState,
+      passPlay: {
+        ...nextState.passPlay,
+        handoffIndex: nextIndex,
+        handoffStage: HANDOFF_STAGES.HANDOFF,
+      },
+    };
+    return { success: true, state: nextState };
+  }
+
+  // All living voters have voted! Auto-resolve mayor election
+  const resolved = resolveMayorElection(nextState, options);
+  return { success: true, state: resolved };
+}
+
+export function proceedFromMayorElection(state) {
+  if (state.phase !== GAME_PHASES.MAYOR_ELECTION) return state;
+
+  return {
+    ...state,
+    phase: GAME_PHASES.DISCUSSION,
+    dayNumber: state.nightNumber || 1,
   };
 }
 

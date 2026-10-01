@@ -4,6 +4,7 @@ export const GAME_PHASES = {
   NIGHT_ACTION: "night_action",
   NIGHT_RESOLUTION: "night_resolution",
   DAYBREAK: "daybreak",
+  MAYOR_ELECTION: "mayor_election",
   DISCUSSION: "discussion",
   VOTING: "voting",
   VOTE_RESOLUTION: "vote_resolution",
@@ -19,6 +20,7 @@ export const ACTION_TYPES = {
   CUPID_LINK: "cupid_link",
   HUNTER_SHOOT: "hunter_shoot",
   VOTE: "vote",
+  MAYOR_VOTE: "mayor_vote",
   PASS: "pass",
 };
 
@@ -60,5 +62,6 @@ export const HANDOFF_STAGES = {
 export const PASS_PLAY_PHASES = {
   NIGHT_PASS: "night_pass",
   VOTE_PASS: "vote_pass",
+  MAYOR_PASS: "mayor_pass",
   HUNTER_PASS: "hunter_pass",
 };
