@@ -499,6 +499,7 @@ export function GameProvider({ children }) {
   const value = useMemo(
     () => ({
       setup,
+      applyPreset,
       setGameMode,
       setPlayerCount,
       setRoleQuantity,
