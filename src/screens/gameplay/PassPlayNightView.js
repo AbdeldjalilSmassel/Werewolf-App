@@ -16,6 +16,7 @@ import {
 } from "../../theme";
 import { useI18n } from "../../i18n";
 import { HANDOFF_STAGES, TEAMS } from "../../game/engine/constants";
+import { getPlayerTeam } from "../../game/engine/roleRegistry";
 import { getRoleById } from "../../data/roles";
 import { getScopedPlayerView } from "../../game/engine/PlayerViewFilter";
 import PrimaryButton from "../../components/PrimaryButton";
@@ -71,6 +72,12 @@ export default function PassPlayNightView({
   // Role metadata
   const roleDef = scopedView ? getRoleById(scopedView.roleId) : null;
   const roleDisplayName = roleDef ? localize(roleDef.names) : scopedView?.roleId || "";
+
+  // Wolf identity based on centralized team definition
+  const isWolf =
+    getPlayerTeam(currentPlayer) === TEAMS.WEREWOLF ||
+    scopedView?.team === TEAMS.WEREWOLF ||
+    Boolean(scopedView?.hasWolfAction);
 
   // ---------------------------------------------------------------------------
   // Hand-off Screen (Neutral, Zero Leaks)
@@ -205,11 +212,6 @@ export default function PassPlayNightView({
       }
     }
 
-    const isWolf =
-      scopedView?.roleId === "werewolf" ||
-      scopedView?.hasWolfAction ||
-      scopedView?.team === TEAMS.WEREWOLF;
-
     const payload = {};
     if (isWolf) {
       payload.targetId = selectedTargetId || scopedView.currentWolfTarget;
@@ -311,7 +313,6 @@ export default function PassPlayNightView({
         </View>
       )}
 
-      {/* 2. Werewolf Pack */}
       {/* 2. Werewolf Pack */}
       {isWolf && (
         <View
