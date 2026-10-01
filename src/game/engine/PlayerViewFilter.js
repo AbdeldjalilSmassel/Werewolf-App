@@ -1,5 +1,10 @@
 import { TEAMS, ACTION_TYPES } from "./constants.js";
-import { getRoleDefinition, getPlayerTeam } from "./roleRegistry.js";
+import {
+  getRoleDefinition,
+  getPlayerTeam,
+  getActualTeam,
+  getActualRole,
+} from "./roleRegistry.js";
 
 /**
  * Returns a strictly scoped, private view of the game state for a single player.
@@ -10,6 +15,7 @@ export function getScopedPlayerView(gameState, playerId) {
   if (!player) return null;
 
   const roleDef = getRoleDefinition(player.roleId);
+  const actualTeam = getActualTeam(player);
 
   // Living players list contains ONLY public info: id and name
   const livingTargets = gameState.players
@@ -20,20 +26,47 @@ export function getScopedPlayerView(gameState, playerId) {
     id: player.id,
     name: player.name,
     roleId: player.roleId,
-    team: roleDef.team,
+    team: actualTeam,
     alive: player.alive,
     livingTargets,
     nightNumber: gameState.nightNumber,
     dayNumber: gameState.dayNumber,
+    isSilenced: gameState.silencedPlayerId === player.id,
   };
 
   // 1. Werewolf team information
-  if (roleDef.team === TEAMS.WEREWOLF) {
+  if (actualTeam === TEAMS.WEREWOLF) {
     const teammates = gameState.players
-      .filter((p) => p.alive && p.id !== player.id && getPlayerTeam(p) === TEAMS.WEREWOLF)
+      .filter((p) => p.alive && p.id !== player.id && getActualTeam(p) === TEAMS.WEREWOLF)
       .map((p) => ({ id: p.id, name: p.name }));
     scoped.wolfTeammates = teammates;
     scoped.hasWolfAction = true;
+
+    // Check if Father Wolf chose infection tonight
+    const fatherWolfChoice = gameState.pendingNightActions?.fatherWolfChoice;
+    scoped.fatherWolfChoice = fatherWolfChoice || null;
+    scoped.fatherWolfInfected = fatherWolfChoice === "infect";
+
+    // Father Wolf specific options
+    if (player.roleId === "fatherWolf") {
+      scoped.isFatherWolf = true;
+      scoped.canInfect =
+        (gameState.nightNumber <= 2) &&
+        !gameState.roleState?.fatherWolf?.infectionUsed;
+      scoped.infectionUsed = Boolean(gameState.roleState?.fatherWolf?.infectionUsed);
+    }
+
+    // Black Wolf specific options
+    if (player.roleId === "blackWolf") {
+      scoped.hasBlackWolfAction = player.alive;
+      scoped.lastSilencedId = gameState.roleState?.blackWolf?.lastSilencedId || null;
+    }
+
+    // Mystic Wolf specific options
+    if (player.roleId === "mysticWolf") {
+      scoped.hasMysticWolfAction = player.alive;
+      scoped.mysticWolfHistory = gameState.roleState?.mysticWolf?.history || [];
+    }
 
     // Previous wolves' votes and messages (progressive disclosure)
     // ONLY include votes that occurred before this wolf's current turn
@@ -65,7 +98,6 @@ export function getScopedPlayerView(gameState, playerId) {
   // 2. Seer private information
   if (player.roleId === "seer") {
     scoped.hasSeerAction = player.alive;
-    // Seer only sees their own investigation from tonight (if completed)
     scoped.investigationResult = gameState.nightResults?.investigation || null;
   }
 
@@ -84,15 +116,28 @@ export function getScopedPlayerView(gameState, playerId) {
     scoped.healingPotions = healCount;
     scoped.poisonPotions = poisonCount;
 
-    // Witch only learns the werewolf victim if she has a healing potion
-    if (healCount > 0 && gameState.pendingNightActions?.werewolfTarget) {
-      const victim = gameState.players.find(
-        (p) => p.id === gameState.pendingNightActions.werewolfTarget,
-      );
-      scoped.werewolfVictim = victim ? { id: victim.id, name: victim.name } : null;
-    } else {
-      scoped.werewolfVictim = null;
-    }
+    // The Witch is told WHETHER the wolves successfully killed someone.
+    // The Witch is NOT told the identity of the victim!
+    const wolfTarget = gameState.pendingNightActions?.werewolfTarget;
+    const isProtected = Boolean(
+      wolfTarget && (
+        gameState.pendingNightActions?.doctorTarget === wolfTarget ||
+        gameState.pendingNightActions?.doctorProtections?.some((p) => p.targetId === wolfTarget) ||
+        gameState.pendingNightActions?.playerNightStatus?.[wolfTarget]?.protected
+      ),
+    );
+    const isRevived = Boolean(
+      wolfTarget && (
+        gameState.pendingNightActions?.witchHeal ||
+        gameState.pendingNightActions?.witchRevivals?.some((r) => r.targetId === wolfTarget) ||
+        gameState.pendingNightActions?.playerNightStatus?.[wolfTarget]?.revived
+      ),
+    );
+
+    const hasSuccessfulWolfKill = Boolean(wolfTarget && !isProtected && !isRevived);
+    scoped.hasSuccessfulWolfKill = hasSuccessfulWolfKill;
+    // Do NOT expose victim name to the Witch!
+    scoped.werewolfVictim = hasSuccessfulWolfKill ? { id: wolfTarget } : null;
   }
 
   // 5. Cupid private information (Night 1 only)
@@ -101,12 +146,96 @@ export function getScopedPlayerView(gameState, playerId) {
   }
 
   // 6. Lover relationship (if linked)
+  // Lovers are informed they are connected, but DO NOT learn each other's identities
   if (gameState.lovers && gameState.lovers.includes(player.id)) {
-    const partnerId = gameState.lovers[0] === player.id ? gameState.lovers[1] : gameState.lovers[0];
-    const partner = gameState.players.find((p) => p.id === partnerId);
-    scoped.loverPartner = partner ? { id: partner.id, name: partner.name } : null;
+    scoped.isLover = true;
+    scoped.loverPartner = null; // Identity remains hidden
   } else {
+    scoped.isLover = false;
     scoped.loverPartner = null;
+  }
+
+  // 7. Bear warning (Night 1 only)
+  if (player.roleId === "bear") {
+    scoped.hasBearAction = player.alive && gameState.nightNumber === 1;
+    if (gameState.nightNumber === 1) {
+      const bearIndex = gameState.players.findIndex((p) => p.id === player.id);
+      if (bearIndex >= 0) {
+        const N = gameState.players.length;
+        const left = gameState.players[(bearIndex - 1 + N) % N];
+        const right = gameState.players[(bearIndex + 1) % N];
+        const isDanger =
+          getActualTeam(left) === TEAMS.WEREWOLF ||
+          getActualTeam(right) === TEAMS.WEREWOLF;
+        scoped.bearResult = isDanger ? "danger" : "safe";
+      }
+    }
+  }
+
+  // 8. Wild Child (Night 1 father selection)
+  if (player.roleId === "wildChild") {
+    const wcState = gameState.roleState?.wildChild || {};
+    scoped.hasWildChildAction = player.alive && gameState.nightNumber === 1 && !wcState.fatherId;
+    scoped.wildChildFatherId = wcState.fatherId || null;
+    scoped.isTransformed = Boolean(wcState.transformed || player.transformed);
+    scoped.eligibleFathers = gameState.players
+      .filter((p) => p.alive && p.id !== player.id && getActualTeam(p) === TEAMS.VILLAGE)
+      .map((p) => ({ id: p.id, name: p.name }));
+  }
+
+  // 9. Fox (up to 2 nights)
+  if (player.roleId === "fox") {
+    const foxState = gameState.roleState?.fox || {};
+    const uses = foxState.usesRemaining ?? 2;
+    scoped.hasFoxAction = player.alive && uses > 0;
+    scoped.foxUsesRemaining = uses;
+    scoped.foxHistory = foxState.history || [];
+  }
+
+  // 10. Raven (curse player with +2 votes)
+  if (player.roleId === "raven") {
+    scoped.hasRavenAction = player.alive;
+    scoped.ravenTargetId = gameState.ravenTargetId || null;
+  }
+
+  // 11. Three-Faced (repeating cycle: Doctor -> Seer -> Witch)
+  if (player.roleId === "threeFaced") {
+    scoped.hasThreeFacedAction = player.alive;
+    const cycle = (gameState.nightNumber - 1) % 3;
+    const activePersona = cycle === 0 ? "doctor" : cycle === 1 ? "seer" : "witch";
+    scoped.threeFacedPersona = activePersona;
+
+    const tfState = gameState.roleState?.threeFaced || {};
+    if (activePersona === "doctor") {
+      scoped.lastProtectedId = tfState.lastProtectedId || null;
+    } else if (activePersona === "seer") {
+      scoped.investigationResult = gameState.nightResults?.investigation || null;
+    } else if (activePersona === "witch") {
+      scoped.healingPotions = tfState.healingPotions ?? 1;
+      scoped.poisonPotions = tfState.poisonPotions ?? 1;
+      const wolfTarget = gameState.pendingNightActions?.werewolfTarget;
+      const isProtected = Boolean(
+        wolfTarget && (
+          gameState.pendingNightActions?.doctorTarget === wolfTarget ||
+          gameState.pendingNightActions?.doctorProtections?.some((p) => p.targetId === wolfTarget) ||
+          gameState.pendingNightActions?.playerNightStatus?.[wolfTarget]?.protected
+        ),
+      );
+      const isRevived = Boolean(
+        wolfTarget && (
+          gameState.pendingNightActions?.witchHeal ||
+          gameState.pendingNightActions?.witchRevivals?.some((r) => r.targetId === wolfTarget) ||
+          gameState.pendingNightActions?.playerNightStatus?.[wolfTarget]?.revived
+        ),
+      );
+      scoped.hasSuccessfulWolfKill = Boolean(wolfTarget && !isProtected && !isRevived);
+      scoped.werewolfVictim = scoped.hasSuccessfulWolfKill ? { id: wolfTarget } : null;
+    }
+  }
+
+  // 12. Little Girl
+  if (player.roleId === "littleGirl") {
+    scoped.isLittleGirl = true;
   }
 
   return scoped;

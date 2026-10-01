@@ -3,10 +3,17 @@ import { getRoleDefinition } from "./roleRegistry.js";
 
 export const DEFAULT_NIGHT_ORDER = [
   "cupid",
+  "bear",
+  "wildChild",
   "doctor",
+  "threeFaced",
   "werewolf",
+  "blackWolf",
+  "mysticWolf",
   "seer",
+  "fox",
   "witch",
+  "raven",
 ];
 
 export function getEligibleNightActions(gameState, nightOrder = DEFAULT_NIGHT_ORDER) {
@@ -48,6 +55,28 @@ export function getEligibleNightActions(gameState, nightOrder = DEFAULT_NIGHT_OR
       if (!hasHealing && !hasPoison) {
         // No potions left, skip Witch
         continue;
+      }
+    }
+
+    if (roleId === "fox") {
+      const foxState = roleState?.fox;
+      const uses = foxState?.usesRemaining ?? 2;
+      if (uses <= 0) {
+        // No uses left, skip Fox
+        continue;
+      }
+    }
+
+    if (roleId === "threeFaced") {
+      const cycleIndex = (nightNumber - 1) % 3;
+      if (cycleIndex === 2) {
+        // Witch night for Three-Faced
+        const tfState = roleState?.threeFaced;
+        const hasHealing = (tfState?.healingPotions ?? 1) > 0;
+        const hasPoison = (tfState?.poisonPotions ?? 1) > 0;
+        if (!hasHealing && !hasPoison) {
+          continue;
+        }
       }
     }
 

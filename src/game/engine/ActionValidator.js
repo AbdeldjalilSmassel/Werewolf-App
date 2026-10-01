@@ -1,4 +1,5 @@
-import { GAME_PHASES, ACTION_TYPES } from "./constants.js";
+import { GAME_PHASES, ACTION_TYPES, TEAMS } from "./constants.js";
+import { getPlayerTeam } from "./roleRegistry.js";
 
 export function validateNightAction(gameState, currentActionDef, payload = {}) {
   if (gameState.phase !== GAME_PHASES.NIGHT_ACTION) {
@@ -89,8 +90,16 @@ export function validateNightAction(gameState, currentActionDef, payload = {}) {
         if (healingRemaining <= 0) {
           return { valid: false, error: "Witch has no healing potions remaining." };
         }
-        if (!gameState.pendingNightActions?.werewolfTarget) {
-          return { valid: false, error: "No werewolf victim exists to heal." };
+        const wolfTarget = gameState.pendingNightActions?.werewolfTarget;
+        const isProtected = Boolean(
+          wolfTarget && (
+            gameState.pendingNightActions?.doctorTarget === wolfTarget ||
+            gameState.pendingNightActions?.doctorProtections?.some((p) => p.targetId === wolfTarget) ||
+            gameState.pendingNightActions?.playerNightStatus?.[wolfTarget]?.protected
+          ),
+        );
+        if (!wolfTarget || isProtected) {
+          return { valid: false, error: "No successful werewolf kill exists to heal." };
         }
       }
 
@@ -116,6 +125,160 @@ export function validateNightAction(gameState, currentActionDef, payload = {}) {
       }
       if (!livingPlayersMap.has(targetA) || !livingPlayersMap.has(targetB)) {
         return { valid: false, error: "Cupid can only link living players." };
+      }
+      return { valid: true };
+    }
+
+    case ACTION_TYPES.FATHER_WOLF_INFECT: {
+      const { targetId } = payload;
+      if (gameState.nightNumber > 2) {
+        return { valid: false, error: "Father Wolf can only infect on Night 1 or Night 2." };
+      }
+      if (gameState.roleState?.fatherWolf?.infectionUsed) {
+        return { valid: false, error: "Father Wolf infection has already been used." };
+      }
+      if (!targetId || !livingPlayersMap.has(targetId)) {
+        return { valid: false, error: "Infection target must be a living player." };
+      }
+      const targetPlayer = livingPlayersMap.get(targetId);
+      if (getPlayerTeam(targetPlayer) === TEAMS.WEREWOLF) {
+        return { valid: false, error: "Cannot infect a player who is already a Werewolf." };
+      }
+      return { valid: true };
+    }
+
+    case ACTION_TYPES.BLACK_WOLF_SILENCE: {
+      const { targetId } = payload;
+      if (targetId && !livingPlayersMap.has(targetId)) {
+        return { valid: false, error: "Silence target must be a living player." };
+      }
+      const lastSilenced = gameState.roleState?.blackWolf?.lastSilencedId;
+      if (targetId && lastSilenced && targetId === lastSilenced) {
+        return { valid: false, error: "Black Wolf cannot silence the same player two nights in a row." };
+      }
+      return { valid: true };
+    }
+
+    case ACTION_TYPES.MYSTIC_INVESTIGATE: {
+      const { targetId } = payload;
+      if (!targetId || !livingPlayersMap.has(targetId)) {
+        return { valid: false, error: "Mystic Wolf must choose a living player to investigate." };
+      }
+      return { valid: true };
+    }
+
+    case ACTION_TYPES.FOX_INVESTIGATE: {
+      const foxState = gameState.roleState?.fox || {};
+      const uses = foxState.usesRemaining ?? 2;
+      if (uses <= 0) {
+        return { valid: false, error: "Fox has no investigation uses remaining." };
+      }
+      const { targets } = payload;
+      if (!targets || targets.length !== 3) {
+        return { valid: false, error: "Fox must choose three consecutive players." };
+      }
+      for (const tid of targets) {
+        if (!livingPlayersMap.has(tid)) {
+          return { valid: false, error: "All three investigated players must be living." };
+        }
+      }
+      const N = gameState.players.length;
+      let isConsecutive = false;
+      for (let i = 0; i < N; i++) {
+        const triple = new Set([
+          gameState.players[i].id,
+          gameState.players[(i + 1) % N].id,
+          gameState.players[(i + 2) % N].id,
+        ]);
+        if (targets.every((t) => triple.has(t))) {
+          isConsecutive = true;
+          break;
+        }
+      }
+      if (!isConsecutive) {
+        return { valid: false, error: "Fox must choose three consecutive players in seating order." };
+      }
+      return { valid: true };
+    }
+
+    case ACTION_TYPES.BEAR_CHECK: {
+      if (gameState.nightNumber !== 1) {
+        return { valid: false, error: "Bear danger warning occurs on Night 1 only." };
+      }
+      return { valid: true };
+    }
+
+    case ACTION_TYPES.WILD_CHILD_CHOOSE: {
+      const { fatherId } = payload;
+      if (gameState.nightNumber !== 1) {
+        return { valid: false, error: "Wild Child can only choose a father on Night 1." };
+      }
+      if (!fatherId || !livingPlayersMap.has(fatherId)) {
+        return { valid: false, error: "Wild Child must choose a living player as father." };
+      }
+      const fatherPlayer = livingPlayersMap.get(fatherId);
+      if (getPlayerTeam(fatherPlayer) === TEAMS.WEREWOLF) {
+        return { valid: false, error: "Wild Child father cannot be a Werewolf." };
+      }
+      if (currentActionDef?.playerIds?.includes(fatherId)) {
+        return { valid: false, error: "Wild Child cannot choose themselves as father." };
+      }
+      return { valid: true };
+    }
+
+    case ACTION_TYPES.RAVEN_CURSE: {
+      const { targetId } = payload;
+      if (!targetId || !livingPlayersMap.has(targetId)) {
+        return { valid: false, error: "Raven must choose a living player." };
+      }
+      return { valid: true };
+    }
+
+    case ACTION_TYPES.THREE_FACED_CYCLE: {
+      const cycleIndex = (gameState.nightNumber - 1) % 3;
+      if (cycleIndex === 0) {
+        // Doctor
+        const { targetId } = payload;
+        if (!targetId || !livingPlayersMap.has(targetId)) {
+          return { valid: false, error: "Doctor must choose a living player to protect." };
+        }
+        if (gameState.roleState?.threeFaced?.lastProtectedId === targetId) {
+          return { valid: false, error: "Cannot protect the same player two nights in a row." };
+        }
+      } else if (cycleIndex === 1) {
+        // Seer
+        const { targetId } = payload;
+        if (!targetId || !livingPlayersMap.has(targetId)) {
+          return { valid: false, error: "Seer must choose a living player to investigate." };
+        }
+      } else if (cycleIndex === 2) {
+        // Witch
+        const { heal, poisonTargetId } = payload;
+        const tfState = gameState.roleState?.threeFaced || {};
+        if (heal) {
+          if ((tfState.healingPotions ?? 1) <= 0) {
+            return { valid: false, error: "No healing potions remaining." };
+          }
+          const wolfTarget = gameState.pendingNightActions?.werewolfTarget;
+          const isProtected = Boolean(
+            wolfTarget && (
+              gameState.pendingNightActions?.doctorTarget === wolfTarget ||
+              gameState.pendingNightActions?.doctorProtections?.some((p) => p.targetId === wolfTarget) ||
+              gameState.pendingNightActions?.playerNightStatus?.[wolfTarget]?.protected
+            ),
+          );
+          if (!wolfTarget || isProtected) {
+            return { valid: false, error: "No successful werewolf kill exists to heal." };
+          }
+        }
+        if (poisonTargetId) {
+          if ((tfState.poisonPotions ?? 1) <= 0) {
+            return { valid: false, error: "No poison potions remaining." };
+          }
+          if (!livingPlayersMap.has(poisonTargetId)) {
+            return { valid: false, error: "Can only poison living players." };
+          }
+        }
       }
       return { valid: true };
     }
@@ -162,6 +325,9 @@ export function validateDeathTrigger(gameState, activeTrigger, payload = {}) {
     const { targetId } = payload;
     if (!targetId || !livingPlayersMap.has(targetId)) {
       return { valid: false, error: "Hunter must choose a living player to eliminate." };
+    }
+    if (activeTrigger.hunterId && targetId === activeTrigger.hunterId) {
+      return { valid: false, error: "Hunter cannot choose themselves." };
     }
     return { valid: true };
   }

@@ -26,6 +26,7 @@ export const ACTION_TYPES = {
   BEAR_CHECK: "bear_check",
   WILD_CHILD_CHOOSE: "wild_child_choose",
   RAVEN_CURSE: "raven_curse",
+  THREE_FACED_CYCLE: "three_faced_cycle",
   VOTE: "vote",
   MAYOR_VOTE: "mayor_vote",
   PASS: "pass",

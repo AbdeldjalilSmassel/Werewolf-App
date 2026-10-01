@@ -19,6 +19,10 @@ function shuffle(array) {
 }
 import {
   getPlayerTeam,
+  getActualTeam,
+  getSeerVisibleTeam,
+  getFoxVisibleTeam,
+  getMysticVisibleRole,
   getInvestigativeTeam,
   getRoleDefinition,
 } from "./roleRegistry.js";
@@ -65,6 +69,8 @@ export function createInitialGameState({ assignments = [], setup = {} }) {
     mayorPlayerId: null,
     mayorId: null,
     mayorElection: null,
+    silencedPlayerId: null,
+    ravenTargetId: null,
     roleState: {
       witch: {
         healingPotions: setup.witchHealingPotions ?? 1,
@@ -78,6 +84,36 @@ export function createInitialGameState({ assignments = [], setup = {} }) {
       },
       hunter: {
         shotUsed: false,
+      },
+      fatherWolf: {
+        infectionUsed: false,
+        infectedPlayerId: null,
+      },
+      blackWolf: {
+        lastSilencedId: null,
+      },
+      mysticWolf: {
+        history: [],
+      },
+      fox: {
+        usesRemaining: 2,
+        history: [],
+      },
+      bear: {
+        checked: false,
+        result: null,
+      },
+      wildChild: {
+        fatherId: null,
+        transformed: false,
+      },
+      raven: {
+        targetId: null,
+      },
+      threeFaced: {
+        lastProtectedId: null,
+        healingPotions: setup.witchHealingPotions ?? 1,
+        poisonPotions: setup.witchPoisonPotions ?? 1,
       },
     },
     currentNightActions: [],
@@ -138,15 +174,31 @@ export function generateNightHandoffQueue(gameState, shuffleFn = shuffle) {
   );
 
   const livingWolves = nonCupidLiving.filter(
-    (p) => getPlayerTeam(p) === TEAMS.WEREWOLF,
+    (p) => getActualTeam(p) === TEAMS.WEREWOLF,
   );
   const otherLiving = nonCupidLiving.filter(
-    (p) => getPlayerTeam(p) !== TEAMS.WEREWOLF,
+    (p) => getActualTeam(p) !== TEAMS.WEREWOLF,
   );
+
+  const canFatherInfect =
+    (gameState.nightNumber || 1) <= 2 &&
+    !gameState.roleState?.fatherWolf?.infectionUsed;
+
+  let wolfHandoff = [];
+  if (canFatherInfect) {
+    const fatherWolf = livingWolves.find((p) => p.roleId === "fatherWolf");
+    const restWolves = livingWolves.filter((p) => p.roleId !== "fatherWolf");
+    wolfHandoff = [
+      ...(fatherWolf ? [fatherWolf.id] : []),
+      ...shuffleFn(restWolves.map((p) => p.id)),
+    ];
+  } else {
+    wolfHandoff = shuffleFn(livingWolves.map((p) => p.id));
+  }
 
   return [
     ...shuffleFn(cupidPlayers.map((p) => p.id)),
-    ...shuffleFn(livingWolves.map((p) => p.id)),
+    ...wolfHandoff,
     ...shuffleFn(otherLiving.map((p) => p.id)),
   ];
 }
@@ -166,17 +218,25 @@ export function startNight(state, options = {}) {
   const nextState = {
     ...state,
     nightNumber: nextNightNumber,
+    silencedPlayerId: null,
     votes: {},
     dayResults: { eliminatedPlayerId: null, tally: {}, deaths: [], message: null },
     nightResults: { deaths: [], investigation: null },
     pendingNightActions: {
       werewolfTarget: null,
+      fatherWolfChoice: null,
+      fatherWolfInfectionTarget: null,
       wolfVotes: [],
       doctorTarget: null,
       witchHeal: false,
       witchPoisonTarget: null,
       seerTarget: null,
       cupidTargets: null,
+      blackWolfTarget: null,
+      mysticWolfTarget: null,
+      foxTargets: null,
+      wildChildFatherId: null,
+      ravenTarget: null,
       originalDeaths: [],
       witchRevivals: [],
       doctorProtections: [],
@@ -232,10 +292,18 @@ export function submitNightAction(state, payload = {}) {
     ...state,
     roleState: {
       ...state.roleState,
-      witch: { ...state.roleState.witch },
-      doctor: { ...state.roleState.doctor },
-      seer: { ...state.roleState.seer, history: [...state.roleState.seer.history] },
-      hunter: { ...state.roleState.hunter },
+      witch: { ...state.roleState?.witch },
+      doctor: { ...state.roleState?.doctor },
+      seer: { ...state.roleState?.seer, history: [...(state.roleState?.seer?.history || [])] },
+      hunter: { ...state.roleState?.hunter },
+      fatherWolf: { ...state.roleState?.fatherWolf },
+      blackWolf: { ...state.roleState?.blackWolf },
+      mysticWolf: { ...state.roleState?.mysticWolf, history: [...(state.roleState?.mysticWolf?.history || [])] },
+      fox: { ...state.roleState?.fox, history: [...(state.roleState?.fox?.history || [])] },
+      bear: { ...state.roleState?.bear },
+      wildChild: { ...state.roleState?.wildChild },
+      raven: { ...state.roleState?.raven },
+      threeFaced: { ...state.roleState?.threeFaced },
     },
     pendingNightActions: {
       ...state.pendingNightActions,
@@ -299,7 +367,7 @@ export function submitNightAction(state, payload = {}) {
       case ACTION_TYPES.SEER_INVESTIGATE: {
         const targetPlayer = nextState.players.find((p) => p.id === payload.targetId);
         const resultTeam = targetPlayer
-          ? getInvestigativeTeam(targetPlayer)
+          ? getSeerVisibleTeam(targetPlayer)
           : null;
         const investigation = {
           targetId: payload.targetId,
@@ -353,6 +421,169 @@ export function submitNightAction(state, payload = {}) {
         nextState.lovers = [payload.targetA, payload.targetB];
         nextState.pendingNightActions.cupidTargets = [payload.targetA, payload.targetB];
         break;
+
+      case ACTION_TYPES.FATHER_WOLF_INFECT: {
+        const targetPlayer = nextState.players.find((p) => p.id === payload.targetId);
+        if (targetPlayer) {
+          targetPlayer.infected = true;
+          targetPlayer.team = TEAMS.WEREWOLF;
+          nextState.roleState.fatherWolf.infectionUsed = true;
+          nextState.roleState.fatherWolf.infectedPlayerId = payload.targetId;
+          nextState.pendingNightActions.fatherWolfChoice = "infect";
+          nextState.pendingNightActions.werewolfTarget = null;
+          nextState.pendingNightActions.wolfVotes = [];
+          nextState.pendingNightActions.originalDeaths = nextState.pendingNightActions.originalDeaths.filter((d) => d.reason !== "werewolf");
+        }
+        break;
+      }
+
+      case ACTION_TYPES.BLACK_WOLF_SILENCE: {
+        if (payload.targetId) {
+          nextState.silencedPlayerId = payload.targetId;
+          nextState.roleState.blackWolf.lastSilencedId = payload.targetId;
+          nextState.pendingNightActions.blackWolfTarget = payload.targetId;
+        }
+        break;
+      }
+
+      case ACTION_TYPES.MYSTIC_INVESTIGATE: {
+        const targetPlayer = nextState.players.find((p) => p.id === payload.targetId);
+        if (targetPlayer) {
+          const visibleRole = getMysticVisibleRole(targetPlayer);
+          const investigation = {
+            targetId: payload.targetId,
+            targetName: targetPlayer.name,
+            targetRole: visibleRole,
+            resultRole: visibleRole,
+          };
+          nextState.nightResults.mysticInvestigation = investigation;
+          nextState.roleState.mysticWolf.history.push(investigation);
+          nextState.pendingNightActions.mysticWolfTarget = payload.targetId;
+        }
+        break;
+      }
+
+      case ACTION_TYPES.FOX_INVESTIGATE: {
+        if (payload.targets && payload.targets.length === 3) {
+          const foxUses = nextState.roleState.fox?.usesRemaining ?? 2;
+          if (foxUses > 0) {
+            const hasWolf = payload.targets.some((tid) => {
+              const p = nextState.players.find((pl) => pl.id === tid);
+              return p && getFoxVisibleTeam(p) === TEAMS.WEREWOLF;
+            });
+            const result = hasWolf ? "wolf_detected" : "all_innocent";
+            const usesRemaining = hasWolf ? 0 : Math.max(0, foxUses - 1);
+            const investigation = { targets: payload.targets, result };
+            nextState.roleState.fox = {
+              usesRemaining,
+              history: [...(nextState.roleState.fox.history || []), investigation],
+            };
+            nextState.nightResults.foxResult = investigation;
+          }
+        }
+        break;
+      }
+
+      case ACTION_TYPES.BEAR_CHECK: {
+        if (nextState.nightNumber === 1) {
+          const bearPlayer = nextState.players.find((p) => p.roleId === "bear");
+          if (bearPlayer) {
+            const bearIndex = nextState.players.findIndex((p) => p.id === bearPlayer.id);
+            const N = nextState.players.length;
+            const left = nextState.players[(bearIndex - 1 + N) % N];
+            const right = nextState.players[(bearIndex + 1) % N];
+            const isDanger =
+              getActualTeam(left) === TEAMS.WEREWOLF ||
+              getActualTeam(right) === TEAMS.WEREWOLF;
+            const result = isDanger ? "danger" : "safe";
+            nextState.roleState.bear = { checked: true, result };
+            nextState.nightResults.bearResult = result;
+          }
+        }
+        break;
+      }
+
+      case ACTION_TYPES.WILD_CHILD_CHOOSE: {
+        if (payload.fatherId) {
+          nextState.roleState.wildChild.fatherId = payload.fatherId;
+          nextState.pendingNightActions.wildChildFatherId = payload.fatherId;
+        }
+        break;
+      }
+
+      case ACTION_TYPES.RAVEN_CURSE: {
+        if (payload.targetId) {
+          nextState.ravenTargetId = payload.targetId;
+          nextState.roleState.raven.targetId = payload.targetId;
+          nextState.pendingNightActions.ravenTarget = payload.targetId;
+        }
+        break;
+      }
+
+      case ACTION_TYPES.THREE_FACED_CYCLE: {
+        const cycleIndex = (nextState.nightNumber - 1) % 3;
+        if (cycleIndex === 0 && payload.targetId) {
+          // Doctor
+          nextState.pendingNightActions.doctorTarget = payload.targetId;
+          nextState.roleState.threeFaced.lastProtectedId = payload.targetId;
+          if (!nextState.pendingNightActions.doctorProtections.some((p) => p.targetId === payload.targetId)) {
+            nextState.pendingNightActions.doctorProtections.push({ targetId: payload.targetId });
+          }
+          const prevStatus = nextState.pendingNightActions.playerNightStatus[payload.targetId] || {};
+          nextState.pendingNightActions.playerNightStatus[payload.targetId] = {
+            ...prevStatus,
+            protected: true,
+            isAlive: true,
+          };
+        } else if (cycleIndex === 1 && payload.targetId) {
+          // Seer
+          const targetPlayer = nextState.players.find((p) => p.id === payload.targetId);
+          const resultTeam = targetPlayer ? getSeerVisibleTeam(targetPlayer) : null;
+          const investigation = {
+            targetId: payload.targetId,
+            targetName: targetPlayer?.name || "",
+            targetRole: targetPlayer?.roleId || "",
+            resultTeam,
+          };
+          nextState.nightResults.investigation = investigation;
+          nextState.pendingNightActions.seerTarget = payload.targetId;
+        } else if (cycleIndex === 2) {
+          // Witch
+          if (payload.heal && (nextState.roleState.threeFaced.healingPotions ?? 1) > 0) {
+            const targetId = nextState.pendingNightActions.werewolfTarget;
+            nextState.pendingNightActions.witchHeal = true;
+            if (!nextState.pendingNightActions.witchRevivals.some((r) => r.targetId === targetId)) {
+              nextState.pendingNightActions.witchRevivals.push({ targetId });
+              nextState.roleState.threeFaced.healingPotions = Math.max(
+                0,
+                nextState.roleState.threeFaced.healingPotions - 1,
+              );
+            }
+            if (targetId) {
+              const prevStatus = nextState.pendingNightActions.playerNightStatus[targetId] || {};
+              nextState.pendingNightActions.playerNightStatus[targetId] = {
+                ...prevStatus,
+                revived: true,
+                isAlive: true,
+              };
+            }
+          }
+          if (payload.poisonTargetId && (nextState.roleState.threeFaced.poisonPotions ?? 1) > 0) {
+            nextState.pendingNightActions.witchPoisonTarget = payload.poisonTargetId;
+            nextState.roleState.threeFaced.poisonPotions = Math.max(
+              0,
+              nextState.roleState.threeFaced.poisonPotions - 1,
+            );
+            const prevStatus = nextState.pendingNightActions.playerNightStatus[payload.poisonTargetId] || {};
+            nextState.pendingNightActions.playerNightStatus[payload.poisonTargetId] = {
+              ...prevStatus,
+              poisoned: true,
+              isAlive: false,
+            };
+          }
+        }
+        break;
+      }
     }
   }
 
@@ -371,6 +602,7 @@ export function resolveNight(state) {
   let nextState = {
     ...state,
     players: resolution.updatedPlayers,
+    roleState: resolution.updatedRoleState || state.roleState,
     nightResults: {
       ...state.nightResults,
       deaths: resolution.confirmedDeaths,
@@ -685,6 +917,7 @@ export function resolveVoting(state) {
     updatedPlayers: state.players,
     confirmedDeaths: [],
     pendingDeathTriggers: state.pendingDeathTriggers || [],
+    updatedRoleState: state.roleState,
   };
 
   if (result.eliminatedPlayerId) {
@@ -694,6 +927,8 @@ export function resolveVoting(state) {
   let nextState = {
     ...state,
     players: resolution.updatedPlayers,
+    roleState: resolution.updatedRoleState || state.roleState,
+    ravenTargetId: null,
     dayResults: {
       eliminatedPlayerId: result.eliminatedPlayerId,
       tally: result.tally,
@@ -758,8 +993,8 @@ export function submitDeathTrigger(state, payload = {}) {
 
     nextState.players = resolution.updatedPlayers;
     nextState.roleState = {
-      ...nextState.roleState,
-      hunter: { ...nextState.roleState.hunter, shotUsed: true },
+      ...(resolution.updatedRoleState || nextState.roleState),
+      hunter: { ...(resolution.updatedRoleState?.hunter || nextState.roleState.hunter), shotUsed: true },
     };
 
     // Append deaths to corresponding phase result
@@ -894,10 +1129,18 @@ export function submitPassPlayNightAction(state, playerId, payload = {}, options
     ...state,
     roleState: {
       ...state.roleState,
-      witch: { ...state.roleState.witch },
-      doctor: { ...state.roleState.doctor },
-      seer: { ...state.roleState.seer, history: [...state.roleState.seer.history] },
-      hunter: { ...state.roleState.hunter },
+      witch: { ...state.roleState?.witch },
+      doctor: { ...state.roleState?.doctor },
+      seer: { ...state.roleState?.seer, history: [...(state.roleState?.seer?.history || [])] },
+      hunter: { ...state.roleState?.hunter },
+      fatherWolf: { ...state.roleState?.fatherWolf },
+      blackWolf: { ...state.roleState?.blackWolf },
+      mysticWolf: { ...state.roleState?.mysticWolf, history: [...(state.roleState?.mysticWolf?.history || [])] },
+      fox: { ...state.roleState?.fox, history: [...(state.roleState?.fox?.history || [])] },
+      bear: { ...state.roleState?.bear },
+      wildChild: { ...state.roleState?.wildChild },
+      raven: { ...state.roleState?.raven },
+      threeFaced: { ...state.roleState?.threeFaced },
     },
     pendingNightActions: {
       ...state.pendingNightActions,
@@ -911,8 +1154,56 @@ export function submitPassPlayNightAction(state, playerId, payload = {}, options
     passPlay: { ...state.passPlay },
   };
 
-  const isWolf = getPlayerTeam(player) === TEAMS.WEREWOLF;
-  if (isWolf && payload.targetId) {
+  const isWolf = getActualTeam(player) === TEAMS.WEREWOLF;
+
+  // 1. Father Wolf choice & infection
+  if (player.roleId === "fatherWolf") {
+    if (payload.fatherWolfAction === "infect" && payload.infectTargetId) {
+      const targetPlayer = nextState.players.find((p) => p.id === payload.infectTargetId);
+      if (targetPlayer && getActualTeam(targetPlayer) !== TEAMS.WEREWOLF) {
+        targetPlayer.infected = true;
+        targetPlayer.team = TEAMS.WEREWOLF;
+        nextState.roleState.fatherWolf.infectionUsed = true;
+        nextState.roleState.fatherWolf.infectedPlayerId = targetPlayer.id;
+        nextState.pendingNightActions.fatherWolfChoice = "infect";
+        nextState.pendingNightActions.werewolfTarget = null;
+        nextState.pendingNightActions.wolfVotes = [];
+        nextState.pendingNightActions.originalDeaths = nextState.pendingNightActions.originalDeaths.filter((d) => d.reason !== "werewolf");
+      }
+    } else if (payload.fatherWolfAction === "kill") {
+      nextState.pendingNightActions.fatherWolfChoice = "kill";
+    }
+  }
+
+  // 2. Black Wolf silence action (optional, separate from kill)
+  if (player.roleId === "blackWolf" && payload.silenceTargetId) {
+    nextState.silencedPlayerId = payload.silenceTargetId;
+    nextState.roleState.blackWolf.lastSilencedId = payload.silenceTargetId;
+    nextState.pendingNightActions.blackWolfTarget = payload.silenceTargetId;
+  }
+
+  // 3. Mystic Wolf investigation
+  if (player.roleId === "mysticWolf" && payload.mysticTargetId) {
+    const targetPlayer = nextState.players.find((p) => p.id === payload.mysticTargetId);
+    if (targetPlayer) {
+      const visibleRole = getMysticVisibleRole(targetPlayer);
+      const investigation = {
+        targetId: payload.mysticTargetId,
+        targetName: targetPlayer.name,
+        targetRole: visibleRole,
+        resultRole: visibleRole,
+      };
+      nextState.nightResults.mysticInvestigation = investigation;
+      nextState.roleState.mysticWolf.history = [
+        ...(nextState.roleState.mysticWolf.history || []),
+        investigation,
+      ];
+      nextState.pendingNightActions.mysticWolfTarget = payload.mysticTargetId;
+    }
+  }
+
+  // 4. Werewolf pack kill vote (only if Father Wolf didn't choose infection tonight)
+  if (isWolf && payload.targetId && nextState.pendingNightActions.fatherWolfChoice !== "infect") {
     const targetPlayer = nextState.players.find((p) => p.id === payload.targetId);
     const roleDef = getRoleDefinition(player.roleId);
     const voteWeight =
@@ -939,7 +1230,7 @@ export function submitPassPlayNightAction(state, playerId, payload = {}, options
     }
 
     const livingWolves = nextState.players.filter(
-      (p) => p.alive && getPlayerTeam(p) === TEAMS.WEREWOLF,
+      (p) => p.alive && getActualTeam(p) === TEAMS.WEREWOLF,
     );
 
     const resolvedTarget = resolveWolfKillTarget(
@@ -987,7 +1278,7 @@ export function submitPassPlayNightAction(state, playerId, payload = {}, options
   } else if (player.roleId === "seer" && payload.targetId) {
     if (nextState.pendingNightActions.seerTarget !== payload.targetId) {
       const targetPlayer = nextState.players.find((p) => p.id === payload.targetId);
-      const resultTeam = targetPlayer ? getInvestigativeTeam(targetPlayer) : null;
+      const resultTeam = targetPlayer ? getSeerVisibleTeam(targetPlayer) : null;
       const investigation = {
         targetId: payload.targetId,
         targetName: targetPlayer?.name || "",
@@ -1033,6 +1324,114 @@ export function submitPassPlayNightAction(state, playerId, payload = {}, options
     }
   } else if (player.roleId === "cupid" && payload.targetA && payload.targetB) {
     nextState.lovers = [payload.targetA, payload.targetB];
+  } else if (player.roleId === "bear" && state.nightNumber === 1) {
+    const bearIndex = nextState.players.findIndex((p) => p.id === player.id);
+    if (bearIndex >= 0) {
+      const N = nextState.players.length;
+      const left = nextState.players[(bearIndex - 1 + N) % N];
+      const right = nextState.players[(bearIndex + 1) % N];
+      const isDanger =
+        getActualTeam(left) === TEAMS.WEREWOLF ||
+        getActualTeam(right) === TEAMS.WEREWOLF;
+      const result = isDanger ? "danger" : "safe";
+      nextState.roleState.bear = { checked: true, result };
+      nextState.nightResults.bearResult = result;
+    }
+  } else if (player.roleId === "wildChild" && state.nightNumber === 1 && payload.fatherId) {
+    nextState.roleState.wildChild.fatherId = payload.fatherId;
+    nextState.pendingNightActions.wildChildFatherId = payload.fatherId;
+  } else if (player.roleId === "fox" && payload.foxTargets && payload.foxTargets.length === 3) {
+    const foxUses = nextState.roleState.fox?.usesRemaining ?? 2;
+    if (foxUses > 0) {
+      const hasWolf = payload.foxTargets.some((tid) => {
+        const p = nextState.players.find((pl) => pl.id === tid);
+        return p && getFoxVisibleTeam(p) === TEAMS.WEREWOLF;
+      });
+      const result = hasWolf ? "wolf_detected" : "all_innocent";
+      const usesRemaining = hasWolf ? 0 : Math.max(0, foxUses - 1);
+      const investigation = { targets: payload.foxTargets, result };
+      nextState.roleState.fox = {
+        usesRemaining,
+        history: [...(nextState.roleState.fox.history || []), investigation],
+      };
+      nextState.nightResults.foxResult = investigation;
+    }
+  } else if (player.roleId === "raven" && payload.ravenTargetId) {
+    nextState.ravenTargetId = payload.ravenTargetId;
+    nextState.roleState.raven.targetId = payload.ravenTargetId;
+    nextState.pendingNightActions.ravenTarget = payload.ravenTargetId;
+  } else if (player.roleId === "threeFaced") {
+    const cycleIndex = (state.nightNumber - 1) % 3;
+    if (cycleIndex === 0 && payload.targetId) {
+      // Doctor
+      if (nextState.roleState.threeFaced.lastProtectedId === payload.targetId) {
+        return {
+          success: false,
+          error: "Cannot protect the same player two nights in a row.",
+          state,
+        };
+      }
+      nextState.pendingNightActions.doctorTarget = payload.targetId;
+      nextState.roleState.threeFaced.lastProtectedId = payload.targetId;
+      if (!nextState.pendingNightActions.doctorProtections.some((p) => p.targetId === payload.targetId)) {
+        nextState.pendingNightActions.doctorProtections.push({
+          targetId: payload.targetId,
+          doctorId: playerId,
+        });
+      }
+      const prevStatus = nextState.pendingNightActions.playerNightStatus[payload.targetId] || {};
+      nextState.pendingNightActions.playerNightStatus[payload.targetId] = {
+        ...prevStatus,
+        protected: true,
+        isAlive: true,
+      };
+    } else if (cycleIndex === 1 && payload.targetId) {
+      // Seer
+      const targetPlayer = nextState.players.find((p) => p.id === payload.targetId);
+      const resultTeam = targetPlayer ? getSeerVisibleTeam(targetPlayer) : null;
+      const investigation = {
+        targetId: payload.targetId,
+        targetName: targetPlayer?.name || "",
+        targetRole: targetPlayer?.roleId || "",
+        resultTeam,
+      };
+      nextState.nightResults.investigation = investigation;
+      nextState.pendingNightActions.seerTarget = payload.targetId;
+    } else if (cycleIndex === 2) {
+      // Witch
+      if (payload.heal && (nextState.roleState.threeFaced.healingPotions ?? 1) > 0) {
+        const targetId = nextState.pendingNightActions.werewolfTarget;
+        nextState.pendingNightActions.witchHeal = true;
+        if (!nextState.pendingNightActions.witchRevivals.some((r) => r.targetId === targetId)) {
+          nextState.pendingNightActions.witchRevivals.push({ targetId, witchId: playerId });
+          nextState.roleState.threeFaced.healingPotions = Math.max(
+            0,
+            nextState.roleState.threeFaced.healingPotions - 1,
+          );
+        }
+        if (targetId) {
+          const prevStatus = nextState.pendingNightActions.playerNightStatus[targetId] || {};
+          nextState.pendingNightActions.playerNightStatus[targetId] = {
+            ...prevStatus,
+            revived: true,
+            isAlive: true,
+          };
+        }
+      }
+      if (payload.poisonTargetId && (nextState.roleState.threeFaced.poisonPotions ?? 1) > 0) {
+        nextState.pendingNightActions.witchPoisonTarget = payload.poisonTargetId;
+        nextState.roleState.threeFaced.poisonPotions = Math.max(
+          0,
+          nextState.roleState.threeFaced.poisonPotions - 1,
+        );
+        const prevStatus = nextState.pendingNightActions.playerNightStatus[payload.poisonTargetId] || {};
+        nextState.pendingNightActions.playerNightStatus[payload.poisonTargetId] = {
+          ...prevStatus,
+          poisoned: true,
+          isAlive: false,
+        };
+      }
+    }
   }
 
   // Advance handoff queue
