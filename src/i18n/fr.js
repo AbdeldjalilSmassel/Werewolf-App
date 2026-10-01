@@ -195,7 +195,17 @@ export default {
   loversWins: "Victoire des Amoureux !",
   drawGame: "Match nul !",
   playAgain: "Rejouer (mêmes rôles)",
-  exitToRoster: "Voir le registre du narrateur",
+  // Mayor Election
+  mayorElectionTitle: "Élection du Maire",
+  mayorElectionDesc: "Le premier jour, le village doit élire un Maire.",
+  mayorRevoteTie: "Égalité ! Seuls les candidats à égalité peuvent être votés lors de ce second tour.",
+  mayorElectedTitle: "Maire élu !",
+  mayorElectedNotice: "{name} a été élu(e) Maire du village !",
+  voteForMayor: "Voter pour le Maire",
+  confirmMayorVote: "Confirmer le vote pour le Maire",
+  chooseMayorPrompt: "Choisissez un joueur à élire comme Maire :",
+  secretMayorVotingInstructions: "Choisissez secrètement qui doit devenir Maire. Votre vote reste confidentiel.",
+  mayorBadge: "Maire",
 
   // Game Mode & Pass & Play
   gameMode: "Mode de jeu",

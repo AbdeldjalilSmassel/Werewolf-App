@@ -213,7 +213,7 @@ export default function PassPlayVotingView({
                   },
                 ]}
               >
-                {player.name} {isSelf ? `(${t("you") || "You"})` : ""}
+                {player.name} {isSelf ? `(${t("you") || "You"})` : ""}{player.id === (gameState.mayorPlayerId || gameState.mayorId) ? ` • 🎖️ ${t("mayorBadge") || "Mayor"}` : ""}
               </Text>
               {isSelected && <Text style={styles.checkIcon}>🗳️</Text>}
             </Pressable>

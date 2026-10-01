@@ -202,7 +202,17 @@ export default {
   loversWins: "فوز العاشقين!",
   drawGame: "تعادل!",
   playAgain: "إعادة اللعب (نفس الأدوار)",
-  exitToRoster: "عرض قائمة الراوي",
+  // Mayor Election
+  mayorElectionTitle: "انتخاب العمدة",
+  mayorElectionDesc: "في اليوم الأول، يجب على القرية انتخاب عمدة.",
+  mayorRevoteTie: "تعادل في الأصوات! يمكن التصويت فقط للمرشحين المتعادلين في جولة الإعادة هذه.",
+  mayorElectedTitle: "تم انتخاب العمدة!",
+  mayorElectedNotice: "تم انتخاب {name} عمدة للقرية!",
+  voteForMayor: "التصويت للعمدة",
+  confirmMayorVote: "تأكيد التصويت للعمدة",
+  chooseMayorPrompt: "اختر لاعبًا لانتخابه عمدة :",
+  secretMayorVotingInstructions: "اختر سرًا من يجب أن يصبح عمدة. تصويتك سري.",
+  mayorBadge: "العمدة",
 
   // Game Mode & Pass & Play
   gameMode: "نمط اللعب",

@@ -89,7 +89,9 @@ export default function DiscussionView({ gameState, onProceedToVoting }) {
                 },
               ]}
             >
-              <Text style={{ fontSize: 16 }}>👤</Text>
+              <Text style={{ fontSize: 16 }}>
+                {player.id === (gameState.mayorPlayerId || gameState.mayorId) ? "🎖️" : "👤"}
+              </Text>
               <Text
                 style={[
                   styles.chipName,
@@ -97,6 +99,7 @@ export default function DiscussionView({ gameState, onProceedToVoting }) {
                 ]}
               >
                 {player.name}
+                {player.id === (gameState.mayorPlayerId || gameState.mayorId) ? ` • ${t("mayorBadge") || "Mayor"}` : ""}
               </Text>
             </View>
           ))}

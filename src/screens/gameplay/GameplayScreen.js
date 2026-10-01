@@ -26,6 +26,8 @@ import GameOverView from "./GameOverView";
 import PassPlayNightView from "./PassPlayNightView";
 import PassPlayVotingView from "./PassPlayVotingView";
 import PassPlayDeathTriggerView from "./PassPlayDeathTriggerView";
+import PassPlayMayorElectionView from "./PassPlayMayorElectionView";
+import MayorElectionView from "./MayorElectionView";
 
 export default function GameplayScreen({ navigation }) {
   const { colors } = useTheme();
@@ -48,6 +50,11 @@ export default function GameplayScreen({ navigation }) {
     engineInvestigatePassPlayTarget,
     engineSubmitPassPlayNightAction,
     engineSubmitPassPlayVote,
+    engineStartMayorElection,
+    engineSubmitMayorVote,
+    engineSubmitPassPlayMayorVote,
+    engineResolveMayorElection,
+    engineProceedFromMayorElection,
     resetSetup,
   } = useGame();
 
@@ -189,8 +196,35 @@ export default function GameplayScreen({ navigation }) {
         {phase === GAME_PHASES.DAYBREAK && (
           <DaybreakView
             gameState={gameState}
-            onProceedToDiscussion={engineProceedToDiscussion}
+            onProceedToDiscussion={() => {
+              if (
+                (gameState.nightNumber === 1 || gameState.dayNumber === 1) &&
+                !gameState.mayorPlayerId
+              ) {
+                engineStartMayorElection();
+              } else {
+                engineProceedToDiscussion();
+              }
+            }}
           />
+        )}
+
+        {phase === GAME_PHASES.MAYOR_ELECTION && (
+          isPassPlay ? (
+            <PassPlayMayorElectionView
+              gameState={gameState}
+              onSetStage={engineSetPassPlayHandoffStage}
+              onSubmitVote={engineSubmitPassPlayMayorVote}
+              onProceedToDiscussion={engineProceedFromMayorElection}
+            />
+          ) : (
+            <MayorElectionView
+              gameState={gameState}
+              onSubmitVote={engineSubmitMayorVote}
+              onResolveElection={engineResolveMayorElection}
+              onProceedToDiscussion={engineProceedFromMayorElection}
+            />
+          )
         )}
 
         {phase === GAME_PHASES.DISCUSSION && (

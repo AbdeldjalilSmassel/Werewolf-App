@@ -24,6 +24,11 @@ import {
   submitPassPlayNightAction,
   submitPassPlayVote,
   investigatePassPlayTarget,
+  startMayorElection,
+  submitMayorVote,
+  submitPassPlayMayorVote,
+  resolveMayorElection,
+  proceedFromMayorElection,
 } from "../game/engine/GameEngine.js";
 import { GAME_MODES, GAME_PHASES } from "../game/engine/constants.js";
 import { checkWinCondition } from "../game/engine/WinCondition.js";
@@ -247,6 +252,38 @@ export function GameProvider({ children }) {
     },
     [syncAssignmentsFromGameState],
   );
+
+  const engineStartMayorElection = useCallback((options = {}) => {
+    setGameState((prev) => (prev ? startMayorElection(prev, options) : prev));
+  }, []);
+
+  const engineSubmitMayorVote = useCallback((voterId, targetId) => {
+    let result = { success: false, error: "No active game" };
+    setGameState((prev) => {
+      if (!prev) return prev;
+      result = submitMayorVote(prev, voterId, targetId);
+      return result.success ? result.state : prev;
+    });
+    return result;
+  }, []);
+
+  const engineSubmitPassPlayMayorVote = useCallback((voterId, targetId, options = {}) => {
+    let result = { success: false, error: "No active game" };
+    setGameState((prev) => {
+      if (!prev) return prev;
+      result = submitPassPlayMayorVote(prev, voterId, targetId, options);
+      return result.success ? result.state : prev;
+    });
+    return result;
+  }, []);
+
+  const engineResolveMayorElection = useCallback((options = {}) => {
+    setGameState((prev) => (prev ? resolveMayorElection(prev, options) : prev));
+  }, []);
+
+  const engineProceedFromMayorElection = useCallback(() => {
+    setGameState((prev) => (prev ? proceedFromMayorElection(prev) : prev));
+  }, []);
 
   const applyPreset = useCallback((presetId) => {
     if (!presetId || presetId === "custom") {
@@ -486,6 +523,11 @@ export function GameProvider({ children }) {
       engineInvestigatePassPlayTarget,
       engineSubmitPassPlayNightAction,
       engineSubmitPassPlayVote,
+      engineStartMayorElection,
+      engineSubmitMayorVote,
+      engineSubmitPassPlayMayorVote,
+      engineResolveMayorElection,
+      engineProceedFromMayorElection,
       startDistribution,
       adjustAbilityRemaining,
       setSecretWord,
@@ -521,6 +563,11 @@ export function GameProvider({ children }) {
       engineInvestigatePassPlayTarget,
       engineSubmitPassPlayNightAction,
       engineSubmitPassPlayVote,
+      engineStartMayorElection,
+      engineSubmitMayorVote,
+      engineSubmitPassPlayMayorVote,
+      engineResolveMayorElection,
+      engineProceedFromMayorElection,
       currentPlayerIndex,
       currentAssignment,
       totalPlayers,

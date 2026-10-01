@@ -211,6 +211,18 @@ export default {
   playAgain: "Play Again (Same Roles)",
   exitToRoster: "View Narrator Roster",
 
+  // Mayor Election
+  mayorElectionTitle: "Mayor Election",
+  mayorElectionDesc: "On Day 1, the village must elect a Mayor.",
+  mayorRevoteTie: "Tie detected! Only tied candidates can be voted for in this revote.",
+  mayorElectedTitle: "Mayor Elected!",
+  mayorElectedNotice: "{name} has been elected Mayor of the village!",
+  voteForMayor: "Vote for Mayor",
+  confirmMayorVote: "Confirm Mayor Vote",
+  chooseMayorPrompt: "Choose a player to elect as Mayor:",
+  secretMayorVotingInstructions: "Privately choose who should become Mayor. Your vote is secret.",
+  mayorBadge: "Mayor",
+
   // Game Mode & Pass & Play
   gameMode: "Game Mode",
   modePassAndPlay: "Pass & Play",
