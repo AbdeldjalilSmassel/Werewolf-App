@@ -544,6 +544,11 @@ export const typography = {
   helper: { fontSize: 13, lineHeight: 19, fontWeight: "500" },
   caption: { fontSize: 11, lineHeight: 16, fontWeight: "800" },
   button: { fontSize: 15, lineHeight: 20, fontWeight: "800" },
+  gothicDisplay: { fontSize: 42, lineHeight: 48, fontWeight: "900", letterSpacing: 4 },
+  gothicTitle: { fontSize: 30, lineHeight: 36, fontWeight: "900", letterSpacing: 2.5 },
+  gothicKicker: { fontSize: 11, lineHeight: 16, fontWeight: "800", letterSpacing: 2.5 },
+  gothicBadge: { fontSize: 12, lineHeight: 16, fontWeight: "800", letterSpacing: 1.5 },
+  vellumBody: { fontSize: 15, lineHeight: 22, fontWeight: "500", letterSpacing: 0.2 },
 };
 
 const arabicFontMetrics = { includeFontPadding: true };
@@ -558,6 +563,11 @@ export const arabicTypography = {
   helper: { ...typography.helper, ...arabicFontMetrics, lineHeight: 25 },
   caption: { ...typography.caption, ...arabicFontMetrics, lineHeight: 22 },
   button: { ...typography.button, ...arabicFontMetrics, lineHeight: 27 },
+  gothicDisplay: { ...arabicFontMetrics, fontSize: 38, lineHeight: 54, fontWeight: "900", letterSpacing: 0.5 },
+  gothicTitle: { ...arabicFontMetrics, fontSize: 30, lineHeight: 44, fontWeight: "900", letterSpacing: 0.5 },
+  gothicKicker: { ...arabicFontMetrics, fontSize: 11, lineHeight: 22, fontWeight: "800", letterSpacing: 0.5 },
+  gothicBadge: { ...arabicFontMetrics, fontSize: 12, lineHeight: 22, fontWeight: "800", letterSpacing: 0.5 },
+  vellumBody: { ...arabicFontMetrics, fontSize: 15, lineHeight: 28, fontWeight: "500" },
 };
 
 export function getTypography(isRTL) {
