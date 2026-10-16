@@ -36,7 +36,7 @@ export default function GameOverView({
   if (winner === WINNERS.VILLAGE) {
     victoryTitle = t("villageWins");
     victoryColor = colors.success;
-    victoryIcon = "🌾";
+    victoryIcon = "👑";
     victoryVariant = "gold";
     victoryKicker = "VICTORY FOR MILLERS HOLLOW";
   } else if (winner === WINNERS.WEREWOLF) {
@@ -258,20 +258,20 @@ export default function GameOverView({
       {/* Action Buttons */}
       <View style={styles.actions}>
         <GameButton
-          label={t("playAgain")}
+          label={`⚔️  ${t("playAgain").toUpperCase()}`}
           onPress={onPlayAgain}
-          variant="gold"
+          variant="crimson"
           size="large"
           hasOrnaments
         />
         <GameButton
-          label={t("exitToRoster")}
+          label={`📜  ${t("exitToRoster").toUpperCase()}`}
           variant="iron"
           size="regular"
           onPress={onViewRoster}
         />
         <GameButton
-          label={t("returnToMainMenu")}
+          label={`🏠  ${t("returnToMainMenu").toUpperCase()}`}
           variant="iron"
           size="regular"
           onPress={onReturnHome}
