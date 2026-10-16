@@ -39,7 +39,11 @@ export default function MayorElectionView({
   if (mayorElection?.resolved || mayorPlayerId) {
     const electedPlayer = players.find((p) => p.id === (mayorElection?.electedMayorId || mayorPlayerId));
     return (
-      <View style={[styles.centeredContainer, { backgroundColor: colors.background }]}>
+      <ScrollView
+        contentContainerStyle={styles.centeredContainer}
+        showsVerticalScrollIndicator={false}
+        style={{ flex: 1, backgroundColor: colors.background }}
+      >
         <GothicCard variant="gold" elevated style={styles.card}>
           <View style={styles.mayorCrest}>
             <Text style={styles.mayorIcon}>🎖️</Text>
@@ -82,7 +86,7 @@ export default function MayorElectionView({
             style={styles.actionBtn}
           />
         </GothicCard>
-      </View>
+      </ScrollView>
     );
   }
 
@@ -203,10 +207,11 @@ const styles = StyleSheet.create({
   container: { flex: 1 },
   contentContainer: { padding: spacing.md, paddingBottom: spacing.xxl },
   centeredContainer: {
-    flex: 1,
+    flexGrow: 1,
     justifyContent: "center",
     alignItems: "center",
-    padding: spacing.lg,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.lg,
   },
   card: {
     width: "100%",
