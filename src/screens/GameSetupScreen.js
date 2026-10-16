@@ -14,6 +14,8 @@ import {
   typography,
   getTypography,
   elevation,
+  gothicBorders,
+  gothicElevation,
 } from "../theme";
 import { useI18n } from "../i18n";
 import { useGame } from "../context/GameContext";
@@ -27,6 +29,9 @@ import { getAllPresets, getPresetById } from "../game/presets";
 import { GAME_MODES } from "../game/engine/constants";
 import ScreenContainer from "../components/ScreenContainer";
 import PrimaryButton from "../components/PrimaryButton";
+import GameButton from "../components/GameButton";
+import GothicCard from "../components/GothicCard";
+import ParchmentBanner from "../components/ParchmentBanner";
 import IconButton from "../components/IconButton";
 import RoleQuantityRow from "../components/RoleQuantityRow";
 import RoleInfoModal from "../components/RoleInfoModal";
@@ -144,22 +149,35 @@ export default function GameSetupScreen({ navigation }) {
             { alignItems: isRTL ? "flex-end" : "flex-start" },
           ]}
         >
-          <PrimaryButton
-            label={t("home")}
+          <GameButton
+            label={`← ${t("home")}`}
             onPress={() => setLeaveVisible(true)}
-            variant="outline"
+            variant="iron"
+            size="compact"
             style={styles.homeButton}
           />
         </View>
-        <Text
-          style={[
-            styles.header,
-            type.screen,
-            { color: colors.textPrimary, textAlign: isRTL ? "right" : "left" },
-          ]}
-        >
-          {t("gameSetup")}
-        </Text>
+
+        <View style={styles.headerBlock}>
+          <Text
+            style={[
+              styles.kicker,
+              type.gothicKicker,
+              { color: colors.primary, textAlign: isRTL ? "right" : "left" },
+            ]}
+          >
+            ◈ PREPARE THE VILLAGE ASSEMBLY ◈
+          </Text>
+          <Text
+            style={[
+              styles.header,
+              type.gothicTitle,
+              { color: colors.textPrimary, textAlign: isRTL ? "right" : "left" },
+            ]}
+          >
+            {t("gameSetup").toUpperCase()}
+          </Text>
+        </View>
 
         <Text
           style={[
@@ -171,7 +189,7 @@ export default function GameSetupScreen({ navigation }) {
             },
           ]}
         >
-          {t("gameMode")}
+          ◈ {t("gameMode").toUpperCase()}
         </Text>
         <View style={styles.modeContainer}>
           <Pressable
@@ -181,17 +199,17 @@ export default function GameSetupScreen({ navigation }) {
               {
                 backgroundColor:
                   setup.gameMode === GAME_MODES.PASS_AND_PLAY
-                    ? colors.primary + "18"
+                    ? "rgba(212, 175, 55, 0.14)"
                     : colors.surface,
                 borderColor:
                   setup.gameMode === GAME_MODES.PASS_AND_PLAY
                     ? colors.primary
                     : colors.border,
               },
+              setup.gameMode === GAME_MODES.PASS_AND_PLAY && gothicElevation.goldGlow,
             ]}
           >
             <View style={[styles.modeHeaderRow, { flexDirection: isRTL ? "row-reverse" : "row" }]}>
-              <Text style={{ fontSize: 20 }}>📱</Text>
               <Text
                 style={[
                   styles.modeTitle,
@@ -204,7 +222,7 @@ export default function GameSetupScreen({ navigation }) {
                   },
                 ]}
               >
-                {t("modePassAndPlay")}
+                {setup.gameMode === GAME_MODES.PASS_AND_PLAY ? "◈ " : ""}{t("modePassAndPlay")}
               </Text>
             </View>
             <Text
@@ -224,17 +242,17 @@ export default function GameSetupScreen({ navigation }) {
               {
                 backgroundColor:
                   setup.gameMode === GAME_MODES.NARRATOR
-                    ? colors.primary + "18"
+                    ? "rgba(212, 175, 55, 0.14)"
                     : colors.surface,
                 borderColor:
                   setup.gameMode === GAME_MODES.NARRATOR
                     ? colors.primary
                     : colors.border,
               },
+              setup.gameMode === GAME_MODES.NARRATOR && gothicElevation.goldGlow,
             ]}
           >
             <View style={[styles.modeHeaderRow, { flexDirection: isRTL ? "row-reverse" : "row" }]}>
-              <Text style={{ fontSize: 20 }}>🎭</Text>
               <Text
                 style={[
                   styles.modeTitle,
@@ -247,7 +265,7 @@ export default function GameSetupScreen({ navigation }) {
                   },
                 ]}
               >
-                {t("modeNarrator")}
+                {setup.gameMode === GAME_MODES.NARRATOR ? "◈ " : ""}{t("modeNarrator")}
               </Text>
             </View>
             <Text
@@ -272,7 +290,7 @@ export default function GameSetupScreen({ navigation }) {
             },
           ]}
         >
-          {t("gamePresets")}
+          ◈ {t("gamePresets").toUpperCase()}
         </Text>
         <View style={[styles.presetContainer, { flexDirection: isRTL ? "row-reverse" : "row" }]}>
           <Pressable
@@ -282,13 +300,15 @@ export default function GameSetupScreen({ navigation }) {
               {
                 backgroundColor:
                   setup.selectedPresetId === "custom" || !setup.selectedPresetId
-                    ? colors.primary + "18"
+                    ? "rgba(212, 175, 55, 0.14)"
                     : colors.surface,
                 borderColor:
                   setup.selectedPresetId === "custom" || !setup.selectedPresetId
                     ? colors.primary
                     : colors.border,
               },
+              (setup.selectedPresetId === "custom" || !setup.selectedPresetId) &&
+                gothicElevation.goldGlow,
             ]}
           >
             <Text
@@ -300,7 +320,7 @@ export default function GameSetupScreen({ navigation }) {
                     setup.selectedPresetId === "custom" || !setup.selectedPresetId
                       ? colors.primary
                       : colors.textPrimary,
-                  fontWeight: "700",
+                  fontWeight: "800",
                 },
               ]}
             >
@@ -318,10 +338,11 @@ export default function GameSetupScreen({ navigation }) {
                   styles.presetCard,
                   {
                     backgroundColor: isSelected
-                      ? colors.primary + "18"
+                      ? "rgba(212, 175, 55, 0.14)"
                       : colors.surface,
                     borderColor: isSelected ? colors.primary : colors.border,
                   },
+                  isSelected && gothicElevation.goldGlow,
                 ]}
               >
                 <Text
@@ -330,7 +351,7 @@ export default function GameSetupScreen({ navigation }) {
                     type.body,
                     {
                       color: isSelected ? colors.primary : colors.textPrimary,
-                      fontWeight: "700",
+                      fontWeight: "800",
                     },
                   ]}
                 >
@@ -342,24 +363,10 @@ export default function GameSetupScreen({ navigation }) {
         </View>
 
         {activePreset && (
-          <View
-            style={[
-              styles.presetInfoBanner,
-              {
-                backgroundColor: colors.surface,
-                borderColor: colors.border,
-              },
-            ]}
-          >
-            <Text
-              style={[
-                type.caption,
-                { color: colors.textSecondary, textAlign: isRTL ? "right" : "left" },
-              ]}
-            >
-              📋 {localize(activePreset.descriptions)}
-            </Text>
-          </View>
+          <ParchmentBanner
+            title={activePreset.playerCount ? `${activePreset.playerCount} ${t("players")}` : t("customPreset")}
+            subtitle={localize(activePreset.descriptions)}
+          />
         )}
 
         <Text
@@ -605,12 +612,14 @@ export default function GameSetupScreen({ navigation }) {
           </View>
         )}
 
-        <View
-          style={[
-            styles.summary,
-            { backgroundColor: colors.surfaceVariant, borderColor: colors.border },
-          ]}
+        <GothicCard
+          variant="iron"
+          hasCorners={true}
+          style={styles.summaryCard}
         >
+          <Text style={[styles.summaryTitle, type.caption, { color: colors.primary, textAlign: isRTL ? "right" : "left" }]}>
+            ◈ {t("villageCensus") || "VILLAGE CENSUS"} ◈
+          </Text>
           <SummaryLine
             label={t("players")}
             value={String(setup.playerCount)}
@@ -629,37 +638,44 @@ export default function GameSetupScreen({ navigation }) {
             colors={colors}
             isRTL={isRTL}
           />
-        </View>
+        </GothicCard>
 
-        {validation.errors.map((err) => (
-          <Text
-            key={err.code}
-            style={[
-              styles.error,
-              { color: colors.danger, textAlign: isRTL ? "right" : "left" },
-            ]}
-          >
-            {t(errorKeyFor(err.code), err.params)}
-          </Text>
-        ))}
+        {validation.errors.length > 0 && (
+          <GothicCard variant="crimson" style={styles.validationCard}>
+            <Text style={[styles.validationTitle, type.section, { color: colors.danger, textAlign: isRTL ? "right" : "left" }]}>
+              ⚠ {t("covenantErrors") || "COVENANT IMPERFECTIONS"}
+            </Text>
+            {validation.errors.map((err) => (
+              <Text
+                key={err.code}
+                style={[
+                  styles.errorText,
+                  type.helper,
+                  { color: "#FF858D", textAlign: isRTL ? "right" : "left", marginTop: 4 },
+                ]}
+              >
+                ◈ {t(errorKeyFor(err.code), err.params)}
+              </Text>
+            ))}
+          </GothicCard>
+        )}
 
         {validation.valid && (
-          <Text
-            style={[
-              styles.ready,
-              { color: colors.success, textAlign: isRTL ? "right" : "left" },
-            ]}
-          >
-            {t("configReady")}
-          </Text>
+          <ParchmentBanner
+            title={t("configReady")}
+            subtitle="The village census is verified. The fateful night may begin."
+          />
         )}
       </ScrollView>
 
       <View style={styles.footer}>
-        <PrimaryButton
-          label={t("continue")}
+        <GameButton
+          label={t("continue").toUpperCase()}
           onPress={handleContinue}
           disabled={!validation.valid}
+          variant="gold"
+          size="large"
+          hasOrnaments={true}
         />
       </View>
 
@@ -686,15 +702,21 @@ export default function GameSetupScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-  scroll: { paddingBottom: spacing.lg, paddingTop: spacing.sm },
-  topBar: { alignItems: "flex-start", marginBottom: spacing.sm },
-  homeButton: { minWidth: 100 },
-  header: { ...typography.screen, marginBottom: spacing.xl },
+  scroll: { paddingBottom: spacing.xxl, paddingTop: spacing.sm },
+  topBar: { alignItems: "flex-start", marginBottom: spacing.md },
+  homeButton: { minWidth: 90 },
+  headerBlock: { marginBottom: spacing.lg },
+  kicker: {
+    letterSpacing: 2,
+    marginBottom: spacing.xs,
+  },
+  header: { marginBottom: spacing.xs },
   label: {
     ...typography.caption,
     marginBottom: spacing.sm,
     textTransform: "uppercase",
-    letterSpacing: 0.5,
+    letterSpacing: 1.2,
+    fontWeight: "800",
   },
   playerRow: {
     alignItems: "center",
@@ -762,16 +784,30 @@ const styles = StyleSheet.create({
     letterSpacing: 1,
     marginBottom: 8,
   },
-  summary: {
-    borderRadius: radii.lg,
-    borderWidth: 1,
-    padding: spacing.lg,
-    marginTop: spacing.sm,
+  summaryCard: {
+    marginTop: spacing.md,
+    marginBottom: spacing.sm,
     gap: spacing.sm,
   },
+  summaryTitle: {
+    letterSpacing: 1.5,
+    marginBottom: 4,
+    fontWeight: "800",
+  },
   summaryLine: { justifyContent: "space-between" },
-  error: { ...typography.helper, marginTop: spacing.sm, fontWeight: "600" },
-  ready: { ...typography.helper, marginTop: spacing.sm, fontWeight: "700" },
+  validationCard: {
+    marginTop: spacing.sm,
+    marginBottom: spacing.sm,
+  },
+  validationTitle: {
+    fontWeight: "900",
+    letterSpacing: 1,
+    marginBottom: 4,
+  },
+  errorText: {
+    lineHeight: 20,
+    fontWeight: "600",
+  },
   footer: { paddingVertical: spacing.lg },
   modeContainer: {
     gap: spacing.sm,
