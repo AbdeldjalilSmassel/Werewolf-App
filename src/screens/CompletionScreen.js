@@ -6,14 +6,16 @@ import {
   spacing,
   typography,
   getTypography,
-  elevation,
+  gothicBorders,
+  gothicElevation,
 } from "../theme";
 import { useI18n } from "../i18n";
 import { useGame } from "../context/GameContext";
 import { getRoleById } from "../data/roles";
 import AbilityCounter from "../components/AbilityCounter";
 import ScreenContainer from "../components/ScreenContainer";
-import PrimaryButton from "../components/PrimaryButton";
+import GameButton from "../components/GameButton";
+import GothicCard from "../components/GothicCard";
 import ConfirmDialog from "../components/ConfirmDialog";
 import NarratorTimer from "../components/NarratorTimer";
 import NightOrderTimeline from "../components/NightOrderTimeline";
@@ -51,6 +53,8 @@ export default function CompletionScreen({ navigation }) {
 
   const renderAssignment = (assignment, index) => {
     const role = getRoleById(assignment.roleId);
+    const isWerewolf = role?.faction === "werewolves";
+
     return (
       <Pressable
         key={assignment.playerId}
@@ -65,14 +69,18 @@ export default function CompletionScreen({ navigation }) {
             backgroundColor: assignment.alive
               ? colors.surface
               : colors.surfaceVariant,
-            borderColor: colors.border,
+            borderColor: assignment.alive
+              ? isWerewolf
+                ? "rgba(230, 57, 70, 0.4)"
+                : colors.borderStrong
+              : colors.border,
             flexDirection: isRTL ? "row-reverse" : "row",
           },
           pressed && styles.playerRowPressed,
           !assignment.alive && styles.deadPlayerRow,
         ]}
       >
-        <Text style={styles.avatar}>👤</Text>
+        <Text style={styles.avatar}>{assignment.alive ? "👤" : "⚰️"}</Text>
         <Text
           style={[
             styles.playerName,
@@ -85,45 +93,48 @@ export default function CompletionScreen({ navigation }) {
         >
           {assignment.playerName}
         </Text>
-        <RoleIcon role={role} size={30} style={styles.roleIcon} />
+        <RoleIcon role={role} size={32} style={styles.roleIcon} />
         <Text
           style={[
             styles.assignedRole,
-            type.helper,
+            type.caption,
             {
-              color: colors.textSecondary,
+              color: isWerewolf ? colors.danger : colors.primary,
               textAlign: isRTL ? "right" : "left",
             },
           ]}
         >
-          {role ? localize(role.names) : ""}
+          {role ? localize(role.names).toUpperCase() : ""}
         </Text>
         <View
           style={styles.playerActions}
           onStartShouldSetResponder={() => true}
         >
-          <Text
-            style={[
-              styles.status,
-              type.helper,
-              { color: assignment.alive ? colors.success : colors.danger },
-            ]}
-          >
-            {assignment.alive ? t("statusAlive") : t("statusDead")}
-          </Text>
-          <PrimaryButton
-            label={assignment.alive ? t("markDead") : t("markAlive")}
-            onPress={() =>
-              setPlayerAlive(assignment.playerId, !assignment.alive)
-            }
-            variant={assignment.alive ? "danger" : "primary"}
-            style={styles.actionButton}
-          />
+          <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
+            <Text
+              style={[
+                styles.status,
+                type.caption,
+                { color: assignment.alive ? colors.success : colors.danger },
+              ]}
+            >
+              ◈ {assignment.alive ? t("statusAlive").toUpperCase() : t("statusDead").toUpperCase()} ◈
+            </Text>
+            <GameButton
+              label={assignment.alive ? t("markDead") : t("markAlive")}
+              onPress={() =>
+                setPlayerAlive(assignment.playerId, !assignment.alive)
+              }
+              variant={assignment.alive ? "crimson" : "gold"}
+              size="compact"
+              style={styles.actionButton}
+            />
+          </View>
         </View>
         {role?.abilities?.some((ability) => ability.limited) && (
           <View style={[styles.abilities, { borderTopColor: colors.border }]}>
             <Text style={[styles.abilityTitle, { color: colors.textPrimary }]}>
-              {t("abilities")}
+              {t("abilities").toUpperCase()}
             </Text>
             {role.abilities
               .filter((ability) => ability.limited)
@@ -150,18 +161,29 @@ export default function CompletionScreen({ navigation }) {
   const deadAssignments = assignments.filter((assignment) => !assignment.alive);
 
   return (
-    <ScreenContainer style={styles.container}>
+    <ScreenContainer style={styles.container} phase="twilight">
       <ScrollView
         style={styles.roster}
         contentContainerStyle={styles.rosterContent}
         showsVerticalScrollIndicator={false}
       >
-        <View style={styles.center}>
-          <Text style={styles.icon}>🌙</Text>
+        <GothicCard variant="dark" elevated style={styles.headerCard}>
+          <View style={styles.rosterCrest}>
+            <Text style={styles.rosterIcon}>📜</Text>
+          </View>
+          <Text
+            style={[
+              styles.kicker,
+              type.caption,
+              { color: colors.textSecondary },
+            ]}
+          >
+            ◈ VILLAGE ARCHIVES & GRIMOIRE ◈
+          </Text>
           <Text
             style={[styles.title, type.screen, { color: colors.textPrimary }]}
           >
-            {t("rosterTitle")}
+            {t("rosterTitle").toUpperCase()}
           </Text>
           <Text
             style={[styles.body, type.helper, { color: colors.textSecondary }]}
@@ -173,22 +195,25 @@ export default function CompletionScreen({ navigation }) {
           >
             {t("gameReadyToBegin")}
           </Text>
-          <PrimaryButton
+          <GameButton
             label={`🌙  ${t("beginNightOne")}`}
             onPress={() => {
               initGameplay();
               engineStartNight();
               navigation.navigate("Gameplay");
             }}
-            style={{ width: "100%", marginTop: spacing.sm, marginBottom: spacing.sm }}
+            variant="gold"
+            size="large"
+            hasOrnaments
+            style={{ width: "100%", marginTop: spacing.md, marginBottom: spacing.xs }}
           />
           <NarratorTimer />
-        </View>
+        </GothicCard>
 
         <NightOrderTimeline assignments={assignments} />
 
-        <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>
-          {t("alivePlayers")}
+        <Text style={[styles.sectionTitle, { color: colors.primary }]}>
+          ◈ {t("alivePlayers").toUpperCase()} ({aliveAssignments.length}) ◈
         </Text>
         {aliveAssignments.length > 0 ? (
           aliveAssignments.map((assignment) =>
@@ -200,39 +225,41 @@ export default function CompletionScreen({ navigation }) {
           </Text>
         )}
 
-        <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>
-          {t("deadPlayers")}
-        </Text>
-        {deadAssignments.length > 0 ? (
-          deadAssignments.map((assignment) =>
-            renderAssignment(assignment, assignments.indexOf(assignment)),
-          )
-        ) : (
-          <Text style={[styles.emptySection, { color: colors.textSecondary }]}>
-            {t("noDeadPlayers")}
-          </Text>
+        {deadAssignments.length > 0 && (
+          <>
+            <Text style={[styles.sectionTitle, { color: colors.danger, marginTop: spacing.md }]}>
+              ◈ {t("deadPlayers").toUpperCase()} ({deadAssignments.length}) ◈
+            </Text>
+            {deadAssignments.map((assignment) =>
+              renderAssignment(assignment, assignments.indexOf(assignment)),
+            )}
+          </>
         )}
       </ScrollView>
 
       <View
         style={[
           styles.footer,
-          { backgroundColor: colors.background, borderTopColor: colors.border },
+          { backgroundColor: "transparent" },
         ]}
       >
-        <PrimaryButton
+        <GameButton
           label={`🔐  ${t("secretWord")}`}
           onPress={() => navigation.navigate("SecretWord")}
-          variant="outline"
+          variant="iron"
+          size="regular"
         />
-        <PrimaryButton
+        <GameButton
           label={t("returnToMainMenu")}
           onPress={() => setMainMenuVisible(true)}
+          variant="iron"
+          size="regular"
         />
-        <PrimaryButton
+        <GameButton
           label={t("startNewDistribution")}
           onPress={() => setNewDistributionVisible(true)}
-          variant="outline"
+          variant="gold"
+          size="regular"
         />
       </View>
 
@@ -260,11 +287,35 @@ export default function CompletionScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-  container: { paddingVertical: spacing.md },
-  center: { alignItems: "center", paddingVertical: spacing.xl, gap: spacing.xs },
-  icon: { fontSize: 34, marginBottom: spacing.sm },
+  container: { paddingVertical: spacing.sm },
+  headerCard: {
+    padding: spacing.xl,
+    alignItems: "center",
+    gap: spacing.xs,
+    marginBottom: spacing.sm,
+  },
+  rosterCrest: {
+    width: 68,
+    height: 68,
+    borderRadius: 34,
+    borderWidth: 2,
+    borderColor: "#D4AF37",
+    backgroundColor: "rgba(212, 175, 55, 0.12)",
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: spacing.xs,
+    ...gothicElevation.goldGlow,
+  },
+  rosterIcon: { fontSize: 32 },
+  kicker: {
+    letterSpacing: 2,
+    fontWeight: "700",
+    marginBottom: 2,
+  },
   title: {
     ...typography.screen,
+    fontWeight: "900",
+    letterSpacing: 1.5,
     marginBottom: 0,
     textAlign: "center",
   },
@@ -276,38 +327,40 @@ const styles = StyleSheet.create({
   roster: { flex: 1, minHeight: 0 },
   rosterContent: { gap: spacing.sm, paddingBottom: spacing.lg },
   sectionTitle: {
-    ...typography.section,
+    fontSize: 15,
+    fontWeight: "900",
+    letterSpacing: 1.2,
     marginTop: spacing.sm,
     marginBottom: spacing.xs,
   },
   emptySection: { ...typography.helper, paddingVertical: spacing.sm },
   playerRow: {
-    minHeight: 58,
-    borderRadius: radii.lg,
-    borderWidth: 1,
+    minHeight: 64,
+    borderRadius: gothicBorders.radii.subtle,
+    borderWidth: gothicBorders.beveled,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
     alignItems: "center",
     gap: spacing.sm,
     flexWrap: "wrap",
-    ...elevation.low,
+    ...gothicElevation.low,
   },
   playerRowPressed: { opacity: 0.8 },
-  deadPlayerRow: { opacity: 0.78 },
-  avatar: { fontSize: 22 },
+  deadPlayerRow: { opacity: 0.72 },
+  avatar: { fontSize: 20 },
   playerName: {
     flex: 1,
     minWidth: 0,
     flexShrink: 1,
-    ...typography.card,
+    fontWeight: "700",
+    fontSize: 16,
   },
-  roleIcon: { fontSize: 22 },
+  roleIcon: { width: 32, height: 32 },
   assignedRole: {
     flexShrink: 1,
     minWidth: 0,
-    ...typography.helper,
-    fontWeight: "600",
-    textAlign: "right",
+    fontWeight: "800",
+    letterSpacing: 0.8,
   },
   abilities: {
     width: "100%",
@@ -318,18 +371,18 @@ const styles = StyleSheet.create({
   },
   playerActions: {
     width: "100%",
-    gap: spacing.xs,
+    marginTop: spacing.xs,
+    paddingTop: spacing.xs,
     borderTopWidth: 1,
-    borderTopColor: "transparent",
+    borderTopColor: "rgba(212, 175, 55, 0.15)",
   },
-  status: { ...typography.helper, fontWeight: "800" },
-  actionButton: { minHeight: 44, paddingVertical: spacing.sm },
-  abilityTitle: { fontSize: 13, lineHeight: 18, fontWeight: "800" },
+  status: { fontWeight: "800", letterSpacing: 1 },
+  actionButton: { minWidth: 110 },
+  abilityTitle: { fontSize: 13, lineHeight: 18, fontWeight: "800", letterSpacing: 0.8 },
   footer: {
     flexShrink: 0,
     gap: spacing.sm,
-    borderTopWidth: 1,
-    paddingTop: spacing.lg,
+    paddingTop: spacing.md,
     paddingBottom: spacing.sm,
   },
 });
