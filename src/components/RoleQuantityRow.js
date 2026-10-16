@@ -1,14 +1,10 @@
 import React from "react";
 import { View, Text, StyleSheet } from "react-native";
-import { useTheme, radii, spacing, getTypography } from "../theme";
+import { useTheme, spacing, getTypography, gothicBorders, gothicElevation } from "../theme";
 import { useI18n } from "../i18n";
 import IconButton from "./IconButton";
 import RoleIcon from "./RoleIcon";
 
-// Renders one configurable role as a quantity stepper rather than a
-// checkbox, since a role can be selected any number of times (see
-// data/roles.js + game/distribution.js for how quantities become
-// multiple instances of the same role at distribution time).
 export default function RoleQuantityRow({
   role,
   quantity,
@@ -21,14 +17,22 @@ export default function RoleQuantityRow({
   const { localize, isRTL } = useI18n();
   const type = getTypography(isRTL);
 
+  const isSelected = quantity > 0;
+  const isWolf = role?.category === "werewolf";
+  const activeBorder = isWolf ? colors.danger : colors.primary;
+  const activeBg = isWolf ? "rgba(158, 42, 43, 0.14)" : "rgba(212, 175, 55, 0.10)";
+  const activeBadgeBg = isWolf ? colors.danger : colors.primary;
+  const activeBadgeText = isWolf ? "#FFFFFF" : colors.onPrimary;
+
   return (
     <View
       style={[
         styles.row,
         {
-          backgroundColor: colors.surface,
-          borderColor: colors.border,
+          backgroundColor: isSelected ? activeBg : colors.surface,
+          borderColor: isSelected ? activeBorder : colors.border,
         },
+        isSelected && (isWolf ? gothicElevation.crimsonGlow : gothicElevation.goldGlow),
       ]}
     >
       <View
@@ -37,7 +41,17 @@ export default function RoleQuantityRow({
           { flexDirection: isRTL ? "row-reverse" : "row" },
         ]}
       >
-        <RoleIcon role={role} size={30} style={styles.icon} />
+        <View
+          style={[
+            styles.iconFrame,
+            {
+              borderColor: isSelected ? activeBorder : colors.border,
+              backgroundColor: colors.surfaceElevated,
+            },
+          ]}
+        >
+          <RoleIcon role={role} size={28} isCircular={true} />
+        </View>
 
         <View style={styles.nameWrap}>
           <Text
@@ -45,16 +59,35 @@ export default function RoleQuantityRow({
               styles.name,
               type.card,
               {
-                color: colors.textPrimary,
+                color: isSelected ? (isWolf ? "#FF858D" : colors.primary) : colors.textPrimary,
                 textAlign: isRTL ? "right" : "left",
               },
             ]}
           >
             {localize(role.names)}
           </Text>
+          {isSelected && (
+            <Text
+              style={[
+                styles.activeCategory,
+                type.caption,
+                {
+                  color: isWolf ? "#E63946" : colors.primary,
+                  textAlign: isRTL ? "right" : "left",
+                },
+              ]}
+            >
+              ◈ {isWolf ? "WEREWOLF COVEN" : "VILLAGE"}
+            </Text>
+          )}
         </View>
 
-        <IconButton label="i" size={28} onPress={() => onInfoPress(role)} />
+        <IconButton
+          label="i"
+          size={32}
+          onPress={() => onInfoPress(role)}
+          variant={isSelected ? "gold" : "iron"}
+        />
       </View>
 
       <View
@@ -66,16 +99,32 @@ export default function RoleQuantityRow({
           },
         ]}
       >
-        <IconButton label="–" onPress={onDecrement} disabled={quantity <= 0} />
-        <Text
-          style={[styles.quantity, type.card, { color: colors.textPrimary }]}
+        <IconButton label="–" onPress={onDecrement} disabled={quantity <= 0} size={36} />
+        <View
+          style={[
+            styles.quantityMedallion,
+            {
+              backgroundColor: isSelected ? activeBadgeBg : colors.surfaceElevated,
+              borderColor: isSelected ? activeBorder : colors.border,
+            },
+          ]}
         >
-          {quantity}
-        </Text>
+          <Text
+            style={[
+              styles.quantity,
+              type.card,
+              { color: isSelected ? activeBadgeText : colors.textPrimary },
+            ]}
+          >
+            {quantity}
+          </Text>
+        </View>
         <IconButton
           label="+"
           onPress={onIncrement}
           disabled={incrementDisabled}
+          size={36}
+          variant={isSelected ? "gold" : "iron"}
         />
       </View>
     </View>
@@ -84,25 +133,56 @@ export default function RoleQuantityRow({
 
 const styles = StyleSheet.create({
   row: {
-    borderRadius: radii.lg,
-    borderWidth: 1,
+    borderRadius: gothicBorders.radii.card,
+    borderWidth: gothicBorders.beveled,
     paddingVertical: spacing.md,
     paddingHorizontal: spacing.md,
     marginBottom: spacing.sm,
     gap: spacing.sm,
   },
   header: {
-    alignItems: "flex-start",
+    alignItems: "center",
     gap: spacing.md,
     minWidth: 0,
-    flexWrap: "wrap",
   },
-  icon: { fontSize: 22, width: 30, textAlign: "center" },
-  nameWrap: { flex: 1, minWidth: 0 },
-  name: { fontWeight: "700", flexShrink: 1 },
-  stepper: { alignItems: "center", gap: spacing.sm, marginTop: spacing.xs },
+  iconFrame: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    borderWidth: gothicBorders.hairline,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  nameWrap: {
+    flex: 1,
+    minWidth: 0,
+  },
+  name: {
+    fontWeight: "800",
+    letterSpacing: 0.5,
+  },
+  activeCategory: {
+    marginTop: 2,
+    letterSpacing: 1,
+    fontSize: 10,
+    fontWeight: "800",
+  },
+  stepper: {
+    alignItems: "center",
+    gap: spacing.sm,
+    marginTop: spacing.xs,
+  },
+  quantityMedallion: {
+    minWidth: 36,
+    height: 36,
+    borderRadius: 18,
+    borderWidth: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 6,
+  },
   quantity: {
-    minWidth: 22,
+    fontWeight: "900",
     textAlign: "center",
   },
 });
