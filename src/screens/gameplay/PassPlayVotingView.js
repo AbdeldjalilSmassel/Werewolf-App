@@ -212,6 +212,8 @@ export default function PassPlayVotingView({
         {livingPlayers.map((player) => {
           const isSelected = selectedCandidateId === player.id;
           const isSelf = player.id === currentVoter.id;
+          const isMayor = player.id === (gameState.mayorPlayerId || gameState.mayorId);
+          const isSilenced = player.id === gameState.silencedPlayerId;
 
           return (
             <Pressable
@@ -223,25 +225,63 @@ export default function PassPlayVotingView({
               style={[
                 styles.candidateRow,
                 {
-                  backgroundColor: isSelected ? "rgba(212, 175, 55, 0.2)" : colors.surface,
-                  borderColor: isSelected ? colors.primary : colors.borderStrong,
+                  backgroundColor: isSelected ? "rgba(158, 42, 43, 0.22)" : colors.surface,
+                  borderColor: isSelected ? colors.danger : colors.borderStrong,
+                  flexDirection: isRTL ? "row-reverse" : "row",
                 },
-                isSelected && gothicElevation.goldGlow,
+                isSelected && gothicElevation.crimsonGlow,
               ]}
             >
-              <Text
+              <View
                 style={[
-                  styles.candidateName,
-                  type.body,
+                  styles.avatarCircle,
                   {
-                    color: isSelected ? colors.primary : colors.textPrimary,
-                    fontWeight: isSelected ? "800" : "600",
+                    borderColor: isSelected ? colors.danger : colors.border,
+                    backgroundColor: colors.surfaceElevated,
                   },
                 ]}
               >
-                {player.name} {isSelf ? `(${t("you") || "You"})` : ""}{player.id === (gameState.mayorPlayerId || gameState.mayorId) ? ` • 🎖️ ${t("mayorBadge") || "Mayor"}` : ""}{player.id === gameState.silencedPlayerId ? " • 🤐 (Silenced)" : ""}
-              </Text>
-              {isSelected && <Text style={styles.checkIcon}>🗳️</Text>}
+                <Text style={styles.avatarIcon}>👤</Text>
+              </View>
+
+              <View style={styles.candidateTextCol}>
+                <Text
+                  style={[
+                    styles.candidateName,
+                    type.body,
+                    {
+                      color: isSelected ? "#FF858D" : colors.textPrimary,
+                      fontWeight: isSelected ? "800" : "600",
+                      textAlign: isRTL ? "right" : "left",
+                    },
+                  ]}
+                >
+                  {player.name} {isSelf ? `(${t("you") || "You"})` : ""}
+                </Text>
+                {(isMayor || isSilenced) && (
+                  <Text
+                    style={[
+                      styles.candidateBadge,
+                      type.caption,
+                      { color: isMayor ? colors.primary : colors.danger, textAlign: isRTL ? "right" : "left" },
+                    ]}
+                  >
+                    {isMayor ? `🎖️ ${t("mayorBadge") || "Mayor"}` : ""}
+                    {isSilenced ? " • 🤐 Silenced" : ""}
+                  </Text>
+                )}
+              </View>
+
+              <View
+                style={[
+                  styles.radioCircle,
+                  { borderColor: isSelected ? colors.danger : colors.borderStrong },
+                ]}
+              >
+                {isSelected && (
+                  <View style={[styles.radioDot, { backgroundColor: colors.danger }]} />
+                )}
+              </View>
             </Pressable>
           );
         })}
@@ -260,28 +300,51 @@ export default function PassPlayVotingView({
               borderColor:
                 selectedCandidateId === "ABSTAIN" ? colors.primary : colors.border,
               borderStyle: "dashed",
+              flexDirection: isRTL ? "row-reverse" : "row",
             },
+            selectedCandidateId === "ABSTAIN" && gothicElevation.goldGlow,
           ]}
         >
-          <Text
+          <View
             style={[
-              styles.candidateName,
-              type.body,
+              styles.avatarCircle,
               {
-                color:
-                  selectedCandidateId === "ABSTAIN"
-                    ? colors.primary
-                    : colors.textSecondary,
-                fontStyle: "italic",
-                fontWeight: selectedCandidateId === "ABSTAIN" ? "800" : "500",
+                borderColor: selectedCandidateId === "ABSTAIN" ? colors.primary : colors.border,
+                backgroundColor: colors.surfaceElevated,
               },
             ]}
           >
-            {t("abstainVote")}
-          </Text>
-          {selectedCandidateId === "ABSTAIN" && (
-            <Text style={styles.checkIcon}>⚪</Text>
-          )}
+            <Text style={styles.avatarIcon}>⚪</Text>
+          </View>
+          <View style={styles.candidateTextCol}>
+            <Text
+              style={[
+                styles.candidateName,
+                type.body,
+                {
+                  color:
+                    selectedCandidateId === "ABSTAIN"
+                      ? colors.primary
+                      : colors.textSecondary,
+                  fontStyle: "italic",
+                  fontWeight: selectedCandidateId === "ABSTAIN" ? "800" : "500",
+                  textAlign: isRTL ? "right" : "left",
+                },
+              ]}
+            >
+              {t("abstainVote")}
+            </Text>
+          </View>
+          <View
+            style={[
+              styles.radioCircle,
+              { borderColor: selectedCandidateId === "ABSTAIN" ? colors.primary : colors.borderStrong },
+            ]}
+          >
+            {selectedCandidateId === "ABSTAIN" && (
+              <View style={[styles.radioDot, { backgroundColor: colors.primary }]} />
+            )}
+          </View>
         </Pressable>
       </View>
 
@@ -349,7 +412,6 @@ const styles = StyleSheet.create({
   ballotInstructions: { fontSize: 14, lineHeight: 20 },
   candidatesList: { marginBottom: spacing.md },
   candidateRow: {
-    flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
     borderWidth: gothicBorders.beveled,
@@ -357,8 +419,33 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.md,
     paddingHorizontal: spacing.md,
     marginBottom: spacing.sm,
+    gap: spacing.sm,
   },
+  avatarCircle: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    borderWidth: 1.5,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  avatarIcon: { fontSize: 18 },
+  candidateTextCol: { flex: 1, minWidth: 0 },
   candidateName: { fontSize: 16 },
+  candidateBadge: { fontSize: 11, fontWeight: "700", marginTop: 2 },
+  radioCircle: {
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    borderWidth: 2,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  radioDot: {
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+  },
   checkIcon: { fontSize: 18 },
   errorText: { textAlign: "center", marginBottom: spacing.sm, fontWeight: "700" },
   doneBtn: { width: "100%" },
