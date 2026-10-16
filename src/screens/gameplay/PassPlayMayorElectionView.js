@@ -11,11 +11,13 @@ import {
   spacing,
   radii,
   getTypography,
-  elevation,
+  gothicBorders,
+  gothicElevation,
 } from "../../theme";
 import { useI18n } from "../../i18n";
 import { HANDOFF_STAGES } from "../../game/engine/constants";
-import PrimaryButton from "../../components/PrimaryButton";
+import GameButton from "../../components/GameButton";
+import GothicCard from "../../components/GothicCard";
 
 export default function PassPlayMayorElectionView({
   gameState,
@@ -48,21 +50,27 @@ export default function PassPlayMayorElectionView({
     const electedMayor = players.find((p) => p.id === mayorElection.electedMayorId);
     return (
       <View style={[styles.centeredContainer, { backgroundColor: colors.background }]}>
-        <View
-          style={[
-            styles.card,
-            { backgroundColor: colors.surface, borderColor: colors.primary },
-          ]}
-        >
-          <Text style={styles.icon}>🎖️</Text>
+        <GothicCard variant="gold" elevated style={styles.card}>
+          <View style={styles.mayorCrest}>
+            <Text style={styles.mayorIcon}>🎖️</Text>
+          </View>
+          <Text
+            style={[
+              styles.kicker,
+              type.caption,
+              { color: colors.textSecondary },
+            ]}
+          >
+            ◈ MILLERS HOLLOW LEADERSHIP ◈
+          </Text>
           <Text
             style={[
               styles.title,
-              type.h1,
+              type.screen,
               { color: colors.primary, textAlign: "center" },
             ]}
           >
-            {t("mayorElectedTitle")}
+            {t("mayorElectedTitle").toUpperCase()}
           </Text>
 
           <Text
@@ -75,12 +83,15 @@ export default function PassPlayMayorElectionView({
             {t("mayorElectedNotice", { name: electedMayor?.name || "" })}
           </Text>
 
-          <PrimaryButton
+          <GameButton
             label={t("continue")}
             onPress={onProceedToDiscussion}
+            variant="gold"
+            size="large"
+            hasOrnaments
             style={styles.actionBtn}
           />
-        </View>
+        </GothicCard>
       </View>
     );
   }
@@ -99,23 +110,19 @@ export default function PassPlayMayorElectionView({
   if (stage === HANDOFF_STAGES.HANDOFF) {
     return (
       <View style={[styles.centeredContainer, { backgroundColor: colors.background }]}>
-        <View
-          style={[
-            styles.card,
-            { backgroundColor: colors.surface, borderColor: colors.border },
-          ]}
-        >
-          <Text style={styles.icon}>🎖️</Text>
+        <GothicCard variant="dark" elevated style={styles.card}>
+          <View style={styles.mayorCrest}>
+            <Text style={styles.mayorIcon}>🎖️</Text>
+          </View>
           <Text
             style={[
-              styles.title,
-              type.title,
-              { color: colors.textPrimary, textAlign: "center" },
+              styles.kicker,
+              type.caption,
+              { color: colors.textSecondary },
             ]}
           >
-            {t("mayorElectionTitle")}
+            ◈ MAYOR ELECTION BALLOT ◈
           </Text>
-
           <Text
             style={[
               styles.name,
@@ -129,19 +136,22 @@ export default function PassPlayMayorElectionView({
           <Text
             style={[
               styles.notice,
-              type.caption,
+              type.body,
               { color: colors.textSecondary, textAlign: "center" },
             ]}
           >
             {t("secretMayorVotingInstructions")}
           </Text>
 
-          <PrimaryButton
+          <GameButton
             label={t("imReady")}
             onPress={() => onSetStage(HANDOFF_STAGES.CONFIRM)}
+            variant="gold"
+            size="large"
+            hasOrnaments
             style={styles.actionBtn}
           />
-        </View>
+        </GothicCard>
       </View>
     );
   }
@@ -152,18 +162,24 @@ export default function PassPlayMayorElectionView({
   if (stage === HANDOFF_STAGES.CONFIRM) {
     return (
       <View style={[styles.centeredContainer, { backgroundColor: colors.background }]}>
-        <View
-          style={[
-            styles.card,
-            { backgroundColor: colors.surface, borderColor: colors.border },
-          ]}
-        >
-          <Text style={styles.icon}>🤫</Text>
+        <GothicCard variant="gold" elevated style={styles.card}>
+          <View style={styles.mayorCrest}>
+            <Text style={styles.mayorIcon}>🤫</Text>
+          </View>
           <Text
             style={[
-              styles.title,
-              type.title,
-              { color: colors.textPrimary, textAlign: "center" },
+              styles.kicker,
+              type.caption,
+              { color: colors.textSecondary },
+            ]}
+          >
+            ◈ PRIVATE CIVIC BALLOT ◈
+          </Text>
+          <Text
+            style={[
+              styles.name,
+              type.h2,
+              { color: colors.primary, textAlign: "center" },
             ]}
           >
             {currentVoter.name}
@@ -179,12 +195,15 @@ export default function PassPlayMayorElectionView({
             {t("ensurePrivate")}
           </Text>
 
-          <PrimaryButton
+          <GameButton
             label={t("voteForMayor")}
             onPress={() => onSetStage(HANDOFF_STAGES.ACTIVE)}
+            variant="gold"
+            size="large"
+            hasOrnaments
             style={styles.actionBtn}
           />
-        </View>
+        </GothicCard>
       </View>
     );
   }
@@ -209,20 +228,34 @@ export default function PassPlayMayorElectionView({
       style={[styles.container, { backgroundColor: colors.background }]}
       contentContainerStyle={styles.contentContainer}
     >
-      <View
-        style={[
-          styles.ballotHeader,
-          { backgroundColor: colors.surface, borderColor: colors.border },
-        ]}
+      <GothicCard
+        variant="gold"
+        elevated
+        style={styles.ballotHeader}
       >
-        <Text style={[styles.voterName, type.h2, { color: colors.primary }]}>
+        <Text
+          style={[
+            styles.kicker,
+            type.caption,
+            { color: colors.textSecondary, textAlign: isRTL ? "right" : "left" },
+          ]}
+        >
+          ◈ CIVIC MAYOR BALLOT ◈
+        </Text>
+        <Text
+          style={[
+            styles.voterName,
+            type.h2,
+            { color: colors.primary, textAlign: isRTL ? "right" : "left" },
+          ]}
+        >
           {currentVoter.name}
         </Text>
         <Text
           style={[
             styles.ballotInstructions,
             type.body,
-            { color: colors.textSecondary, marginTop: 4 },
+            { color: colors.textSecondary, marginTop: 4, textAlign: isRTL ? "right" : "left" },
           ]}
         >
           {t("chooseMayorPrompt")}
@@ -232,20 +265,20 @@ export default function PassPlayMayorElectionView({
           <View
             style={[
               styles.tieBanner,
-              { backgroundColor: colors.warning + "22", borderColor: colors.warning },
+              { backgroundColor: "rgba(245, 158, 11, 0.15)", borderColor: "#f59e0b" },
             ]}
           >
             <Text
               style={[
                 type.caption,
-                { color: colors.warning, fontWeight: "700", textAlign: "center" },
+                { color: "#f59e0b", fontWeight: "800", textAlign: "center" },
               ]}
             >
               ⚠️ {t("mayorRevoteTie")}
             </Text>
           </View>
         )}
-      </View>
+      </GothicCard>
 
       {/* Eligible Candidates List */}
       <View style={styles.candidatesList}>
@@ -263,9 +296,10 @@ export default function PassPlayMayorElectionView({
               style={[
                 styles.candidateRow,
                 {
-                  backgroundColor: isSelected ? colors.surfaceHover : colors.surface,
-                  borderColor: isSelected ? colors.primary : colors.border,
+                  backgroundColor: isSelected ? "rgba(212, 175, 55, 0.2)" : colors.surface,
+                  borderColor: isSelected ? colors.primary : colors.borderStrong,
                 },
+                isSelected && gothicElevation.goldGlow,
               ]}
             >
               <Text
@@ -274,7 +308,7 @@ export default function PassPlayMayorElectionView({
                   type.body,
                   {
                     color: isSelected ? colors.primary : colors.textPrimary,
-                    fontWeight: isSelected ? "700" : "500",
+                    fontWeight: isSelected ? "800" : "600",
                   },
                 ]}
               >
@@ -291,17 +325,20 @@ export default function PassPlayMayorElectionView({
           style={[
             styles.errorText,
             type.caption,
-            { color: colors.error, textAlign: "center", marginBottom: spacing.md },
+            { color: colors.danger, textAlign: "center", marginBottom: spacing.md },
           ]}
         >
-          {errorMsg}
+          ⚠ {errorMsg}
         </Text>
       )}
 
-      <PrimaryButton
+      <GameButton
         label={t("confirmMayorVote")}
         onPress={handleConfirmVote}
         disabled={!selectedCandidateId}
+        variant="gold"
+        size="large"
+        hasOrnaments
         style={styles.submitBtn}
       />
     </ScrollView>
@@ -320,30 +357,41 @@ const styles = StyleSheet.create({
   card: {
     width: "100%",
     maxWidth: 420,
-    borderWidth: 1,
-    borderRadius: radii.xl,
     padding: spacing.xl,
     alignItems: "center",
-    ...elevation.high,
   },
-  icon: { fontSize: 56, marginBottom: spacing.md },
-  title: { fontSize: 22, fontWeight: "800", marginBottom: spacing.sm },
-  name: { fontSize: 26, fontWeight: "900", marginBottom: spacing.sm },
+  mayorCrest: {
+    width: 68,
+    height: 68,
+    borderRadius: 34,
+    borderWidth: 2,
+    borderColor: "#D4AF37",
+    backgroundColor: "rgba(212, 175, 55, 0.12)",
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: spacing.xs,
+    ...gothicElevation.goldGlow,
+  },
+  mayorIcon: { fontSize: 32 },
+  kicker: {
+    letterSpacing: 2,
+    fontWeight: "700",
+    marginBottom: 2,
+  },
+  title: { fontWeight: "900", letterSpacing: 1.2 },
+  name: { fontSize: 26, fontWeight: "900", marginBottom: spacing.xs, letterSpacing: 1 },
   notice: { fontSize: 14, marginBottom: spacing.xl, lineHeight: 20 },
-  actionBtn: { width: "100%", minHeight: 52 },
+  actionBtn: { width: "100%" },
   ballotHeader: {
-    borderWidth: 1,
-    borderRadius: radii.lg,
     padding: spacing.md,
     marginBottom: spacing.md,
-    ...elevation.low,
   },
-  voterName: { fontSize: 20, fontWeight: "800" },
+  voterName: { fontSize: 20, fontWeight: "900", letterSpacing: 0.8 },
   ballotInstructions: { fontSize: 14 },
   tieBanner: {
     marginTop: spacing.sm,
     padding: spacing.sm,
-    borderRadius: radii.md,
+    borderRadius: gothicBorders.radii.subtle,
     borderWidth: 1,
   },
   candidatesList: { gap: spacing.sm, marginBottom: spacing.lg },
@@ -351,13 +399,13 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    borderWidth: 1,
-    borderRadius: radii.md,
+    borderWidth: gothicBorders.beveled,
+    borderRadius: gothicBorders.radii.subtle,
     padding: spacing.md,
     minHeight: 52,
   },
   candidateName: { fontSize: 16 },
   checkIcon: { fontSize: 20 },
-  submitBtn: { width: "100%", minHeight: 52 },
-  errorText: { fontSize: 13 },
+  submitBtn: { width: "100%" },
+  errorText: { fontSize: 14, fontWeight: "700" },
 });
