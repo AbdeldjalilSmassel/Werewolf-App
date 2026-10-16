@@ -5,10 +5,12 @@ import {
   spacing,
   radii,
   getTypography,
-  elevation,
+  gothicBorders,
+  gothicElevation,
 } from "../../theme";
 import { useI18n } from "../../i18n";
-import PrimaryButton from "../../components/PrimaryButton";
+import GameButton from "../../components/GameButton";
+import GothicCard from "../../components/GothicCard";
 import NarratorTimer from "../../components/NarratorTimer";
 
 export default function DiscussionView({ gameState, onProceedToVoting }) {
@@ -17,6 +19,7 @@ export default function DiscussionView({ gameState, onProceedToVoting }) {
   const type = getTypography(isRTL);
 
   const livingPlayers = gameState.players.filter((p) => p.alive);
+  const dayNumber = gameState.dayNumber || gameState.nightNumber || 1;
 
   return (
     <ScrollView
@@ -24,13 +27,21 @@ export default function DiscussionView({ gameState, onProceedToVoting }) {
       contentContainerStyle={styles.content}
       showsVerticalScrollIndicator={false}
     >
-      <View
-        style={[
-          styles.headerCard,
-          { backgroundColor: colors.surface, borderColor: colors.border },
-        ]}
-      >
-        <Text style={styles.icon}>🗣️</Text>
+      <GothicCard variant="gold" elevated style={styles.headerCard}>
+        <View style={styles.bellCrest}>
+          <Text style={styles.bellIcon}>🔔</Text>
+        </View>
+
+        <Text
+          style={[
+            styles.kicker,
+            type.caption,
+            { color: colors.textSecondary },
+          ]}
+        >
+          ◈ VILLAGE TRIBUNAL ASSEMBLY ◈
+        </Text>
+
         <Text
           style={[
             styles.title,
@@ -38,17 +49,21 @@ export default function DiscussionView({ gameState, onProceedToVoting }) {
             { color: colors.textPrimary, textAlign: "center" },
           ]}
         >
-          {t("discussionTitle")}
+          {t("discussionTitle").toUpperCase()}
         </Text>
+
         <Text
           style={[
             styles.subtitle,
             type.card,
-            { color: colors.accent, textAlign: "center" },
+            { color: colors.primary, textAlign: "center" },
           ]}
         >
-          Day {gameState.dayNumber || gameState.nightNumber || 1}
+          DAY {dayNumber} • DELIBERATE BEFORE THE TRIBUNAL
         </Text>
+
+        <View style={styles.divider} />
+
         <Text
           style={[
             styles.hint,
@@ -58,7 +73,7 @@ export default function DiscussionView({ gameState, onProceedToVoting }) {
         >
           {t("discussionHint")}
         </Text>
-      </View>
+      </GothicCard>
 
       {/* Discussion Timer */}
       <View style={styles.timerWrapper}>
@@ -71,45 +86,72 @@ export default function DiscussionView({ gameState, onProceedToVoting }) {
           style={[
             styles.rosterTitle,
             type.card,
-            { color: colors.textPrimary, textAlign: isRTL ? "right" : "left" },
+            {
+              color: colors.primary,
+              textAlign: isRTL ? "right" : "left",
+            },
           ]}
         >
-          {t("alivePlayers")} ({livingPlayers.length})
+          ◈ {t("alivePlayers").toUpperCase()} ({livingPlayers.length}) ◈
         </Text>
+
         <View style={styles.rosterGrid}>
-          {livingPlayers.map((player) => (
-            <View
-              key={player.id}
-              style={[
-                styles.playerChip,
-                {
-                  backgroundColor: colors.surfaceVariant,
-                  borderColor: colors.border,
-                  flexDirection: isRTL ? "row-reverse" : "row",
-                },
-              ]}
-            >
-              <Text style={{ fontSize: 16 }}>
-                {player.id === (gameState.mayorPlayerId || gameState.mayorId) ? "🎖️" : "👤"}
-              </Text>
-              <Text
+          {livingPlayers.map((player) => {
+            const isMayor = player.id === (gameState.mayorPlayerId || gameState.mayorId);
+            const isSilenced = player.id === gameState.silencedPlayerId;
+            return (
+              <View
+                key={player.id}
                 style={[
-                  styles.chipName,
-                  { color: colors.textPrimary, textAlign: isRTL ? "right" : "left" },
+                  styles.playerChip,
+                  {
+                    backgroundColor: isMayor
+                      ? "rgba(212, 175, 55, 0.15)"
+                      : isSilenced
+                      ? "rgba(158, 42, 43, 0.2)"
+                      : colors.surface,
+                    borderColor: isMayor
+                      ? colors.primary
+                      : isSilenced
+                      ? colors.danger
+                      : colors.border,
+                    flexDirection: isRTL ? "row-reverse" : "row",
+                  },
+                  isMayor && gothicElevation.goldGlow,
                 ]}
               >
-                {player.name}
-                {player.id === (gameState.mayorPlayerId || gameState.mayorId) ? ` • ${t("mayorBadge") || "Mayor"}` : ""}
-                {player.id === gameState.silencedPlayerId ? " • 🤐 Silenced" : ""}
-              </Text>
-            </View>
-          ))}
+                <Text style={{ fontSize: 16 }}>
+                  {isMayor ? "🎖️" : isSilenced ? "🤐" : "👤"}
+                </Text>
+                <Text
+                  style={[
+                    styles.chipName,
+                    {
+                      color: isMayor
+                        ? colors.primary
+                        : isSilenced
+                        ? colors.danger
+                        : colors.textPrimary,
+                      textAlign: isRTL ? "right" : "left",
+                    },
+                  ]}
+                >
+                  {player.name}
+                  {isMayor ? ` • ${t("mayorBadge") || "Mayor"}` : ""}
+                  {isSilenced ? " • Silenced" : ""}
+                </Text>
+              </View>
+            );
+          })}
         </View>
       </View>
 
-      <PrimaryButton
+      <GameButton
         label={t("proceedToVoting")}
         onPress={onProceedToVoting}
+        variant="crimson"
+        size="large"
+        hasOrnaments
         style={styles.proceedButton}
       />
     </ScrollView>
@@ -120,33 +162,70 @@ const styles = StyleSheet.create({
   container: { flex: 1 },
   content: {
     padding: spacing.md,
-    gap: spacing.lg,
+    gap: spacing.md,
     paddingBottom: spacing.xxl,
   },
   headerCard: {
-    borderWidth: 1,
-    borderRadius: radii.lg,
-    padding: spacing.lg,
+    padding: spacing.xl,
     alignItems: "center",
     gap: spacing.xs,
-    ...elevation.low,
   },
-  icon: { fontSize: 44, marginBottom: spacing.xs },
-  title: { fontWeight: "900" },
-  subtitle: { fontWeight: "800" },
-  hint: { marginTop: spacing.xs, lineHeight: 22 },
+  bellCrest: {
+    width: 68,
+    height: 68,
+    borderRadius: 34,
+    borderWidth: 2,
+    borderColor: "#D4AF37",
+    backgroundColor: "rgba(212, 175, 55, 0.12)",
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: spacing.xs,
+    ...gothicElevation.goldGlow,
+  },
+  bellIcon: { fontSize: 32 },
+  kicker: {
+    letterSpacing: 2,
+    fontWeight: "700",
+  },
+  title: {
+    fontWeight: "900",
+    letterSpacing: 1.5,
+  },
+  subtitle: {
+    fontWeight: "800",
+    letterSpacing: 1,
+    marginTop: 2,
+  },
+  divider: {
+    width: "45%",
+    height: 1,
+    backgroundColor: "rgba(212, 175, 55, 0.35)",
+    marginVertical: spacing.xs,
+  },
+  hint: {
+    lineHeight: 22,
+    paddingHorizontal: spacing.sm,
+  },
   timerWrapper: { width: "100%" },
   rosterSection: { gap: spacing.sm },
-  rosterTitle: { fontWeight: "800", fontSize: 16 },
-  rosterGrid: { flexDirection: "row", flexWrap: "wrap", gap: spacing.xs },
+  rosterTitle: {
+    fontWeight: "900",
+    fontSize: 15,
+    letterSpacing: 1.2,
+  },
+  rosterGrid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: spacing.sm,
+  },
   playerChip: {
-    borderWidth: 1,
-    borderRadius: radii.md,
+    borderWidth: gothicBorders.beveled,
+    borderRadius: gothicBorders.radii.subtle,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
     alignItems: "center",
     gap: spacing.xs,
   },
-  chipName: { fontWeight: "700" },
+  chipName: { fontWeight: "700", letterSpacing: 0.5 },
   proceedButton: { width: "100%", marginTop: spacing.md },
 });
