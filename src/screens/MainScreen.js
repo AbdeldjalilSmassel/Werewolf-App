@@ -150,34 +150,63 @@ export default function MainScreen({ navigation }) {
 
       <View style={styles.actions}>
         <GameButton
-          label={t("newGame").toUpperCase()}
+          label={`⚔️  ${t("newGame").toUpperCase()}`}
           onPress={handleNewGame}
-          variant="gold"
+          variant="crimson"
           size="large"
           hasOrnaments={true}
           style={styles.heroAction}
         />
-        <View
-          style={[
-            styles.secondaryRow,
-            { flexDirection: isRTL ? "row-reverse" : "row" },
-          ]}
+        <GameButton
+          label={`📜  ${t("roleInformation").toUpperCase()}`}
+          onPress={() => navigation.navigate("RoleInformation")}
+          variant="iron"
+          size="regular"
+          style={styles.heroAction}
+        />
+      </View>
+
+      {/* Gothic Navigation Dock */}
+      <View
+        style={[
+          styles.bottomDock,
+          {
+            backgroundColor: colors.surfaceElevated,
+            borderColor: colors.borderStrong,
+            flexDirection: isRTL ? "row-reverse" : "row",
+          },
+          gothicElevation.ironDepth,
+        ]}
+      >
+        <Pressable
+          style={[styles.dockTab, styles.dockTabActive, { borderColor: colors.primary }]}
+          onPress={() => {}}
         >
-          <GameButton
-            label={t("roleInformation")}
-            onPress={() => navigation.navigate("RoleInformation")}
-            variant="iron"
-            size="compact"
-            style={styles.secondaryButton}
-          />
-          <GameButton
-            label={`${t("language")} / ${t("theme")}`}
-            onPress={() => setSettingsVisible(true)}
-            variant="iron"
-            size="compact"
-            style={styles.secondaryButton}
-          />
-        </View>
+          <Text style={[styles.dockIcon, { color: colors.primary }]}>◈</Text>
+          <Text style={[styles.dockLabel, type.helper, { color: colors.primary, fontWeight: "800" }]}>
+            {t("appName")}
+          </Text>
+        </Pressable>
+
+        <Pressable
+          style={styles.dockTab}
+          onPress={() => navigation.navigate("RoleInformation")}
+        >
+          <Text style={[styles.dockIcon, { color: colors.textSecondary }]}>📜</Text>
+          <Text style={[styles.dockLabel, type.helper, { color: colors.textSecondary }]}>
+            {t("roleInformation")}
+          </Text>
+        </Pressable>
+
+        <Pressable
+          style={styles.dockTab}
+          onPress={() => setSettingsVisible(true)}
+        >
+          <Text style={[styles.dockIcon, { color: colors.textSecondary }]}>⚙</Text>
+          <Text style={[styles.dockLabel, type.helper, { color: colors.textSecondary }]}>
+            {t("language")} & {t("theme")}
+          </Text>
+        </Pressable>
       </View>
 
       <Modal
@@ -436,5 +465,32 @@ const styles = StyleSheet.create({
   closeButton: {
     marginTop: spacing.xl,
     width: "100%",
+  },
+  bottomDock: {
+    borderWidth: gothicBorders.beveled,
+    borderRadius: gothicBorders.radii.subtle,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.md,
+    marginTop: spacing.md,
+    justifyContent: "space-around",
+    alignItems: "center",
+  },
+  dockTab: {
+    alignItems: "center",
+    justifyContent: "center",
+    paddingVertical: spacing.xs,
+    paddingHorizontal: spacing.sm,
+    borderRadius: gothicBorders.radii.sharp,
+  },
+  dockTabActive: {
+    borderBottomWidth: 2,
+  },
+  dockIcon: {
+    fontSize: 16,
+    marginBottom: 2,
+  },
+  dockLabel: {
+    fontSize: 11,
+    letterSpacing: 0.5,
   },
 });

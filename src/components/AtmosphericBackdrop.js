@@ -1,11 +1,41 @@
 import React, { useMemo } from "react";
-import { View, StyleSheet, Dimensions } from "react-native";
+import { View, StyleSheet, Dimensions, Image } from "react-native";
 import { useTheme } from "../theme";
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
 
-export default function AtmosphericBackdrop({ phase = "twilight" }) {
+const BG_VILLAGE_FOREST = require("../../assets/backgrounds/village-forest-path.jpg");
+const BG_GALLOWS_TRIBUNAL = require("../../assets/backgrounds/gallows-tribunal.jpg");
+const BG_ROUND_TABLE = require("../../assets/backgrounds/round-table-lobby.png");
+
+export default function AtmosphericBackdrop({ phase = "twilight", variant = "auto" }) {
   const { colors } = useTheme();
+
+  // Select master artwork texture based on phase and explicit variant
+  const bgImage = useMemo(() => {
+    if (variant === "forest") return BG_VILLAGE_FOREST;
+    if (variant === "tribunal") return BG_GALLOWS_TRIBUNAL;
+    if (variant === "lobby") return BG_ROUND_TABLE;
+    if (variant === "none") return null;
+
+    // Automatic variant selection based on gameplay phase
+    switch (phase) {
+      case "trial":
+      case "voting":
+        return BG_GALLOWS_TRIBUNAL;
+      case "lobby":
+      case "setup":
+        return BG_ROUND_TABLE;
+      case "night":
+      case "day":
+      case "daybreak":
+      case "twilight":
+      case "werewolfWin":
+      case "villageWin":
+      default:
+        return BG_VILLAGE_FOREST;
+    }
+  }, [phase, variant]);
 
   // Phase-specific atmospheric lighting palette
   const mood = useMemo(() => {
@@ -78,6 +108,22 @@ export default function AtmosphericBackdrop({ phase = "twilight" }) {
 
   return (
     <View pointerEvents="none" style={styles.container}>
+      {/* Master Reference Artwork Underlay */}
+      {bgImage && (
+        <Image
+          source={bgImage}
+          style={styles.masterArtUnderlay}
+          resizeMode="cover"
+        />
+      )}
+      {/* Contrast Vignette to guarantee text legibility */}
+      <View
+        style={[
+          styles.artworkVignette,
+          { backgroundColor: mood.mistTint },
+        ]}
+      />
+
       {/* Lunar Aura / Ambient Glow */}
       <View
         style={[
@@ -177,6 +223,16 @@ const styles = StyleSheet.create({
   container: {
     ...StyleSheet.absoluteFillObject,
     overflow: "hidden",
+  },
+  masterArtUnderlay: {
+    ...StyleSheet.absoluteFillObject,
+    width: "100%",
+    height: "100%",
+    opacity: 0.36,
+  },
+  artworkVignette: {
+    ...StyleSheet.absoluteFillObject,
+    opacity: 0.70,
   },
   moonHaloOuter: {
     position: "absolute",
