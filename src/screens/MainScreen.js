@@ -37,22 +37,24 @@ function OptionChip({ label, active, onPress }) {
       style={[
         styles.chip,
         {
-          backgroundColor: active ? colors.primary : colors.surfaceVariant,
+          backgroundColor: active ? colors.primaryContainer : colors.surfaceElevated,
           borderColor: active ? colors.primary : colors.border,
         },
+        active && gothicElevation.goldGlow,
       ]}
     >
       <Text
         style={{
-          color: active ? colors.onPrimary : colors.textPrimary,
-          fontWeight: "700",
+          color: active ? colors.onPrimaryContainer : colors.textPrimary,
+          fontWeight: "800",
+          letterSpacing: 0.8,
           flexShrink: 1,
           width: "100%",
           textAlign: "center",
           ...type.button,
         }}
       >
-        {label}
+        {active ? `◈ ${label}` : label}
       </Text>
     </Pressable>
   );
@@ -196,10 +198,16 @@ export default function MainScreen({ navigation }) {
               showsVerticalScrollIndicator={false}
               contentContainerStyle={styles.sheetContent}
             >
+              <View style={styles.sheetHeaderRow}>
+                <Text style={[styles.modalTitle, type.section, { color: colors.primary }]}>
+                  ◈ {t("language")} & {t("theme")} ◈
+                </Text>
+              </View>
+
               <Text
-                style={[styles.sectionTitle, { color: colors.textPrimary }]}
+                style={[styles.sectionTitle, type.caption, { color: colors.textSecondary }]}
               >
-                {t("language")}
+                {t("language").toUpperCase()}
               </Text>
               <View
                 style={[
@@ -227,10 +235,11 @@ export default function MainScreen({ navigation }) {
               <Text
                 style={[
                   styles.sectionTitle,
-                  { color: colors.textPrimary, marginTop: spacing.lg },
+                  type.caption,
+                  { color: colors.textSecondary, marginTop: spacing.lg },
                 ]}
               >
-                {t("theme")}
+                {t("theme").toUpperCase()}
               </Text>
               <View
                 style={[styles.themeGrid, { direction: isRTL ? "rtl" : "ltr" }]}
@@ -242,9 +251,12 @@ export default function MainScreen({ navigation }) {
                     style={[
                       styles.themeOption,
                       {
+                        backgroundColor:
+                          theme === value ? colors.surfaceElevated : colors.surface,
                         borderColor:
                           theme === value ? colors.primary : colors.border,
                       },
+                      theme === value && gothicElevation.goldGlow,
                     ]}
                   >
                     <View
@@ -260,7 +272,11 @@ export default function MainScreen({ navigation }) {
                       style={[
                         styles.themeLabel,
                         getTypography(isRTL).helper,
-                        { color: colors.textPrimary },
+                        {
+                          color:
+                            theme === value ? colors.primary : colors.textPrimary,
+                          fontWeight: theme === value ? "800" : "600",
+                        },
                       ]}
                     >
                       {t(metadata.labelKey)}
@@ -269,10 +285,10 @@ export default function MainScreen({ navigation }) {
                 ))}
               </View>
 
-              <PrimaryButton
+              <GameButton
                 label={t("close")}
                 onPress={() => setSettingsVisible(false)}
-                variant="outline"
+                variant="iron"
                 style={styles.closeButton}
               />
             </ScrollView>
@@ -359,18 +375,35 @@ const styles = StyleSheet.create({
   overlay: { flex: 1, justifyContent: "flex-end" },
   sheet: {
     maxHeight: "90%",
-    borderTopLeftRadius: radii.lg,
-    borderTopRightRadius: radii.lg,
+    borderTopLeftRadius: gothicBorders.radii.crest,
+    borderTopRightRadius: gothicBorders.radii.crest,
+    borderTopWidth: gothicBorders.beveled,
+    borderLeftWidth: gothicBorders.beveled,
+    borderRightWidth: gothicBorders.beveled,
+    borderColor: "#3A4D66",
     padding: spacing.xl,
   },
+  sheetHeaderRow: {
+    alignItems: "center",
+    marginBottom: spacing.md,
+  },
+  modalTitle: {
+    fontWeight: "900",
+    letterSpacing: 1.5,
+    textAlign: "center",
+  },
   sheetContent: { paddingBottom: spacing.sm },
-  sectionTitle: { ...typography.section, marginBottom: spacing.md },
+  sectionTitle: {
+    letterSpacing: 1.5,
+    marginBottom: spacing.sm,
+    fontWeight: "800",
+  },
   optionsRow: { gap: spacing.sm },
   chip: {
     paddingVertical: spacing.md,
-    paddingHorizontal: spacing.lg,
-    borderRadius: radii.pill,
-    borderWidth: 1,
+    paddingHorizontal: spacing.sm,
+    borderRadius: gothicBorders.radii.subtle,
+    borderWidth: gothicBorders.beveled,
     flex: 1,
   },
   themeGrid: {
@@ -382,22 +415,26 @@ const styles = StyleSheet.create({
   themeOption: {
     width: "31%",
     minHeight: 74,
-    borderWidth: 2,
-    borderRadius: radii.md,
+    borderWidth: gothicBorders.beveled,
+    borderRadius: gothicBorders.radii.subtle,
     padding: spacing.sm,
     alignItems: "center",
   },
   preview: {
     width: "100%",
     height: 24,
-    borderRadius: radii.sm,
+    borderRadius: gothicBorders.radii.sharp,
     marginBottom: spacing.xs,
-    borderWidth: 2,
+    borderWidth: 1.5,
   },
   themeLabel: {
     fontSize: 11,
     fontWeight: "700",
     flexShrink: 1,
     textAlign: "center",
+  },
+  closeButton: {
+    marginTop: spacing.xl,
+    width: "100%",
   },
 });
