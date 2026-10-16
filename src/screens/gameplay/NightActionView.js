@@ -12,13 +12,15 @@ import {
   spacing,
   radii,
   getTypography,
-  elevation,
+  gothicBorders,
+  gothicElevation,
 } from "../../theme";
 import { useI18n } from "../../i18n";
 import { ACTION_TYPES, TEAMS } from "../../game/engine/constants";
 import { getRoleById } from "../../data/roles";
 import { getInvestigativeTeam } from "../../game/engine/roleRegistry";
-import PrimaryButton from "../../components/PrimaryButton";
+import GameButton from "../../components/GameButton";
+import GothicCard from "../../components/GothicCard";
 import RoleIcon from "../../components/RoleIcon";
 
 export default function NightActionView({
@@ -32,6 +34,7 @@ export default function NightActionView({
 
   const { roleId, actionType } = currentActionDef;
   const role = getRoleById(roleId);
+  const isWerewolfRole = role?.faction === "werewolves" || roleId === "werewolf";
 
   const livingPlayers = gameState.players.filter((p) => p.alive);
   const wolfTargetId = gameState.pendingNightActions?.werewolfTarget;
@@ -169,46 +172,54 @@ export default function NightActionView({
       showsVerticalScrollIndicator={false}
     >
       {/* Role Banner */}
-      <View
-        style={[
-          styles.roleBanner,
-          { backgroundColor: colors.surface, borderColor: colors.border },
-        ]}
+      <GothicCard
+        variant={isWerewolfRole ? "crimson" : "gold"}
+        elevated
+        style={styles.roleBanner}
       >
-        <RoleIcon role={role} size={36} />
-        <View style={styles.roleTextContainer}>
-          <Text
-            style={[
-              styles.roleName,
-              type.card,
-              { color: colors.textPrimary, textAlign: isRTL ? "right" : "left" },
-            ]}
-          >
-            {role ? localize(role.names) : roleId}
-          </Text>
-          <Text
-            style={[
-              styles.stepIndicator,
-              type.caption,
-              { color: colors.accent, textAlign: isRTL ? "right" : "left" },
-            ]}
-          >
-            {t("playerOf", {
-              current: gameState.currentNightActionIndex + 1,
-              total: gameState.currentNightActions.length,
-            }).replace(/Player/, "Role")}
-          </Text>
+        <View style={[styles.roleBannerRow, { flexDirection: isRTL ? "row-reverse" : "row" }]}>
+          <RoleIcon role={role} size={42} />
+          <View style={styles.roleTextContainer}>
+            <Text
+              style={[
+                styles.roleName,
+                type.card,
+                {
+                  color: isWerewolfRole ? colors.danger : colors.primary,
+                  textAlign: isRTL ? "right" : "left",
+                },
+              ]}
+            >
+              {role ? localize(role.names).toUpperCase() : roleId.toUpperCase()}
+            </Text>
+            <Text
+              style={[
+                styles.stepIndicator,
+                type.caption,
+                { color: colors.textSecondary, textAlign: isRTL ? "right" : "left" },
+              ]}
+            >
+              ◈ {t("playerOf", {
+                current: gameState.currentNightActionIndex + 1,
+                total: gameState.currentNightActions.length,
+              }).replace(/Player/, "Role").toUpperCase()} ◈
+            </Text>
+          </View>
         </View>
-      </View>
+      </GothicCard>
 
       {/* Narrator Prompt */}
       <View
         style={[
           styles.promptCard,
-          { backgroundColor: colors.surfaceElevated, borderColor: colors.border },
+          {
+            backgroundColor: colors.surface,
+            borderColor: colors.borderStrong,
+            flexDirection: isRTL ? "row-reverse" : "row",
+          },
         ]}
       >
-        <Text style={styles.promptIcon}>📣</Text>
+        <Text style={styles.promptIcon}>📜</Text>
         <Text
           style={[
             styles.promptText,
@@ -221,18 +232,20 @@ export default function NightActionView({
       </View>
 
       {errorMsg && (
-        <Text style={[styles.errorText, { color: colors.danger }]}>
-          {errorMsg}
-        </Text>
+        <View style={styles.errorBanner}>
+          <Text style={[styles.errorText, { color: colors.danger }]}>
+            ⚠ {errorMsg}
+          </Text>
+        </View>
       )}
 
       {/* WEREWOLF TEAM VIEW */}
       {actionType === ACTION_TYPES.WEREWOLF_KILL && (
         <View style={styles.section}>
-          <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>
-            {t("livingWerewolves")}
+          <Text style={[styles.sectionTitle, { color: colors.danger }]}>
+            🩸 {t("livingWerewolves").toUpperCase()}
           </Text>
-          <View style={styles.badgeRow}>
+          <View style={[styles.badgeRow, { flexDirection: isRTL ? "row-reverse" : "row" }]}>
             {livingPlayers
               .filter((p) => p.roleId === "werewolf")
               .map((p) => (
@@ -240,18 +253,21 @@ export default function NightActionView({
                   key={p.id}
                   style={[
                     styles.playerBadge,
-                    { backgroundColor: colors.surfaceVariant },
+                    {
+                      backgroundColor: "rgba(158, 42, 43, 0.25)",
+                      borderColor: colors.danger,
+                    },
                   ]}
                 >
-                  <Text style={{ color: colors.textPrimary, fontWeight: "700" }}>
+                  <Text style={{ color: "#FDE68A", fontWeight: "800", fontSize: 13 }}>
                     🐺 {p.name}
                   </Text>
                 </View>
               ))}
           </View>
 
-          <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>
-            {t("chooseVictim")}
+          <Text style={[styles.sectionTitle, { color: colors.textPrimary, marginTop: spacing.md }]}>
+            ⚔ {t("chooseVictim").toUpperCase()}
           </Text>
           <View style={styles.playerList}>
             {livingPlayers.map((player) => {
@@ -264,11 +280,12 @@ export default function NightActionView({
                     styles.playerCard,
                     {
                       backgroundColor: isSelected
-                        ? colors.danger + "22"
+                        ? "rgba(158, 42, 43, 0.3)"
                         : colors.surface,
                       borderColor: isSelected ? colors.danger : colors.border,
                       flexDirection: isRTL ? "row-reverse" : "row",
                     },
+                    isSelected && gothicElevation.crimsonGlow,
                   ]}
                 >
                   <Text style={styles.playerAvatar}>👤</Text>
@@ -282,8 +299,8 @@ export default function NightActionView({
                     {player.name}
                   </Text>
                   {isSelected && (
-                    <Text style={{ color: colors.danger, fontWeight: "800" }}>
-                      🎯 {t("targetChosen")}
+                    <Text style={{ color: colors.danger, fontWeight: "900", letterSpacing: 1 }}>
+                      🎯 {t("targetChosen").toUpperCase()}
                     </Text>
                   )}
                 </Pressable>
@@ -296,8 +313,8 @@ export default function NightActionView({
       {/* SEER VIEW */}
       {actionType === ACTION_TYPES.SEER_INVESTIGATE && (
         <View style={styles.section}>
-          <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>
-            {t("investigatePlayer")}
+          <Text style={[styles.sectionTitle, { color: colors.primary }]}>
+            🔮 {t("investigatePlayer").toUpperCase()}
           </Text>
           <View style={styles.playerList}>
             {livingPlayers.map((player) => {
@@ -310,11 +327,12 @@ export default function NightActionView({
                     styles.playerCard,
                     {
                       backgroundColor: isSelected
-                        ? colors.primary + "22"
+                        ? "rgba(212, 175, 55, 0.25)"
                         : colors.surface,
                       borderColor: isSelected ? colors.primary : colors.border,
                       flexDirection: isRTL ? "row-reverse" : "row",
                     },
+                    isSelected && gothicElevation.goldGlow,
                   ]}
                 >
                   <Text style={styles.playerAvatar}>👤</Text>
@@ -328,8 +346,8 @@ export default function NightActionView({
                     {player.name}
                   </Text>
                   {isSelected && (
-                    <Text style={{ color: colors.primary, fontWeight: "800" }}>
-                      🔮 {t("targetChosen")}
+                    <Text style={{ color: colors.primary, fontWeight: "900", letterSpacing: 1 }}>
+                      👁 {t("targetChosen").toUpperCase()}
                     </Text>
                   )}
                 </Pressable>
@@ -342,8 +360,8 @@ export default function NightActionView({
       {/* DOCTOR VIEW */}
       {actionType === ACTION_TYPES.DOCTOR_PROTECT && (
         <View style={styles.section}>
-          <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>
-            {t("protectPlayer")}
+          <Text style={[styles.sectionTitle, { color: colors.success }]}>
+            🛡 {t("protectPlayer").toUpperCase()}
           </Text>
           <View style={styles.playerList}>
             {livingPlayers.map((player) => {
@@ -358,12 +376,12 @@ export default function NightActionView({
                     styles.playerCard,
                     {
                       backgroundColor: isSelected
-                        ? colors.success + "22"
+                        ? "rgba(46, 125, 50, 0.25)"
                         : isConsecutiveRestricted
                         ? colors.surfaceVariant
                         : colors.surface,
                       borderColor: isSelected ? colors.success : colors.border,
-                      opacity: isConsecutiveRestricted ? 0.6 : 1,
+                      opacity: isConsecutiveRestricted ? 0.45 : 1,
                       flexDirection: isRTL ? "row-reverse" : "row",
                     },
                   ]}
@@ -392,7 +410,7 @@ export default function NightActionView({
                   </View>
                   {isSelected && (
                     <Text style={{ color: colors.success, fontWeight: "800" }}>
-                      ✓ Protected
+                      ✓ PROTECTED
                     </Text>
                   )}
                 </Pressable>
@@ -411,13 +429,14 @@ export default function NightActionView({
               styles.infoBox,
               {
                 backgroundColor: wolfVictim
-                  ? colors.danger + "18"
+                  ? "rgba(158, 42, 43, 0.2)"
                   : colors.surfaceVariant,
                 borderColor: wolfVictim ? colors.danger : colors.border,
+                flexDirection: isRTL ? "row-reverse" : "row",
               },
             ]}
           >
-            <Text style={{ fontSize: 24 }}>🩸</Text>
+            <Text style={{ fontSize: 28 }}>🩸</Text>
             <Text
               style={[
                 styles.infoBoxText,
@@ -432,112 +451,118 @@ export default function NightActionView({
           </View>
 
           {/* Healing Potion Control */}
-          <View
-            style={[
-              styles.potionCard,
-              { backgroundColor: colors.surface, borderColor: colors.border },
-            ]}
+          <GothicCard
+            variant="gold"
+            elevated={false}
+            style={styles.potionCard}
           >
-            <Text style={styles.potionIcon}>🧪</Text>
-            <View style={{ flex: 1 }}>
-              <Text style={[styles.potionTitle, { color: colors.textPrimary }]}>
-                {t("healingPotions")} ({witchHealingLeft} {t("remaining")})
-              </Text>
-              {witchHealingLeft > 0 && wolfVictim ? (
-                <Pressable
-                  onPress={() => setWitchHeal(!witchHeal)}
-                  style={[
-                    styles.toggleBtn,
-                    {
-                      backgroundColor: witchHeal
-                        ? colors.success
-                        : colors.surfaceVariant,
-                    },
-                  ]}
-                >
-                  <Text
-                    style={{
-                      color: witchHeal ? colors.onPrimary : colors.textPrimary,
-                      fontWeight: "700",
-                    }}
-                  >
-                    {witchHeal ? "✓ Healing active" : "Tap to save victim"}
-                  </Text>
-                </Pressable>
-              ) : (
-                <Text style={[type.caption, { color: colors.textTertiary }]}>
-                  {witchHealingLeft <= 0
-                    ? "Potion exhausted."
-                    : "No victim to heal."}
+            <View style={[styles.potionRow, { flexDirection: isRTL ? "row-reverse" : "row" }]}>
+              <Text style={styles.potionIcon}>🧪</Text>
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.potionTitle, { color: colors.textPrimary }]}>
+                  {t("healingPotions")} ({witchHealingLeft} {t("remaining")})
                 </Text>
-              )}
+                {witchHealingLeft > 0 && wolfVictim ? (
+                  <Pressable
+                    onPress={() => setWitchHeal(!witchHeal)}
+                    style={[
+                      styles.toggleBtn,
+                      {
+                        backgroundColor: witchHeal
+                          ? colors.success
+                          : colors.surfaceVariant,
+                        borderWidth: 1,
+                        borderColor: witchHeal ? colors.success : colors.border,
+                      },
+                    ]}
+                  >
+                    <Text
+                      style={{
+                        color: witchHeal ? colors.onPrimary : colors.textPrimary,
+                        fontWeight: "800",
+                        letterSpacing: 0.8,
+                      }}
+                    >
+                      {witchHeal ? "✓ HEALING ACTIVE" : "TAP TO SAVE VICTIM"}
+                    </Text>
+                  </Pressable>
+                ) : (
+                  <Text style={[type.caption, { color: colors.textTertiary, marginTop: 4 }]}>
+                    {witchHealingLeft <= 0
+                      ? "Potion exhausted."
+                      : "No victim to heal."}
+                  </Text>
+                )}
+              </View>
             </View>
-          </View>
+          </GothicCard>
 
           {/* Poison Potion Control */}
-          <View
-            style={[
-              styles.potionCard,
-              { backgroundColor: colors.surface, borderColor: colors.border },
-            ]}
+          <GothicCard
+            variant="crimson"
+            elevated={false}
+            style={styles.potionCard}
           >
-            <Text style={styles.potionIcon}>☠️</Text>
-            <View style={{ flex: 1 }}>
-              <Text style={[styles.potionTitle, { color: colors.textPrimary }]}>
-                {t("poisonPotions")} ({witchPoisonLeft} {t("remaining")})
-              </Text>
-              {witchPoisonLeft > 0 ? (
-                <View style={{ marginTop: spacing.sm, gap: spacing.xs }}>
-                  <Text style={[type.caption, { color: colors.textSecondary }]}>
-                    {t("selectPoisonTarget")}:
-                  </Text>
-                  {livingPlayers.map((player) => {
-                    const isPoisoned = witchPoisonId === player.id;
-                    return (
-                      <Pressable
-                        key={player.id}
-                        onPress={() =>
-                          setWitchPoisonId(isPoisoned ? null : player.id)
-                        }
-                        style={[
-                          styles.smallPlayerRow,
-                          {
-                            backgroundColor: isPoisoned
-                              ? colors.danger + "22"
-                              : colors.surfaceVariant,
-                            borderColor: isPoisoned
-                              ? colors.danger
-                              : "transparent",
-                          },
-                        ]}
-                      >
-                        <Text style={{ color: colors.textPrimary, flex: 1 }}>
-                          {player.name}
-                        </Text>
-                        {isPoisoned && (
-                          <Text style={{ color: colors.danger, fontWeight: "700" }}>
-                            ☠️ Poison
-                          </Text>
-                        )}
-                      </Pressable>
-                    );
-                  })}
-                </View>
-              ) : (
-                <Text style={[type.caption, { color: colors.textTertiary }]}>
-                  Potion exhausted.
+            <View style={[styles.potionRow, { flexDirection: isRTL ? "row-reverse" : "row" }]}>
+              <Text style={styles.potionIcon}>☠️</Text>
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.potionTitle, { color: colors.textPrimary }]}>
+                  {t("poisonPotions")} ({witchPoisonLeft} {t("remaining")})
                 </Text>
-              )}
+                {witchPoisonLeft > 0 ? (
+                  <View style={{ marginTop: spacing.sm, gap: spacing.xs }}>
+                    <Text style={[type.caption, { color: colors.textSecondary }]}>
+                      {t("selectPoisonTarget")}:
+                    </Text>
+                    {livingPlayers.map((player) => {
+                      const isPoisoned = witchPoisonId === player.id;
+                      return (
+                        <Pressable
+                          key={player.id}
+                          onPress={() =>
+                            setWitchPoisonId(isPoisoned ? null : player.id)
+                          }
+                          style={[
+                            styles.smallPlayerRow,
+                            {
+                              backgroundColor: isPoisoned
+                                ? "rgba(158, 42, 43, 0.35)"
+                                : colors.surfaceVariant,
+                              borderColor: isPoisoned
+                                ? colors.danger
+                                : "transparent",
+                              flexDirection: isRTL ? "row-reverse" : "row",
+                            },
+                          ]}
+                        >
+                          <Text style={{ color: colors.textPrimary, flex: 1, fontWeight: "600" }}>
+                            {player.name}
+                          </Text>
+                          {isPoisoned && (
+                            <Text style={{ color: colors.danger, fontWeight: "800" }}>
+                              ☠️ POISON TARGET
+                            </Text>
+                          )}
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+                ) : (
+                  <Text style={[type.caption, { color: colors.textTertiary, marginTop: 4 }]}>
+                    Potion exhausted.
+                  </Text>
+                )}
+              </View>
             </View>
-          </View>
+          </GothicCard>
         </View>
       )}
 
       {/* CUPID VIEW */}
       {actionType === ACTION_TYPES.CUPID_LINK && (
         <View style={styles.section}>
-          <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>
-            Choose 2 Lovers ({cupidSelection.length}/2)
+          <Text style={[styles.sectionTitle, { color: colors.accent }]}>
+            💘 CHOOSE 2 LOVERS ({cupidSelection.length}/2)
           </Text>
           <View style={styles.playerList}>
             {livingPlayers.map((player) => {
@@ -550,11 +575,12 @@ export default function NightActionView({
                     styles.playerCard,
                     {
                       backgroundColor: isSelected
-                        ? colors.accent + "22"
+                        ? "rgba(212, 175, 55, 0.25)"
                         : colors.surface,
-                      borderColor: isSelected ? colors.accent : colors.border,
+                      borderColor: isSelected ? colors.primary : colors.border,
                       flexDirection: isRTL ? "row-reverse" : "row",
                     },
+                    isSelected && gothicElevation.goldGlow,
                   ]}
                 >
                   <Text style={styles.playerAvatar}>💘</Text>
@@ -568,8 +594,8 @@ export default function NightActionView({
                     {player.name}
                   </Text>
                   {isSelected && (
-                    <Text style={{ color: colors.accent, fontWeight: "800" }}>
-                      ❤️ Lover
+                    <Text style={{ color: colors.primary, fontWeight: "800" }}>
+                      ❤️ LOVER
                     </Text>
                   )}
                 </Pressable>
@@ -582,21 +608,28 @@ export default function NightActionView({
       {/* Action Buttons */}
       <View style={styles.footerButtons}>
         {actionType === ACTION_TYPES.SEER_INVESTIGATE ? (
-          <PrimaryButton
+          <GameButton
             label={t("investigatePlayer")}
             onPress={handleSeerInvestigate}
+            variant="gold"
+            size="large"
+            hasOrnaments
           />
         ) : (
-          <PrimaryButton
+          <GameButton
             label={t("confirmAction")}
             onPress={handleConfirm}
+            variant={isWerewolfRole ? "crimson" : "gold"}
+            size="large"
+            hasOrnaments
           />
         )}
         {(actionType === ACTION_TYPES.WITCH_ACT ||
           actionType === ACTION_TYPES.DOCTOR_PROTECT) && (
-          <PrimaryButton
+          <GameButton
             label={t("passAction")}
-            variant="outline"
+            variant="iron"
+            size="regular"
             onPress={handlePass}
           />
         )}
@@ -610,13 +643,10 @@ export default function NightActionView({
         onRequestClose={handleSeerFinish}
       >
         <View style={styles.modalOverlay}>
-          <View
-            style={[
-              styles.modalCard,
-              { backgroundColor: colors.surface, borderColor: colors.border },
-            ]}
-          >
-            <Text style={{ fontSize: 50, textAlign: "center" }}>🔮</Text>
+          <GothicCard variant="gold" elevated style={styles.modalCard}>
+            <View style={styles.modalIconWrap}>
+              <Text style={{ fontSize: 44, textAlign: "center" }}>🔮</Text>
+            </View>
             <Text
               style={[
                 styles.modalTitle,
@@ -624,7 +654,7 @@ export default function NightActionView({
                 { color: colors.primary, textAlign: "center" },
               ]}
             >
-              {t("privateResult")}
+              ◈ {t("privateResult").toUpperCase()} ◈
             </Text>
             <Text
               style={[
@@ -640,12 +670,15 @@ export default function NightActionView({
                   })
                 : ""}
             </Text>
-            <PrimaryButton
+            <GameButton
               label={t("closePrivateResult")}
               onPress={handleSeerFinish}
+              variant="gold"
+              size="large"
+              hasOrnaments
               style={{ marginTop: spacing.md }}
             />
-          </View>
+          </GothicCard>
         </View>
       </Modal>
     </ScrollView>
@@ -656,40 +689,45 @@ const styles = StyleSheet.create({
   scrollView: { flex: 1 },
   scrollContent: { padding: spacing.md, gap: spacing.md, paddingBottom: spacing.xxl },
   roleBanner: {
-    flexDirection: "row",
+    padding: spacing.md,
+  },
+  roleBannerRow: {
     alignItems: "center",
     gap: spacing.md,
-    borderWidth: 1,
-    borderRadius: radii.lg,
-    padding: spacing.md,
-    ...elevation.low,
   },
   roleTextContainer: { flex: 1 },
-  roleName: { fontSize: 20, fontWeight: "900" },
-  stepIndicator: { fontWeight: "700", marginTop: 2 },
+  roleName: { fontSize: 20, fontWeight: "900", letterSpacing: 1 },
+  stepIndicator: { fontWeight: "700", marginTop: 2, letterSpacing: 1 },
   promptCard: {
-    flexDirection: "row",
     alignItems: "center",
     gap: spacing.md,
-    borderWidth: 1,
-    borderRadius: radii.md,
+    borderWidth: gothicBorders.beveled,
+    borderRadius: gothicBorders.radii.subtle,
     padding: spacing.md,
   },
-  promptIcon: { fontSize: 28 },
+  promptIcon: { fontSize: 26 },
   promptText: { flex: 1, lineHeight: 22, fontWeight: "600" },
+  errorBanner: {
+    padding: spacing.sm,
+    backgroundColor: "rgba(158, 42, 43, 0.2)",
+    borderRadius: gothicBorders.radii.subtle,
+    borderWidth: 1,
+    borderColor: "#E63946",
+  },
   section: { gap: spacing.sm },
-  sectionTitle: { fontSize: 16, fontWeight: "800", marginTop: spacing.xs },
-  badgeRow: { flexDirection: "row", flexWrap: "wrap", gap: spacing.xs },
+  sectionTitle: { fontSize: 15, fontWeight: "900", letterSpacing: 1.2, marginTop: spacing.xs },
+  badgeRow: { flexWrap: "wrap", gap: spacing.xs },
   playerBadge: {
-    paddingHorizontal: spacing.sm,
+    paddingHorizontal: spacing.md,
     paddingVertical: spacing.xs,
-    borderRadius: radii.sm,
+    borderRadius: gothicBorders.radii.subtle,
+    borderWidth: 1,
   },
   playerList: { gap: spacing.xs },
   playerCard: {
-    minHeight: 48,
-    borderWidth: 1,
-    borderRadius: radii.md,
+    minHeight: 52,
+    borderWidth: gothicBorders.beveled,
+    borderRadius: gothicBorders.radii.subtle,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
     alignItems: "center",
@@ -698,43 +736,41 @@ const styles = StyleSheet.create({
   playerAvatar: { fontSize: 20 },
   playerName: { flex: 1, fontWeight: "700" },
   infoBox: {
-    flexDirection: "row",
     alignItems: "center",
     gap: spacing.sm,
-    borderWidth: 1,
-    borderRadius: radii.md,
+    borderWidth: gothicBorders.beveled,
+    borderRadius: gothicBorders.radii.subtle,
     padding: spacing.md,
   },
   infoBoxText: { flex: 1, fontWeight: "700" },
   potionCard: {
-    flexDirection: "row",
-    borderWidth: 1,
-    borderRadius: radii.md,
     padding: spacing.md,
-    gap: spacing.sm,
   },
-  potionIcon: { fontSize: 28 },
+  potionRow: {
+    alignItems: "flex-start",
+    gap: spacing.md,
+  },
+  potionIcon: { fontSize: 32 },
   potionTitle: { fontSize: 16, fontWeight: "800" },
   toggleBtn: {
     marginTop: spacing.sm,
     paddingVertical: spacing.sm,
     paddingHorizontal: spacing.md,
-    borderRadius: radii.sm,
+    borderRadius: gothicBorders.radii.subtle,
     alignItems: "center",
   },
   smallPlayerRow: {
-    flexDirection: "row",
     alignItems: "center",
     paddingHorizontal: spacing.sm,
     paddingVertical: spacing.xs,
-    borderRadius: radii.sm,
+    borderRadius: gothicBorders.radii.subtle,
     borderWidth: 1,
   },
   footerButtons: { gap: spacing.sm, marginTop: spacing.md },
   errorText: { fontWeight: "700", textAlign: "center" },
   modalOverlay: {
     flex: 1,
-    backgroundColor: "rgba(0,0,0,0.6)",
+    backgroundColor: "rgba(0,0,0,0.75)",
     justifyContent: "center",
     alignItems: "center",
     padding: spacing.lg,
@@ -742,12 +778,13 @@ const styles = StyleSheet.create({
   modalCard: {
     width: "100%",
     maxWidth: 360,
-    borderWidth: 1,
-    borderRadius: radii.lg,
     padding: spacing.xl,
     gap: spacing.md,
-    ...elevation.high,
   },
-  modalTitle: { fontSize: 18, fontWeight: "900" },
-  modalBody: { fontSize: 18, fontWeight: "700", lineHeight: 26 },
+  modalIconWrap: {
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  modalTitle: { fontSize: 20, fontWeight: "900", letterSpacing: 1.2 },
+  modalBody: { fontSize: 17, fontWeight: "700", lineHeight: 26 },
 });
