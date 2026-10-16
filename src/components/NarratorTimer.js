@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState, useCallback, useMemo } from "react";
 import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
-import { useTheme, radii, spacing, getTypography, elevation } from "../theme";
+import { useTheme, radii, spacing, getTypography, elevation, gothicBorders, gothicElevation } from "../theme";
 import { useI18n } from "../i18n";
 import PrimaryButton from "./PrimaryButton";
 import WheelPicker from "./WheelPicker";
@@ -105,7 +105,7 @@ const TimerActions = React.memo(function TimerActions({
   );
 });
 
-export default function NarratorTimer() {
+export default function NarratorTimer({ variant = "pill" }) {
   const { colors } = useTheme();
   const { t, isRTL } = useI18n();
   const type = getTypography(isRTL);
@@ -197,8 +197,84 @@ export default function NarratorTimer() {
   const isStartDisabled = !running && totalSelectedSeconds === 0 && remaining === 0;
   const isResetDisabled = running || remaining === totalSelectedSeconds;
 
-  const triggerPill = useMemo(
-    () => (
+  const isRadial = variant === "radial";
+
+  const triggerDisplay = useMemo(() => {
+    if (isRadial) {
+      return (
+        <View style={styles.radialContainer}>
+          <Pressable
+            onPress={() => setVisible(true)}
+            style={({ pressed }) => [
+              styles.radialClockOuter,
+              {
+                backgroundColor: colors.surfaceElevated,
+                borderColor: running ? colors.danger : colors.primary,
+              },
+              running ? gothicElevation.crimsonGlow : gothicElevation.goldGlow,
+              pressed && styles.pressed,
+            ]}
+          >
+            <View style={[styles.radialClockInner, { borderColor: colors.borderStrong }]}>
+              <Text style={styles.radialSunIcon}>☀️</Text>
+              <Text
+                style={[
+                  styles.radialDigits,
+                  { color: remaining === 0 ? colors.danger : colors.textPrimary },
+                ]}
+              >
+                {formatTime(remaining)}
+              </Text>
+              <Text style={[styles.radialCaption, type.helper, { color: colors.primary }]}>
+                {running ? "DELIBERATING" : "TAP TO ADJUST"}
+              </Text>
+            </View>
+          </Pressable>
+
+          <View style={[styles.radialControlsRow, { flexDirection: isRTL ? "row-reverse" : "row" }]}>
+            <Pressable
+              onPress={handleStartOrStop}
+              style={[
+                styles.radialBtn,
+                {
+                  backgroundColor: running ? colors.surface : colors.primary,
+                  borderColor: running ? colors.borderStrong : "#FDE68A",
+                },
+                !running && gothicElevation.goldGlow,
+              ]}
+            >
+              <Text
+                style={[
+                  styles.radialBtnText,
+                  { color: running ? colors.textPrimary : colors.onPrimary },
+                ]}
+              >
+                {running ? "⏸ PAUSE" : "▶ START"}
+              </Text>
+            </Pressable>
+
+            <Pressable
+              onPress={handleReset}
+              disabled={isResetDisabled}
+              style={[
+                styles.radialBtn,
+                {
+                  backgroundColor: colors.surfaceElevated,
+                  borderColor: colors.borderStrong,
+                  opacity: isResetDisabled ? 0.45 : 1,
+                },
+              ]}
+            >
+              <Text style={[styles.radialBtnText, { color: colors.textPrimary }]}>
+                ↺ RESET
+              </Text>
+            </Pressable>
+          </View>
+        </View>
+      );
+    }
+
+    return (
       <Pressable
         onPress={() => setVisible(true)}
         style={({ pressed }) => [
@@ -212,13 +288,23 @@ export default function NarratorTimer() {
           {formatTime(remaining)}
         </Text>
       </Pressable>
-    ),
-    [colors.border, colors.surfaceElevated, colors.textPrimary, remaining, type.caption]
-  );
+    );
+  }, [
+    isRadial,
+    running,
+    remaining,
+    colors,
+    isResetDisabled,
+    handleStartOrStop,
+    handleReset,
+    isRTL,
+    type.caption,
+    type.helper,
+  ]);
 
   return (
     <>
-      {triggerPill}
+      {triggerDisplay}
 
       <Modal
         visible={visible}
@@ -413,4 +499,60 @@ const styles = StyleSheet.create({
   },
   actions: { gap: spacing.sm },
   action: { flex: 1, minWidth: 0 },
+  radialContainer: {
+    alignItems: "center",
+    justifyContent: "center",
+    gap: spacing.md,
+    marginVertical: spacing.md,
+  },
+  radialClockOuter: {
+    width: 170,
+    height: 170,
+    borderRadius: 85,
+    borderWidth: 3,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  radialClockInner: {
+    width: 148,
+    height: 148,
+    borderRadius: 74,
+    borderWidth: 1,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  radialSunIcon: {
+    fontSize: 22,
+    marginBottom: 2,
+  },
+  radialDigits: {
+    fontSize: 32,
+    lineHeight: 38,
+    fontWeight: "900",
+    letterSpacing: 1.5,
+    fontVariant: ["tabular-nums"],
+  },
+  radialCaption: {
+    fontSize: 10,
+    fontWeight: "800",
+    letterSpacing: 1,
+    marginTop: 2,
+  },
+  radialControlsRow: {
+    flexDirection: "row",
+    gap: spacing.md,
+  },
+  radialBtn: {
+    paddingVertical: 10,
+    paddingHorizontal: 18,
+    borderRadius: gothicBorders.radii.subtle,
+    borderWidth: 1.5,
+    minWidth: 100,
+    alignItems: "center",
+  },
+  radialBtnText: {
+    fontSize: 12,
+    fontWeight: "900",
+    letterSpacing: 1,
+  },
 });

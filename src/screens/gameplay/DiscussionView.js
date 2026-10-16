@@ -75,9 +75,9 @@ export default function DiscussionView({ gameState, onProceedToVoting }) {
         </Text>
       </GothicCard>
 
-      {/* Discussion Timer */}
+      {/* Discussion Radial Timer */}
       <View style={styles.timerWrapper}>
-        <NarratorTimer />
+        <NarratorTimer variant="radial" />
       </View>
 
       {/* Living participants roster */}
@@ -147,7 +147,7 @@ export default function DiscussionView({ gameState, onProceedToVoting }) {
       </View>
 
       <GameButton
-        label={t("proceedToVoting")}
+        label={`⚔️  ${t("proceedToVoting").toUpperCase()}`}
         onPress={onProceedToVoting}
         variant="crimson"
         size="large"
