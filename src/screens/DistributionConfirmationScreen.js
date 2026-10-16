@@ -6,14 +6,16 @@ import {
   radii,
   typography,
   getTypography,
-  elevation,
+  gothicBorders,
+  gothicElevation,
 } from "../theme";
 import { useI18n } from "../i18n";
 import { useGame } from "../context/GameContext";
 import { CONFIGURABLE_ROLES, FALLBACK_ROLE } from "../data/roles";
 import { validateSetup } from "../game/validation";
 import ScreenContainer from "../components/ScreenContainer";
-import PrimaryButton from "../components/PrimaryButton";
+import GameButton from "../components/GameButton";
+import GothicCard from "../components/GothicCard";
 import ConfirmDialog from "../components/ConfirmDialog";
 import RoleIcon from "../components/RoleIcon";
 
@@ -71,79 +73,122 @@ export default function DistributionConfirmationScreen({ navigation }) {
   };
 
   return (
-    <ScreenContainer>
-      <ScrollView contentContainerStyle={styles.scroll}>
+    <ScreenContainer phase="twilight">
+      <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
         <View
           style={[
             styles.topBar,
             { alignItems: isRTL ? "flex-end" : "flex-start" },
           ]}
         >
-          <PrimaryButton
-            label={t("home")}
+          <GameButton
+            label={`← ${t("home")}`}
             onPress={() => setLeaveVisible(true)}
-            variant="outline"
+            variant="iron"
+            size="compact"
             style={styles.homeButton}
           />
         </View>
-        <Text
-          style={[styles.title, type.screen, { color: colors.textPrimary }]}
-        >
-          {t("gameReady")}
-        </Text>
-        <Text
-          style={[
-            styles.playerCount,
-            type.body,
-            { color: colors.textSecondary },
-          ]}
-        >
-          {setup.playerCount} {t("players")}
-        </Text>
 
-        <View
-          style={[
-            styles.card,
-            { backgroundColor: colors.surface, borderColor: colors.border },
-          ]}
+        <GothicCard variant="dark" elevated style={styles.headerCard}>
+          <View style={styles.crest}>
+            <Text style={styles.crestIcon}>📜</Text>
+          </View>
+          <Text
+            style={[
+              styles.kicker,
+              type.caption,
+              { color: colors.textSecondary },
+            ]}
+          >
+            ◈ MILLERS HOLLOW COVENANTS ◈
+          </Text>
+          <Text
+            style={[styles.title, type.screen, { color: colors.textPrimary }]}
+          >
+            {t("gameReady").toUpperCase()}
+          </Text>
+          <Text
+            style={[
+              styles.playerCount,
+              type.body,
+              { color: colors.primary },
+            ]}
+          >
+            ◈ {setup.playerCount} {t("players").toUpperCase()} READY TO RECEIVE DESTINY ◈
+          </Text>
+        </GothicCard>
+
+        <GothicCard
+          variant="gold"
+          elevated
+          style={styles.card}
         >
-          {rows.map(({ role, quantity }) => (
-            <View
-              key={role.id}
-              style={[
-                styles.row,
-                { flexDirection: isRTL ? "row-reverse" : "row" },
-              ]}
-            >
-              <RoleIcon role={role} size={30} style={styles.icon} />
-              <Text
+          {rows.map(({ role, quantity }) => {
+            const isWolf = role.category === "werewolves";
+            return (
+              <View
+                key={role.id}
                 style={[
-                  styles.roleName,
-                  type.card,
-                  { color: colors.textPrimary },
+                  styles.row,
+                  {
+                    flexDirection: isRTL ? "row-reverse" : "row",
+                    backgroundColor: colors.surface,
+                    borderColor: isWolf ? "rgba(230, 57, 70, 0.3)" : colors.border,
+                  },
                 ]}
               >
-                {localize(role.names)}
-              </Text>
-              <Text style={[styles.roleCount, { color: colors.primary }]}>
-                {quantity}
-              </Text>
-            </View>
-          ))}
+                <RoleIcon role={role} size={34} style={styles.icon} />
+                <Text
+                  style={[
+                    styles.roleName,
+                    type.card,
+                    {
+                      color: isWolf ? colors.danger : colors.textPrimary,
+                      textAlign: isRTL ? "right" : "left",
+                    },
+                  ]}
+                >
+                  {localize(role.names).toUpperCase()}
+                </Text>
+                <View
+                  style={[
+                    styles.quantityBadge,
+                    {
+                      backgroundColor: isWolf
+                        ? "rgba(158, 42, 43, 0.25)"
+                        : "rgba(212, 175, 55, 0.2)",
+                      borderColor: isWolf ? colors.danger : colors.primary,
+                    },
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.roleCount,
+                      { color: isWolf ? colors.danger : colors.primary },
+                    ]}
+                  >
+                    ×{quantity}
+                  </Text>
+                </View>
+              </View>
+            );
+          })}
+
           {(setup.roleQuantities.witch || 0) > 0 && (
             <View
-              style={[styles.potionSummary, { borderTopColor: colors.border }]}
+              style={[styles.potionSummary, { borderTopColor: "rgba(212, 175, 55, 0.25)" }]}
             >
               <Text
                 style={[
                   styles.potionTitle,
                   {
-                    color: colors.textPrimary,
+                    color: colors.primary,
                     textAlign: isRTL ? "right" : "left",
                   },
                 ]}
               >
-                {t("witchConfiguration")}
+                ◈ {t("witchConfiguration").toUpperCase()} ◈
               </Text>
               <Text
                 style={[
@@ -154,7 +199,7 @@ export default function DistributionConfirmationScreen({ navigation }) {
                   },
                 ]}
               >
-                {t("healingPotions")}: {setup.witchHealingPotions}
+                🧪 {t("healingPotions")}: {setup.witchHealingPotions}
               </Text>
               <Text
                 style={[
@@ -165,16 +210,18 @@ export default function DistributionConfirmationScreen({ navigation }) {
                   },
                 ]}
               >
-                {t("poisonPotions")}: {setup.witchPoisonPotions}
+                ☠️ {t("poisonPotions")}: {setup.witchPoisonPotions}
               </Text>
             </View>
           )}
-        </View>
+        </GothicCard>
 
         {validation.valid ? (
-          <Text style={[styles.good, { color: colors.success }]}>
-            {t("everythingLooksGood")}
-          </Text>
+          <View style={styles.validBanner}>
+            <Text style={[styles.good, { color: colors.success }]}>
+              ✓ {t("everythingLooksGood").toUpperCase()}
+            </Text>
+          </View>
         ) : (
           validation.errors.map((err) => (
             <Text
@@ -184,25 +231,30 @@ export default function DistributionConfirmationScreen({ navigation }) {
                 { color: colors.danger, textAlign: isRTL ? "right" : "left" },
               ]}
             >
-              {t(errorKeyFor(err.code), err.params)}
+              ⚠ {t(errorKeyFor(err.code), err.params)}
             </Text>
           ))
         )}
       </ScrollView>
 
       <View style={styles.footer}>
-        <PrimaryButton
+        <GameButton
           label={t("startDistribution")}
           onPress={handleStart}
           disabled={!validation.valid}
+          variant="gold"
+          size="large"
+          hasOrnaments
         />
-        <PrimaryButton
+        <GameButton
           label={t("editSetup")}
           onPress={() => navigation.goBack()}
-          variant="outline"
-          style={{ marginTop: 10 }}
+          variant="iron"
+          size="regular"
+          style={{ marginTop: spacing.xs }}
         />
       </View>
+
       <ConfirmDialog
         visible={leaveVisible}
         title={t("leaveConfirmTitle")}
@@ -221,55 +273,100 @@ export default function DistributionConfirmationScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-  scroll: { paddingTop: spacing.sm, paddingBottom: spacing.lg },
-  topBar: { alignItems: "flex-start", marginBottom: spacing.lg },
-  homeButton: { minWidth: 100 },
+  scroll: { paddingTop: spacing.xs, paddingBottom: spacing.lg },
+  topBar: { alignItems: "flex-start", marginBottom: spacing.sm },
+  homeButton: { minWidth: 90 },
+  headerCard: {
+    padding: spacing.lg,
+    alignItems: "center",
+    marginBottom: spacing.md,
+    gap: spacing.xs,
+  },
+  crest: {
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    borderWidth: 2,
+    borderColor: "#D4AF37",
+    backgroundColor: "rgba(212, 175, 55, 0.12)",
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: spacing.xs,
+    ...gothicElevation.goldGlow,
+  },
+  crestIcon: { fontSize: 28 },
+  kicker: {
+    letterSpacing: 2,
+    fontWeight: "700",
+    marginBottom: 2,
+  },
   title: {
     ...typography.screen,
+    fontWeight: "900",
+    letterSpacing: 1.5,
     marginBottom: spacing.xs,
     textAlign: "center",
   },
   playerCount: {
-    ...typography.body,
-    marginBottom: spacing.xl,
+    fontWeight: "800",
+    letterSpacing: 1,
     textAlign: "center",
   },
   card: {
-    borderRadius: radii.lg,
-    borderWidth: 1,
-    padding: spacing.lg,
-    gap: spacing.md,
-    ...elevation.low,
+    padding: spacing.md,
+    gap: spacing.xs,
   },
   row: {
-    alignItems: "flex-start",
+    alignItems: "center",
     justifyContent: "space-between",
+    borderWidth: gothicBorders.beveled,
+    borderRadius: gothicBorders.radii.subtle,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
     gap: spacing.sm,
+    minHeight: 52,
   },
-  icon: { fontSize: 20, width: 30 },
+  icon: { width: 34, height: 34 },
   roleName: {
-    ...typography.card,
-    fontWeight: "700",
+    fontWeight: "800",
+    letterSpacing: 0.8,
     flex: 1,
     minWidth: 0,
-    flexShrink: 1,
     paddingHorizontal: 8,
   },
-  roleCount: { ...typography.card, flexShrink: 0, paddingTop: 1 },
+  quantityBadge: {
+    borderWidth: 1,
+    borderRadius: gothicBorders.radii.subtle,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 2,
+  },
+  roleCount: { fontWeight: "900", fontSize: 16 },
+  validBanner: {
+    marginTop: spacing.md,
+    padding: spacing.sm,
+    backgroundColor: "rgba(46, 125, 50, 0.15)",
+    borderRadius: gothicBorders.radii.subtle,
+    borderWidth: 1,
+    borderColor: "#2E7D32",
+    alignItems: "center",
+  },
   good: {
-    marginTop: spacing.xl,
-    ...typography.body,
-    fontWeight: "700",
+    fontWeight: "900",
+    letterSpacing: 1,
     textAlign: "center",
   },
   error: {
-    marginTop: spacing.xl,
-    ...typography.body,
+    marginTop: spacing.md,
     fontWeight: "700",
     textAlign: "center",
   },
-  potionSummary: { borderTopWidth: 1, paddingTop: spacing.md, gap: spacing.xs },
-  potionTitle: { ...typography.section },
-  potionText: { ...typography.helper },
-  footer: { paddingVertical: spacing.lg },
+  potionSummary: {
+    borderTopWidth: 1,
+    paddingTop: spacing.md,
+    gap: spacing.xs,
+    marginTop: spacing.sm,
+  },
+  potionTitle: { fontWeight: "900", letterSpacing: 1 },
+  potionText: { fontWeight: "600" },
+  footer: { paddingVertical: spacing.md, gap: spacing.xs },
 });

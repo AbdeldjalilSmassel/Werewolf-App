@@ -6,12 +6,14 @@ import {
   radii,
   typography,
   getTypography,
-  elevation,
+  gothicBorders,
+  gothicElevation,
 } from "../theme";
 import { useI18n } from "../i18n";
 import { useGame } from "../context/GameContext";
 import ScreenContainer from "../components/ScreenContainer";
-import PrimaryButton from "../components/PrimaryButton";
+import GameButton from "../components/GameButton";
+import GothicCard from "../components/GothicCard";
 
 export default function SecretWordScreen({ navigation }) {
   const { colors } = useTheme();
@@ -35,38 +37,50 @@ export default function SecretWordScreen({ navigation }) {
   };
 
   return (
-    <ScreenContainer>
+    <ScreenContainer phase="twilight">
       <View style={styles.header}>
-        <PrimaryButton
-          label={t("back")}
+        <GameButton
+          label={`← ${t("back")}`}
           onPress={() => navigation.goBack()}
-          variant="outline"
+          variant="iron"
+          size="compact"
           style={[
             styles.back,
             { alignSelf: isRTL ? "flex-end" : "flex-start" },
           ]}
         />
-        <Text
-          style={[
-            styles.title,
-            type.title,
-            { color: colors.textPrimary, textAlign: isRTL ? "right" : "left" },
-          ]}
-        >
-          {t("secretWord")}
-        </Text>
-        <Text
-          style={[
-            styles.hint,
-            type.body,
-            {
-              color: colors.textSecondary,
-              textAlign: isRTL ? "right" : "left",
-            },
-          ]}
-        >
-          {t("secretWordHint")}
-        </Text>
+        <View style={styles.headingWrap}>
+          <Text
+            style={[
+              styles.kicker,
+              type.caption,
+              { color: colors.textSecondary, textAlign: isRTL ? "right" : "left" },
+            ]}
+          >
+            ◈ SACRED PASS-PHRASE ◈
+          </Text>
+          <Text
+            style={[
+              styles.title,
+              type.screen,
+              { color: colors.textPrimary, textAlign: isRTL ? "right" : "left" },
+            ]}
+          >
+            {t("secretWord").toUpperCase()}
+          </Text>
+          <Text
+            style={[
+              styles.hint,
+              type.body,
+              {
+                color: colors.textSecondary,
+                textAlign: isRTL ? "right" : "left",
+              },
+            ]}
+          >
+            {t("secretWordHint")}
+          </Text>
+        </View>
       </View>
       <ScrollView
         style={styles.content}
@@ -88,7 +102,7 @@ export default function SecretWordScreen({ navigation }) {
             {
               color: colors.textPrimary,
               backgroundColor: colors.surface,
-              borderColor: error ? colors.danger : colors.border,
+              borderColor: error ? colors.danger : colors.borderStrong,
               textAlign: isRTL ? "right" : "left",
             },
           ]}
@@ -96,36 +110,44 @@ export default function SecretWordScreen({ navigation }) {
         />
         {error && (
           <Text style={[styles.error, type.helper, { color: colors.danger }]}>
-            {t("secretWordRequired")}
+            ⚠ {t("secretWordRequired")}
           </Text>
         )}
-        <PrimaryButton
+        <GameButton
           label={t("saveSecretWord")}
           onPress={save}
+          variant="gold"
+          size="large"
+          hasOrnaments
           style={styles.action}
         />
         {visible && (
-          <View
-            style={[
-              styles.wordPanel,
-              { backgroundColor: colors.surface, borderColor: colors.border },
-            ]}
+          <GothicCard
+            variant="gold"
+            elevated
+            style={styles.wordPanel}
           >
-            <Text style={styles.wordLabel}>{t("secretWord")}</Text>
+            <View style={styles.lockCrest}>
+              <Text style={{ fontSize: 28 }}>🔐</Text>
+            </View>
+            <Text style={[styles.wordLabel, { color: colors.textSecondary }]}>
+              ◈ {t("secretWord").toUpperCase()} ◈
+            </Text>
             <Text
               adjustsFontSizeToFit
               style={[styles.word, type.display, { color: colors.primary }]}
             >
               {secretWord}
             </Text>
-          </View>
+          </GothicCard>
         )}
         {!!secretWord && (
           <View style={styles.visibilityControl}>
-            <PrimaryButton
+            <GameButton
               label={visible ? t("hideSecretWord") : t("showSecretWord")}
               onPress={() => setVisible((current) => !current)}
-              variant="outline"
+              variant="iron"
+              size="regular"
             />
           </View>
         )}
@@ -135,47 +157,61 @@ export default function SecretWordScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-  header: { paddingTop: spacing.sm },
-  back: { minWidth: 84 },
+  header: { paddingTop: spacing.xs },
+  back: { minWidth: 90 },
+  headingWrap: { marginTop: spacing.md },
+  kicker: { letterSpacing: 2, fontWeight: "700", marginBottom: 2 },
   title: {
-    ...typography.title,
-    marginTop: spacing.xl,
+    fontWeight: "900",
+    letterSpacing: 1.5,
   },
-  hint: { ...typography.body, marginTop: spacing.xs },
-  content: { flex: 1, paddingTop: spacing.xl },
+  hint: { marginTop: spacing.xs, lineHeight: 22 },
+  content: { flex: 1, paddingTop: spacing.md },
   contentInner: { paddingBottom: spacing.xl },
   input: {
     minHeight: 54,
-    borderWidth: 1,
-    borderRadius: radii.md,
+    borderWidth: gothicBorders.beveled,
+    borderRadius: gothicBorders.radii.subtle,
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.md,
     ...typography.body,
   },
-  error: { marginTop: spacing.sm, ...typography.helper },
-  action: { marginTop: spacing.lg },
+  error: { marginTop: spacing.sm, fontWeight: "700" },
+  action: { marginTop: spacing.md },
   wordPanel: {
-    minHeight: 220,
+    minHeight: 180,
     marginTop: spacing.xl,
-    borderWidth: 1,
-    borderRadius: radii.lg,
     padding: spacing.xl,
     alignItems: "center",
     justifyContent: "center",
-    ...elevation.low,
   },
-  visibilityControl: { marginTop: spacing.lg },
+  lockCrest: {
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    borderWidth: 2,
+    borderColor: "#D4AF37",
+    backgroundColor: "rgba(212, 175, 55, 0.12)",
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: spacing.xs,
+    ...gothicElevation.goldGlow,
+  },
+  visibilityControl: { marginTop: spacing.md },
   wordLabel: {
-    ...typography.caption,
     letterSpacing: 2,
-    textTransform: "uppercase",
+    fontWeight: "700",
+    fontSize: 12,
   },
   word: {
     width: "100%",
     maxWidth: "100%",
     flexShrink: 1,
-    marginTop: spacing.lg,
-    ...typography.display,
+    marginTop: spacing.md,
+    fontSize: 32,
+    lineHeight: 38,
+    fontWeight: "900",
+    letterSpacing: 2,
     textAlign: "center",
   },
 });

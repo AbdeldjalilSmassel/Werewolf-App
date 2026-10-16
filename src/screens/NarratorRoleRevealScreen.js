@@ -1,11 +1,12 @@
 import React from "react";
 import { View, Text, StyleSheet } from "react-native";
-import { useTheme, radii, spacing, getTypography, elevation } from "../theme";
+import { useTheme, radii, spacing, getTypography, gothicBorders, gothicElevation } from "../theme";
 import { useI18n } from "../i18n";
 import { useGame } from "../context/GameContext";
 import { getRoleById } from "../data/roles";
 import ScreenContainer from "../components/ScreenContainer";
-import PrimaryButton from "../components/PrimaryButton";
+import GameButton from "../components/GameButton";
+import GothicCard from "../components/GothicCard";
 import RoleEmblem from "../components/RoleEmblem";
 
 export default function NarratorRoleRevealScreen({ navigation, route }) {
@@ -19,46 +20,62 @@ export default function NarratorRoleRevealScreen({ navigation, route }) {
 
   if (!assignment || !role) {
     return (
-      <ScreenContainer>
-        <PrimaryButton label={t("back")} onPress={() => navigation.goBack()} />
+      <ScreenContainer phase="night">
+        <GameButton label={t("back")} onPress={() => navigation.goBack()} variant="iron" />
       </ScreenContainer>
     );
   }
 
+  const isWerewolf = role.faction === "werewolves";
+
   return (
-    <ScreenContainer>
+    <ScreenContainer phase={isWerewolf ? "night" : "twilight"}>
       <View style={styles.content}>
-        <Text style={[styles.eyebrow, type.caption, { color: colors.accent }]}>
-          {t("rosterTitle")}
+        <Text style={[styles.eyebrow, type.caption, { color: colors.textSecondary }]}>
+          ◈ {t("rosterTitle").toUpperCase()} ◈
         </Text>
         <Text
-          style={[styles.playerName, type.title, { color: colors.textPrimary }]}
+          style={[styles.playerName, type.display, { color: colors.textPrimary }]}
         >
           {assignment.playerName}
         </Text>
-        <RoleEmblem role={role} icon={role.icon} />
-        <Text
-          style={[styles.roleName, type.display, { color: colors.primary }]}
-        >
-          {localize(role.names)}
-        </Text>
+        <RoleEmblem role={role} icon={role.icon} size={150} />
         <Text
           style={[
-            styles.description,
-            type.body,
-            {
-              color: colors.textSecondary,
-              textAlign: isRTL ? "right" : "left",
-              backgroundColor: colors.surface,
-              borderColor: colors.border,
-            },
+            styles.roleName,
+            type.display,
+            { color: isWerewolf ? colors.danger : colors.primary },
           ]}
         >
-          {localize(role.detailedDescriptions)}
+          {localize(role.names).toUpperCase()}
         </Text>
+        <GothicCard
+          variant={isWerewolf ? "crimson" : "gold"}
+          elevated
+          style={styles.descriptionCard}
+        >
+          <Text
+            style={[
+              styles.description,
+              type.body,
+              {
+                color: colors.textPrimary,
+                textAlign: isRTL ? "right" : "left",
+              },
+            ]}
+          >
+            {localize(role.detailedDescriptions)}
+          </Text>
+        </GothicCard>
       </View>
       <View style={styles.footer}>
-        <PrimaryButton label={t("done")} onPress={() => navigation.goBack()} />
+        <GameButton
+          label={t("done")}
+          onPress={() => navigation.goBack()}
+          variant="gold"
+          size="large"
+          hasOrnaments
+        />
       </View>
     </ScreenContainer>
   );
@@ -69,19 +86,20 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: "center",
     alignItems: "center",
-    padding: spacing.lg,
-    gap: spacing.md,
+    padding: spacing.md,
+    gap: spacing.sm,
   },
-  eyebrow: { letterSpacing: 1.5, textTransform: "uppercase" },
-  playerName: { textAlign: "center" },
-  roleName: { fontSize: 30, textAlign: "center" },
-  description: {
+  eyebrow: { letterSpacing: 2, fontWeight: "700" },
+  playerName: { textAlign: "center", fontWeight: "900", letterSpacing: 1 },
+  roleName: { fontSize: 28, lineHeight: 34, textAlign: "center", fontWeight: "900", letterSpacing: 1.2 },
+  descriptionCard: {
     width: "100%",
     maxWidth: 520,
-    borderRadius: radii.md,
-    borderWidth: 1,
+    marginTop: spacing.xs,
     padding: spacing.lg,
-    ...elevation.low,
+  },
+  description: {
+    lineHeight: 22,
   },
   footer: { paddingBottom: spacing.lg },
 });

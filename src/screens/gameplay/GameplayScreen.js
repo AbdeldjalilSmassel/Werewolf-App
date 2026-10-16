@@ -5,13 +5,14 @@ import {
   spacing,
   radii,
   getTypography,
-  elevation,
+  gothicBorders,
+  gothicElevation,
 } from "../../theme";
 import { useI18n } from "../../i18n";
 import { useGame } from "../../context/GameContext";
-import { GAME_PHASES, GAME_MODES } from "../../game/engine/constants";
+import { GAME_PHASES, GAME_MODES, WINNERS } from "../../game/engine/constants";
 import ScreenContainer from "../../components/ScreenContainer";
-import PrimaryButton from "../../components/PrimaryButton";
+import GameButton from "../../components/GameButton";
 import ConfirmDialog from "../../components/ConfirmDialog";
 
 // Sub-views
@@ -80,7 +81,7 @@ export default function GameplayScreen({ navigation }) {
 
   if (!gameState) {
     return (
-      <ScreenContainer style={styles.center}>
+      <ScreenContainer style={styles.center} phase="twilight">
         <Text style={[styles.loadingText, { color: colors.textPrimary }]}>
           Loading Game...
         </Text>
@@ -109,31 +110,51 @@ export default function GameplayScreen({ navigation }) {
     navigation.navigate("Completion");
   };
 
+  // Select dynamic backdrop lighting mood
+  let containerPhase = "night";
+  if (phase === GAME_PHASES.NIGHT_INTRO || phase === GAME_PHASES.NIGHT_ACTION) {
+    containerPhase = "night";
+  } else if (phase === GAME_PHASES.DAYBREAK) {
+    containerPhase = "day";
+  } else if (phase === GAME_PHASES.DISCUSSION || phase === GAME_PHASES.MAYOR_ELECTION) {
+    containerPhase = "day";
+  } else if (
+    phase === GAME_PHASES.VOTING ||
+    phase === GAME_PHASES.VOTE_RESOLUTION ||
+    phase === GAME_PHASES.DEATH_TRIGGER
+  ) {
+    containerPhase = "trial";
+  } else if (phase === GAME_PHASES.GAME_OVER) {
+    containerPhase = gameState?.winner === WINNERS.WEREWOLF ? "wolfWin" : "win";
+  }
+
   // Phase title helper
   let phaseTitle = "";
   if (phase === GAME_PHASES.NIGHT_INTRO || phase === GAME_PHASES.NIGHT_ACTION) {
-    phaseTitle = `🌙 Night ${nightNumber || 1}`;
+    phaseTitle = `🌙 NIGHT ${nightNumber || 1}`;
   } else if (phase === GAME_PHASES.DAYBREAK) {
-    phaseTitle = `☀️ Morning ${nightNumber || 1}`;
+    phaseTitle = `☀️ MORNING ${nightNumber || 1}`;
+  } else if (phase === GAME_PHASES.MAYOR_ELECTION) {
+    phaseTitle = `🎖️ MAYOR ELECTION`;
   } else if (phase === GAME_PHASES.DISCUSSION) {
-    phaseTitle = `🗣️ Day ${dayNumber || nightNumber || 1}`;
+    phaseTitle = `🗣️ DAY ${dayNumber || nightNumber || 1}`;
   } else if (phase === GAME_PHASES.VOTING || phase === GAME_PHASES.VOTE_RESOLUTION) {
-    phaseTitle = `⚖️ Vote ${dayNumber || nightNumber || 1}`;
+    phaseTitle = `⚖️ TRIBUNAL ${dayNumber || nightNumber || 1}`;
   } else if (phase === GAME_PHASES.DEATH_TRIGGER) {
-    phaseTitle = "🏹 Death Action";
+    phaseTitle = "🏹 DYING ACTION";
   } else if (phase === GAME_PHASES.GAME_OVER) {
-    phaseTitle = "🏆 Game Over";
+    phaseTitle = "🏆 GAME OVER";
   }
 
   return (
-    <ScreenContainer style={styles.container}>
+    <ScreenContainer style={styles.container} phase={containerPhase}>
       {/* Top Gameplay Bar */}
       <View
         style={[
           styles.topBar,
           {
             backgroundColor: colors.surface,
-            borderColor: colors.border,
+            borderColor: colors.borderStrong,
             flexDirection: isRTL ? "row-reverse" : "row",
           },
         ]}
@@ -155,13 +176,14 @@ export default function GameplayScreen({ navigation }) {
               { color: colors.textSecondary, textAlign: isRTL ? "right" : "left" },
             ]}
           >
-            {livingCount} living players
+            ◈ {livingCount} LIVING SURVIVORS ◈
           </Text>
         </View>
 
-        <PrimaryButton
+        <GameButton
           label={t("close")}
-          variant="outline"
+          variant="iron"
+          size="compact"
           onPress={() => setLeaveModalVisible(true)}
           style={styles.exitBtn}
         />
@@ -302,18 +324,18 @@ const styles = StyleSheet.create({
   center: { flex: 1, justifyContent: "center", alignItems: "center" },
   loadingText: { fontSize: 18, fontWeight: "700" },
   topBar: {
-    borderWidth: 1,
-    borderRadius: radii.lg,
+    borderWidth: gothicBorders.beveled,
+    borderRadius: gothicBorders.radii.subtle,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
     alignItems: "center",
     justifyContent: "space-between",
     marginBottom: spacing.sm,
-    ...elevation.low,
+    ...gothicElevation.low,
   },
   phaseInfo: { flex: 1 },
-  phaseTitle: { fontSize: 18, fontWeight: "900" },
-  livingCount: { fontWeight: "700" },
-  exitBtn: { minHeight: 38, paddingHorizontal: spacing.md },
+  phaseTitle: { fontSize: 18, fontWeight: "900", letterSpacing: 1 },
+  livingCount: { fontWeight: "700", letterSpacing: 0.8, marginTop: 1 },
+  exitBtn: { minWidth: 70 },
   viewContainer: { flex: 1 },
 });
