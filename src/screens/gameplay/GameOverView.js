@@ -5,12 +5,14 @@ import {
   spacing,
   radii,
   getTypography,
-  elevation,
+  gothicBorders,
+  gothicElevation,
 } from "../../theme";
 import { useI18n } from "../../i18n";
 import { WINNERS } from "../../game/engine/constants";
 import { getRoleById } from "../../data/roles";
-import PrimaryButton from "../../components/PrimaryButton";
+import GameButton from "../../components/GameButton";
+import GothicCard from "../../components/GothicCard";
 import RoleIcon from "../../components/RoleIcon";
 
 export default function GameOverView({
@@ -28,23 +30,33 @@ export default function GameOverView({
   let victoryTitle = t("gameOverTitle");
   let victoryColor = colors.primary;
   let victoryIcon = "🏆";
+  let victoryVariant = "gold";
+  let victoryKicker = "THE CURTAIN FALLS";
 
   if (winner === WINNERS.VILLAGE) {
     victoryTitle = t("villageWins");
     victoryColor = colors.success;
     victoryIcon = "🌾";
+    victoryVariant = "gold";
+    victoryKicker = "VICTORY FOR MILLERS HOLLOW";
   } else if (winner === WINNERS.WEREWOLF) {
     victoryTitle = t("werewolvesWin");
     victoryColor = colors.danger;
     victoryIcon = "🐺";
+    victoryVariant = "crimson";
+    victoryKicker = "BLOOD MOON OVER THE VILLAGE";
   } else if (winner === WINNERS.LOVERS) {
     victoryTitle = t("loversWins");
     victoryColor = colors.accent;
     victoryIcon = "💘";
+    victoryVariant = "gold";
+    victoryKicker = "LOVE TRIUMPHS OVER DEATH";
   } else if (winner === WINNERS.DRAW) {
     victoryTitle = t("drawGame");
     victoryColor = colors.textSecondary;
-    victoryIcon = "💀";
+    victoryIcon = "⚔️";
+    victoryVariant = "dark";
+    victoryKicker = "NO SURVIVORS REMAIN";
   }
 
   const livingPlayers = players.filter((p) => p.alive);
@@ -56,25 +68,64 @@ export default function GameOverView({
       contentContainerStyle={styles.content}
       showsVerticalScrollIndicator={false}
     >
-      <View
-        style={[
-          styles.victoryCard,
-          {
-            backgroundColor: victoryColor + "18",
-            borderColor: victoryColor,
-          },
-        ]}
+      <GothicCard
+        variant={victoryVariant}
+        elevated
+        style={styles.victoryCard}
       >
-        <Text style={styles.victoryIcon}>{victoryIcon}</Text>
+        <View
+          style={[
+            styles.victoryCrest,
+            {
+              borderColor: victoryVariant === "crimson" ? colors.danger : "#D4AF37",
+              backgroundColor:
+                victoryVariant === "crimson"
+                  ? "rgba(158, 42, 43, 0.25)"
+                  : "rgba(212, 175, 55, 0.15)",
+            },
+            victoryVariant === "crimson"
+              ? gothicElevation.crimsonGlow
+              : gothicElevation.goldGlow,
+          ]}
+        >
+          <Text style={styles.victoryIcon}>{victoryIcon}</Text>
+        </View>
+
+        <Text
+          style={[
+            styles.kicker,
+            type.caption,
+            { color: colors.textSecondary },
+          ]}
+        >
+          ◈ {victoryKicker} ◈
+        </Text>
+
         <Text
           style={[
             styles.victoryTitle,
-            type.screen,
-            { color: victoryColor, textAlign: "center" },
+            type.display,
+            {
+              color: victoryVariant === "crimson" ? colors.danger : colors.primary,
+              textAlign: "center",
+            },
           ]}
         >
-          {victoryTitle}
+          {victoryTitle.toUpperCase()}
         </Text>
+
+        <View
+          style={[
+            styles.divider,
+            {
+              backgroundColor:
+                victoryVariant === "crimson"
+                  ? "rgba(230, 57, 70, 0.35)"
+                  : "rgba(212, 175, 55, 0.35)",
+            },
+          ]}
+        />
+
         <Text
           style={[
             styles.winReason,
@@ -84,12 +135,21 @@ export default function GameOverView({
         >
           {winReason}
         </Text>
-      </View>
+      </GothicCard>
 
       {/* Surviving Players */}
       <View style={styles.section}>
-        <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>
-          Surviving Heroes ({livingPlayers.length})
+        <Text
+          style={[
+            styles.sectionTitle,
+            type.card,
+            {
+              color: colors.primary,
+              textAlign: isRTL ? "right" : "left",
+            },
+          ]}
+        >
+          ◈ SURVIVING HEROES ({livingPlayers.length}) ◈
         </Text>
         <View style={styles.playerList}>
           {livingPlayers.map((player) => {
@@ -101,7 +161,7 @@ export default function GameOverView({
                   styles.playerRow,
                   {
                     backgroundColor: colors.surface,
-                    borderColor: colors.border,
+                    borderColor: colors.borderStrong,
                     flexDirection: isRTL ? "row-reverse" : "row",
                   },
                 ]}
@@ -116,12 +176,17 @@ export default function GameOverView({
                 >
                   {player.name}
                 </Text>
-                <RoleIcon role={role} size={24} />
+                <RoleIcon role={role} size={28} />
                 <Text
                   style={[
                     styles.roleName,
                     type.caption,
-                    { color: colors.textSecondary },
+                    {
+                      color:
+                        role?.faction === "werewolves"
+                          ? colors.danger
+                          : colors.primary,
+                    },
                   ]}
                 >
                   {role ? localize(role.names) : player.roleId}
@@ -135,8 +200,17 @@ export default function GameOverView({
       {/* Fallen Players */}
       {deadPlayers.length > 0 && (
         <View style={styles.section}>
-          <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>
-            Fallen Players ({deadPlayers.length})
+          <Text
+            style={[
+              styles.sectionTitle,
+              type.card,
+              {
+                color: colors.textSecondary,
+                textAlign: isRTL ? "right" : "left",
+              },
+            ]}
+          >
+            ◈ THE FALLEN MARTYRS ({deadPlayers.length}) ◈
           </Text>
           <View style={styles.playerList}>
             {deadPlayers.map((player) => {
@@ -149,7 +223,7 @@ export default function GameOverView({
                     {
                       backgroundColor: colors.surfaceVariant,
                       borderColor: colors.border,
-                      opacity: 0.8,
+                      opacity: 0.75,
                       flexDirection: isRTL ? "row-reverse" : "row",
                     },
                   ]}
@@ -159,7 +233,7 @@ export default function GameOverView({
                     style={[
                       styles.playerName,
                       type.body,
-                      { color: colors.textPrimary, textAlign: isRTL ? "right" : "left" },
+                      { color: colors.textSecondary, textAlign: isRTL ? "right" : "left" },
                     ]}
                   >
                     {player.name}
@@ -169,7 +243,7 @@ export default function GameOverView({
                     style={[
                       styles.roleName,
                       type.caption,
-                      { color: colors.textSecondary },
+                      { color: colors.textTertiary },
                     ]}
                   >
                     {role ? localize(role.names) : player.roleId}
@@ -183,18 +257,23 @@ export default function GameOverView({
 
       {/* Action Buttons */}
       <View style={styles.actions}>
-        <PrimaryButton
+        <GameButton
           label={t("playAgain")}
           onPress={onPlayAgain}
+          variant="gold"
+          size="large"
+          hasOrnaments
         />
-        <PrimaryButton
+        <GameButton
           label={t("exitToRoster")}
-          variant="outline"
+          variant="iron"
+          size="regular"
           onPress={onViewRoster}
         />
-        <PrimaryButton
+        <GameButton
           label={t("returnToMainMenu")}
-          variant="outline"
+          variant="iron"
+          size="regular"
           onPress={onReturnHome}
         />
       </View>
@@ -210,29 +289,53 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.xxl,
   },
   victoryCard: {
-    borderWidth: 2,
-    borderRadius: radii.lg,
     padding: spacing.xl,
     alignItems: "center",
-    gap: spacing.sm,
-    ...elevation.medium,
+    gap: spacing.xs,
   },
-  victoryIcon: { fontSize: 56 },
-  victoryTitle: { fontWeight: "900" },
-  winReason: { lineHeight: 22, fontWeight: "600" },
+  victoryCrest: {
+    width: 76,
+    height: 76,
+    borderRadius: 38,
+    borderWidth: 2,
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: spacing.xs,
+  },
+  victoryIcon: { fontSize: 38 },
+  kicker: {
+    letterSpacing: 2,
+    fontWeight: "700",
+    marginBottom: 2,
+  },
+  victoryTitle: {
+    fontSize: 26,
+    lineHeight: 32,
+    fontWeight: "900",
+    letterSpacing: 1.5,
+  },
+  divider: {
+    width: "45%",
+    height: 1,
+    marginVertical: spacing.xs,
+  },
+  winReason: { lineHeight: 22, fontWeight: "600", paddingHorizontal: spacing.sm },
   section: { gap: spacing.sm },
-  sectionTitle: { fontSize: 16, fontWeight: "800" },
+  sectionTitle: {
+    fontSize: 15,
+    fontWeight: "900",
+    letterSpacing: 1.2,
+  },
   playerList: { gap: spacing.xs },
   playerRow: {
-    flexDirection: "row",
     alignItems: "center",
     gap: spacing.sm,
-    borderWidth: 1,
-    borderRadius: radii.md,
+    borderWidth: gothicBorders.beveled,
+    borderRadius: gothicBorders.radii.subtle,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
   },
   playerName: { flex: 1, fontWeight: "700" },
-  roleName: { fontWeight: "600" },
+  roleName: { fontWeight: "800", letterSpacing: 0.5 },
   actions: { gap: spacing.sm, marginTop: spacing.md },
 });
