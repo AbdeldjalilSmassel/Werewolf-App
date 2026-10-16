@@ -12,14 +12,16 @@ import {
   spacing,
   radii,
   getTypography,
-  elevation,
+  gothicBorders,
+  gothicElevation,
 } from "../../theme";
 import { useI18n } from "../../i18n";
 import {
   getPlayerVoteWeight,
   tallyVotes,
 } from "../../game/engine/VotingSystem";
-import PrimaryButton from "../../components/PrimaryButton";
+import GameButton from "../../components/GameButton";
+import GothicCard from "../../components/GothicCard";
 
 export default function VotingView({ gameState, onSubmitVote, onResolveVoting }) {
   const { colors } = useTheme();
@@ -47,13 +49,21 @@ export default function VotingView({ gameState, onSubmitVote, onResolveVoting })
       showsVerticalScrollIndicator={false}
     >
       {/* Header */}
-      <View
-        style={[
-          styles.headerCard,
-          { backgroundColor: colors.surface, borderColor: colors.border },
-        ]}
-      >
-        <Text style={styles.icon}>⚖️</Text>
+      <GothicCard variant="dark" elevated style={styles.headerCard}>
+        <View style={styles.scalesCrest}>
+          <Text style={styles.scalesIcon}>⚖️</Text>
+        </View>
+
+        <Text
+          style={[
+            styles.kicker,
+            type.caption,
+            { color: colors.textSecondary },
+          ]}
+        >
+          ◈ MILLERS HOLLOW TRIBUNAL ◈
+        </Text>
+
         <Text
           style={[
             styles.title,
@@ -61,8 +71,11 @@ export default function VotingView({ gameState, onSubmitVote, onResolveVoting })
             { color: colors.textPrimary, textAlign: "center" },
           ]}
         >
-          {t("votingTitle")}
+          {t("votingTitle").toUpperCase()}
         </Text>
+
+        <View style={styles.divider} />
+
         <Text
           style={[
             styles.hint,
@@ -72,12 +85,21 @@ export default function VotingView({ gameState, onSubmitVote, onResolveVoting })
         >
           {t("votingHint")}
         </Text>
-      </View>
+      </GothicCard>
 
       {/* Voters List */}
       <View style={styles.section}>
-        <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>
-          Living Voters ({Object.keys(votes).length}/{livingPlayers.length} voted)
+        <Text
+          style={[
+            styles.sectionTitle,
+            type.card,
+            {
+              color: colors.primary,
+              textAlign: isRTL ? "right" : "left",
+            },
+          ]}
+        >
+          ◈ LIVING VOTERS ({Object.keys(votes).length}/{livingPlayers.length} CAST) ◈
         </Text>
         <View style={styles.voterList}>
           {livingPlayers.map((player) => {
@@ -95,13 +117,14 @@ export default function VotingView({ gameState, onSubmitVote, onResolveVoting })
                   styles.voterRow,
                   {
                     backgroundColor: currentTargetId
-                      ? colors.surface
-                      : colors.surfaceVariant,
+                      ? "rgba(212, 175, 55, 0.12)"
+                      : colors.surface,
                     borderColor: currentTargetId
                       ? colors.primary
-                      : colors.border,
+                      : colors.borderStrong,
                     flexDirection: isRTL ? "row-reverse" : "row",
                   },
+                  currentTargetId && gothicElevation.goldGlow,
                   pressed && { opacity: 0.8 },
                 ]}
               >
@@ -115,7 +138,7 @@ export default function VotingView({ gameState, onSubmitVote, onResolveVoting })
                   >
                     {player.name}{" "}
                     {weight > 1 && (
-                      <Text style={{ color: colors.accent, fontSize: 13 }}>
+                      <Text style={{ color: colors.primary, fontSize: 13, fontWeight: "800" }}>
                         (Mayor • 2 votes)
                       </Text>
                     )}
@@ -126,8 +149,8 @@ export default function VotingView({ gameState, onSubmitVote, onResolveVoting })
                     styles.targetBadge,
                     {
                       backgroundColor: currentTargetId
-                        ? colors.primary + "22"
-                        : colors.background,
+                        ? "rgba(212, 175, 55, 0.25)"
+                        : "transparent",
                       borderColor: currentTargetId
                         ? colors.primary
                         : colors.border,
@@ -139,7 +162,8 @@ export default function VotingView({ gameState, onSubmitVote, onResolveVoting })
                       color: currentTargetId
                         ? colors.primary
                         : colors.textSecondary,
-                      fontWeight: "700",
+                      fontWeight: "800",
+                      letterSpacing: 0.5,
                     }}
                   >
                     {currentTargetId === "abstain"
@@ -156,18 +180,26 @@ export default function VotingView({ gameState, onSubmitVote, onResolveVoting })
       </View>
 
       {/* Live Tally Preview */}
-      <View
-        style={[
-          styles.tallyCard,
-          { backgroundColor: colors.surfaceElevated, borderColor: colors.border },
-        ]}
+      <GothicCard
+        variant="crimson"
+        elevated
+        style={styles.tallyCard}
       >
-        <Text style={[styles.tallyTitle, { color: colors.textPrimary }]}>
-          📊 {t("voteTallyTitle")}
+        <Text
+          style={[
+            styles.tallyTitle,
+            type.card,
+            {
+              color: colors.danger,
+              textAlign: isRTL ? "right" : "left",
+            },
+          ]}
+        >
+          ⚔ {t("voteTallyTitle").toUpperCase()}
         </Text>
         {Object.keys(tally).length === 0 ? (
-          <Text style={[type.caption, { color: colors.textSecondary }]}>
-            No votes cast yet.
+          <Text style={[type.caption, { color: colors.textSecondary, textAlign: isRTL ? "right" : "left" }]}>
+            No votes cast yet. The gallows await a verdict.
           </Text>
         ) : (
           <View style={styles.tallyList}>
@@ -186,17 +218,21 @@ export default function VotingView({ gameState, onSubmitVote, onResolveVoting })
                       styles.tallyRow,
                       {
                         backgroundColor: isLeader
-                          ? colors.danger + "18"
+                          ? "rgba(158, 42, 43, 0.3)"
                           : colors.surface,
                         borderColor: isLeader ? colors.danger : colors.border,
                         flexDirection: isRTL ? "row-reverse" : "row",
                       },
+                      isLeader && gothicElevation.crimsonGlow,
                     ]}
                   >
                     <Text
                       style={[
                         styles.tallyPlayerName,
-                        { color: colors.textPrimary },
+                        {
+                          color: isLeader ? "#FDE68A" : colors.textPrimary,
+                          fontWeight: isLeader ? "900" : "700",
+                        },
                       ]}
                     >
                       {targetPlayer?.name || targetId}
@@ -214,11 +250,14 @@ export default function VotingView({ gameState, onSubmitVote, onResolveVoting })
               })}
           </View>
         )}
-      </View>
+      </GothicCard>
 
-      <PrimaryButton
+      <GameButton
         label={t("resolveVote")}
         onPress={onResolveVoting}
+        variant="crimson"
+        size="large"
+        hasOrnaments
         style={styles.resolveButton}
       />
 
@@ -230,24 +269,19 @@ export default function VotingView({ gameState, onSubmitVote, onResolveVoting })
         onRequestClose={() => setActiveVoter(null)}
       >
         <View style={styles.modalOverlay}>
-          <View
-            style={[
-              styles.modalCard,
-              { backgroundColor: colors.surface, borderColor: colors.border },
-            ]}
-          >
+          <GothicCard variant="gold" elevated style={styles.modalCard}>
             <Text
               style={[
                 styles.modalTitle,
                 type.card,
-                { color: colors.textPrimary, textAlign: "center" },
+                { color: colors.primary, textAlign: "center" },
               ]}
             >
-              Vote for {activeVoter?.name}
+              ◈ CAST VOTE FOR {activeVoter?.name?.toUpperCase()} ◈
             </Text>
 
             <ScrollView
-              style={{ maxHeight: 300 }}
+              style={{ maxHeight: 320 }}
               contentContainerStyle={{ gap: spacing.xs }}
             >
               {livingPlayers
@@ -259,8 +293,8 @@ export default function VotingView({ gameState, onSubmitVote, onResolveVoting })
                     style={[
                       styles.targetOption,
                       {
-                        backgroundColor: colors.surfaceVariant,
-                        borderColor: colors.border,
+                        backgroundColor: colors.surface,
+                        borderColor: colors.borderStrong,
                       },
                     ]}
                   >
@@ -283,6 +317,7 @@ export default function VotingView({ gameState, onSubmitVote, onResolveVoting })
                   {
                     backgroundColor: colors.surfaceElevated,
                     borderColor: colors.border,
+                    borderStyle: "dashed",
                   },
                 ]}
               >
@@ -290,7 +325,7 @@ export default function VotingView({ gameState, onSubmitVote, onResolveVoting })
                 <Text
                   style={[
                     styles.targetOptionText,
-                    { color: colors.textSecondary },
+                    { color: colors.textSecondary, fontStyle: "italic" },
                   ]}
                 >
                   {t("abstain")}
@@ -298,12 +333,14 @@ export default function VotingView({ gameState, onSubmitVote, onResolveVoting })
               </Pressable>
             </ScrollView>
 
-            <PrimaryButton
+            <GameButton
               label={t("cancel")}
-              variant="outline"
+              variant="iron"
+              size="regular"
               onPress={() => setActiveVoter(null)}
+              style={{ marginTop: spacing.xs }}
             />
-          </View>
+          </GothicCard>
         </View>
       </Modal>
     </ScrollView>
@@ -314,81 +351,105 @@ const styles = StyleSheet.create({
   container: { flex: 1 },
   content: {
     padding: spacing.md,
-    gap: spacing.lg,
+    gap: spacing.md,
     paddingBottom: spacing.xxl,
   },
   headerCard: {
-    borderWidth: 1,
-    borderRadius: radii.lg,
-    padding: spacing.lg,
+    padding: spacing.xl,
     alignItems: "center",
     gap: spacing.xs,
-    ...elevation.low,
   },
-  icon: { fontSize: 44, marginBottom: spacing.xs },
-  title: { fontWeight: "900" },
-  hint: { marginTop: spacing.xs, lineHeight: 22 },
+  scalesCrest: {
+    width: 68,
+    height: 68,
+    borderRadius: 34,
+    borderWidth: 2,
+    borderColor: "#D4AF37",
+    backgroundColor: "rgba(212, 175, 55, 0.12)",
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: spacing.xs,
+    ...gothicElevation.goldGlow,
+  },
+  scalesIcon: { fontSize: 32 },
+  kicker: {
+    letterSpacing: 2,
+    fontWeight: "700",
+  },
+  title: {
+    fontWeight: "900",
+    letterSpacing: 1.5,
+  },
+  divider: {
+    width: "45%",
+    height: 1,
+    backgroundColor: "rgba(212, 175, 55, 0.35)",
+    marginVertical: spacing.xs,
+  },
+  hint: {
+    lineHeight: 22,
+    paddingHorizontal: spacing.sm,
+  },
   section: { gap: spacing.sm },
-  sectionTitle: { fontSize: 16, fontWeight: "800" },
+  sectionTitle: {
+    fontSize: 15,
+    fontWeight: "900",
+    letterSpacing: 1.2,
+  },
   voterList: { gap: spacing.xs },
   voterRow: {
-    borderWidth: 1,
-    borderRadius: radii.md,
+    borderWidth: gothicBorders.beveled,
+    borderRadius: gothicBorders.radii.subtle,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
     alignItems: "center",
     gap: spacing.sm,
-    minHeight: 48,
+    minHeight: 52,
   },
-  voterName: { fontWeight: "700", fontSize: 15 },
+  voterName: { fontWeight: "700", fontSize: 16 },
   targetBadge: {
     borderWidth: 1,
-    borderRadius: radii.sm,
+    borderRadius: gothicBorders.radii.subtle,
     paddingHorizontal: spacing.sm,
     paddingVertical: 4,
   },
   tallyCard: {
-    borderWidth: 1,
-    borderRadius: radii.lg,
     padding: spacing.md,
     gap: spacing.sm,
   },
-  tallyTitle: { fontSize: 16, fontWeight: "900" },
+  tallyTitle: { fontSize: 16, fontWeight: "900", letterSpacing: 1.2 },
   tallyList: { gap: spacing.xs },
   tallyRow: {
-    borderWidth: 1,
-    borderRadius: radii.sm,
+    borderWidth: gothicBorders.beveled,
+    borderRadius: gothicBorders.radii.subtle,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
     alignItems: "center",
     justifyContent: "space-between",
   },
-  tallyPlayerName: { fontWeight: "700" },
-  tallyVotesCount: { fontWeight: "900" },
-  resolveButton: { width: "100%", marginTop: spacing.md },
+  tallyPlayerName: { fontSize: 15 },
+  tallyVotesCount: { fontWeight: "900", fontSize: 15 },
+  resolveButton: { width: "100%", marginTop: spacing.xs },
   modalOverlay: {
     flex: 1,
-    backgroundColor: "rgba(0,0,0,0.6)",
+    backgroundColor: "rgba(0,0,0,0.75)",
     justifyContent: "center",
     alignItems: "center",
     padding: spacing.lg,
   },
   modalCard: {
     width: "100%",
-    maxWidth: 360,
-    borderWidth: 1,
-    borderRadius: radii.lg,
+    maxWidth: 380,
     padding: spacing.lg,
     gap: spacing.md,
-    ...elevation.high,
   },
-  modalTitle: { fontSize: 18, fontWeight: "900" },
+  modalTitle: { fontSize: 17, fontWeight: "900", letterSpacing: 1 },
   targetOption: {
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.sm,
-    borderWidth: 1,
-    borderRadius: radii.md,
+    borderWidth: gothicBorders.beveled,
+    borderRadius: gothicBorders.radii.subtle,
     padding: spacing.md,
   },
   targetOptionText: { fontSize: 16, fontWeight: "700" },

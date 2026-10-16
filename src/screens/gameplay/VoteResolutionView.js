@@ -5,10 +5,12 @@ import {
   spacing,
   radii,
   getTypography,
-  elevation,
+  gothicBorders,
+  gothicElevation,
 } from "../../theme";
 import { useI18n } from "../../i18n";
-import PrimaryButton from "../../components/PrimaryButton";
+import GameButton from "../../components/GameButton";
+import GothicCard from "../../components/GothicCard";
 
 export default function VoteResolutionView({
   gameState,
@@ -30,13 +32,19 @@ export default function VoteResolutionView({
       contentContainerStyle={styles.content}
       showsVerticalScrollIndicator={false}
     >
-      <View
-        style={[
-          styles.headerCard,
-          { backgroundColor: colors.surface, borderColor: colors.border },
-        ]}
-      >
-        <Text style={styles.icon}>⚖️</Text>
+      <GothicCard variant="dark" elevated style={styles.headerCard}>
+        <View style={styles.verdictCrest}>
+          <Text style={styles.verdictIcon}>⚖️</Text>
+        </View>
+        <Text
+          style={[
+            styles.kicker,
+            type.caption,
+            { color: colors.textSecondary },
+          ]}
+        >
+          ◈ TRIBUNAL VERDICT ◈
+        </Text>
         <Text
           style={[
             styles.title,
@@ -44,35 +52,39 @@ export default function VoteResolutionView({
             { color: colors.textPrimary, textAlign: "center" },
           ]}
         >
-          Vote Resolution
+          {t("voteResolutionTitle") || "VOTE RESOLUTION"}
         </Text>
-      </View>
+      </GothicCard>
 
-      <View
-        style={[
-          styles.resultCard,
-          {
-            backgroundColor: eliminatedPlayer
-              ? colors.danger + "18"
-              : colors.surfaceVariant,
-            borderColor: eliminatedPlayer ? colors.danger : colors.border,
-          },
-        ]}
+      <GothicCard
+        variant={eliminatedPlayer ? "crimson" : "gold"}
+        elevated
+        style={styles.resultCard}
       >
-        <Text
-          style={[
-            styles.resultText,
-            type.card,
-            {
-              color: eliminatedPlayer ? colors.danger : colors.textPrimary,
-              textAlign: isRTL ? "right" : "left",
-            },
-          ]}
+        <View
+          style={{
+            flexDirection: isRTL ? "row-reverse" : "row",
+            alignItems: "center",
+            gap: spacing.sm,
+            marginBottom: spacing.xs,
+          }}
         >
-          {eliminatedPlayer
-            ? t("eliminatedByVillage", { name: eliminatedPlayer.name })
-            : dayResults?.message || t("voteEndedInTie")}
-        </Text>
+          <Text style={{ fontSize: 26 }}>{eliminatedPlayer ? "⚰️" : "🕊️"}</Text>
+          <Text
+            style={[
+              styles.resultText,
+              type.card,
+              {
+                color: eliminatedPlayer ? colors.danger : colors.primary,
+                textAlign: isRTL ? "right" : "left",
+              },
+            ]}
+          >
+            {eliminatedPlayer
+              ? t("eliminatedByVillage", { name: eliminatedPlayer.name }).toUpperCase()
+              : (dayResults?.message || t("voteEndedInTie")).toUpperCase()}
+          </Text>
+        </View>
 
         {deaths.length > 0 && (
           <View style={styles.deathList}>
@@ -83,12 +95,14 @@ export default function VoteResolutionView({
                   styles.deathRow,
                   {
                     backgroundColor: colors.surface,
-                    borderColor: colors.border,
+                    borderColor: colors.borderStrong,
                     flexDirection: isRTL ? "row-reverse" : "row",
                   },
                 ]}
               >
-                <Text style={{ fontSize: 24 }}>⚰️</Text>
+                <View style={styles.tombstoneIconBox}>
+                  <Text style={{ fontSize: 22 }}>⚰️</Text>
+                </View>
                 <View style={{ flex: 1 }}>
                   <Text
                     style={[
@@ -101,7 +115,7 @@ export default function VoteResolutionView({
                   <Text
                     style={[
                       type.caption,
-                      { color: colors.danger, textAlign: isRTL ? "right" : "left" },
+                      { color: colors.danger, textAlign: isRTL ? "right" : "left", fontWeight: "700" },
                     ]}
                   >
                     {death.reason === "heartbreak"
@@ -115,11 +129,14 @@ export default function VoteResolutionView({
             ))}
           </View>
         )}
-      </View>
+      </GothicCard>
 
-      <PrimaryButton
+      <GameButton
         label={t("proceedToNextNight", { number: (nightNumber || 1) + 1 })}
         onPress={onProceedToNextNight}
+        variant="gold"
+        size="large"
+        hasOrnaments
         style={styles.proceedButton}
       />
     </ScrollView>
@@ -134,31 +151,54 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.xxl,
   },
   headerCard: {
-    borderWidth: 1,
-    borderRadius: radii.lg,
     padding: spacing.xl,
     alignItems: "center",
     gap: spacing.xs,
-    ...elevation.low,
   },
-  icon: { fontSize: 44, marginBottom: spacing.xs },
-  title: { fontWeight: "900" },
+  verdictCrest: {
+    width: 68,
+    height: 68,
+    borderRadius: 34,
+    borderWidth: 2,
+    borderColor: "#D4AF37",
+    backgroundColor: "rgba(212, 175, 55, 0.12)",
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: spacing.xs,
+    ...gothicElevation.goldGlow,
+  },
+  verdictIcon: { fontSize: 32 },
+  kicker: {
+    letterSpacing: 2,
+    fontWeight: "700",
+  },
+  title: {
+    fontWeight: "900",
+    letterSpacing: 1.5,
+  },
   resultCard: {
-    borderWidth: 1,
-    borderRadius: radii.lg,
     padding: spacing.lg,
     gap: spacing.md,
   },
-  resultText: { fontSize: 18, fontWeight: "900", lineHeight: 26 },
+  resultText: { fontSize: 17, fontWeight: "900", lineHeight: 24, letterSpacing: 0.8 },
   deathList: { gap: spacing.sm, marginTop: spacing.xs },
   deathRow: {
-    flexDirection: "row",
     alignItems: "center",
     gap: spacing.md,
-    borderWidth: 1,
-    borderRadius: radii.md,
+    borderWidth: gothicBorders.beveled,
+    borderRadius: gothicBorders.radii.subtle,
     padding: spacing.md,
   },
-  deadName: { fontSize: 16, fontWeight: "800" },
+  tombstoneIconBox: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: "#E63946",
+    backgroundColor: "rgba(158, 42, 43, 0.2)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  deadName: { fontSize: 16, fontWeight: "800", letterSpacing: 0.5 },
   proceedButton: { width: "100%", marginTop: spacing.md },
 });
