@@ -1,5 +1,5 @@
 import React from "react";
-import { View, Text, StyleSheet } from "react-native";
+import { View, Text, StyleSheet, ScrollView } from "react-native";
 import { useTheme, radii, spacing, getTypography, gothicBorders, gothicElevation } from "../theme";
 import { useI18n } from "../i18n";
 import { useGame } from "../context/GameContext";
@@ -30,7 +30,10 @@ export default function NarratorRoleRevealScreen({ navigation, route }) {
 
   return (
     <ScreenContainer phase={isWerewolf ? "night" : "twilight"}>
-      <View style={styles.content}>
+      <ScrollView
+        contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}
+      >
         <Text style={[styles.eyebrow, type.caption, { color: colors.textSecondary }]}>
           ◈ {t("rosterTitle").toUpperCase()} ◈
         </Text>
@@ -67,7 +70,7 @@ export default function NarratorRoleRevealScreen({ navigation, route }) {
             {localize(role.detailedDescriptions)}
           </Text>
         </GothicCard>
-      </View>
+      </ScrollView>
       <View style={styles.footer}>
         <GameButton
           label={t("done")}
@@ -83,7 +86,7 @@ export default function NarratorRoleRevealScreen({ navigation, route }) {
 
 const styles = StyleSheet.create({
   content: {
-    flex: 1,
+    flexGrow: 1,
     justifyContent: "center",
     alignItems: "center",
     padding: spacing.md,
