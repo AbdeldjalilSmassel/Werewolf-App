@@ -5,11 +5,13 @@ import {
   spacing,
   radii,
   getTypography,
-  elevation,
+  gothicBorders,
+  gothicElevation,
 } from "../../theme";
 import { useI18n } from "../../i18n";
 import { GAME_MODES, TEAMS } from "../../game/engine/constants";
-import PrimaryButton from "../../components/PrimaryButton";
+import GameButton from "../../components/GameButton";
+import GothicCard from "../../components/GothicCard";
 
 export default function DaybreakView({ gameState, onProceedToDiscussion }) {
   const { colors } = useTheme();
@@ -33,18 +35,24 @@ export default function DaybreakView({ gameState, onProceedToDiscussion }) {
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
       >
-        <View
-          style={[
-            styles.card,
-            { backgroundColor: colors.surface, borderColor: colors.border },
-          ]}
-        >
-          <Text style={{ fontSize: 54 }}>📱</Text>
+        <GothicCard variant="dark" elevated style={styles.card}>
+          <View style={styles.sunCrest}>
+            <Text style={styles.sunIcon}>☀️</Text>
+          </View>
+          <Text
+            style={[
+              styles.kicker,
+              type.caption,
+              { color: colors.textSecondary },
+            ]}
+          >
+            ◈ MORNING TOWN CRIER ◈
+          </Text>
           <Text
             style={[
               styles.title,
               type.screen,
-              { color: colors.textPrimary, textAlign: "center" },
+              { color: colors.primary, textAlign: "center" },
             ]}
           >
             {t("handPhoneToAnyPlayer")}
@@ -58,7 +66,7 @@ export default function DaybreakView({ gameState, onProceedToDiscussion }) {
           >
             {t("handPhoneToAnyPlayerDesc")}
           </Text>
-        </View>
+        </GothicCard>
 
         <View style={styles.presenterSection}>
           <Text
@@ -68,10 +76,12 @@ export default function DaybreakView({ gameState, onProceedToDiscussion }) {
                 color: colors.textSecondary,
                 textAlign: isRTL ? "right" : "left",
                 marginBottom: spacing.xs,
+                letterSpacing: 1,
+                fontWeight: "700",
               },
             ]}
           >
-            {t("players")}:
+            ◈ {t("players").toUpperCase()} (CHOOSE TOWN CRIER):
           </Text>
           <View style={styles.chipGrid}>
             {livingPlayers.map((player) => {
@@ -86,10 +96,11 @@ export default function DaybreakView({ gameState, onProceedToDiscussion }) {
                     styles.playerChip,
                     {
                       backgroundColor: isSelected
-                        ? colors.primary + "22"
+                        ? "rgba(212, 175, 55, 0.25)"
                         : colors.surface,
                       borderColor: isSelected ? colors.primary : colors.border,
                     },
+                    isSelected && gothicElevation.goldGlow,
                   ]}
                 >
                   <Text
@@ -97,7 +108,7 @@ export default function DaybreakView({ gameState, onProceedToDiscussion }) {
                       type.body,
                       {
                         color: isSelected ? colors.primary : colors.textPrimary,
-                        fontWeight: isSelected ? "700" : "500",
+                        fontWeight: isSelected ? "800" : "600",
                       },
                     ]}
                   >
@@ -109,13 +120,16 @@ export default function DaybreakView({ gameState, onProceedToDiscussion }) {
           </View>
         </View>
 
-        <PrimaryButton
+        <GameButton
           label={
             presenter
               ? `${presenter.name} — ${t("presentNightResults")}`
               : t("presentNightResults")
           }
           onPress={() => setIsPresented(true)}
+          variant="gold"
+          size="large"
+          hasOrnaments
           style={styles.button}
         />
       </ScrollView>
@@ -128,13 +142,19 @@ export default function DaybreakView({ gameState, onProceedToDiscussion }) {
       contentContainerStyle={styles.content}
       showsVerticalScrollIndicator={false}
     >
-      <View
-        style={[
-          styles.card,
-          { backgroundColor: colors.surface, borderColor: colors.border },
-        ]}
-      >
-        <Text style={styles.sunIcon}>☀️</Text>
+      <GothicCard variant="gold" elevated style={styles.card}>
+        <View style={styles.sunCrest}>
+          <Text style={styles.sunIcon}>🌅</Text>
+        </View>
+        <Text
+          style={[
+            styles.kicker,
+            type.caption,
+            { color: colors.textSecondary },
+          ]}
+        >
+          ◈ THE DAWN BREAKS OVER THE VILLAGE ◈
+        </Text>
         <Text
           style={[
             styles.title,
@@ -142,7 +162,7 @@ export default function DaybreakView({ gameState, onProceedToDiscussion }) {
             { color: colors.textPrimary, textAlign: "center" },
           ]}
         >
-          {t("morningComes")}
+          {t("morningComes").toUpperCase()}
         </Text>
         <Text
           style={[
@@ -154,40 +174,48 @@ export default function DaybreakView({ gameState, onProceedToDiscussion }) {
           {t("everyoneWakeUp")}
         </Text>
         {presenter && (
-          <Text
-            style={[
-              type.caption,
-              { color: colors.primary, fontWeight: "700", marginTop: spacing.xs },
-            ]}
-          >
-            📢 {t("presenterLabel", { name: presenter.name })}
-          </Text>
+          <View style={styles.presenterBadge}>
+            <Text
+              style={[
+                type.caption,
+                { color: colors.primary, fontWeight: "800", letterSpacing: 0.8 },
+              ]}
+            >
+              📢 {t("presenterLabel", { name: presenter.name }).toUpperCase()}
+            </Text>
+          </View>
         )}
-      </View>
+      </GothicCard>
 
       {/* Casualties announcement card */}
-      <View
-        style={[
-          styles.casualtyCard,
-          {
-            backgroundColor: hasCasualties
-              ? colors.danger + "18"
-              : colors.success + "18",
-            borderColor: hasCasualties ? colors.danger : colors.success,
-          },
-        ]}
+      <GothicCard
+        variant={hasCasualties ? "crimson" : "gold"}
+        elevated
+        style={styles.casualtyCard}
       >
-        <Text
-          style={[
-            styles.sectionTitle,
-            {
-              color: hasCasualties ? colors.danger : colors.success,
-              textAlign: isRTL ? "right" : "left",
-            },
-          ]}
+        <View
+          style={{
+            flexDirection: isRTL ? "row-reverse" : "row",
+            alignItems: "center",
+            gap: spacing.sm,
+            marginBottom: spacing.xs,
+          }}
         >
-          {hasCasualties ? t("nightCasualties") : t("noOneDiedNight")}
-        </Text>
+          <Text style={{ fontSize: 24 }}>{hasCasualties ? "⚰️" : "🕊️"}</Text>
+          <Text
+            style={[
+              styles.sectionTitle,
+              {
+                color: hasCasualties ? colors.danger : colors.primary,
+                textAlign: isRTL ? "right" : "left",
+              },
+            ]}
+          >
+            {hasCasualties
+              ? t("nightCasualties").toUpperCase()
+              : t("noOneDiedNight").toUpperCase()}
+          </Text>
+        </View>
 
         {hasCasualties && (
           <View style={styles.deathList}>
@@ -198,12 +226,14 @@ export default function DaybreakView({ gameState, onProceedToDiscussion }) {
                   styles.deathRow,
                   {
                     backgroundColor: colors.surface,
-                    borderColor: colors.border,
+                    borderColor: colors.borderStrong,
                     flexDirection: isRTL ? "row-reverse" : "row",
                   },
                 ]}
               >
-                <Text style={{ fontSize: 24 }}>⚰️</Text>
+                <View style={styles.tombstoneIconBox}>
+                  <Text style={{ fontSize: 22 }}>⚰️</Text>
+                </View>
                 <View style={{ flex: 1 }}>
                   <Text
                     style={[
@@ -216,7 +246,7 @@ export default function DaybreakView({ gameState, onProceedToDiscussion }) {
                   <Text
                     style={[
                       type.caption,
-                      { color: colors.danger, textAlign: isRTL ? "right" : "left" },
+                      { color: colors.danger, textAlign: isRTL ? "right" : "left", fontWeight: "700" },
                     ]}
                   >
                     {death.reason === "werewolf"
@@ -234,21 +264,14 @@ export default function DaybreakView({ gameState, onProceedToDiscussion }) {
             ))}
           </View>
         )}
-      </View>
+      </GothicCard>
 
       {/* Seer investigation announcement card */}
       {investigation?.resultTeam && (
-        <View
-          style={[
-            styles.seerCard,
-            {
-              backgroundColor: colors.surface,
-              borderColor:
-                investigation.resultTeam === TEAMS.WEREWOLF
-                  ? colors.danger
-                  : colors.primary,
-            },
-          ]}
+        <GothicCard
+          variant={investigation.resultTeam === TEAMS.WEREWOLF ? "crimson" : "gold"}
+          elevated
+          style={styles.seerCard}
         >
           <View
             style={{
@@ -270,7 +293,7 @@ export default function DaybreakView({ gameState, onProceedToDiscussion }) {
                 },
               ]}
             >
-              {t("seerVisionTitle")}
+              {t("seerVisionTitle").toUpperCase()}
             </Text>
           </View>
           <Text
@@ -280,6 +303,8 @@ export default function DaybreakView({ gameState, onProceedToDiscussion }) {
                 color: colors.textPrimary,
                 textAlign: isRTL ? "right" : "left",
                 marginTop: spacing.xs,
+                lineHeight: 22,
+                fontWeight: "600",
               },
             ]}
           >
@@ -287,21 +312,17 @@ export default function DaybreakView({ gameState, onProceedToDiscussion }) {
               ? t("seerVisionWolf")
               : t("seerVisionInnocent")}
           </Text>
-        </View>
+        </GothicCard>
       )}
 
       {/* Silenced player announcement card */}
       {gameState.silencedPlayerId && (() => {
         const silencedPlayer = gameState.players.find((p) => p.id === gameState.silencedPlayerId);
         return (
-          <View
-            style={[
-              styles.seerCard,
-              {
-                backgroundColor: colors.surface,
-                borderColor: colors.warning || "#f59e0b",
-              },
-            ]}
+          <GothicCard
+            variant="crimson"
+            elevated
+            style={styles.seerCard}
           >
             <View
               style={{
@@ -315,12 +336,12 @@ export default function DaybreakView({ gameState, onProceedToDiscussion }) {
                 style={[
                   styles.sectionTitle,
                   {
-                    color: colors.warning || "#f59e0b",
+                    color: colors.danger,
                     textAlign: isRTL ? "right" : "left",
                   },
                 ]}
               >
-                Silenced by the Black Wolf
+                SILENCED BY THE BLACK WOLF
               </Text>
             </View>
             <Text
@@ -330,18 +351,23 @@ export default function DaybreakView({ gameState, onProceedToDiscussion }) {
                   color: colors.textPrimary,
                   textAlign: isRTL ? "right" : "left",
                   marginTop: spacing.xs,
+                  lineHeight: 22,
+                  fontWeight: "600",
                 },
               ]}
             >
               {silencedPlayer?.name || "A player"} was silenced and cannot speak during today's discussion!
             </Text>
-          </View>
+          </GothicCard>
         );
       })()}
 
-      <PrimaryButton
+      <GameButton
         label={t("beginDiscussion")}
         onPress={onProceedToDiscussion}
+        variant="gold"
+        size="large"
+        hasOrnaments
         style={styles.button}
       />
     </ScrollView>
@@ -351,40 +377,79 @@ export default function DaybreakView({ gameState, onProceedToDiscussion }) {
 const styles = StyleSheet.create({
   container: { flex: 1 },
   content: {
-    padding: spacing.lg,
-    gap: spacing.lg,
+    padding: spacing.md,
+    gap: spacing.md,
     justifyContent: "center",
     paddingBottom: spacing.xxl,
   },
   card: {
-    borderWidth: 1,
-    borderRadius: radii.lg,
     padding: spacing.xl,
     alignItems: "center",
-    gap: spacing.md,
-    ...elevation.low,
+    gap: spacing.xs,
   },
-  sunIcon: { fontSize: 54 },
-  title: { fontWeight: "900" },
-  subtitle: { lineHeight: 22, fontWeight: "600" },
-  casualtyCard: {
+  sunCrest: {
+    width: 72,
+    height: 72,
+    borderRadius: 36,
+    borderWidth: 2,
+    borderColor: "#D4AF37",
+    backgroundColor: "rgba(212, 175, 55, 0.12)",
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: spacing.xs,
+    ...gothicElevation.goldGlow,
+  },
+  sunIcon: { fontSize: 38 },
+  kicker: {
+    letterSpacing: 2,
+    fontWeight: "700",
+  },
+  title: {
+    fontWeight: "900",
+    letterSpacing: 1.5,
+  },
+  subtitle: {
+    lineHeight: 22,
+    fontWeight: "600",
+  },
+  presenterBadge: {
+    marginTop: spacing.xs,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
+    backgroundColor: "rgba(212, 175, 55, 0.1)",
+    borderRadius: gothicBorders.radii.subtle,
     borderWidth: 1,
-    borderRadius: radii.lg,
+    borderColor: "rgba(212, 175, 55, 0.3)",
+  },
+  casualtyCard: {
     padding: spacing.lg,
     gap: spacing.md,
   },
-  sectionTitle: { fontSize: 18, fontWeight: "900" },
+  sectionTitle: {
+    fontSize: 16,
+    fontWeight: "900",
+    letterSpacing: 1.2,
+  },
   deathList: { gap: spacing.sm },
   deathRow: {
-    flexDirection: "row",
     alignItems: "center",
     gap: spacing.md,
-    borderWidth: 1,
-    borderRadius: radii.md,
+    borderWidth: gothicBorders.beveled,
+    borderRadius: gothicBorders.radii.subtle,
     padding: spacing.md,
   },
-  deadPlayerName: { fontSize: 16, fontWeight: "800" },
-  button: { width: "100%", marginTop: spacing.md },
+  tombstoneIconBox: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: "#E63946",
+    backgroundColor: "rgba(158, 42, 43, 0.2)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  deadPlayerName: { fontSize: 17, fontWeight: "900", letterSpacing: 0.5 },
+  button: { width: "100%", marginTop: spacing.xs },
   presenterSection: {
     gap: spacing.sm,
   },
@@ -396,14 +461,11 @@ const styles = StyleSheet.create({
   playerChip: {
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
-    borderRadius: radii.full,
-    borderWidth: 1,
+    borderRadius: gothicBorders.radii.subtle,
+    borderWidth: gothicBorders.beveled,
   },
   seerCard: {
-    borderWidth: 1,
-    borderRadius: radii.lg,
     padding: spacing.lg,
     gap: spacing.xs,
-    ...elevation.low,
   },
 });
