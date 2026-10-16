@@ -9,4 +9,6 @@ export {
   arabicTypography,
   getTypography,
   elevation,
+  gothicBorders,
+  gothicElevation,
 } from "./colors";

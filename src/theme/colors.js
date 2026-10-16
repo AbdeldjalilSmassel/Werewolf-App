@@ -591,3 +591,49 @@ export const elevation = {
     shadowOffset: { width: 0, height: 6 },
   },
 };
+
+export const gothicBorders = {
+  hairline: 1,
+  beveled: 1.5,
+  prominent: 2,
+  ornate: 2.5,
+  radii: {
+    sharp: 4,
+    subtle: 8,
+    card: 14,
+    crest: 22,
+    round: 999,
+  },
+};
+
+export const gothicElevation = {
+  ...elevation,
+  high: {
+    elevation: 8,
+    shadowColor: "#000000",
+    shadowOpacity: 0.35,
+    shadowRadius: 20,
+    shadowOffset: { width: 0, height: 8 },
+  },
+  goldGlow: {
+    elevation: 6,
+    shadowColor: "#D4AF37",
+    shadowOpacity: 0.38,
+    shadowRadius: 16,
+    shadowOffset: { width: 0, height: 4 },
+  },
+  crimsonGlow: {
+    elevation: 6,
+    shadowColor: "#D62828",
+    shadowOpacity: 0.42,
+    shadowRadius: 16,
+    shadowOffset: { width: 0, height: 4 },
+  },
+  ironDepth: {
+    elevation: 4,
+    shadowColor: "#000000",
+    shadowOpacity: 0.45,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 4 },
+  },
+};
