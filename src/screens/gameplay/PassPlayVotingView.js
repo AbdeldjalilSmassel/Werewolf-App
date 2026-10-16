@@ -53,7 +53,11 @@ export default function PassPlayVotingView({
   // ---------------------------------------------------------------------------
   if (stage === HANDOFF_STAGES.HANDOFF) {
     return (
-      <View style={[styles.centeredContainer, { backgroundColor: colors.background }]}>
+      <ScrollView
+        contentContainerStyle={styles.centeredContainer}
+        showsVerticalScrollIndicator={false}
+        style={{ flex: 1, backgroundColor: colors.background }}
+      >
         <GothicCard variant="dark" elevated style={styles.card}>
           <View style={styles.ballotCrest}>
             <Text style={styles.ballotIcon}>🗳️</Text>
@@ -97,7 +101,7 @@ export default function PassPlayVotingView({
             style={styles.actionBtn}
           />
         </GothicCard>
-      </View>
+      </ScrollView>
     );
   }
 
@@ -106,7 +110,11 @@ export default function PassPlayVotingView({
   // ---------------------------------------------------------------------------
   if (stage === HANDOFF_STAGES.CONFIRM) {
     return (
-      <View style={[styles.centeredContainer, { backgroundColor: colors.background }]}>
+      <ScrollView
+        contentContainerStyle={styles.centeredContainer}
+        showsVerticalScrollIndicator={false}
+        style={{ flex: 1, backgroundColor: colors.background }}
+      >
         <GothicCard variant="gold" elevated style={styles.card}>
           <View style={styles.ballotCrest}>
             <Text style={styles.ballotIcon}>🤫</Text>
@@ -149,7 +157,7 @@ export default function PassPlayVotingView({
             style={styles.actionBtn}
           />
         </GothicCard>
-      </View>
+      </ScrollView>
     );
   }
 
@@ -371,10 +379,11 @@ const styles = StyleSheet.create({
   container: { flex: 1 },
   contentContainer: { padding: spacing.md, paddingBottom: spacing.xxl },
   centeredContainer: {
-    flex: 1,
+    flexGrow: 1,
     justifyContent: "center",
     alignItems: "center",
-    padding: spacing.lg,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.lg,
   },
   card: {
     width: "100%",
