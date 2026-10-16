@@ -138,7 +138,7 @@ export default function GameSetupScreen({ navigation }) {
   };
 
   return (
-    <ScreenContainer variant="lobby">
+    <ScreenContainer>
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scroll}

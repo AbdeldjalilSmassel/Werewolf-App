@@ -9,7 +9,6 @@ export default function ScreenContainer({
   children,
   style,
   phase = "twilight",
-  variant = "auto",
   withBackdrop = true,
 }) {
   const { colors } = useTheme();
@@ -17,7 +16,7 @@ export default function ScreenContainer({
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: colors.background }]}>
-      {withBackdrop && <AtmosphericBackdrop phase={phase} variant={variant} />}
+      {withBackdrop && <AtmosphericBackdrop phase={phase} />}
       <View
         style={[styles.container, { direction: isRTL ? "rtl" : "ltr" }, style]}
       >
