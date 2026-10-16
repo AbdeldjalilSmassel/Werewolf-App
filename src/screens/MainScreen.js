@@ -25,6 +25,7 @@ import { useI18n } from "../i18n";
 import { useGame } from "../context/GameContext";
 import ScreenContainer from "../components/ScreenContainer";
 import PrimaryButton from "../components/PrimaryButton";
+import GameButton from "../components/GameButton";
 
 function OptionChip({ label, active, onPress }) {
   const { colors } = useTheme();
@@ -146,17 +147,35 @@ export default function MainScreen({ navigation }) {
       </View>
 
       <View style={styles.actions}>
-        <PrimaryButton label={t("newGame")} onPress={handleNewGame} />
-        <PrimaryButton
-          label={t("roleInformation")}
-          onPress={() => navigation.navigate("RoleInformation")}
-          variant="outline"
+        <GameButton
+          label={t("newGame").toUpperCase()}
+          onPress={handleNewGame}
+          variant="gold"
+          size="large"
+          hasOrnaments={true}
+          style={styles.heroAction}
         />
-        <PrimaryButton
-          label={`${t("language")} / ${t("theme")}`}
-          onPress={() => setSettingsVisible(true)}
-          variant="outline"
-        />
+        <View
+          style={[
+            styles.secondaryRow,
+            { flexDirection: isRTL ? "row-reverse" : "row" },
+          ]}
+        >
+          <GameButton
+            label={t("roleInformation")}
+            onPress={() => navigation.navigate("RoleInformation")}
+            variant="iron"
+            size="compact"
+            style={styles.secondaryButton}
+          />
+          <GameButton
+            label={`${t("language")} / ${t("theme")}`}
+            onPress={() => setSettingsVisible(true)}
+            variant="iron"
+            size="compact"
+            style={styles.secondaryButton}
+          />
+        </View>
       </View>
 
       <Modal
@@ -322,7 +341,21 @@ const styles = StyleSheet.create({
     maxWidth: 290,
     lineHeight: 22,
   },
-  actions: { gap: spacing.md },
+  actions: {
+    gap: spacing.md,
+    width: "100%",
+  },
+  heroAction: {
+    width: "100%",
+  },
+  secondaryRow: {
+    flexDirection: "row",
+    gap: spacing.sm,
+    width: "100%",
+  },
+  secondaryButton: {
+    flex: 1,
+  },
   overlay: { flex: 1, justifyContent: "flex-end" },
   sheet: {
     maxHeight: "90%",
