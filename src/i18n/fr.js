@@ -4,6 +4,7 @@ export default {
   newGame: "Nouvelle partie",
   language: "Langue",
   theme: "Thème",
+  themeGothicHollow: "Millers Hollow / Gothique",
   themeMidnightInk: "Encre nuit / Papier",
   themeForestSage: "Forêt / Sauge",
   themeOceanMist: "Océan / Brume",

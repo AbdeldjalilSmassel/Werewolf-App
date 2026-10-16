@@ -4,6 +4,7 @@ export default {
   newGame: "لعبة جديدة",
   language: "اللغة",
   theme: "المظهر",
+  themeGothicHollow: "ميلرز هولو / قوطي",
   themeMidnightInk: "حبر منتصف الليل / ورق",
   themeForestSage: "غابة / مريمية",
   themeOceanMist: "محيط / ضباب",

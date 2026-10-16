@@ -9,7 +9,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { themePalettes } from "./colors";
 
 const THEME_KEY = "@werewolf/theme";
-const DEFAULT_THEME = "obsidianCrimson";
+const DEFAULT_THEME = "gothicHollow";
 
 const ThemeContext = createContext(null);
 
