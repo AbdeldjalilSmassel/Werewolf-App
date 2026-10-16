@@ -138,7 +138,7 @@ export default function GameSetupScreen({ navigation }) {
   };
 
   return (
-    <ScreenContainer>
+    <ScreenContainer variant="lobby">
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scroll}
@@ -670,10 +670,10 @@ export default function GameSetupScreen({ navigation }) {
 
       <View style={styles.footer}>
         <GameButton
-          label={t("continue").toUpperCase()}
+          label={validation.valid ? `⚔️  ${t("continue").toUpperCase()}` : t("continue").toUpperCase()}
           onPress={handleContinue}
           disabled={!validation.valid}
-          variant="gold"
+          variant={validation.valid ? "crimson" : "iron"}
           size="large"
           hasOrnaments={true}
         />
