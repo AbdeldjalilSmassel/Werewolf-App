@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { View, Text, StyleSheet, TextInput, BackHandler } from "react-native";
+import { View, Text, StyleSheet, TextInput, BackHandler, Image } from "react-native";
 import {
   useTheme,
   radii,
@@ -19,6 +19,8 @@ import ParchmentBanner from "../components/ParchmentBanner";
 import ProgressBadge from "../components/ProgressBadge";
 import ConfirmDialog from "../components/ConfirmDialog";
 import RoleEmblem from "../components/RoleEmblem";
+
+const CARD_BACK_ORNATE = require("../../assets/cards/card-back-ornate.jpg");
 
 const PHASE = {
   NAME_ENTRY: "name-entry",
@@ -134,11 +136,11 @@ export default function RoleRevealScreen({ navigation }) {
     navigation.reset({ index: 0, routes: [{ name: "Main" }] });
   };
 
-  // Select backdrop atmosphere
+  // Select backdrop atmosphere: blood moon for werewolf, mystic twilight for village
   const backdropPhase =
     phase === PHASE.REVEALED
       ? isWerewolfFaction
-        ? "night"
+        ? "werewolfWin"
         : "twilight"
       : "night";
 
@@ -184,8 +186,15 @@ export default function RoleRevealScreen({ navigation }) {
               elevated
               style={styles.mysteryCard}
             >
-              <View style={styles.sealCircle}>
-                <Text style={styles.sealGlyph}>⚔</Text>
+              <View style={styles.cardBackContainer}>
+                <Image
+                  source={CARD_BACK_ORNATE}
+                  style={styles.cardBackImage}
+                  resizeMode="cover"
+                />
+                <View style={styles.cardBackOverlay}>
+                  <Text style={styles.sealGlyph}>⚔</Text>
+                </View>
               </View>
               <Text
                 style={[
@@ -270,8 +279,15 @@ export default function RoleRevealScreen({ navigation }) {
               elevated
               style={styles.mysteryCard}
             >
-              <View style={styles.sealCircle}>
-                <Text style={styles.sealGlyph}>✦</Text>
+              <View style={styles.cardBackContainer}>
+                <Image
+                  source={CARD_BACK_ORNATE}
+                  style={styles.cardBackImage}
+                  resizeMode="cover"
+                />
+                <View style={styles.cardBackOverlay}>
+                  <Text style={styles.sealGlyph}>✦</Text>
+                </View>
               </View>
               <Text
                 style={[
@@ -401,6 +417,26 @@ const styles = StyleSheet.create({
     alignItems: "center",
     marginBottom: spacing.xl,
     paddingVertical: spacing.xl,
+  },
+  cardBackContainer: {
+    width: 90,
+    height: 125,
+    borderRadius: gothicBorders.radii.subtle,
+    borderWidth: gothicBorders.ornate,
+    borderColor: "#D4AF37",
+    overflow: "hidden",
+    marginBottom: spacing.md,
+    ...gothicElevation.goldGlow,
+  },
+  cardBackImage: {
+    width: "100%",
+    height: "100%",
+  },
+  cardBackOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: "rgba(10, 14, 20, 0.42)",
+    alignItems: "center",
+    justifyContent: "center",
   },
   sealCircle: {
     width: 68,
