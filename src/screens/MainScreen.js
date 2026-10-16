@@ -74,140 +74,116 @@ export default function MainScreen({ navigation }) {
 
   return (
     <ScreenContainer style={styles.container}>
-      <View style={styles.hero}>
-        <View style={styles.sigilContainer}>
-          <View
+      <ScrollView
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+      >
+        <View style={styles.hero}>
+          <View style={styles.sigilContainer}>
+            <View
+              style={[
+                styles.sigilGlow,
+                { backgroundColor: "rgba(212, 175, 55, 0.16)" },
+              ]}
+            />
+            <View
+              style={[
+                styles.sigilRing,
+                {
+                  backgroundColor: colors.surfaceElevated,
+                  borderColor: colors.primary,
+                },
+                gothicElevation.goldGlow,
+              ]}
+            >
+              <Image
+                source={WEREWOLF_ICON}
+                style={styles.sigilImage}
+                resizeMode="contain"
+              />
+            </View>
+          </View>
+
+          <Text
             style={[
-              styles.sigilGlow,
-              { backgroundColor: "rgba(212, 175, 55, 0.16)" },
+              styles.kicker,
+              type.gothicKicker,
+              { color: colors.primary, textAlign: "center" },
             ]}
+          >
+            ◈ NIGHTFALL OVER MILLERS HOLLOW ◈
+          </Text>
+          <Text
+            style={[
+              styles.title,
+              type.gothicDisplay,
+              { color: colors.textPrimary, textAlign: "center" },
+            ]}
+          >
+            {t("appName").toUpperCase()}
+          </Text>
+
+          <View style={styles.dividerRow}>
+            <View
+              style={[
+                styles.dividerLine,
+                { backgroundColor: colors.borderStrong },
+              ]}
+            />
+            <Text style={[styles.dividerDiamond, { color: colors.primary }]}>
+              ◈
+            </Text>
+            <View
+              style={[
+                styles.dividerLine,
+                { backgroundColor: colors.borderStrong },
+              ]}
+            />
+          </View>
+
+          <Text
+            style={[
+              styles.tagline,
+              type.vellumBody,
+              { color: colors.textSecondary, textAlign: "center" },
+            ]}
+          >
+            {t("appTagline")}
+          </Text>
+        </View>
+
+        <View style={styles.actions}>
+          <GameButton
+            label={`⚔️  ${t("newGame").toUpperCase()}`}
+            onPress={handleNewGame}
+            variant="crimson"
+            size="large"
+            hasOrnaments={true}
+            style={styles.heroAction}
           />
           <View
             style={[
-              styles.sigilRing,
-              {
-                backgroundColor: colors.surfaceElevated,
-                borderColor: colors.primary,
-              },
-              gothicElevation.goldGlow,
+              styles.secondaryRow,
+              { flexDirection: isRTL ? "row-reverse" : "row" },
             ]}
           >
-            <Image
-              source={WEREWOLF_ICON}
-              style={styles.sigilImage}
-              resizeMode="contain"
+            <GameButton
+              label={`📜  ${t("roleInformation")}`}
+              onPress={() => navigation.navigate("RoleInformation")}
+              variant="iron"
+              size="regular"
+              style={styles.secondaryButton}
+            />
+            <GameButton
+              label={`⚙️  ${t("language")} & ${t("theme")}`}
+              onPress={() => setSettingsVisible(true)}
+              variant="iron"
+              size="regular"
+              style={styles.secondaryButton}
             />
           </View>
         </View>
-
-        <Text
-          style={[
-            styles.kicker,
-            type.gothicKicker,
-            { color: colors.primary, textAlign: "center" },
-          ]}
-        >
-          ◈ NIGHTFALL OVER MILLERS HOLLOW ◈
-        </Text>
-        <Text
-          style={[
-            styles.title,
-            type.gothicDisplay,
-            { color: colors.textPrimary, textAlign: "center" },
-          ]}
-        >
-          {t("appName").toUpperCase()}
-        </Text>
-
-        <View style={styles.dividerRow}>
-          <View
-            style={[
-              styles.dividerLine,
-              { backgroundColor: colors.borderStrong },
-            ]}
-          />
-          <Text style={[styles.dividerDiamond, { color: colors.primary }]}>
-            ◈
-          </Text>
-          <View
-            style={[
-              styles.dividerLine,
-              { backgroundColor: colors.borderStrong },
-            ]}
-          />
-        </View>
-
-        <Text
-          style={[
-            styles.tagline,
-            type.vellumBody,
-            { color: colors.textSecondary, textAlign: "center" },
-          ]}
-        >
-          {t("appTagline")}
-        </Text>
-      </View>
-
-      <View style={styles.actions}>
-        <GameButton
-          label={`⚔️  ${t("newGame").toUpperCase()}`}
-          onPress={handleNewGame}
-          variant="crimson"
-          size="large"
-          hasOrnaments={true}
-          style={styles.heroAction}
-        />
-        <GameButton
-          label={`📜  ${t("roleInformation").toUpperCase()}`}
-          onPress={() => navigation.navigate("RoleInformation")}
-          variant="iron"
-          size="regular"
-          style={styles.heroAction}
-        />
-      </View>
-
-      {/* Gothic Navigation Dock */}
-      <View
-        style={[
-          styles.bottomDock,
-          {
-            backgroundColor: colors.surfaceElevated,
-            borderColor: colors.borderStrong,
-            flexDirection: isRTL ? "row-reverse" : "row",
-          },
-          gothicElevation.ironDepth,
-        ]}
-      >
-        <Pressable
-          style={[styles.dockTab, styles.dockTabActive, { borderColor: colors.primary }]}
-          onPress={() => {}}
-        >
-          <Text style={[styles.dockIcon, { color: colors.primary }]}>◈</Text>
-          <Text style={[styles.dockLabel, type.helper, { color: colors.primary, fontWeight: "800" }]}>
-            {t("appName")}
-          </Text>
-        </Pressable>
-
-        <Pressable
-          style={styles.dockTab}
-          onPress={() => navigation.navigate("RoleInformation")}
-        >
-          <Text style={[styles.dockIcon, { color: colors.textSecondary }]}>📜</Text>
-          <Text style={[styles.dockLabel, type.helper, { color: colors.textSecondary }]}>
-            {t("roleInformation")}
-          </Text>
-        </Pressable>
-
-        <Pressable
-          style={styles.dockTab}
-          onPress={() => setSettingsVisible(true)}
-        >
-          <Text style={[styles.dockIcon, { color: colors.textSecondary }]}>⚙</Text>
-          <Text style={[styles.dockLabel, type.helper, { color: colors.textSecondary }]}>
-            {t("language")} & {t("theme")}
-          </Text>
-        </Pressable>
-      </View>
+      </ScrollView>
 
       <Modal
         visible={settingsVisible}
@@ -329,36 +305,47 @@ export default function MainScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-  container: { justifyContent: "space-between", paddingVertical: spacing.xxl },
+  container: {
+    flex: 1,
+  },
+  scrollContent: {
+    flexGrow: 1,
+    justifyContent: "space-between",
+    alignItems: "center",
+    paddingVertical: spacing.lg,
+    paddingHorizontal: spacing.md,
+  },
   hero: {
     alignItems: "center",
-    marginTop: spacing.xxl,
+    marginTop: spacing.md,
     paddingBottom: spacing.sm,
+    width: "100%",
+    maxWidth: 420,
   },
   sigilContainer: {
-    width: 120,
-    height: 120,
+    width: 104,
+    height: 104,
     alignItems: "center",
     justifyContent: "center",
-    marginBottom: spacing.xl,
+    marginBottom: spacing.lg,
   },
   sigilGlow: {
     position: "absolute",
-    width: 140,
-    height: 140,
-    borderRadius: 70,
+    width: 124,
+    height: 124,
+    borderRadius: 62,
   },
   sigilRing: {
-    width: 108,
-    height: 108,
-    borderRadius: 54,
+    width: 96,
+    height: 96,
+    borderRadius: 48,
     borderWidth: gothicBorders.ornate,
     alignItems: "center",
     justifyContent: "center",
   },
   sigilImage: {
-    width: 82,
-    height: 82,
+    width: 72,
+    height: 72,
   },
   kicker: {
     marginBottom: spacing.xs,
@@ -383,12 +370,14 @@ const styles = StyleSheet.create({
     marginHorizontal: spacing.sm,
   },
   tagline: {
-    maxWidth: 290,
+    maxWidth: 300,
     lineHeight: 22,
   },
   actions: {
     gap: spacing.md,
     width: "100%",
+    maxWidth: 420,
+    marginTop: spacing.lg,
   },
   heroAction: {
     width: "100%",
@@ -465,32 +454,5 @@ const styles = StyleSheet.create({
   closeButton: {
     marginTop: spacing.xl,
     width: "100%",
-  },
-  bottomDock: {
-    borderWidth: gothicBorders.beveled,
-    borderRadius: gothicBorders.radii.subtle,
-    paddingVertical: spacing.sm,
-    paddingHorizontal: spacing.md,
-    marginTop: spacing.md,
-    justifyContent: "space-around",
-    alignItems: "center",
-  },
-  dockTab: {
-    alignItems: "center",
-    justifyContent: "center",
-    paddingVertical: spacing.xs,
-    paddingHorizontal: spacing.sm,
-    borderRadius: gothicBorders.radii.sharp,
-  },
-  dockTabActive: {
-    borderBottomWidth: 2,
-  },
-  dockIcon: {
-    fontSize: 16,
-    marginBottom: 2,
-  },
-  dockLabel: {
-    fontSize: 11,
-    letterSpacing: 0.5,
   },
 });
