@@ -1,5 +1,5 @@
 import React from "react";
-import { View, Text, StyleSheet } from "react-native";
+import { View, Text, StyleSheet, ScrollView } from "react-native";
 import {
   useTheme,
   spacing,
@@ -17,7 +17,10 @@ export default function NightIntroView({ nightNumber, onProceed }) {
   const type = getTypography(isRTL);
 
   return (
-    <View style={styles.container}>
+    <ScrollView
+      contentContainerStyle={styles.container}
+      showsVerticalScrollIndicator={false}
+    >
       <GothicCard variant="dark" elevated style={styles.card}>
         {/* Mystical Hourglass Relic in Celestial Aura */}
         <View style={styles.hourglassAura}>
@@ -73,15 +76,16 @@ export default function NightIntroView({ nightNumber, onProceed }) {
         hasOrnaments
         style={styles.button}
       />
-    </View>
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
-    flex: 1,
+    flexGrow: 1,
     justifyContent: "center",
     paddingHorizontal: spacing.md,
+    paddingVertical: spacing.lg,
     gap: spacing.xl,
   },
   card: {
