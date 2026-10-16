@@ -1,8 +1,9 @@
 import React from "react";
 import { Modal, View, Text, StyleSheet, ScrollView } from "react-native";
-import { useTheme, radii, spacing, getTypography, elevation } from "../theme";
+import { useTheme, spacing, getTypography, gothicBorders, gothicElevation } from "../theme";
 import { useI18n } from "../i18n";
-import PrimaryButton from "./PrimaryButton";
+import GameButton from "./GameButton";
+import GothicCard from "./GothicCard";
 
 export default function ConfirmDialog({
   visible,
@@ -25,16 +26,13 @@ export default function ConfirmDialog({
       animationType="fade"
       onRequestClose={onCancel}
     >
-      <View style={[styles.overlay, { backgroundColor: colors.overlay }]}>
-        <View
+      <View style={[styles.overlay, { backgroundColor: "rgba(0,0,0,0.78)" }]}>
+        <GothicCard
+          variant={destructive ? "crimson" : "gold"}
+          elevated
           style={[
             styles.card,
-            {
-              backgroundColor: colors.surfaceElevated,
-              borderColor: colors.border,
-              direction: isRTL ? "rtl" : "ltr",
-            },
-            elevation.medium,
+            { direction: isRTL ? "rtl" : "ltr" },
           ]}
         >
           <ScrollView
@@ -42,6 +40,18 @@ export default function ConfirmDialog({
             contentContainerStyle={styles.copyContent}
             showsVerticalScrollIndicator={false}
           >
+            <Text
+              style={[
+                styles.kicker,
+                type.caption,
+                {
+                  color: destructive ? colors.danger : colors.primary,
+                  textAlign: isRTL ? "right" : "left",
+                },
+              ]}
+            >
+              ◈ CONFIRMATION ◈
+            </Text>
             <Text
               style={[
                 styles.title,
@@ -73,20 +83,23 @@ export default function ConfirmDialog({
               { flexDirection: isRTL ? "row-reverse" : "row" },
             ]}
           >
-            <PrimaryButton
+            <GameButton
               label={cancelLabel}
               onPress={onCancel}
-              variant="outline"
+              variant="iron"
+              size="regular"
               style={styles.actionBtn}
             />
-            <PrimaryButton
+            <GameButton
               label={confirmLabel}
               onPress={onConfirm}
-              variant={destructive ? "danger" : "primary"}
+              variant={destructive ? "crimson" : "gold"}
+              size="regular"
+              hasOrnaments
               style={styles.actionBtn}
             />
           </View>
-        </View>
+        </GothicCard>
       </View>
     </Modal>
   );
@@ -97,19 +110,32 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    padding: 24,
+    padding: 20,
   },
   card: {
     width: "100%",
-    maxWidth: 380,
-    borderRadius: radii.lg,
+    maxWidth: 400,
     padding: spacing.xl,
     maxHeight: "90%",
   },
   copy: { flexShrink: 1 },
   copyContent: { paddingBottom: spacing.xs },
-  title: { marginBottom: spacing.sm },
-  body: { marginBottom: spacing.xl },
-  actions: { gap: spacing.sm, flexWrap: "wrap" },
+  kicker: {
+    letterSpacing: 2,
+    fontWeight: "800",
+    marginBottom: 4,
+  },
+  title: {
+    fontSize: 20,
+    lineHeight: 26,
+    fontWeight: "900",
+    letterSpacing: 1,
+    marginBottom: spacing.sm,
+  },
+  body: {
+    lineHeight: 22,
+    marginBottom: spacing.xl,
+  },
+  actions: { gap: spacing.sm },
   actionBtn: { flex: 1, minWidth: 120 },
 });

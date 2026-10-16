@@ -1,6 +1,6 @@
 import React from "react";
 import { View, Text, StyleSheet } from "react-native";
-import { useTheme, spacing, getTypography } from "../theme";
+import { useTheme, spacing, getTypography, gothicBorders, gothicElevation } from "../theme";
 import { useI18n } from "../i18n";
 
 export default function ProgressBadge({ label }) {
@@ -11,13 +11,21 @@ export default function ProgressBadge({ label }) {
     <View
       style={[
         styles.badge,
-        { backgroundColor: colors.surfaceVariant, borderColor: colors.border },
+        {
+          backgroundColor: colors.surfaceElevated,
+          borderColor: colors.borderStrong,
+        },
+        gothicElevation.low,
       ]}
     >
       <Text
-        style={[styles.label, type.caption, { color: colors.textSecondary }]}
+        style={[
+          styles.label,
+          type.caption,
+          { color: colors.primary },
+        ]}
       >
-        {label}
+        ◈ {label.toUpperCase()} ◈
       </Text>
     </View>
   );
@@ -26,11 +34,15 @@ export default function ProgressBadge({ label }) {
 const styles = StyleSheet.create({
   badge: {
     alignSelf: "center",
-    borderWidth: 1,
-    borderRadius: 999,
+    borderWidth: gothicBorders.beveled,
+    borderRadius: gothicBorders.radii.subtle,
     paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    marginBottom: spacing.lg,
+    paddingVertical: spacing.xs,
+    marginBottom: spacing.md,
   },
-  label: { letterSpacing: 0.5, includeFontPadding: true },
+  label: {
+    letterSpacing: 1.5,
+    fontWeight: "900",
+    includeFontPadding: true,
+  },
 });

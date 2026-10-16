@@ -1,9 +1,10 @@
 import React from "react";
 import { View, Text, StyleSheet } from "react-native";
-import { useTheme, radii, spacing, getTypography } from "../theme";
+import { useTheme, spacing, getTypography, gothicBorders, gothicElevation } from "../theme";
 import { useI18n } from "../i18n";
 import { getRoleById } from "../data/roles";
 import RoleIcon from "./RoleIcon";
+import GothicCard from "./GothicCard";
 
 const NIGHT_ONE = ["cupid", "wildChild", "bear"];
 const FIRST_TWO_NIGHTS = ["fatherWolf"];
@@ -24,27 +25,43 @@ function TimelineRow({ roleId, index }) {
   const role = getRoleById(roleId);
   if (!role) return null;
 
+  const isWolf = role.category === "werewolves";
+
   return (
     <View
       style={[
         styles.row,
-        { flexDirection: isRTL ? "row-reverse" : "row" },
+        {
+          flexDirection: isRTL ? "row-reverse" : "row",
+          backgroundColor: colors.surface,
+          borderColor: isWolf ? "rgba(230, 57, 70, 0.3)" : colors.border,
+        },
       ]}
     >
-      <View style={[styles.step, { backgroundColor: colors.primary }]}>
+      <View
+        style={[
+          styles.step,
+          {
+            backgroundColor: isWolf ? colors.danger : colors.primary,
+          },
+        ]}
+      >
         <Text style={[styles.stepText, { color: colors.onPrimary }]}>
           {index + 1}
         </Text>
       </View>
-      <RoleIcon role={role} size={26} style={styles.roleIcon} />
+      <RoleIcon role={role} size={28} style={styles.roleIcon} />
       <Text
         style={[
           styles.roleName,
           type.helper,
-          { color: colors.textPrimary, textAlign: isRTL ? "right" : "left" },
+          {
+            color: isWolf ? colors.danger : colors.textPrimary,
+            textAlign: isRTL ? "right" : "left",
+          },
         ]}
       >
-        {localize(role.names)}
+        {localize(role.names).toUpperCase()}
       </Text>
     </View>
   );
@@ -61,10 +78,10 @@ function TimelineGroup({ title, roleIds }) {
         style={[
           styles.groupTitle,
           type.caption,
-          { color: colors.accent, textAlign: isRTL ? "right" : "left" },
+          { color: colors.primary, textAlign: isRTL ? "right" : "left" },
         ]}
       >
-        {title}
+        ◈ {title.toUpperCase()} ◈
       </Text>
       {roleIds.map((roleId, index) => (
         <TimelineRow key={roleId} roleId={roleId} index={index} />
@@ -87,14 +104,13 @@ export default function NightOrderTimeline({ assignments = [] }) {
   if (!nightOne.length && !firstTwoNights.length && !everyNight.length) return null;
 
   return (
-    <View
-      style={[
-        styles.card,
-        { backgroundColor: colors.surfaceElevated, borderColor: colors.border },
-      ]}
+    <GothicCard
+      variant="dark"
+      elevated
+      style={styles.card}
     >
-      <Text style={[styles.title, { color: colors.textPrimary }]}>
-        🌙 {t("nightOrder")}
+      <Text style={[styles.title, { color: colors.primary }]}>
+        🌙 {t("nightOrder").toUpperCase()}
       </Text>
       <TimelineGroup title={t("nightOne")} roleIds={nightOne} />
       <TimelineGroup title={t("firstTwoNights")} roleIds={firstTwoNights} />
@@ -103,29 +119,35 @@ export default function NightOrderTimeline({ assignments = [] }) {
         style={[
           styles.hint,
           type.caption,
-          { color: colors.textTertiary, textAlign: isRTL ? "right" : "left" },
+          { color: colors.textSecondary, textAlign: isRTL ? "right" : "left" },
         ]}
       >
         {t("nightOrderHint")}
       </Text>
-    </View>
+    </GothicCard>
   );
 }
 
 const styles = StyleSheet.create({
   card: {
-    borderWidth: 1,
-    borderRadius: radii.lg,
-    padding: spacing.lg,
+    padding: spacing.md,
     marginBottom: spacing.md,
   },
-  title: { fontSize: 17, lineHeight: 23, fontWeight: "900", marginBottom: spacing.md },
+  title: { fontSize: 17, lineHeight: 23, fontWeight: "900", letterSpacing: 1.2, marginBottom: spacing.xs },
   group: { gap: spacing.xs, marginTop: spacing.sm },
-  groupTitle: { letterSpacing: 1, textTransform: "uppercase", marginBottom: spacing.xs },
-  row: { alignItems: "center", gap: spacing.sm, minHeight: 32 },
-  step: { width: 20, height: 20, borderRadius: 10, alignItems: "center", justifyContent: "center" },
-  stepText: { fontSize: 11, lineHeight: 14, fontWeight: "900" },
-  roleIcon: { fontSize: 18, width: 26, textAlign: "center" },
-  roleName: { flex: 1, minWidth: 0, fontWeight: "700" },
-  hint: { marginTop: spacing.xs, fontWeight: "600" },
+  groupTitle: { letterSpacing: 1.2, fontWeight: "800", marginBottom: spacing.xs },
+  row: {
+    alignItems: "center",
+    gap: spacing.sm,
+    minHeight: 40,
+    borderWidth: gothicBorders.beveled,
+    borderRadius: gothicBorders.radii.subtle,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 4,
+  },
+  step: { width: 22, height: 22, borderRadius: 11, alignItems: "center", justifyContent: "center" },
+  stepText: { fontSize: 12, lineHeight: 15, fontWeight: "900" },
+  roleIcon: { width: 28, height: 28 },
+  roleName: { flex: 1, minWidth: 0, fontWeight: "800", letterSpacing: 0.8 },
+  hint: { marginTop: spacing.sm, fontWeight: "600", paddingHorizontal: 4 },
 });
