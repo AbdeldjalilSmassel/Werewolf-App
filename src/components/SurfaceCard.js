@@ -1,30 +1,21 @@
 import React from "react";
-import { View, StyleSheet } from "react-native";
-import { useTheme, elevation, radii, spacing } from "../theme";
+import GothicCard from "./GothicCard";
 
-export default function SurfaceCard({ children, style, elevated = false }) {
-  const { colors } = useTheme();
+export default function SurfaceCard({
+  children,
+  style,
+  elevated = true,
+  variant = "iron",
+  hasCorners = true,
+}) {
   return (
-    <View
-      style={[
-        styles.card,
-        {
-          backgroundColor: elevated ? colors.surfaceElevated : colors.surface,
-          borderColor: colors.border,
-        },
-        elevated && elevation.low,
-        style,
-      ]}
+    <GothicCard
+      style={style}
+      elevated={elevated}
+      variant={variant}
+      hasCorners={hasCorners}
     >
       {children}
-    </View>
+    </GothicCard>
   );
 }
-
-const styles = StyleSheet.create({
-  card: {
-    borderWidth: 1,
-    borderRadius: radii.lg,
-    padding: spacing.lg,
-  },
-});
