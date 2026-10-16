@@ -7,6 +7,8 @@ import {
   Pressable,
   ScrollView,
 } from "react-native";
+import { Image } from "react-native";
+import { WEREWOLF_ICON } from "../components/RoleIcon";
 import {
   useTheme,
   elevation,
@@ -16,6 +18,8 @@ import {
   themePalettes,
   typography,
   getTypography,
+  gothicBorders,
+  gothicElevation,
 } from "../theme";
 import { useI18n } from "../i18n";
 import { useGame } from "../context/GameContext";
@@ -68,30 +72,77 @@ export default function MainScreen({ navigation }) {
   return (
     <ScreenContainer style={styles.container}>
       <View style={styles.hero}>
-        <View
-          style={[
-            styles.moonHalo,
-            { backgroundColor: colors.primaryContainer, borderColor: colors.border },
-          ]}
-        >
-          <View style={[styles.moonDisc, { backgroundColor: colors.moon }]}>
-            <Text style={[styles.moon, { color: colors.background }]}>☾</Text>
+        <View style={styles.sigilContainer}>
+          <View
+            style={[
+              styles.sigilGlow,
+              { backgroundColor: "rgba(212, 175, 55, 0.16)" },
+            ]}
+          />
+          <View
+            style={[
+              styles.sigilRing,
+              {
+                backgroundColor: colors.surfaceElevated,
+                borderColor: colors.primary,
+              },
+              gothicElevation.goldGlow,
+            ]}
+          >
+            <Image
+              source={WEREWOLF_ICON}
+              style={styles.sigilImage}
+              resizeMode="contain"
+            />
           </View>
         </View>
-        <Text style={[styles.kicker, type.caption, { color: colors.accent }]}>
-          NIGHTFALL / SOCIAL DEDUCTION
-        </Text>
+
         <Text
-          style={[styles.title, type.display, { color: colors.textPrimary }]}
+          style={[
+            styles.kicker,
+            type.gothicKicker,
+            { color: colors.primary, textAlign: "center" },
+          ]}
         >
-          {t("appName")}
+          ◈ NIGHTFALL OVER MILLERS HOLLOW ◈
         </Text>
         <Text
-          style={[styles.tagline, type.body, { color: colors.textSecondary }]}
+          style={[
+            styles.title,
+            type.gothicDisplay,
+            { color: colors.textPrimary, textAlign: "center" },
+          ]}
+        >
+          {t("appName").toUpperCase()}
+        </Text>
+
+        <View style={styles.dividerRow}>
+          <View
+            style={[
+              styles.dividerLine,
+              { backgroundColor: colors.borderStrong },
+            ]}
+          />
+          <Text style={[styles.dividerDiamond, { color: colors.primary }]}>
+            ◈
+          </Text>
+          <View
+            style={[
+              styles.dividerLine,
+              { backgroundColor: colors.borderStrong },
+            ]}
+          />
+        </View>
+
+        <Text
+          style={[
+            styles.tagline,
+            type.vellumBody,
+            { color: colors.textSecondary, textAlign: "center" },
+          ]}
         >
           {t("appTagline")}
         </Text>
-        <Text style={[styles.forestLine, { color: colors.textSecondary }]}>⌁  ▲  ▲   ♜   ▲  ▲  ⌁</Text>
       </View>
 
       <View style={styles.actions}>
@@ -220,36 +271,56 @@ const styles = StyleSheet.create({
     marginTop: spacing.xxl,
     paddingBottom: spacing.sm,
   },
-  moonHalo: {
-    width: 112,
-    height: 112,
-    borderRadius: 56,
-    borderWidth: 1,
+  sigilContainer: {
+    width: 120,
+    height: 120,
     alignItems: "center",
     justifyContent: "center",
-    marginBottom: spacing.xxl,
-    ...elevation.low,
+    marginBottom: spacing.xl,
   },
-  moonDisc: {
-    width: 76,
-    height: 76,
-    borderRadius: 38,
+  sigilGlow: {
+    position: "absolute",
+    width: 140,
+    height: 140,
+    borderRadius: 70,
+  },
+  sigilRing: {
+    width: 108,
+    height: 108,
+    borderRadius: 54,
+    borderWidth: gothicBorders.ornate,
     alignItems: "center",
     justifyContent: "center",
   },
-  moon: { fontSize: 57, lineHeight: 64, fontWeight: "300", marginLeft: 3 },
+  sigilImage: {
+    width: 82,
+    height: 82,
+  },
   kicker: {
-    ...typography.caption,
-    letterSpacing: 1.5,
-    marginBottom: spacing.sm,
+    marginBottom: spacing.xs,
   },
-  title: { ...typography.display, letterSpacing: 1, textAlign: "center" },
-  tagline: { ...typography.body, marginTop: spacing.sm, textAlign: "center" },
-  forestLine: {
-    marginTop: spacing.xl,
-    fontSize: 17,
-    letterSpacing: 3,
-    opacity: 0.48,
+  title: {
+    marginBottom: spacing.xs,
+  },
+  dividerRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginVertical: spacing.md,
+    width: "70%",
+    justifyContent: "center",
+  },
+  dividerLine: {
+    flex: 1,
+    height: 1,
+    opacity: 0.6,
+  },
+  dividerDiamond: {
+    fontSize: 12,
+    marginHorizontal: spacing.sm,
+  },
+  tagline: {
+    maxWidth: 290,
+    lineHeight: 22,
   },
   actions: { gap: spacing.md },
   overlay: { flex: 1, justifyContent: "flex-end" },
