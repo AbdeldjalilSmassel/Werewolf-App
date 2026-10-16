@@ -1,11 +1,17 @@
 import React from "react";
 import { View, StyleSheet } from "react-native";
-import { useTheme, elevation } from "../theme";
+import { useTheme, gothicBorders, gothicElevation } from "../theme";
 import RoleIcon from "./RoleIcon";
 
-export default function RoleEmblem({ role, icon, size = 112 }) {
+export default function RoleEmblem({ role, icon, size = 120 }) {
   const { colors } = useTheme();
   const radius = size / 2;
+
+  const isWolf = role?.category === "werewolf";
+  const ringColor = isWolf ? colors.danger : colors.primary;
+  const glowStyle = isWolf ? gothicElevation.crimsonGlow : gothicElevation.goldGlow;
+  const auraBg = isWolf ? "rgba(158, 42, 43, 0.18)" : "rgba(212, 175, 55, 0.16)";
+
   return (
     <View
       style={[
@@ -14,29 +20,30 @@ export default function RoleEmblem({ role, icon, size = 112 }) {
           width: size,
           height: size,
           borderRadius: radius,
-          backgroundColor: colors.primaryContainer,
-          borderColor: colors.primary,
+          backgroundColor: auraBg,
+          borderColor: ringColor,
         },
+        glowStyle,
       ]}
     >
       <View
         style={[
           styles.inner,
           {
-            width: size - 16,
-            height: size - 16,
-            borderRadius: radius,
+            width: size - 14,
+            height: size - 14,
+            borderRadius: (size - 14) / 2,
             backgroundColor: colors.surfaceElevated,
-            borderColor: colors.border,
+            borderColor: ringColor,
           },
         ]}
       >
         <RoleIcon
           role={role}
           icon={icon}
-          size={size - 16}
+          size={size - 24}
           isCircular={true}
-          style={[styles.icon, { fontSize: Math.round(size * 0.47) }]}
+          style={[styles.icon, { fontSize: Math.round(size * 0.45) }]}
         />
       </View>
     </View>
@@ -47,13 +54,14 @@ const styles = StyleSheet.create({
   ring: {
     alignItems: "center",
     justifyContent: "center",
-    borderWidth: 2,
-    ...elevation.medium,
+    borderWidth: gothicBorders.ornate,
   },
   inner: {
     alignItems: "center",
     justifyContent: "center",
-    borderWidth: 1,
+    borderWidth: gothicBorders.hairline,
   },
-  icon: { textAlign: "center" },
+  icon: {
+    textAlign: "center",
+  },
 });
