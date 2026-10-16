@@ -3,14 +3,20 @@ import { View, StyleSheet } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useTheme, spacing } from "../theme";
 import { useI18n } from "../i18n";
-import MoonlitBackdrop from "./MoonlitBackdrop";
+import AtmosphericBackdrop from "./AtmosphericBackdrop";
 
-export default function ScreenContainer({ children, style }) {
+export default function ScreenContainer({
+  children,
+  style,
+  phase = "twilight",
+  withBackdrop = true,
+}) {
   const { colors } = useTheme();
   const { isRTL } = useI18n();
+
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: colors.background }]}>
-      <MoonlitBackdrop />
+      {withBackdrop && <AtmosphericBackdrop phase={phase} />}
       <View
         style={[styles.container, { direction: isRTL ? "rtl" : "ltr" }, style]}
       >
