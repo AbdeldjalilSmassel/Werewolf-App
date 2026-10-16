@@ -13,6 +13,8 @@ import {
   radii,
   getTypography,
   elevation,
+  gothicBorders,
+  gothicElevation,
 } from "../../theme";
 import { useI18n } from "../../i18n";
 import { HANDOFF_STAGES, TEAMS } from "../../game/engine/constants";
@@ -24,7 +26,8 @@ import {
 } from "../../game/engine/roleRegistry";
 import { getRoleById } from "../../data/roles";
 import { getScopedPlayerView } from "../../game/engine/PlayerViewFilter";
-import PrimaryButton from "../../components/PrimaryButton";
+import GameButton from "../../components/GameButton";
+import GothicCard from "../../components/GothicCard";
 import RoleIcon from "../../components/RoleIcon";
 
 export default function PassPlayNightView({
@@ -110,21 +113,18 @@ export default function PassPlayNightView({
   if (stage === HANDOFF_STAGES.HANDOFF) {
     return (
       <View style={[styles.centeredContainer, { backgroundColor: colors.background }]}>
-        <View
-          style={[
-            styles.handoffCard,
-            { backgroundColor: colors.surface, borderColor: colors.border },
-          ]}
-        >
-          <Text style={styles.handoffIcon}>📱</Text>
+        <GothicCard variant="dark" elevated style={styles.handoffCard}>
+          <View style={styles.shroudSeal}>
+            <Text style={styles.shroudGlyph}>📜</Text>
+          </View>
           <Text
             style={[
-              styles.handoffTitle,
-              type.title,
-              { color: colors.textPrimary, textAlign: "center" },
+              styles.handoffKicker,
+              type.caption,
+              { color: colors.textSecondary },
             ]}
           >
-            {t("passThePhoneTitle")}
+            ◈ {t("passThePhoneTitle").toUpperCase()} ◈
           </Text>
 
           <Text
@@ -140,19 +140,22 @@ export default function PassPlayNightView({
           <Text
             style={[
               styles.handoffNotice,
-              type.caption,
+              type.body,
               { color: colors.textSecondary, textAlign: "center" },
             ]}
           >
             {t("ensurePrivate")}
           </Text>
 
-          <PrimaryButton
+          <GameButton
             label={t("imReady")}
             onPress={() => onSetStage(HANDOFF_STAGES.CONFIRM)}
+            variant="gold"
+            size="large"
+            hasOrnaments
             style={styles.actionBtn}
           />
-        </View>
+        </GothicCard>
       </View>
     );
   }
@@ -163,18 +166,24 @@ export default function PassPlayNightView({
   if (stage === HANDOFF_STAGES.CONFIRM) {
     return (
       <View style={[styles.centeredContainer, { backgroundColor: colors.background }]}>
-        <View
-          style={[
-            styles.handoffCard,
-            { backgroundColor: colors.surface, borderColor: colors.border },
-          ]}
-        >
-          <Text style={styles.handoffIcon}>🤫</Text>
+        <GothicCard variant="gold" elevated style={styles.handoffCard}>
+          <View style={styles.shroudSeal}>
+            <Text style={styles.shroudGlyph}>🤫</Text>
+          </View>
           <Text
             style={[
-              styles.handoffTitle,
-              type.title,
-              { color: colors.textPrimary, textAlign: "center" },
+              styles.handoffKicker,
+              type.caption,
+              { color: colors.textSecondary },
+            ]}
+          >
+            ◈ PRIVATE AUDIENCE ◈
+          </Text>
+          <Text
+            style={[
+              styles.handoffName,
+              type.h2,
+              { color: colors.primary, textAlign: "center" },
             ]}
           >
             {currentPlayer.name}
@@ -190,12 +199,15 @@ export default function PassPlayNightView({
             {t("ensurePrivate")}
           </Text>
 
-          <PrimaryButton
+          <GameButton
             label={t("revealMyRoleAndActions")}
             onPress={() => onSetStage(HANDOFF_STAGES.ACTIVE)}
+            variant="gold"
+            size="large"
+            hasOrnaments
             style={styles.actionBtn}
           />
-        </View>
+        </GothicCard>
       </View>
     );
   }
@@ -1592,7 +1604,7 @@ export default function PassPlayNightView({
       {/* Action / Done buttons */}
       {isWolf ? (
         wolfStep === "select" ? (
-          <PrimaryButton
+          <GameButton
             label={t("nextPackMessageButton")}
             onPress={() => {
               const currentTarget =
@@ -1604,6 +1616,9 @@ export default function PassPlayNightView({
                 setWolfStep("message");
               }
             }}
+            variant="crimson"
+            size="large"
+            hasOrnaments
             style={styles.doneBtn}
           />
         ) : (
@@ -1612,7 +1627,7 @@ export default function PassPlayNightView({
               onPress={() => setWolfStep("select")}
               style={[
                 styles.wolfBackBtn,
-                { borderColor: colors.border, backgroundColor: colors.surface },
+                { borderColor: colors.borderStrong, backgroundColor: colors.surface },
               ]}
             >
               <Text style={[type.body, { color: colors.textSecondary, fontWeight: "600" }]}>
@@ -1620,18 +1635,24 @@ export default function PassPlayNightView({
               </Text>
             </Pressable>
             <View style={{ flex: 2 }}>
-              <PrimaryButton
+              <GameButton
                 label={t("confirmAndPassWolf")}
                 onPress={handleFinishTurn}
+                variant="crimson"
+                size="large"
+                hasOrnaments
                 style={{ width: "100%" }}
               />
             </View>
           </View>
         )
       ) : (
-        <PrimaryButton
+        <GameButton
           label={t("hideAndPass")}
           onPress={handleFinishTurn}
+          variant="gold"
+          size="large"
+          hasOrnaments
           style={styles.doneBtn}
         />
       )}
@@ -1651,50 +1672,65 @@ const styles = StyleSheet.create({
   handoffCard: {
     width: "100%",
     maxWidth: 420,
-    borderWidth: 1,
-    borderRadius: radii.xl,
     padding: spacing.xl,
     alignItems: "center",
-    ...elevation.high,
   },
-  handoffIcon: { fontSize: 56, marginBottom: spacing.md },
-  handoffTitle: { fontSize: 22, fontWeight: "800", marginBottom: spacing.sm },
-  handoffName: { fontSize: 26, fontWeight: "900", marginBottom: spacing.sm },
+  shroudSeal: {
+    width: 72,
+    height: 72,
+    borderRadius: 36,
+    borderWidth: 2,
+    borderColor: "#D4AF37",
+    backgroundColor: "rgba(212, 175, 55, 0.12)",
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: spacing.md,
+  },
+  shroudGlyph: {
+    fontSize: 32,
+    textAlign: "center",
+  },
+  handoffKicker: {
+    letterSpacing: 2,
+    fontWeight: "700",
+    marginBottom: spacing.xs,
+  },
+  handoffName: { fontSize: 26, fontWeight: "900", marginBottom: spacing.sm, letterSpacing: 1 },
   handoffNotice: { fontSize: 14, marginBottom: spacing.xl, lineHeight: 20 },
   privacyWarning: { fontSize: 16, marginBottom: spacing.xl, lineHeight: 22 },
-  actionBtn: { width: "100%", minHeight: 52 },
+  actionBtn: { width: "100%" },
   roleCard: {
-    borderWidth: 1,
-    borderRadius: radii.lg,
+    borderWidth: gothicBorders.beveled,
+    borderRadius: gothicBorders.radii.card,
     padding: spacing.md,
     marginBottom: spacing.md,
-    ...elevation.low,
+    ...gothicElevation.low,
   },
   headerRow: { flexDirection: "row", alignItems: "center" },
   headerInfo: { marginLeft: spacing.md, flex: 1 },
-  playerBadge: { fontSize: 13, fontWeight: "600" },
-  roleName: { fontSize: 20, fontWeight: "800" },
-  teamBadge: { fontSize: 12, fontWeight: "700", marginTop: 2 },
+  playerBadge: { fontSize: 13, fontWeight: "700", letterSpacing: 0.5 },
+  roleName: { fontSize: 20, fontWeight: "900", letterSpacing: 0.8 },
+  teamBadge: { fontSize: 12, fontWeight: "800", marginTop: 2, letterSpacing: 1 },
   loverBanner: {
     marginTop: spacing.sm,
     padding: spacing.sm,
-    borderRadius: radii.md,
+    borderRadius: gothicBorders.radii.subtle,
     borderWidth: 1,
   },
-  loverText: { fontSize: 13, fontWeight: "600" },
+  loverText: { fontSize: 13, fontWeight: "700" },
   infoCard: {
-    borderWidth: 1,
-    borderRadius: radii.lg,
+    borderWidth: gothicBorders.beveled,
+    borderRadius: gothicBorders.radii.card,
     padding: spacing.md,
     marginBottom: spacing.md,
-    ...elevation.low,
+    ...gothicElevation.low,
   },
   villagerSleepText: { fontSize: 15, lineHeight: 22, textAlign: "center", paddingVertical: spacing.md },
   sectionSubtitle: { fontSize: 14, marginBottom: spacing.xs },
   wolfCurrentTargetNotice: {
     paddingVertical: spacing.xs,
     paddingHorizontal: spacing.sm,
-    borderRadius: radii.sm,
+    borderRadius: gothicBorders.radii.subtle,
     backgroundColor: "rgba(239, 68, 68, 0.1)",
     marginVertical: spacing.xs,
   },
@@ -1704,8 +1740,8 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    borderWidth: 1,
-    borderRadius: radii.md,
+    borderWidth: gothicBorders.beveled,
+    borderRadius: gothicBorders.radii.subtle,
     paddingVertical: spacing.sm,
     paddingHorizontal: spacing.md,
     marginBottom: spacing.xs,
