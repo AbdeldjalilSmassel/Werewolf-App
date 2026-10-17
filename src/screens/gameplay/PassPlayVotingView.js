@@ -35,11 +35,44 @@ export default function PassPlayVotingView({
 
   const [selectedCandidateId, setSelectedCandidateId] = useState(null);
   const [errorMsg, setErrorMsg] = useState(null);
+  const [holdProgress, setHoldProgress] = useState(0);
+  const holdTimerRef = React.useRef(null);
+
+  useEffect(() => {
+    return () => {
+      if (holdTimerRef.current) clearInterval(holdTimerRef.current);
+    };
+  }, []);
+
+  const handleHoldStart = () => {
+    if (holdTimerRef.current) clearInterval(holdTimerRef.current);
+    let p = 0;
+    holdTimerRef.current = setInterval(() => {
+      p += 0.08;
+      if (p >= 1) {
+        clearInterval(holdTimerRef.current);
+        holdTimerRef.current = null;
+        setHoldProgress(1);
+        onSetStage(HANDOFF_STAGES.CONFIRM);
+      } else {
+        setHoldProgress(p);
+      }
+    }, 50);
+  };
+
+  const handleHoldCancel = () => {
+    if (holdTimerRef.current) {
+      clearInterval(holdTimerRef.current);
+      holdTimerRef.current = null;
+    }
+    setHoldProgress(0);
+  };
 
   // Reset selected candidate whenever voter changes
   useEffect(() => {
     setSelectedCandidateId(null);
     setErrorMsg(null);
+    setHoldProgress(0);
   }, [currentVoterId]);
 
   if (!currentVoter) {
@@ -47,9 +80,17 @@ export default function PassPlayVotingView({
   }
 
   const livingPlayers = players.filter((p) => p.alive);
+  const handoffIndex = passPlay?.handoffIndex || 0;
+  const prevPlayerId = handoffIndex > 0 ? passPlay?.handoffQueue?.[handoffIndex - 1] : null;
+  const prevPlayer = prevPlayerId ? players.find((p) => p.id === prevPlayerId) : null;
+  const prevPlayerName = prevPlayer?.name || null;
+
+  const playerSeat = players.findIndex((p) => p.id === currentVoter.id) + 1;
+  const currentNum = handoffIndex + 1;
+  const totalNum = passPlay?.handoffQueue?.length || players.length;
 
   // ---------------------------------------------------------------------------
-  // Stage: Handoff
+  // Stage: Handoff (Screen 07 Stitch Design)
   // ---------------------------------------------------------------------------
   if (stage === HANDOFF_STAGES.HANDOFF) {
     return (
@@ -58,42 +99,153 @@ export default function PassPlayVotingView({
         showsVerticalScrollIndicator={false}
         style={{ flex: 1, backgroundColor: colors.background }}
       >
-        <GothicCard variant="dark" elevated style={styles.card}>
-          <View style={styles.ballotCrest}>
-            <Text style={styles.ballotIcon}>🗳️</Text>
+        {/* Top Header Bar: The Witching Hour / Locked Gate */}
+        <View
+          style={[
+            styles.witchingHourBar,
+            { flexDirection: isRTL ? "row-reverse" : "row" },
+          ]}
+        >
+          <View style={[styles.witchingHourLeft, { flexDirection: isRTL ? "row-reverse" : "row" }]}>
+            <Text style={styles.witchingHourMoon}>🌙</Text>
+            <Text style={[styles.witchingHourTitle, type.caption, { color: colors.primary }]}>
+              {t("witchingHour").toUpperCase()}
+            </Text>
           </View>
+          <View style={[styles.lockedGateBadge, { borderColor: colors.border, flexDirection: isRTL ? "row-reverse" : "row" }]}>
+            <Text style={styles.lockedGateIcon}>🔒</Text>
+            <Text style={[styles.lockedGateText, type.caption, { color: colors.textSecondary }]}>
+              {t("lockedGate").toUpperCase()}
+            </Text>
+          </View>
+        </View>
+
+        {/* Handoff In Progress Pill */}
+        <View style={[styles.handoffStatusPill, { borderColor: colors.primary, flexDirection: isRTL ? "row-reverse" : "row" }]}>
+          <Text style={styles.handoffSyncIcon}>⇄</Text>
+          <Text style={[styles.handoffStatusText, type.caption, { color: colors.primary }]}>
+            {t("handoffInProgress").toUpperCase()}
+          </Text>
+        </View>
+
+        <GothicCard variant="dark" elevated style={styles.card}>
+          <View style={[styles.padlockAuraRing, { borderColor: colors.primary }]}>
+            <View style={styles.padlockCenter}>
+              <Text style={styles.padlockGlyph}>🔒</Text>
+            </View>
+          </View>
+
           <Text
             style={[
               styles.kicker,
               type.caption,
-              { color: colors.textSecondary },
+              { color: colors.primary },
             ]}
           >
-            ◈ SECRET TRIBUNAL BALLOT ◈
+            ◈ {t("passPhoneToNextSoul").toUpperCase()} ◈
           </Text>
 
           <Text
             style={[
               styles.name,
-              type.h2,
-              { color: colors.primary, textAlign: "center" },
+              type.display,
+              { color: colors.textPrimary, textAlign: "center" },
             ]}
           >
-            {t("givePhoneTo", { name: currentVoter.name })}
+            {currentVoter.name}
           </Text>
 
-          <Text
+          <View style={[styles.playerSeatBadge, { backgroundColor: colors.surfaceElevated, borderColor: colors.border }]}>
+            <Text style={[styles.playerSeatText, type.caption, { color: colors.textSecondary }]}>
+              {`${t("players").replace(/s$/, "")} ${currentNum} of ${totalNum} • ${t("seatNumber", { seat: playerSeat < 10 ? `0${playerSeat}` : playerSeat })}`}
+            </Text>
+          </View>
+
+          {/* Shield Screen Warning */}
+          <View
             style={[
-              styles.notice,
-              type.body,
-              { color: colors.textSecondary, textAlign: "center" },
+              styles.shieldWarningBox,
+              {
+                backgroundColor: colors.surfaceElevated,
+                borderColor: "rgba(214, 40, 40, 0.35)",
+                flexDirection: isRTL ? "row-reverse" : "row",
+              },
             ]}
           >
-            {t("secretVotingInstructions")}
+            <Text style={styles.shieldWarningIcon}>👁‍🗨</Text>
+            <View style={[styles.shieldWarningTexts, { alignItems: isRTL ? "flex-end" : "flex-start" }]}>
+              <Text style={[styles.shieldWarningTitle, type.caption, { color: colors.danger }]}>
+                {t("shieldScreenEyes").toUpperCase()}
+              </Text>
+              <Text style={[styles.shieldWarningDesc, type.body, { color: colors.textSecondary, textAlign: isRTL ? "right" : "left" }]}>
+                {t("shieldScreenDesc", { name: currentVoter.name })}
+              </Text>
+            </View>
+          </View>
+
+          {/* Hold-to-Reveal Button */}
+          <Pressable
+            onPressIn={handleHoldStart}
+            onPressOut={handleHoldCancel}
+            style={[
+              styles.holdToRevealBtn,
+              {
+                backgroundColor: colors.surfaceElevated,
+                borderColor: holdProgress > 0 ? colors.primary : colors.borderStrong,
+              },
+              holdProgress > 0 && gothicElevation.goldGlow,
+            ]}
+          >
+            <View
+              style={[
+                styles.holdFillOverlay,
+                {
+                  width: `${Math.min(100, Math.round(holdProgress * 100))}%`,
+                  backgroundColor: "rgba(212, 175, 55, 0.35)",
+                },
+              ]}
+            />
+            <View style={styles.holdBtnContent}>
+              <Text style={styles.holdGlyph}>👆</Text>
+              <Text style={[styles.holdBtnTitle, type.card, { color: colors.primary }]}>
+                {holdProgress > 0 ? `${Math.round(holdProgress * 100)}% UNLOCKING...` : t("holdToReveal").toUpperCase()}
+              </Text>
+              <Text style={[styles.holdBtnSubtitle, type.caption, { color: colors.textSecondary }]}>
+                {t("pressAndHold15s")}
+              </Text>
+            </View>
+          </Pressable>
+
+          <Text style={[styles.sealedAntiTapText, type.caption, { color: colors.textSecondary }]}>
+            🛡️ {t("sealedAgainstTaps")}
           </Text>
+
+          {/* Previous Voter Receipt */}
+          {prevPlayerName && (
+            <View
+              style={[
+                styles.prevPlayerReceipt,
+                {
+                  backgroundColor: "rgba(46, 125, 50, 0.12)",
+                  borderColor: colors.success,
+                  flexDirection: isRTL ? "row-reverse" : "row",
+                },
+              ]}
+            >
+              <Text style={styles.prevCheckIcon}>✓</Text>
+              <View style={[styles.prevTexts, { alignItems: isRTL ? "flex-end" : "flex-start" }]}>
+                <Text style={[styles.prevPlayerTitle, type.caption, { color: colors.success }]}>
+                  {t("playerHasConcluded", { name: prevPlayerName })}
+                </Text>
+                <Text style={[styles.prevPlayerDesc, type.caption, { color: colors.textSecondary }]}>
+                  {t("actionCommittedSealed")}
+                </Text>
+              </View>
+            </View>
+          )}
 
           <GameButton
-            label={t("imReady")}
+            label={`👉  ${t("imReady").toUpperCase()}`}
             onPress={() => onSetStage(HANDOFF_STAGES.CONFIRM)}
             variant="gold"
             size="large"
@@ -116,40 +268,50 @@ export default function PassPlayVotingView({
         style={{ flex: 1, backgroundColor: colors.background }}
       >
         <GothicCard variant="gold" elevated style={styles.card}>
-          <View style={styles.ballotCrest}>
-            <Text style={styles.ballotIcon}>🤫</Text>
+          <View style={[styles.padlockAuraRing, { borderColor: colors.primary }]}>
+            <View style={styles.padlockCenter}>
+              <Text style={styles.padlockGlyph}>🤫</Text>
+            </View>
           </View>
+
           <Text
             style={[
               styles.kicker,
               type.caption,
-              { color: colors.textSecondary },
+              { color: colors.primary },
             ]}
           >
-            ◈ PRIVATE BALLOT ◈
+            ◈ {t("confidentialIdentity").toUpperCase()} ◈
           </Text>
+
           <Text
             style={[
               styles.name,
-              type.h2,
-              { color: colors.primary, textAlign: "center" },
+              type.display,
+              { color: colors.textPrimary, textAlign: "center" },
             ]}
           >
-            {currentVoter.name}
+            {t("welcomePlayer", { name: currentVoter.name })}
           </Text>
 
-          <Text
+          <View
             style={[
-              styles.notice,
-              type.body,
-              { color: colors.textSecondary, textAlign: "center" },
+              styles.shieldWarningBox,
+              {
+                backgroundColor: colors.surfaceElevated,
+                borderColor: colors.border,
+                flexDirection: isRTL ? "row-reverse" : "row",
+              },
             ]}
           >
-            {t("ensurePrivate")}
-          </Text>
+            <Text style={styles.shieldWarningIcon}>👁</Text>
+            <Text style={[styles.shieldWarningDesc, type.body, { color: colors.textSecondary, textAlign: isRTL ? "right" : "left", flex: 1 }]}>
+              {t("shroudParts")}
+            </Text>
+          </View>
 
           <GameButton
-            label={t("castVote")}
+            label={`🗳️  ${t("castVote").toUpperCase()}  →`}
             onPress={() => onSetStage(HANDOFF_STAGES.ACTIVE)}
             variant="gold"
             size="large"
@@ -456,6 +618,184 @@ const styles = StyleSheet.create({
     borderRadius: 5,
   },
   checkIcon: { fontSize: 18 },
-  errorText: { textAlign: "center", marginBottom: spacing.sm, fontWeight: "700" },
   doneBtn: { width: "100%" },
+  witchingHourBar: {
+    width: "100%",
+    maxWidth: 420,
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: spacing.xs,
+    paddingHorizontal: spacing.xs,
+  },
+  witchingHourLeft: {
+    alignItems: "center",
+    gap: 6,
+  },
+  witchingHourMoon: {
+    fontSize: 14,
+  },
+  witchingHourTitle: {
+    fontWeight: "900",
+    letterSpacing: 1.5,
+    fontSize: 11,
+  },
+  lockedGateBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 3,
+    borderRadius: radii.pill,
+    borderWidth: 1,
+    backgroundColor: "rgba(14, 20, 29, 0.7)",
+  },
+  lockedGateIcon: {
+    fontSize: 11,
+  },
+  lockedGateText: {
+    fontWeight: "800",
+    letterSpacing: 1,
+    fontSize: 10,
+  },
+  handoffStatusPill: {
+    alignItems: "center",
+    gap: 6,
+    paddingHorizontal: spacing.md,
+    paddingVertical: 4,
+    borderRadius: radii.pill,
+    borderWidth: 1,
+    marginBottom: spacing.sm,
+    backgroundColor: "rgba(212, 175, 55, 0.1)",
+  },
+  handoffSyncIcon: {
+    fontSize: 13,
+    color: "#D4AF37",
+  },
+  handoffStatusText: {
+    fontWeight: "900",
+    letterSpacing: 1.2,
+    fontSize: 11,
+  },
+  padlockAuraRing: {
+    width: 68,
+    height: 68,
+    borderRadius: 34,
+    borderWidth: 2,
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: spacing.sm,
+  },
+  padlockCenter: {
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    backgroundColor: "rgba(212, 175, 55, 0.14)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  padlockGlyph: {
+    fontSize: 24,
+  },
+  playerSeatBadge: {
+    paddingHorizontal: spacing.md,
+    paddingVertical: 3,
+    borderRadius: radii.pill,
+    borderWidth: 1,
+    marginTop: 2,
+    marginBottom: spacing.md,
+  },
+  playerSeatText: {
+    fontSize: 11,
+    fontWeight: "700",
+  },
+  shieldWarningBox: {
+    width: "100%",
+    padding: spacing.md,
+    borderRadius: radii.sm,
+    borderWidth: 1,
+    gap: spacing.sm,
+    marginBottom: spacing.md,
+    alignItems: "flex-start",
+  },
+  shieldWarningIcon: {
+    fontSize: 18,
+    marginTop: 1,
+  },
+  shieldWarningTexts: {
+    flex: 1,
+    gap: 2,
+  },
+  shieldWarningTitle: {
+    fontWeight: "900",
+    letterSpacing: 1,
+    fontSize: 11,
+  },
+  shieldWarningDesc: {
+    fontSize: 12,
+    lineHeight: 18,
+  },
+  holdToRevealBtn: {
+    width: "100%",
+    borderRadius: radii.sm,
+    borderWidth: 1.5,
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.lg,
+    marginBottom: spacing.xs,
+    overflow: "hidden",
+    position: "relative",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  holdFillOverlay: {
+    position: "absolute",
+    top: 0,
+    bottom: 0,
+    left: 0,
+  },
+  holdBtnContent: {
+    alignItems: "center",
+    gap: 3,
+    zIndex: 2,
+  },
+  holdGlyph: {
+    fontSize: 20,
+  },
+  holdBtnTitle: {
+    fontWeight: "900",
+    letterSpacing: 1.2,
+    fontSize: 13,
+  },
+  holdBtnSubtitle: {
+    fontSize: 11,
+  },
+  sealedAntiTapText: {
+    fontSize: 11,
+    textAlign: "center",
+    marginBottom: spacing.md,
+  },
+  prevPlayerReceipt: {
+    width: "100%",
+    padding: spacing.sm,
+    borderRadius: radii.sm,
+    borderWidth: 1,
+    alignItems: "center",
+    gap: spacing.sm,
+    marginBottom: spacing.md,
+  },
+  prevCheckIcon: {
+    fontSize: 16,
+    fontWeight: "900",
+    color: "#34D399",
+  },
+  prevTexts: {
+    flex: 1,
+  },
+  prevPlayerTitle: {
+    fontWeight: "800",
+    fontSize: 11,
+  },
+  prevPlayerDesc: {
+    fontSize: 10,
+    marginTop: 1,
+  },
 });
