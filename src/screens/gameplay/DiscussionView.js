@@ -82,64 +82,110 @@ export default function DiscussionView({ gameState, onProceedToVoting }) {
 
       {/* Living participants roster */}
       <View style={styles.rosterSection}>
-        <Text
-          style={[
-            styles.rosterTitle,
-            type.card,
-            {
-              color: colors.primary,
-              textAlign: isRTL ? "right" : "left",
-            },
-          ]}
-        >
-          ◈ {t("alivePlayers").toUpperCase()} ({livingPlayers.length}) ◈
-        </Text>
+        <View style={[styles.manifestHeaderRow, { flexDirection: isRTL ? "row-reverse" : "row" }]}>
+          <Text
+            style={[
+              styles.rosterTitle,
+              type.card,
+              {
+                color: colors.primary,
+                textAlign: isRTL ? "right" : "left",
+              },
+            ]}
+          >
+            ◈ {t("alivePlayers").toUpperCase()} ({livingPlayers.length}) ◈
+          </Text>
+          <View style={[styles.manifestStatusBadge, { backgroundColor: "rgba(52, 211, 153, 0.12)", borderColor: "rgba(52, 211, 153, 0.35)" }]}>
+            <View style={styles.greenDot} />
+            <Text style={[styles.manifestStatusText, { color: "#34D399" }]}>
+              {livingPlayers.length} {t("allAssembled") || "ACTIVE"}
+            </Text>
+          </View>
+        </View>
 
         <View style={styles.rosterGrid}>
-          {livingPlayers.map((player) => {
+          {livingPlayers.map((player, idx) => {
             const isMayor = player.id === (gameState.mayorPlayerId || gameState.mayorId);
             const isSilenced = player.id === gameState.silencedPlayerId;
+            const initial = (player.name || "P")[0].toUpperCase();
             return (
               <View
                 key={player.id}
                 style={[
-                  styles.playerChip,
+                  styles.playerCard,
                   {
                     backgroundColor: isMayor
                       ? "rgba(212, 175, 55, 0.15)"
                       : isSilenced
-                      ? "rgba(158, 42, 43, 0.2)"
-                      : colors.surface,
+                      ? "rgba(158, 42, 43, 0.18)"
+                      : "rgba(15, 23, 42, 0.75)",
                     borderColor: isMayor
                       ? colors.primary
                       : isSilenced
                       ? colors.danger
-                      : colors.border,
+                      : "rgba(212, 175, 55, 0.22)",
                     flexDirection: isRTL ? "row-reverse" : "row",
                   },
                   isMayor && gothicElevation.goldGlow,
                 ]}
               >
-                <Text style={{ fontSize: 16 }}>
-                  {isMayor ? "🎖️" : isSilenced ? "🤐" : "👤"}
-                </Text>
-                <Text
+                <View
                   style={[
-                    styles.chipName,
+                    styles.playerAvatar,
                     {
-                      color: isMayor
+                      backgroundColor: isMayor
                         ? colors.primary
                         : isSilenced
-                        ? colors.danger
-                        : colors.textPrimary,
-                      textAlign: isRTL ? "right" : "left",
+                        ? "rgba(158, 42, 43, 0.4)"
+                        : "rgba(30, 41, 59, 0.8)",
+                      borderColor: isMayor ? "#FFE8A3" : "rgba(212, 175, 55, 0.3)",
                     },
                   ]}
                 >
-                  {player.name}
-                  {isMayor ? ` • ${t("mayorBadge") || "Mayor"}` : ""}
-                  {isSilenced ? " • Silenced" : ""}
-                </Text>
+                  <Text
+                    style={[
+                      styles.avatarInitial,
+                      { color: isMayor ? "#120B02" : colors.textPrimary },
+                    ]}
+                  >
+                    {isMayor ? "🎖️" : isSilenced ? "🤐" : initial}
+                  </Text>
+                </View>
+
+                <View style={styles.playerInfo}>
+                  <Text
+                    style={[
+                      styles.playerName,
+                      {
+                        color: isMayor
+                          ? colors.primary
+                          : isSilenced
+                          ? colors.danger
+                          : colors.textPrimary,
+                        textAlign: isRTL ? "right" : "left",
+                      },
+                    ]}
+                    numberOfLines={1}
+                  >
+                    {player.name}
+                  </Text>
+                  <Text
+                    style={[
+                      styles.playerSeat,
+                      type.caption,
+                      { color: colors.textSecondary, textAlign: isRTL ? "right" : "left" },
+                    ]}
+                    numberOfLines={1}
+                  >
+                    {isMayor
+                      ? t("mayorBadge") || "Mayor"
+                      : isSilenced
+                      ? "Silenced"
+                      : `Seat ${idx + 1}`}
+                  </Text>
+                </View>
+
+                <View style={styles.activeDot} />
               </View>
             );
           })}
@@ -208,24 +254,79 @@ const styles = StyleSheet.create({
   },
   timerWrapper: { width: "100%" },
   rosterSection: { gap: spacing.sm },
+  manifestHeaderRow: {
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
   rosterTitle: {
     fontWeight: "900",
-    fontSize: 15,
+    fontSize: 14,
     letterSpacing: 1.2,
+  },
+  manifestStatusBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 3,
+    borderRadius: radii.pill,
+    borderWidth: 1,
+  },
+  greenDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: "#34D399",
+  },
+  manifestStatusText: {
+    fontSize: 10,
+    fontWeight: "800",
   },
   rosterGrid: {
     flexDirection: "row",
     flexWrap: "wrap",
-    gap: spacing.sm,
+    justifyContent: "space-between",
+    rowGap: spacing.xs,
   },
-  playerChip: {
-    borderWidth: gothicBorders.beveled,
-    borderRadius: gothicBorders.radii.subtle,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
+  playerCard: {
+    width: "48.5%",
+    borderRadius: radii.sm,
+    borderWidth: 1,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 6,
     alignItems: "center",
-    gap: spacing.xs,
+    gap: 6,
+    minHeight: 46,
   },
-  chipName: { fontWeight: "700", letterSpacing: 0.5 },
+  playerAvatar: {
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    borderWidth: 1,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  avatarInitial: {
+    fontSize: 11,
+    fontWeight: "900",
+  },
+  playerInfo: {
+    flex: 1,
+    minWidth: 0,
+  },
+  playerName: {
+    fontWeight: "800",
+    fontSize: 12,
+    lineHeight: 15,
+  },
+  playerSeat: {
+    fontSize: 9,
+  },
+  activeDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: "#34D399",
+  },
   proceedButton: { width: "100%", marginTop: spacing.md },
 });
