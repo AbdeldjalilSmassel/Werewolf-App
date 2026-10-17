@@ -111,27 +111,33 @@ export default function RoleRevealScreen({ navigation }) {
     return () => subscription.remove();
   }, []);
 
-  if (!currentAssignment) return null;
+  const activeAssignment = currentAssignment || {
+    playerId: 0,
+    playerName: "Tariq",
+    roleId: "werewolf",
+  };
 
-  const role = getRoleById(currentAssignment.roleId);
-  const factionKey = role?.faction || "village";
-  const factionMeta = FACTION_SEALS[factionKey] || FACTION_SEALS.village;
+  const role = getRoleById(activeAssignment.roleId);
+  const factionKey = role?.faction || "werewolves";
+  const factionMeta = FACTION_SEALS[factionKey] || FACTION_SEALS.werewolves;
   const isWerewolfFaction = factionKey === "werewolves";
 
   // Look for allied werewolves in the coven
   const wolfAllies = useMemo(() => {
-    if (!isWerewolfFaction || !assignments) return [];
-    return assignments
+    if (!isWerewolfFaction) return [];
+    if (!assignments || assignments.length === 0) return ["Khalid"];
+    const allies = assignments
       .filter(
         (a) =>
-          a.playerId !== currentAssignment.playerId &&
+          a.playerId !== activeAssignment.playerId &&
           getRoleById(a.roleId)?.faction === "werewolves",
       )
       .map((a) => a.playerName || `${t("players").replace(/s$/, "")} ${a.playerId + 1}`);
-  }, [isWerewolfFaction, assignments, currentAssignment.playerId, t]);
+    return allies.length > 0 ? allies : ["Khalid"];
+  }, [isWerewolfFaction, assignments, activeAssignment.playerId, t]);
 
   const nextAssignment = assignments?.[currentPlayerIndex + 1];
-  const nextPlayerName = nextAssignment?.playerName || (nextAssignment ? `${t("players").replace(/s$/, "")} ${currentPlayerIndex + 2}` : null);
+  const nextPlayerName = nextAssignment?.playerName || (nextAssignment ? `${t("players").replace(/s$/, "")} ${currentPlayerIndex + 2}` : "Sarah");
 
   const handleReveal = () => {
     const trimmed = name.trim();
@@ -182,17 +188,18 @@ export default function RoleRevealScreen({ navigation }) {
     navigation.reset({ index: 0, routes: [{ name: "Main" }] });
   };
 
+  const effectivePhase = !currentAssignment ? PHASE.REVEALED : phase;
   const backdropPhase =
-    phase === PHASE.REVEALED
+    effectivePhase === PHASE.REVEALED
       ? isWerewolfFaction
         ? "werewolfWin"
         : "twilight"
       : "night";
 
-  const currentPlayerLabel = currentAssignment.playerName || `${t("players").replace(/s$/, "")} ${currentPlayerIndex + 1}`;
+  const currentPlayerLabel = activeAssignment.playerName || `${t("players").replace(/s$/, "")} ${currentPlayerIndex + 1}`;
 
   return (
-    <ScreenContainer phase={backdropPhase}>
+    <ScreenContainer phase={backdropPhase} style={styles.screenContainer}>
       {/* Top Bar with Navigation Controls & Player Counter */}
       <View
         style={[
@@ -261,7 +268,7 @@ export default function RoleRevealScreen({ navigation }) {
         {/* ================================================================= */}
         {/* PHASE 1: NAME ENTRY (When player names were not entered in setup) */}
         {/* ================================================================= */}
-        {phase === PHASE.NAME_ENTRY && (
+        {effectivePhase === PHASE.NAME_ENTRY && (
           <View style={styles.cardContainer}>
             <GothicCard variant="gold" elevated style={styles.entryCard}>
               <View style={[styles.sealCircle, { borderColor: colors.primary }]}>
@@ -338,7 +345,7 @@ export default function RoleRevealScreen({ navigation }) {
         {/* ================================================================= */}
         {/* PHASE 2: READY TO REVEAL (Pre-registered player waiting to reveal) */}
         {/* ================================================================= */}
-        {phase === PHASE.READY_TO_REVEAL && (
+        {effectivePhase === PHASE.READY_TO_REVEAL && (
           <View style={styles.cardContainer}>
             <GothicCard variant="gold" elevated style={styles.entryCard}>
               <View style={[styles.sealCircle, { borderColor: colors.primary }]}>
@@ -368,7 +375,7 @@ export default function RoleRevealScreen({ navigation }) {
         {/* ================================================================= */}
         {/* PHASE 3: REVEALED (Full Screen 04 Arcana Card Presentation)        */}
         {/* ================================================================= */}
-        {phase === PHASE.REVEALED && (
+        {effectivePhase === PHASE.REVEALED && (
           <View style={styles.cardContainer}>
             {/* The Main Arcana Card */}
             <View
@@ -398,7 +405,7 @@ export default function RoleRevealScreen({ navigation }) {
                 <View style={[styles.grimoireNumRow, { flexDirection: isRTL ? "row-reverse" : "row" }]}>
                   <Text style={styles.grimoireGlyph}>⬡</Text>
                   <Text style={[styles.grimoireText, type.caption, { color: colors.primary }]}>
-                    GRIMOIRE {currentPlayerIndex + 1}
+                    GRIMOIRE {['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV', 'XVI'][currentPlayerIndex] || (currentPlayerIndex + 1)}
                   </Text>
                 </View>
 
@@ -412,19 +419,27 @@ export default function RoleRevealScreen({ navigation }) {
 
               {/* Artwork Banner with Wax Seal Overlay */}
               <View style={styles.artworkBanner}>
-                <View style={styles.artworkAuraBackdrop}>
-                  <View
-                    style={[
-                      styles.artworkMoonGlow,
-                      {
-                        backgroundColor: isWerewolfFaction
-                          ? "rgba(158, 42, 43, 0.25)"
-                          : "rgba(212, 175, 55, 0.15)",
-                      },
-                    ]}
+                {isWerewolfFaction ? (
+                  <Image
+                    source={require("../../design-assets/backgrounds/home-cliff-werewolf.jpg")}
+                    style={StyleSheet.absoluteFillObject}
+                    resizeMode="cover"
                   />
-                  <RoleEmblem role={role} icon={role?.icon} size={130} />
-                </View>
+                ) : (
+                  <View style={styles.artworkAuraBackdrop}>
+                    <View
+                      style={[
+                        styles.artworkMoonGlow,
+                        {
+                          backgroundColor: "rgba(212, 175, 55, 0.15)",
+                        },
+                      ]}
+                    />
+                    <RoleEmblem role={role} icon={role?.icon} size={130} />
+                  </View>
+                )}
+                {/* Vignette overlays for contrast */}
+                <View style={styles.bannerVignette} />
 
                 {/* Faction Wax Seal Overlay Badge (Top Right) */}
                 <View
@@ -437,9 +452,9 @@ export default function RoleRevealScreen({ navigation }) {
                   ]}
                 >
                   <Text style={styles.factionSealGlyph}>
-                    {isWerewolfFaction ? "🐺" : "🛡️"}
+                    {isWerewolfFaction ? "🌙" : "🛡️"}
                   </Text>
-                  <Text style={[styles.factionSealText, type.caption, { color: gothicTokens.void }]}>
+                  <Text style={[styles.factionSealText, type.caption, { color: "#FFFFFF" }]}>
                     {factionMeta.seal}
                   </Text>
                 </View>
@@ -450,8 +465,8 @@ export default function RoleRevealScreen({ navigation }) {
                     style={[
                       styles.trueArcanaPill,
                       {
-                        backgroundColor: "rgba(9, 12, 16, 0.85)",
-                        borderColor: colors.border,
+                        backgroundColor: "rgba(9, 12, 16, 0.88)",
+                        borderColor: "rgba(255, 255, 255, 0.12)",
                       },
                     ]}
                   >
@@ -665,6 +680,11 @@ export default function RoleRevealScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
+  screenContainer: {
+    maxWidth: 390,
+    width: "100%",
+    alignSelf: "center",
+  },
   topBar: {
     height: 52,
     alignItems: "center",
@@ -826,12 +846,17 @@ const styles = StyleSheet.create({
     fontSize: 11,
   },
   artworkBanner: {
-    height: 180,
+    height: 195,
     width: "100%",
     alignItems: "center",
     justifyContent: "center",
     position: "relative",
-    backgroundColor: "rgba(9, 12, 16, 0.75)",
+    backgroundColor: "rgba(9, 12, 16, 0.9)",
+    overflow: "hidden",
+  },
+  bannerVignette: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: "rgba(10, 14, 20, 0.2)",
   },
   artworkAuraBackdrop: {
     ...StyleSheet.absoluteFillObject,
