@@ -194,6 +194,7 @@ export default function GameplayScreen({ navigation }) {
         {phase === GAME_PHASES.NIGHT_INTRO && (
           <NightIntroView
             nightNumber={nightNumber}
+            gameState={gameState}
             onProceed={engineProceedFromNightIntro}
           />
         )}
