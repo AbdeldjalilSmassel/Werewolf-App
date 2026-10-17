@@ -126,7 +126,7 @@ export default function DistributionConfirmationScreen({ navigation }) {
   };
 
   return (
-    <ScreenContainer phase="twilight">
+    <ScreenContainer phase="twilight" style={styles.screenContainer}>
       {/* Fixed-Height Gothic Header Bar */}
       <View
         style={[
@@ -173,14 +173,12 @@ export default function DistributionConfirmationScreen({ navigation }) {
       >
         {/* Hero Section with Atmospheric Moonlit Wolf Silhouette */}
         <View style={[styles.heroCard, { borderColor: colors.border }]}>
-          <View style={styles.heroAuraBackdrop}>
-            <View style={[styles.heroMoonGlow, { backgroundColor: "rgba(212, 175, 55, 0.12)" }]} />
-            <Image
-              source={WEREWOLF_ICON}
-              style={styles.heroWolfArtwork}
-              resizeMode="contain"
-            />
-          </View>
+          <Image
+            source={require("../../design-assets/backgrounds/home-cliff-werewolf.jpg")}
+            style={styles.heroArtworkBg}
+            resizeMode="cover"
+          />
+          <View style={styles.heroArtworkVignette} />
 
           {/* Badges Bar over Hero */}
           <View
@@ -536,6 +534,22 @@ export default function DistributionConfirmationScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
+  screenContainer: {
+    maxWidth: 390,
+    width: "100%",
+    alignSelf: "center",
+    paddingHorizontal: 0,
+  },
+  heroArtworkBg: {
+    ...StyleSheet.absoluteFillObject,
+    width: "100%",
+    height: "100%",
+    opacity: 0.35,
+  },
+  heroArtworkVignette: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: "rgba(9, 12, 16, 0.65)",
+  },
   headerBar: {
     height: 56,
     paddingHorizontal: spacing.md,
