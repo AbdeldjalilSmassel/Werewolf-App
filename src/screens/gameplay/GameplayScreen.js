@@ -142,7 +142,7 @@ export default function GameplayScreen({ navigation }) {
   ) {
     containerPhase = "trial";
   } else if (phase === GAME_PHASES.GAME_OVER) {
-    containerPhase = activeGameState?.winner === WINNERS.WEREWOLF ? "wolfWin" : "win";
+    containerPhase = activeGameState?.winner === WINNERS.WEREWOLF ? "werewolfWin" : "villageWin";
   }
 
   // Phase title helper
@@ -163,19 +163,26 @@ export default function GameplayScreen({ navigation }) {
     phaseTitle = "🏆 Game Over";
   }
 
+  const isGameOver = phase === GAME_PHASES.GAME_OVER;
+
   return (
-    <ScreenContainer style={styles.container} phase={containerPhase}>
-      {/* Top Gameplay Bar */}
-      <View
-        style={[
-          styles.topBar,
-          {
-            backgroundColor: "rgba(14, 20, 29, 0.95)",
-            borderColor: colors.border,
-            flexDirection: isRTL ? "row-reverse" : "row",
-          },
-        ]}
-      >
+    <ScreenContainer
+      style={styles.container}
+      phase={containerPhase}
+      withBackdrop={!isGameOver}
+    >
+      {/* Top Gameplay Bar (Hidden on GameOver for full victory immersion) */}
+      {!isGameOver && (
+        <View
+          style={[
+            styles.topBar,
+            {
+              backgroundColor: "rgba(14, 20, 29, 0.95)",
+              borderColor: colors.border,
+              flexDirection: isRTL ? "row-reverse" : "row",
+            },
+          ]}
+        >
         <GameButton
           label="←"
           variant="iron"
@@ -204,6 +211,7 @@ export default function GameplayScreen({ navigation }) {
           <Text style={styles.profileAvatarGlyph}>👤</Text>
         </View>
       </View>
+      )}
 
       {/* Main Phase View */}
       <View style={styles.viewContainer}>
@@ -314,7 +322,7 @@ export default function GameplayScreen({ navigation }) {
 
         {phase === GAME_PHASES.GAME_OVER && (
           <GameOverView
-            gameState={gameState}
+            gameState={activeGameState}
             onPlayAgain={handlePlayAgain}
             onViewRoster={handleViewRoster}
             onReturnHome={handleConfirmLeave}
