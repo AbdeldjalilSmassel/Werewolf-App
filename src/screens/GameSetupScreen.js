@@ -13,7 +13,6 @@ import {
   spacing,
   radii,
   getTypography,
-  gothicBorders,
   gothicElevation,
 } from "../theme";
 import { useI18n } from "../i18n";
@@ -92,15 +91,13 @@ export default function GameSetupScreen({ navigation }) {
     }
   };
 
-  // Cycle through presets when clicking top pill
   const handleCyclePreset = () => {
-    const presetIds = ["custom", ...allPresets.map((p) => p.id)];
+    const presetIds = ["preset-10-players", "preset-8-players", "preset-15-players", "custom"];
     const currentIndex = presetIds.indexOf(setup.selectedPresetId || "custom");
     const nextIndex = (currentIndex + 1) % presetIds.length;
     applyPreset(presetIds[nextIndex]);
   };
 
-  // Equilibrium counts for setup subtitle
   const wolfCount = useMemo(() => {
     const wolfRoles = getRolesByCategory("werewolf");
     return wolfRoles.reduce(
@@ -118,7 +115,7 @@ export default function GameSetupScreen({ navigation }) {
   return (
     <View style={styles.container}>
       <SafeAreaView style={styles.safeArea}>
-        {/* Top Header Navigation Bar (Stitch Screen 02) */}
+        {/* Top Header Bar (Stitch Screen 02) */}
         <View
           style={[
             styles.headerBar,
@@ -140,10 +137,10 @@ export default function GameSetupScreen({ navigation }) {
 
           {/* Screen Title */}
           <View style={styles.headerTitleGroup}>
-            <Text style={[styles.headerTitle, type.gothicTitle]}>
+            <Text style={styles.headerTitle}>
               {t("gameSetup").toUpperCase()}
             </Text>
-            <Text style={[styles.headerSubtitle, type.caption]}>
+            <Text style={styles.headerSubtitle}>
               {t("configurationSubtitle").toUpperCase()}
             </Text>
           </View>
@@ -169,7 +166,7 @@ export default function GameSetupScreen({ navigation }) {
           </Pressable>
         </View>
 
-        {/* Scrollable Middle Content Area */}
+        {/* Scrollable Setup Content */}
         <ScrollView
           showsVerticalScrollIndicator={false}
           contentContainerStyle={styles.scrollContent}
@@ -304,15 +301,15 @@ export default function GameSetupScreen({ navigation }) {
             </Pressable>
           </View>
 
-          {/* Inscribed Parchment Central Board (Stitch Screen 02) */}
+          {/* Inscribed Parchment Central Board */}
           <View style={styles.parchmentBoard}>
-            {/* Iron Rivet Accents on the 4 corners */}
+            {/* 4 Corner Rivets */}
             <View style={[styles.ironRivet, styles.rivetTL]} />
             <View style={[styles.ironRivet, styles.rivetTR]} />
             <View style={[styles.ironRivet, styles.rivetBL]} />
             <View style={[styles.ironRivet, styles.rivetBR]} />
 
-            {/* Section 1: Guild Roster Dial (Player Count Stepper) */}
+            {/* 1. Guild Roster Dial */}
             <View style={styles.parchmentSection}>
               <View
                 style={[
@@ -328,7 +325,7 @@ export default function GameSetupScreen({ navigation }) {
                 </Text>
               </View>
 
-              {/* Dark Inset Stepper Box */}
+              {/* Inset Dial Box */}
               <View
                 style={[
                   styles.dialBox,
@@ -372,7 +369,7 @@ export default function GameSetupScreen({ navigation }) {
               </View>
             </View>
 
-            {/* Section 2: Enter Player Names Now */}
+            {/* 2. Enter Player Names Now */}
             <View style={styles.parchmentSection}>
               <View style={styles.nameOptionCard}>
                 <View
@@ -391,6 +388,9 @@ export default function GameSetupScreen({ navigation }) {
                     <Text style={styles.nameOptionTitle}>
                       {t("enterNamesBefore").toUpperCase()}
                     </Text>
+                    <View style={styles.optionalBadge}>
+                      <Text style={styles.optionalBadgeText}>OPTIONAL</Text>
+                    </View>
                   </View>
 
                   <Pressable
@@ -404,10 +404,10 @@ export default function GameSetupScreen({ navigation }) {
                       {
                         backgroundColor: setup.collectPlayerNames
                           ? "#D97706"
-                          : "#443B33",
+                          : "#574127",
                         borderColor: setup.collectPlayerNames
                           ? "#B45309"
-                          : "#292524",
+                          : "#3D2B16",
                       },
                     ]}
                   >
@@ -477,7 +477,7 @@ export default function GameSetupScreen({ navigation }) {
               </View>
             </View>
 
-            {/* Section 3: Ancient Grimoire Presets */}
+            {/* 3. Ancient Grimoire Presets */}
             <View style={styles.parchmentSection}>
               <View
                 style={[
@@ -568,7 +568,7 @@ export default function GameSetupScreen({ navigation }) {
               </View>
             </View>
 
-            {/* Section 4: Soul Roster • Tarot (Role Quantities) */}
+            {/* 4. Soul Roster • Tarot (Role Quantities) */}
             <View style={styles.parchmentSection}>
               <View
                 style={[
@@ -601,8 +601,7 @@ export default function GameSetupScreen({ navigation }) {
                     ]}
                   />
                   <Text style={styles.rosterStatusText}>
-                    {validation.assigned} / {setup.playerCount}{" "}
-                    {t("soulsAssigned").toUpperCase()}
+                    {validation.assigned} / {setup.playerCount}
                   </Text>
                 </View>
               </View>
@@ -656,7 +655,7 @@ export default function GameSetupScreen({ navigation }) {
                                 onPress={() => setInfoRole(role)}
                                 hitSlop={6}
                               >
-                                <RoleIcon role={role} size={36} />
+                                <RoleIcon role={role} size={32} />
                               </Pressable>
 
                               {/* Role Info Texts */}
@@ -686,7 +685,7 @@ export default function GameSetupScreen({ navigation }) {
                                   {isWerewolf && (
                                     <View style={styles.mandatoryBadge}>
                                       <Text style={styles.mandatoryBadgeText}>
-                                        COVEN
+                                        MANDATORY
                                       </Text>
                                     </View>
                                   )}
@@ -712,7 +711,7 @@ export default function GameSetupScreen({ navigation }) {
                                 </Text>
                               </View>
 
-                              {/* Stepper Controls */}
+                              {/* Stepper Controls (Stitch Screen 02 inset dark box) */}
                               <View
                                 style={[
                                   styles.roleStepper,
@@ -741,9 +740,11 @@ export default function GameSetupScreen({ navigation }) {
                                   <Text style={styles.roleStepBtnText}>–</Text>
                                 </Pressable>
 
-                                <Text style={styles.roleQuantityText}>
-                                  {quantity}
-                                </Text>
+                                <View style={styles.roleQuantityBox}>
+                                  <Text style={styles.roleQuantityText}>
+                                    {quantity}
+                                  </Text>
+                                </View>
 
                                 <Pressable
                                   onPress={() =>
@@ -799,7 +800,9 @@ export default function GameSetupScreen({ navigation }) {
                       >
                         <Text style={styles.roleStepBtnText}>–</Text>
                       </Pressable>
-                      <Text style={styles.witchPotionValue}>{setup[key]}</Text>
+                      <View style={styles.witchPotionValueBox}>
+                        <Text style={styles.witchPotionValue}>{setup[key]}</Text>
+                      </View>
                       <Pressable
                         onPress={() =>
                           setWitchPotionQuantity(key, setup[key] + 1)
@@ -813,11 +816,11 @@ export default function GameSetupScreen({ navigation }) {
                 </View>
               )}
 
-              {/* Validation / Census Status Banner */}
+              {/* Validation / Status Banner */}
               {validation.errors.length > 0 ? (
                 <View style={styles.errorBannerCard}>
                   <Text style={styles.errorBannerTitle}>
-                    ⚠️ {t("covenantErrors") || "COVENANT IMPERFECTIONS"}
+                    ⚠️ {t("covenantErrors") || "SETUP VALIDATION"}
                   </Text>
                   {validation.errors.map((err) => (
                     <Text key={err.code} style={styles.errorBannerText}>
@@ -896,13 +899,17 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: "#0C0A09",
+    width: "100%",
+    maxWidth: 390,
+    alignSelf: "center",
+    overflow: "hidden",
   },
   safeArea: {
     flex: 1,
   },
   headerBar: {
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
     alignItems: "center",
     justifyContent: "space-between",
     borderBottomWidth: 1,
@@ -910,9 +917,9 @@ const styles = StyleSheet.create({
     backgroundColor: "#100F10",
   },
   backButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    width: 38,
+    height: 38,
+    borderRadius: 19,
     backgroundColor: "#1C1917",
     borderWidth: 1,
     borderColor: "#443B33",
@@ -930,35 +937,39 @@ const styles = StyleSheet.create({
   },
   headerTitleGroup: {
     alignItems: "center",
+    flex: 1,
+    marginHorizontal: spacing.xs,
   },
   headerTitle: {
-    fontSize: 18,
+    fontSize: 17,
     fontWeight: "900",
     color: "#FDE68A",
     letterSpacing: 1.5,
     textAlign: "center",
+    fontFamily: "Cinzel, Georgia, serif",
   },
   headerSubtitle: {
-    fontSize: 9,
+    fontSize: 8,
     color: "#A8A29E",
     letterSpacing: 2,
     marginTop: 1,
     textAlign: "center",
+    fontFamily: "Cinzel, Georgia, serif",
   },
   presetPill: {
-    paddingHorizontal: 10,
-    paddingVertical: 5,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
     borderRadius: radii.pill,
-    backgroundColor: "rgba(28, 25, 23, 0.95)",
+    backgroundColor: "#191819",
     borderWidth: 1,
-    borderColor: "rgba(180, 83, 9, 0.5)",
+    borderColor: "rgba(180, 83, 9, 0.6)",
     alignItems: "center",
-    gap: 5,
+    gap: 4,
   },
   pulsingGreenDot: {
-    width: 7,
-    height: 7,
-    borderRadius: 3.5,
+    width: 6,
+    height: 6,
+    borderRadius: 3,
     backgroundColor: "#10B981",
   },
   presetPillText: {
@@ -968,13 +979,13 @@ const styles = StyleSheet.create({
   },
   presetPillChevron: {
     color: "#A8A29E",
-    fontSize: 9,
+    fontSize: 8,
   },
   scrollContent: {
     paddingHorizontal: spacing.sm,
-    paddingTop: spacing.sm,
+    paddingTop: spacing.xs,
     paddingBottom: spacing.xxl + 40,
-    gap: spacing.sm,
+    gap: spacing.xs,
   },
   modeGrid: {
     justifyContent: "space-between",
@@ -998,9 +1009,9 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
   },
   modeIconCircle: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
+    width: 26,
+    height: 26,
+    borderRadius: 13,
     backgroundColor: "#292524",
     borderWidth: 1,
     borderColor: "#443B33",
@@ -1012,12 +1023,12 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(180, 83, 9, 0.3)",
   },
   modeIconGlyph: {
-    fontSize: 14,
+    fontSize: 13,
   },
   modeBadge: {
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 4,
+    paddingHorizontal: 5,
+    paddingVertical: 1,
+    borderRadius: 3,
     borderWidth: 1,
   },
   modeBadgeActive: {
@@ -1031,60 +1042,61 @@ const styles = StyleSheet.create({
   modeBadgeText: {
     fontSize: 8,
     fontWeight: "900",
-    letterSpacing: 1,
+    letterSpacing: 0.8,
   },
   modeTitle: {
-    fontSize: 12,
+    fontSize: 11,
     fontWeight: "900",
     letterSpacing: 0.5,
   },
   modeDesc: {
-    fontSize: 9,
+    fontSize: 8.5,
     color: "#A8A29E",
-    lineHeight: 12,
+    lineHeight: 11,
   },
   parchmentBoard: {
     borderRadius: radii.md,
     backgroundColor: "#EEDBBA",
     borderWidth: 2,
     borderColor: "#8C6D46",
-    padding: spacing.md,
+    padding: spacing.sm,
     position: "relative",
-    gap: spacing.md,
+    gap: spacing.sm,
     shadowColor: "#000",
     shadowOpacity: 0.45,
-    shadowRadius: 12,
-    elevation: 6,
+    shadowRadius: 10,
+    elevation: 5,
   },
   ironRivet: {
     position: "absolute",
-    width: 8,
-    height: 8,
-    borderRadius: 2,
+    width: 7,
+    height: 7,
+    borderRadius: 1.5,
     backgroundColor: "#292524",
     borderWidth: 1,
     borderColor: "#57534E",
     zIndex: 5,
   },
-  rivetTL: { top: 5, left: 5 },
-  rivetTR: { top: 5, right: 5 },
-  rivetBL: { bottom: 5, left: 5 },
-  rivetBR: { bottom: 5, right: 5 },
+  rivetTL: { top: 4, left: 4 },
+  rivetTR: { top: 4, right: 4 },
+  rivetBL: { bottom: 4, left: 4 },
+  rivetBR: { bottom: 4, right: 4 },
   parchmentSection: {
-    gap: 6,
+    gap: 5,
   },
   sectionHeaderRow: {
     alignItems: "center",
     justifyContent: "space-between",
   },
   parchmentSectionTitle: {
-    fontSize: 11,
+    fontSize: 10.5,
     fontWeight: "900",
     color: "#291807",
-    letterSpacing: 1,
+    letterSpacing: 0.8,
+    fontFamily: "Cinzel, Georgia, serif",
   },
   parchmentSectionSubtitle: {
-    fontSize: 9,
+    fontSize: 8.5,
     fontStyle: "italic",
     color: "#785324",
     fontWeight: "700",
@@ -1094,14 +1106,14 @@ const styles = StyleSheet.create({
     backgroundColor: "#1C1712",
     borderWidth: 1.5,
     borderColor: "#785324",
-    paddingVertical: spacing.sm,
-    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs,
+    paddingHorizontal: spacing.sm,
     alignItems: "center",
     justifyContent: "space-between",
   },
   dialStepperBtn: {
-    width: 44,
-    height: 44,
+    width: 38,
+    height: 38,
     borderRadius: radii.sm,
     backgroundColor: "#2E241B",
     borderWidth: 1,
@@ -1111,22 +1123,23 @@ const styles = StyleSheet.create({
   },
   dialStepperText: {
     color: "#FDE68A",
-    fontSize: 18,
+    fontSize: 16,
     fontWeight: "900",
   },
   dialCenter: {
     alignItems: "center",
-    gap: 2,
+    gap: 1,
   },
   dialNumberText: {
     color: "#FDE68A",
-    fontSize: 26,
+    fontSize: 24,
     fontWeight: "900",
     letterSpacing: 2,
+    fontFamily: "Cinzel, Georgia, serif",
   },
   dialLabelText: {
     color: "#D97706",
-    fontSize: 9,
+    fontSize: 8.5,
     fontWeight: "800",
     letterSpacing: 1,
   },
@@ -1135,8 +1148,8 @@ const styles = StyleSheet.create({
     backgroundColor: "#E2CCA3",
     borderWidth: 1,
     borderColor: "#B59970",
-    padding: spacing.sm,
-    gap: 6,
+    padding: spacing.xs,
+    gap: 4,
   },
   nameOptionHeader: {
     alignItems: "center",
@@ -1144,34 +1157,46 @@ const styles = StyleSheet.create({
   },
   nameOptionTitleGroup: {
     alignItems: "center",
-    gap: 6,
+    gap: 4,
+    flex: 1,
   },
   nameOptionIcon: {
-    fontSize: 14,
+    fontSize: 12,
   },
   nameOptionTitle: {
-    fontSize: 11,
+    fontSize: 10,
     fontWeight: "900",
     color: "#291807",
-    letterSpacing: 0.8,
+    letterSpacing: 0.6,
+  },
+  optionalBadge: {
+    backgroundColor: "#292524",
+    paddingHorizontal: 4,
+    paddingVertical: 1,
+    borderRadius: 3,
+  },
+  optionalBadgeText: {
+    color: "#A8A29E",
+    fontSize: 7.5,
+    fontWeight: "800",
   },
   switchTrack: {
-    width: 42,
-    height: 24,
-    borderRadius: 12,
+    width: 38,
+    height: 22,
+    borderRadius: 11,
     padding: 2,
     borderWidth: 1,
     justifyContent: "center",
   },
   switchThumb: {
-    width: 18,
-    height: 18,
-    borderRadius: 9,
+    width: 16,
+    height: 16,
+    borderRadius: 8,
   },
   nameOptionHint: {
-    fontSize: 10,
+    fontSize: 9,
     color: "#574127",
-    lineHeight: 14,
+    lineHeight: 12,
   },
   nameInputsWrapper: {
     gap: 4,
@@ -1179,34 +1204,34 @@ const styles = StyleSheet.create({
   },
   nameInputRow: {
     alignItems: "center",
-    gap: 6,
+    gap: 4,
   },
   nameInputSeatBadge: {
-    fontSize: 11,
+    fontSize: 10,
     fontWeight: "800",
     color: "#785324",
-    width: 22,
+    width: 18,
   },
   nameInputField: {
     flex: 1,
-    height: 36,
-    borderRadius: 6,
+    height: 32,
+    borderRadius: 4,
     borderWidth: 1,
     borderColor: "#B59970",
     backgroundColor: "#FAF5E8",
     paddingHorizontal: spacing.sm,
-    fontSize: 12,
+    fontSize: 11,
     color: "#1C1917",
     fontWeight: "700",
   },
   equilibriumRow: {
-    marginTop: 4,
-    paddingTop: 4,
+    marginTop: 2,
+    paddingTop: 3,
     borderTopWidth: 1,
     borderTopColor: "rgba(181, 153, 112, 0.4)",
   },
   equilibriumText: {
-    fontSize: 9,
+    fontSize: 8.5,
     fontStyle: "italic",
     fontWeight: "700",
     color: "#785324",
@@ -1214,17 +1239,17 @@ const styles = StyleSheet.create({
   },
   presetsRow: {
     justifyContent: "space-between",
-    gap: 4,
+    gap: 3,
   },
   presetBtn: {
     flex: 1,
-    borderRadius: 6,
-    paddingVertical: 8,
-    paddingHorizontal: 4,
+    borderRadius: 4,
+    paddingVertical: 6,
+    paddingHorizontal: 2,
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
-    minHeight: 46,
+    minHeight: 42,
   },
   presetClassic: {
     backgroundColor: "#1C1712",
@@ -1244,34 +1269,34 @@ const styles = StyleSheet.create({
   },
   presetBtnSelected: {
     borderColor: "#FDE68A",
-    borderWidth: 2,
+    borderWidth: 1.5,
     shadowColor: "#FDE68A",
     shadowOpacity: 0.5,
-    shadowRadius: 6,
-    elevation: 4,
+    shadowRadius: 4,
+    elevation: 3,
   },
   presetBtnKicker: {
-    fontSize: 8,
+    fontSize: 7.5,
     fontWeight: "800",
     color: "#D6D3D1",
-    letterSpacing: 0.8,
+    letterSpacing: 0.5,
   },
   presetBtnName: {
-    fontSize: 10,
+    fontSize: 9,
     fontWeight: "900",
     color: "#FEF3C7",
-    letterSpacing: 0.8,
+    letterSpacing: 0.5,
   },
   presetNoteBox: {
     borderRadius: 4,
     backgroundColor: "#DEC79E",
     paddingHorizontal: spacing.sm,
-    paddingVertical: 4,
+    paddingVertical: 3,
     borderWidth: 1,
     borderColor: "#B59970",
   },
   presetNoteText: {
-    fontSize: 9,
+    fontSize: 8.5,
     fontWeight: "700",
     color: "#574127",
     textAlign: "center",
@@ -1279,7 +1304,7 @@ const styles = StyleSheet.create({
   rosterStatusBadge: {
     alignItems: "center",
     gap: 4,
-    paddingHorizontal: 8,
+    paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: radii.pill,
     borderWidth: 1,
@@ -1293,26 +1318,26 @@ const styles = StyleSheet.create({
     borderColor: "#F59E0B",
   },
   statusDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
+    width: 5,
+    height: 5,
+    borderRadius: 2.5,
   },
   rosterStatusText: {
-    fontSize: 9,
+    fontSize: 8.5,
     fontWeight: "900",
     color: "#291807",
   },
   rolesList: {
-    gap: spacing.sm,
+    gap: spacing.xs,
   },
   categoryBlock: {
-    gap: 4,
+    gap: 3,
   },
   categoryHeaderTitle: {
-    fontSize: 10,
+    fontSize: 9.5,
     fontWeight: "900",
     color: "#574127",
-    letterSpacing: 1,
+    letterSpacing: 0.8,
     marginTop: 2,
   },
   roleCard: {
@@ -1332,7 +1357,7 @@ const styles = StyleSheet.create({
   },
   roleCardRow: {
     alignItems: "center",
-    gap: spacing.xs,
+    gap: 6,
   },
   roleCardTexts: {
     flex: 1,
@@ -1344,46 +1369,47 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   roleCardName: {
-    fontSize: 12,
+    fontSize: 11,
     fontWeight: "900",
     color: "#1C1917",
     flexShrink: 1,
+    fontFamily: "Cinzel, Georgia, serif",
   },
   mandatoryBadge: {
     backgroundColor: "#991B1B",
     paddingHorizontal: 4,
     paddingVertical: 1,
-    borderRadius: 3,
+    borderRadius: 2,
   },
   mandatoryBadgeText: {
     color: "#FFF",
-    fontSize: 8,
+    fontSize: 7,
     fontWeight: "900",
   },
   mysticBadge: {
     backgroundColor: "#6D28D9",
     paddingHorizontal: 4,
     paddingVertical: 1,
-    borderRadius: 3,
+    borderRadius: 2,
   },
   mysticBadgeText: {
     color: "#FFF",
-    fontSize: 8,
+    fontSize: 7,
     fontWeight: "900",
   },
   roleCardDesc: {
-    fontSize: 9,
+    fontSize: 8.5,
     color: "#57534E",
-    lineHeight: 12,
+    lineHeight: 11,
   },
   roleStepper: {
     alignItems: "center",
-    gap: 4,
+    gap: 3,
   },
   roleStepBtn: {
-    width: 28,
-    height: 28,
-    borderRadius: 4,
+    width: 26,
+    height: 26,
+    borderRadius: 3,
     backgroundColor: "#292524",
     borderWidth: 1,
     borderColor: "#57534E",
@@ -1392,14 +1418,23 @@ const styles = StyleSheet.create({
   },
   roleStepBtnText: {
     color: "#FDE68A",
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: "900",
   },
+  roleQuantityBox: {
+    width: 26,
+    height: 26,
+    borderRadius: 3,
+    backgroundColor: "#1C1712",
+    borderWidth: 1,
+    borderColor: "#A16207",
+    alignItems: "center",
+    justifyContent: "center",
+  },
   roleQuantityText: {
-    fontSize: 14,
+    fontSize: 12,
     fontWeight: "900",
-    color: "#1C1917",
-    minWidth: 18,
+    color: "#FDE68A",
     textAlign: "center",
   },
   witchPotionBox: {
@@ -1407,15 +1442,15 @@ const styles = StyleSheet.create({
     backgroundColor: "#2E1065",
     borderWidth: 1,
     borderColor: "#8B5CF6",
-    padding: spacing.sm,
-    gap: 6,
+    padding: spacing.xs,
+    gap: 4,
     marginTop: spacing.xs,
   },
   witchPotionTitle: {
-    fontSize: 10,
+    fontSize: 9.5,
     fontWeight: "900",
     color: "#E9D5FF",
-    letterSpacing: 1,
+    letterSpacing: 0.8,
   },
   witchPotionRow: {
     alignItems: "center",
@@ -1423,15 +1458,25 @@ const styles = StyleSheet.create({
   },
   witchPotionLabel: {
     color: "#FAF5FF",
-    fontSize: 11,
+    fontSize: 10,
     fontWeight: "700",
     flex: 1,
   },
   witchStepBtn: {
-    width: 28,
-    height: 28,
-    borderRadius: 4,
+    width: 24,
+    height: 24,
+    borderRadius: 3,
     backgroundColor: "#4C1D95",
+    borderWidth: 1,
+    borderColor: "#A78BFA",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  witchPotionValueBox: {
+    width: 24,
+    height: 24,
+    borderRadius: 3,
+    backgroundColor: "#1C1712",
     borderWidth: 1,
     borderColor: "#A78BFA",
     alignItems: "center",
@@ -1439,9 +1484,8 @@ const styles = StyleSheet.create({
   },
   witchPotionValue: {
     color: "#FDE68A",
-    fontSize: 14,
+    fontSize: 12,
     fontWeight: "900",
-    minWidth: 28,
     textAlign: "center",
   },
   errorBannerCard: {
@@ -1449,20 +1493,20 @@ const styles = StyleSheet.create({
     backgroundColor: "#7F1D1D",
     borderWidth: 1,
     borderColor: "#DC2626",
-    padding: spacing.sm,
-    gap: 3,
+    padding: spacing.xs,
+    gap: 2,
     marginTop: spacing.xs,
   },
   errorBannerTitle: {
     color: "#FCA5A5",
-    fontSize: 10,
+    fontSize: 9.5,
     fontWeight: "900",
-    letterSpacing: 1,
+    letterSpacing: 0.8,
   },
   errorBannerText: {
     color: "#FEE2E2",
-    fontSize: 10,
-    lineHeight: 14,
+    fontSize: 9,
+    lineHeight: 13,
     fontWeight: "700",
   },
   readyBannerCard: {
@@ -1470,20 +1514,20 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(16, 185, 129, 0.2)",
     borderWidth: 1,
     borderColor: "#10B981",
-    padding: spacing.sm,
+    padding: spacing.xs,
     gap: 2,
     marginTop: spacing.xs,
   },
   readyBannerTitle: {
     color: "#065F46",
-    fontSize: 10,
+    fontSize: 9.5,
     fontWeight: "900",
-    letterSpacing: 1,
+    letterSpacing: 0.8,
   },
   readyBannerText: {
     color: "#1F2937",
-    fontSize: 10,
-    lineHeight: 14,
+    fontSize: 9,
+    lineHeight: 12,
     fontWeight: "700",
   },
   footerDock: {
@@ -1491,14 +1535,14 @@ const styles = StyleSheet.create({
     bottom: 0,
     left: 0,
     right: 0,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
     backgroundColor: "rgba(16, 15, 16, 0.95)",
     borderTopWidth: 1,
     borderTopColor: "rgba(120, 53, 15, 0.4)",
   },
   bloodCta: {
-    height: 52,
+    height: 48,
     borderRadius: radii.md,
     borderWidth: 1.5,
     borderColor: "#D97706",
@@ -1514,16 +1558,17 @@ const styles = StyleSheet.create({
   bloodCtaInner: {
     alignItems: "center",
     justifyContent: "center",
-    gap: spacing.sm,
+    gap: spacing.xs,
   },
   bloodCtaIcon: {
-    fontSize: 16,
+    fontSize: 15,
   },
   bloodCtaText: {
     color: "#FEF3C7",
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: "900",
-    letterSpacing: 1.5,
+    letterSpacing: 1.2,
+    fontFamily: "Cinzel, Georgia, serif",
   },
   buttonPressed: {
     opacity: 0.88,
