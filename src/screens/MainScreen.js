@@ -7,7 +7,6 @@ import {
   Pressable,
   ScrollView,
   Image,
-  Dimensions,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import {
@@ -73,20 +72,21 @@ export default function MainScreen({ navigation }) {
 
   return (
     <View style={styles.container}>
-      {/* Background Layer: Authentic Stitch Moonlit Wolf on Cliff */}
+      {/* Background: Stitch Moonlit Wolf on Cliff with seamless nocturnal vignette */}
       <View style={styles.backdropContainer} pointerEvents="none">
         <Image
           source={HOME_WOLF_ARTWORK}
           style={styles.backdropImage}
           resizeMode="cover"
         />
-        {/* Layered Nocturnal Vignette: Deep indigo-black shading towards bottom */}
-        <View style={styles.vignetteOverlay} />
-        <View style={styles.vignetteBottomFade} />
+        {/* Subtle radial/vignette overlays that fade seamlessly into black bottom */}
+        <View style={styles.vignetteTopGlow} />
+        <View style={styles.vignetteMidGradient} />
+        <View style={styles.vignetteBottomSolid} />
       </View>
 
       <SafeAreaView style={styles.safeArea}>
-        {/* Top Utility Bar */}
+        {/* Top Header Bar */}
         <View
           style={[
             styles.topBar,
@@ -111,22 +111,16 @@ export default function MainScreen({ navigation }) {
           showsVerticalScrollIndicator={false}
           bounces={false}
         >
-          {/* Middle Spacer to preserve artwork visibility in the upper half */}
-          <View style={styles.artworkShowcaseSpace} />
+          {/* Upper Artwork Showcase Area */}
+          <View style={styles.artworkSpace} />
 
-          {/* Title & Branding Hero Section */}
+          {/* Title & Branding Section (Stitch Screen 01) */}
           <View style={styles.brandingHero}>
-            <Text
-              style={[
-                styles.title,
-                type.gothicDisplay,
-                { color: "#F5C869" },
-              ]}
-            >
-              {t("appName") || "WEREWOLF"}
+            <Text style={styles.titleText}>
+              WEREWOLF
             </Text>
 
-            {/* Ornate Flourish Filigree Divider */}
+            {/* Filigree Divider */}
             <View style={styles.filigreeRow}>
               <View style={styles.filigreeLine} />
               <Text style={styles.filigreeDiamond}>❖</Text>
@@ -134,20 +128,14 @@ export default function MainScreen({ navigation }) {
             </View>
 
             {/* Subtitle */}
-            <Text
-              style={[
-                styles.subtitle,
-                type.caption,
-                { color: "rgba(246, 213, 133, 0.85)" },
-              ]}
-            >
-              {t("appTagline")?.toUpperCase() || "THE HIDDEN ROLES GAME"}
+            <Text style={styles.subtitleText}>
+              THE HIDDEN ROLES GAME
             </Text>
           </View>
 
-          {/* Primary Action Hub (Stitch Screen 01 vertical stack) */}
+          {/* Primary Action Hub (Stitch Screen 01) */}
           <View style={styles.actionHub}>
-            {/* Primary: New Game (Crimson Velvet CTA with Gilded Rim) */}
+            {/* 1. New Game */}
             <Pressable
               onPress={handleNewGame}
               style={({ pressed }) => [
@@ -173,7 +161,7 @@ export default function MainScreen({ navigation }) {
               </View>
             </Pressable>
 
-            {/* Secondary: Role Info (Weathered Iron CTA) */}
+            {/* 2. Role Info */}
             <Pressable
               onPress={() => navigation.navigate("RoleInformation")}
               style={({ pressed }) => [
@@ -189,14 +177,14 @@ export default function MainScreen({ navigation }) {
                   { flexDirection: isRTL ? "row-reverse" : "row" },
                 ]}
               >
-                <Text style={styles.ctaIcon}>📜</Text>
+                <Text style={styles.ctaIcon}>📖</Text>
                 <Text style={styles.ironCtaText}>
-                  {t("roleInformation").toUpperCase()}
+                  {t("roleInfo") ? t("roleInfo").toUpperCase() : "ROLE INFO"}
                 </Text>
               </View>
             </Pressable>
 
-            {/* Tertiary: Language & Theme (Midnight Frame) */}
+            {/* 3. Language & Theme */}
             <Pressable
               onPress={() => setSettingsVisible(true)}
               style={({ pressed }) => [
@@ -369,23 +357,17 @@ const styles = StyleSheet.create({
   },
   backdropImage: {
     width: "100%",
-    height: "65%",
+    height: 420,
     position: "absolute",
     top: 0,
-    opacity: 0.92,
   },
-  vignetteOverlay: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: "rgba(7, 9, 14, 0.35)",
-  },
-  vignetteBottomFade: {
+  vignetteBottomSolid: {
     position: "absolute",
+    top: 340,
     left: 0,
     right: 0,
     bottom: 0,
-    height: "60%",
     backgroundColor: "#07090E",
-    opacity: 0.95,
   },
   safeArea: {
     flex: 1,
@@ -402,7 +384,7 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: radii.md,
-    backgroundColor: "rgba(12, 16, 23, 0.85)",
+    backgroundColor: "rgba(12, 16, 23, 0.8)",
     borderWidth: 1,
     borderColor: "rgba(229, 169, 60, 0.35)",
     alignItems: "center",
@@ -422,33 +404,35 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
     paddingBottom: spacing.xl,
   },
-  artworkShowcaseSpace: {
-    minHeight: 180,
+  artworkSpace: {
+    minHeight: 220,
     flex: 1,
   },
   brandingHero: {
     alignItems: "center",
     marginBottom: spacing.xl,
   },
-  title: {
-    fontSize: 38,
-    lineHeight: 46,
+  titleText: {
+    fontSize: 32,
+    lineHeight: 38,
     fontWeight: "900",
     letterSpacing: 3,
     textAlign: "center",
-    textShadowColor: "rgba(229, 169, 60, 0.5)",
+    color: "#F5C869",
+    fontFamily: "Cinzel, Georgia, serif",
+    textShadowColor: "rgba(229, 169, 60, 0.65)",
     textShadowOffset: { width: 0, height: 2 },
-    textShadowRadius: 14,
+    textShadowRadius: 12,
   },
   filigreeRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     gap: spacing.sm,
-    marginTop: 4,
+    marginTop: 6,
     marginBottom: 6,
+    width: "60%",
     opacity: 0.85,
-    width: "70%",
   },
   filigreeLine: {
     flex: 1,
@@ -459,11 +443,14 @@ const styles = StyleSheet.create({
     color: "#E5A93C",
     fontSize: 12,
   },
-  subtitle: {
+  subtitleText: {
     fontSize: 10,
-    letterSpacing: 2.8,
+    letterSpacing: 3,
     fontWeight: "800",
     textAlign: "center",
+    color: "#F6D585",
+    fontFamily: "Cinzel, Georgia, serif",
+    opacity: 0.9,
   },
   actionHub: {
     gap: spacing.md,
@@ -473,28 +460,28 @@ const styles = StyleSheet.create({
   },
   crimsonCta: {
     height: 56,
-    borderRadius: radii.md,
+    borderRadius: 12,
     borderWidth: 1.5,
-    borderColor: "#E5A93C",
-    backgroundColor: "#7A1919",
+    borderColor: "#C88A24",
+    backgroundColor: "#7A1818",
     overflow: "hidden",
     justifyContent: "center",
   },
   ironCta: {
-    height: 54,
-    borderRadius: radii.md,
+    height: 52,
+    borderRadius: 12,
     borderWidth: 1,
-    borderColor: "rgba(229, 169, 60, 0.4)",
+    borderColor: "rgba(200, 138, 36, 0.45)",
     backgroundColor: "#161B24",
     overflow: "hidden",
     justifyContent: "center",
   },
   midnightCta: {
-    height: 50,
-    borderRadius: radii.md,
+    height: 48,
+    borderRadius: 12,
     borderWidth: 1,
-    borderColor: "rgba(100, 116, 139, 0.45)",
-    backgroundColor: "rgba(12, 16, 23, 0.75)",
+    borderColor: "rgba(75, 85, 99, 0.45)",
+    backgroundColor: "rgba(15, 20, 28, 0.85)",
     overflow: "hidden",
     justifyContent: "center",
   },
@@ -511,11 +498,12 @@ const styles = StyleSheet.create({
   crimsonCtaText: {
     color: "#FFF4D6",
     fontSize: 15,
-    fontWeight: "900",
-    letterSpacing: 1.5,
+    fontWeight: "800",
+    letterSpacing: 2,
     textAlign: "center",
     flex: 1,
-    textShadowColor: "rgba(0, 0, 0, 0.8)",
+    fontFamily: "Cinzel, Georgia, serif",
+    textShadowColor: "rgba(0, 0, 0, 0.9)",
     textShadowOffset: { width: 0, height: 1 },
     textShadowRadius: 4,
   },
@@ -529,17 +517,19 @@ const styles = StyleSheet.create({
     color: "#F6D585",
     fontSize: 13,
     fontWeight: "800",
-    letterSpacing: 1.2,
+    letterSpacing: 1.5,
     textAlign: "center",
     flex: 1,
+    fontFamily: "Cinzel, Georgia, serif",
   },
   midnightCtaText: {
     color: "#CBD5E1",
     fontSize: 12,
     fontWeight: "700",
-    letterSpacing: 1,
+    letterSpacing: 1.2,
     textAlign: "center",
     flex: 1,
+    fontFamily: "Cinzel, Georgia, serif",
   },
   buttonPressed: {
     opacity: 0.88,

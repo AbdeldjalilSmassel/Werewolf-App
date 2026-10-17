@@ -96,6 +96,7 @@ export default {
   secretRoleHint: "أدخل اسمك، ثم اكشف البطاقة عندما تكون مستعدًا.",
   rosterTitle: "قائمة الراوي",
   home: "الرئيسية",
+  roleInfo: "معلومات الأدوار",
   roleInformation: "معلومات الأدوار",
   roleInformationSubtitle: "تصفح جميع الأدوار المتاحة قبل البدء.",
   detailedInformation: "معلومات تفصيلية",

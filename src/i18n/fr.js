@@ -19,6 +19,7 @@ export default {
   french: "Français",
   arabic: "العربية",
   close: "Fermer",
+  roleInfo: "Infos Rôles",
   roleInformation: "Informations sur les rôles",
   roleInformationSubtitle: "Parcourez tous les rôles disponibles.",
   teamWerewolf: "Loup-garou",

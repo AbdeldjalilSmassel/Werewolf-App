@@ -103,6 +103,7 @@ export default {
   secretRoleHint: "Enter your name, then reveal the card when you are ready.",
   rosterTitle: "Narrator roster",
   home: "Home",
+  roleInfo: "Role Info",
   roleInformation: "Role Information",
   roleInformationSubtitle: "Browse every available role before starting.",
   detailedInformation: "Detailed information",
