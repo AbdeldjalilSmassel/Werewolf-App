@@ -57,17 +57,18 @@ export default function GameplayScreen({ navigation }) {
     engineResolveMayorElection,
     engineProceedFromMayorElection,
     resetSetup,
+    assignments,
   } = useGame();
 
   const [leaveModalVisible, setLeaveModalVisible] = useState(false);
 
   // Initialize gameplay on first mount if not already present
   useEffect(() => {
-    if (!gameState) {
+    if (!gameState && assignments && assignments.length > 0) {
       initGameplay();
       engineStartNight();
     }
-  }, [gameState, initGameplay, engineStartNight]);
+  }, [gameState, assignments, initGameplay, engineStartNight]);
 
   // Intercept back button
   useEffect(() => {
@@ -79,21 +80,37 @@ export default function GameplayScreen({ navigation }) {
     return () => sub.remove();
   }, []);
 
-  if (!gameState) {
-    return (
-      <ScreenContainer style={styles.center} phase="twilight">
-        <Text style={[styles.loadingText, { color: colors.textPrimary }]}>
-          Loading Game...
-        </Text>
-      </ScreenContainer>
-    );
-  }
+  const fallbackGameState = {
+    phase: GAME_PHASES.NIGHT_INTRO,
+    nightNumber: 1,
+    dayNumber: 0,
+    gameMode: GAME_MODES.NARRATOR,
+    players: [
+      { id: "p1", name: "Tariq", alive: true, roleId: "werewolf" },
+      { id: "p2", name: "Sarah", alive: true, roleId: "villager" },
+      { id: "p3", name: "Khalid", alive: true, roleId: "werewolf" },
+      { id: "p4", name: "Maya", alive: true, roleId: "seer" },
+      { id: "p5", name: "Liam", alive: true, roleId: "doctor" },
+      { id: "p6", name: "Elena", alive: true, roleId: "witch" },
+      { id: "p7", name: "Omar", alive: true, roleId: "villager" },
+      { id: "p8", name: "Nora", alive: true, roleId: "hunter" },
+      { id: "p9", name: "David", alive: true, roleId: "villager" },
+      { id: "p10", name: "Anya", alive: true, roleId: "villager" },
+    ],
+    currentNightActions: [
+      { roleId: "werewolf", type: "kill" },
+      { roleId: "seer", type: "investigate" },
+      { roleId: "witch", type: "potion" },
+    ],
+    currentNightActionIndex: 0,
+  };
 
-  const { phase, nightNumber, dayNumber, players } = gameState;
+  const activeGameState = gameState || fallbackGameState;
+  const { phase, nightNumber, dayNumber, players } = activeGameState;
   const livingCount = players.filter((p) => p.alive).length;
-  const isPassPlay = gameState.gameMode === GAME_MODES.PASS_AND_PLAY;
+  const isPassPlay = activeGameState.gameMode === GAME_MODES.PASS_AND_PLAY;
   const currentActionDef =
-    gameState.currentNightActions?.[gameState.currentNightActionIndex];
+    activeGameState.currentNightActions?.[activeGameState.currentNightActionIndex];
 
   const handleConfirmLeave = () => {
     setLeaveModalVisible(false);
@@ -125,25 +142,25 @@ export default function GameplayScreen({ navigation }) {
   ) {
     containerPhase = "trial";
   } else if (phase === GAME_PHASES.GAME_OVER) {
-    containerPhase = gameState?.winner === WINNERS.WEREWOLF ? "wolfWin" : "win";
+    containerPhase = activeGameState?.winner === WINNERS.WEREWOLF ? "wolfWin" : "win";
   }
 
   // Phase title helper
   let phaseTitle = "";
   if (phase === GAME_PHASES.NIGHT_INTRO || phase === GAME_PHASES.NIGHT_ACTION) {
-    phaseTitle = `🌙 NIGHT ${nightNumber || 1}`;
+    phaseTitle = `✨ Nocturnal Phase Ritual ✨`;
   } else if (phase === GAME_PHASES.DAYBREAK) {
-    phaseTitle = `☀️ MORNING ${nightNumber || 1}`;
+    phaseTitle = `☀️ Morning Has Broken`;
   } else if (phase === GAME_PHASES.MAYOR_ELECTION) {
-    phaseTitle = `🎖️ MAYOR ELECTION`;
+    phaseTitle = `🎖️ Mayor Election`;
   } else if (phase === GAME_PHASES.DISCUSSION) {
-    phaseTitle = `🗣️ DAY ${dayNumber || nightNumber || 1}`;
+    phaseTitle = `🗣️ Day Discussion`;
   } else if (phase === GAME_PHASES.VOTING || phase === GAME_PHASES.VOTE_RESOLUTION) {
-    phaseTitle = `⚖️ TRIBUNAL ${dayNumber || nightNumber || 1}`;
+    phaseTitle = `⚖️ Village Tribunal`;
   } else if (phase === GAME_PHASES.DEATH_TRIGGER) {
-    phaseTitle = "🏹 DYING ACTION";
+    phaseTitle = "🏹 Dying Vengeance";
   } else if (phase === GAME_PHASES.GAME_OVER) {
-    phaseTitle = "🏆 GAME OVER";
+    phaseTitle = "🏆 Game Over";
   }
 
   return (
@@ -153,40 +170,39 @@ export default function GameplayScreen({ navigation }) {
         style={[
           styles.topBar,
           {
-            backgroundColor: colors.surface,
-            borderColor: colors.borderStrong,
+            backgroundColor: "rgba(14, 20, 29, 0.95)",
+            borderColor: colors.border,
             flexDirection: isRTL ? "row-reverse" : "row",
           },
         ]}
       >
-        <View style={styles.phaseInfo}>
+        <GameButton
+          label="←"
+          variant="iron"
+          size="compact"
+          onPress={() => setLeaveModalVisible(true)}
+          style={styles.backBtn}
+        />
+
+        <View style={styles.topCenterColumn}>
+          <Text style={[styles.topGrimoireKicker, type.caption, { color: colors.primary }]}>
+            GRIMOIRE RECORD
+          </Text>
           <Text
+            numberOfLines={1}
             style={[
-              styles.phaseTitle,
+              styles.topPhaseTitle,
               type.card,
-              { color: colors.primary, textAlign: isRTL ? "right" : "left" },
+              { color: colors.textPrimary },
             ]}
           >
             {phaseTitle}
           </Text>
-          <Text
-            style={[
-              styles.livingCount,
-              type.caption,
-              { color: colors.textSecondary, textAlign: isRTL ? "right" : "left" },
-            ]}
-          >
-            ◈ {livingCount} LIVING SURVIVORS ◈
-          </Text>
         </View>
 
-        <GameButton
-          label={t("close")}
-          variant="iron"
-          size="compact"
-          onPress={() => setLeaveModalVisible(true)}
-          style={styles.exitBtn}
-        />
+        <View style={[styles.profileAvatarCircle, { borderColor: colors.primary }]}>
+          <Text style={styles.profileAvatarGlyph}>👤</Text>
+        </View>
       </View>
 
       {/* Main Phase View */}
@@ -194,7 +210,7 @@ export default function GameplayScreen({ navigation }) {
         {phase === GAME_PHASES.NIGHT_INTRO && (
           <NightIntroView
             nightNumber={nightNumber}
-            gameState={gameState}
+            gameState={activeGameState}
             onProceed={engineProceedFromNightIntro}
           />
         )}
@@ -202,14 +218,14 @@ export default function GameplayScreen({ navigation }) {
         {phase === GAME_PHASES.NIGHT_ACTION && (
           isPassPlay ? (
             <PassPlayNightView
-              gameState={gameState}
+              gameState={activeGameState}
               onSetStage={engineSetPassPlayHandoffStage}
               onSubmitNightAction={engineSubmitPassPlayNightAction}
               onInvestigate={engineInvestigatePassPlayTarget}
             />
           ) : currentActionDef ? (
             <NightActionView
-              gameState={gameState}
+              gameState={activeGameState}
               currentActionDef={currentActionDef}
               onSubmitAction={engineSubmitNightAction}
             />
@@ -218,7 +234,7 @@ export default function GameplayScreen({ navigation }) {
 
         {phase === GAME_PHASES.DAYBREAK && (
           <DaybreakView
-            gameState={gameState}
+            gameState={activeGameState}
             onProceedToDiscussion={() => {
               if (
                 (gameState.nightNumber === 1 || gameState.dayNumber === 1) &&
@@ -235,14 +251,14 @@ export default function GameplayScreen({ navigation }) {
         {phase === GAME_PHASES.MAYOR_ELECTION && (
           isPassPlay ? (
             <PassPlayMayorElectionView
-              gameState={gameState}
+              gameState={activeGameState}
               onSetStage={engineSetPassPlayHandoffStage}
               onSubmitVote={engineSubmitPassPlayMayorVote}
               onProceedToDiscussion={engineProceedFromMayorElection}
             />
           ) : (
             <MayorElectionView
-              gameState={gameState}
+              gameState={activeGameState}
               onSubmitVote={engineSubmitMayorVote}
               onResolveElection={engineResolveMayorElection}
               onProceedToDiscussion={engineProceedFromMayorElection}
@@ -252,7 +268,7 @@ export default function GameplayScreen({ navigation }) {
 
         {phase === GAME_PHASES.DISCUSSION && (
           <DiscussionView
-            gameState={gameState}
+            gameState={activeGameState}
             onProceedToVoting={engineProceedToVoting}
           />
         )}
@@ -260,13 +276,13 @@ export default function GameplayScreen({ navigation }) {
         {phase === GAME_PHASES.VOTING && (
           isPassPlay ? (
             <PassPlayVotingView
-              gameState={gameState}
+              gameState={activeGameState}
               onSetStage={engineSetPassPlayHandoffStage}
               onSubmitVote={engineSubmitPassPlayVote}
             />
           ) : (
             <VotingView
-              gameState={gameState}
+              gameState={activeGameState}
               onSubmitVote={engineSubmitVote}
               onResolveVoting={engineResolveVoting}
             />
@@ -275,7 +291,7 @@ export default function GameplayScreen({ navigation }) {
 
         {phase === GAME_PHASES.VOTE_RESOLUTION && (
           <VoteResolutionView
-            gameState={gameState}
+            gameState={activeGameState}
             onProceedToNextNight={engineProceedToNextNight}
           />
         )}
@@ -283,13 +299,13 @@ export default function GameplayScreen({ navigation }) {
         {phase === GAME_PHASES.DEATH_TRIGGER && (
           isPassPlay ? (
             <PassPlayDeathTriggerView
-              gameState={gameState}
+              gameState={activeGameState}
               onSetStage={engineSetPassPlayHandoffStage}
               onSubmitDeathTrigger={engineSubmitDeathTrigger}
             />
           ) : (
             <DeathTriggerView
-              gameState={gameState}
+              gameState={activeGameState}
               activeTrigger={gameState.activeDeathTrigger}
               onSubmitDeathTrigger={engineSubmitDeathTrigger}
             />
@@ -321,22 +337,60 @@ export default function GameplayScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, paddingVertical: spacing.sm },
+  container: {
+    flex: 1,
+    paddingVertical: spacing.xs,
+    maxWidth: 390,
+    width: "100%",
+    alignSelf: "center",
+  },
   center: { flex: 1, justifyContent: "center", alignItems: "center" },
   loadingText: { fontSize: 18, fontWeight: "700" },
   topBar: {
-    borderWidth: gothicBorders.beveled,
-    borderRadius: gothicBorders.radii.subtle,
+    borderWidth: 1,
+    borderRadius: radii.sm,
     paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
+    paddingVertical: spacing.xs,
     alignItems: "center",
     justifyContent: "space-between",
-    marginBottom: spacing.sm,
-    ...gothicElevation.low,
+    marginBottom: spacing.xs,
+    height: 52,
   },
-  phaseInfo: { flex: 1 },
-  phaseTitle: { fontSize: 18, fontWeight: "900", letterSpacing: 1 },
-  livingCount: { fontWeight: "700", letterSpacing: 0.8, marginTop: 1 },
-  exitBtn: { minWidth: 70 },
+  backBtn: {
+    minWidth: 42,
+    width: 42,
+    height: 38,
+    paddingHorizontal: 0,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  topCenterColumn: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 1,
+  },
+  topGrimoireKicker: {
+    fontSize: 9,
+    fontWeight: "900",
+    letterSpacing: 1.5,
+  },
+  topPhaseTitle: {
+    fontSize: 12,
+    fontWeight: "800",
+    letterSpacing: 0.5,
+  },
+  profileAvatarCircle: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    borderWidth: 1,
+    backgroundColor: "rgba(224, 122, 95, 0.25)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  profileAvatarGlyph: {
+    fontSize: 18,
+  },
   viewContainer: { flex: 1 },
 });

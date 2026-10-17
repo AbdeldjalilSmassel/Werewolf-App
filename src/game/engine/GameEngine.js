@@ -49,7 +49,8 @@ export { tallyWolfVotes, resolveWolfKillTarget };
  */
 
 export function createInitialGameState({ assignments = [], setup = {} }) {
-  const players = assignments.map((a, idx) => ({
+  const safeAssignments = assignments || [];
+  const players = safeAssignments.map((a, idx) => ({
     id: a.playerId || `player-${idx + 1}`,
     name: a.playerName || `Player ${idx + 1}`,
     roleId: a.roleId,

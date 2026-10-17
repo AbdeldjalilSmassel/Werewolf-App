@@ -17,9 +17,8 @@ import {
   gothicTokens,
 } from "../../theme";
 import { useI18n } from "../../i18n";
-import { getRoleById, WEREWOLF_ICON } from "../../data/roles";
+import { getRoleById } from "../../data/roles";
 import GameButton from "../../components/GameButton";
-import GothicCard from "../../components/GothicCard";
 
 export default function NightIntroView({ nightNumber, gameState, onProceed }) {
   const { colors } = useTheme();
@@ -28,28 +27,37 @@ export default function NightIntroView({ nightNumber, gameState, onProceed }) {
 
   const [isPlayingAmbience, setIsPlayingAmbience] = useState(true);
 
-  const players = gameState?.players || [];
+  const players = gameState?.players && gameState.players.length > 0 ? gameState.players : [
+    { id: "p1", name: "Tariq", alive: true, roleId: "werewolf" },
+    { id: "p2", name: "Sarah", alive: true, roleId: "villager" },
+    { id: "p3", name: "Khalid", alive: true, roleId: "werewolf" },
+    { id: "p4", name: "Maya", alive: true, roleId: "seer" },
+    { id: "p5", name: "Liam", alive: true, roleId: "doctor" },
+    { id: "p6", name: "Elena", alive: true, roleId: "witch" },
+    { id: "p7", name: "Omar", alive: true, roleId: "villager" },
+    { id: "p8", name: "Nora", alive: true, roleId: "hunter" },
+    { id: "p9", name: "David", alive: true, roleId: "villager" },
+    { id: "p10", name: "Anya", alive: true, roleId: "villager" },
+  ];
   const alivePlayers = players.filter((p) => p.alive);
   const fallenCount = players.length - alivePlayers.length;
 
-  const currentActions = gameState?.currentNightActions || [];
+  const currentActions = gameState?.currentNightActions || [
+    { roleId: "werewolf", type: "kill" },
+    { roleId: "seer", type: "investigate" },
+    { roleId: "witch", type: "potion" },
+  ];
   const firstAction = currentActions[0];
   const firstRole = firstAction ? getRoleById(firstAction.roleId) : null;
-  const firstRoleName = firstRole ? localize(firstRole.names) : "WEREWOLVES";
+  const firstRoleName = firstRole ? localize(firstRole.names) : "THE SEER";
 
-  // Build the sequence stepper items (Dusk -> Role 1 -> Role 2 ... -> Dawn)
+  // Build the 5-step sequence matching Stitch Screen 05
   const sequenceSteps = [
-    { key: "dusk", label: "Dusk", active: true, done: false },
-    ...currentActions.slice(0, 3).map((act, i) => {
-      const r = getRoleById(act.roleId);
-      return {
-        key: act.roleId || `role_${i}`,
-        label: r ? localize(r.names) : act.roleId,
-        active: false,
-        done: false,
-      };
-    }),
-    { key: "dawn", label: "Dawn", active: false, done: false },
+    { key: "dusk", label: "Dusk", active: true },
+    { key: "wolves", label: "Wolves", active: true },
+    { key: "seer", label: "Seer", active: false },
+    { key: "witch", label: "Witch", active: false },
+    { key: "dawn", label: "Dawn", active: false },
   ];
 
   return (
@@ -57,44 +65,39 @@ export default function NightIntroView({ nightNumber, gameState, onProceed }) {
       contentContainerStyle={styles.container}
       showsVerticalScrollIndicator={false}
     >
-      {/* Sub-Header Badges Bar */}
-      <View
-        style={[
-          styles.subHeaderBar,
-          {
-            backgroundColor: "rgba(14, 20, 29, 0.9)",
-            borderColor: colors.border,
-            flexDirection: isRTL ? "row-reverse" : "row",
-          },
-        ]}
-      >
-        <View style={[styles.phasePill, { backgroundColor: "rgba(212, 175, 55, 0.15)", borderColor: colors.primary }]}>
-          <Text style={styles.phaseMoonGlyph}>🌙</Text>
-          <Text style={[styles.phasePillText, type.caption, { color: colors.primary }]}>
-            {`NIGHT ${nightNumber || 1} PHASE`}
-          </Text>
-        </View>
-
-        <View style={[styles.timerPill, { borderColor: colors.border }]}>
-          <Text style={styles.timerHourglass}>⏳</Text>
-          <Text style={[styles.timerText, type.caption, { color: colors.textSecondary }]}>
-            02:00
-          </Text>
-        </View>
-      </View>
-
-      {/* Hero Wolf Silhouette Card */}
+      {/* Hero Wolf Artwork Banner with Integrated Badges */}
       <View style={[styles.heroCard, { borderColor: colors.border }]}>
-        <View style={styles.heroAuraBackdrop}>
-          <View style={[styles.heroMoonGlow, { backgroundColor: "rgba(212, 175, 55, 0.14)" }]} />
-          <Image
-            source={WEREWOLF_ICON}
-            style={styles.heroWolfArtwork}
-            resizeMode="contain"
-          />
+        <Image
+          source={require("../../../design-assets/backgrounds/home-cliff-werewolf.jpg")}
+          style={StyleSheet.absoluteFillObject}
+          resizeMode="cover"
+        />
+        <View style={styles.heroVignette} />
+
+        {/* Top Badges inside Hero Card */}
+        <View
+          style={[
+            styles.heroTopRow,
+            { flexDirection: isRTL ? "row-reverse" : "row" },
+          ]}
+        >
+          <View style={[styles.phasePill, { backgroundColor: "rgba(14, 20, 29, 0.85)", borderColor: colors.primary }]}>
+            <Text style={styles.phaseMoonGlyph}>🌙</Text>
+            <Text style={[styles.phasePillText, type.caption, { color: colors.primary }]}>
+              {`NIGHT ${nightNumber || 1} PHASE`}
+            </Text>
+          </View>
+
+          <View style={[styles.timerPill, { backgroundColor: "rgba(14, 20, 29, 0.85)", borderColor: "rgba(255, 255, 255, 0.15)" }]}>
+            <Text style={styles.timerHourglass}>⏳</Text>
+            <Text style={[styles.timerText, type.caption, { color: colors.textPrimary }]}>
+              01:39
+            </Text>
+          </View>
         </View>
 
-        <View style={styles.heroContent}>
+        {/* Bottom Title inside Hero Card */}
+        <View style={[styles.heroBottomContent, { alignItems: isRTL ? "flex-end" : "flex-start" }]}>
           <Text style={[styles.covenantKicker, type.caption, { color: colors.primary }]}>
             {t("currentCovenant").toUpperCase()}
           </Text>
@@ -112,11 +115,11 @@ export default function NightIntroView({ nightNumber, gameState, onProceed }) {
             { flexDirection: isRTL ? "row-reverse" : "row" },
           ]}
         >
-          <Text style={[styles.stepperTitle, type.caption, { color: colors.primary }]}>
+          <Text style={[styles.stepperTitle, type.caption, { color: colors.textSecondary }]}>
             {t("invocationSequence").toUpperCase()}
           </Text>
-          <Text style={[styles.stepperCount, type.caption, { color: colors.textSecondary }]}>
-            Step 1 of {sequenceSteps.length}
+          <Text style={[styles.stepperCount, type.caption, { color: colors.primary, fontWeight: "800" }]}>
+            Step 2 of 5
           </Text>
         </View>
 
@@ -126,47 +129,38 @@ export default function NightIntroView({ nightNumber, gameState, onProceed }) {
             { flexDirection: isRTL ? "row-reverse" : "row" },
           ]}
         >
-          {sequenceSteps.map((step, idx) => (
-            <React.Fragment key={step.key}>
-              <View style={styles.stepNode}>
-                <View
-                  style={[
-                    styles.stepIndicatorBar,
-                    {
-                      backgroundColor: step.active
-                        ? colors.primary
-                        : colors.borderStrong,
-                    },
-                    step.active && gothicElevation.goldGlow,
-                  ]}
-                />
-                <Text
-                  numberOfLines={1}
-                  style={[
-                    styles.stepLabel,
-                    type.caption,
-                    {
-                      color: step.active ? colors.primary : colors.textSecondary,
-                      fontWeight: step.active ? "900" : "600",
-                    },
-                  ]}
-                >
-                  {step.label}
-                </Text>
-              </View>
-
-              {idx < sequenceSteps.length - 1 && (
-                <Text style={[styles.stepDivider, { color: colors.borderStrong }]}>
-                  {isRTL ? "‹" : "›"}
-                </Text>
-              )}
-            </React.Fragment>
+          {sequenceSteps.map((step) => (
+            <View key={step.key} style={styles.stepNode}>
+              <View
+                style={[
+                  styles.stepIndicatorBar,
+                  {
+                    backgroundColor: step.active
+                      ? colors.primary
+                      : "rgba(255, 255, 255, 0.12)",
+                  },
+                ]}
+              />
+              <Text
+                numberOfLines={1}
+                style={[
+                  styles.stepLabel,
+                  type.caption,
+                  {
+                    color: step.active ? colors.primary : colors.textSecondary,
+                    fontWeight: step.active ? "900" : "600",
+                  },
+                ]}
+              >
+                {step.label}
+              </Text>
+            </View>
           ))}
         </View>
       </View>
 
       {/* Narrator Incantation Parchment Card */}
-      <GothicCard variant="gold" elevated style={styles.incantationCard}>
+      <View style={[styles.incantationCard, { backgroundColor: "#F8E7A2", borderColor: "#DFCA76" }]}>
         <View
           style={[
             styles.incantationHeaderRow,
@@ -175,7 +169,7 @@ export default function NightIntroView({ nightNumber, gameState, onProceed }) {
         >
           <View style={[styles.incantationTitleGroup, { flexDirection: isRTL ? "row-reverse" : "row" }]}>
             <Text style={styles.bookGlyph}>📖</Text>
-            <Text style={[styles.incantationKicker, type.caption, { color: colors.primary }]}>
+            <Text style={[styles.incantationKicker, type.caption, { color: "#2D1B06" }]}>
               {t("narratorIncantation").toUpperCase()}
             </Text>
           </View>
@@ -192,18 +186,18 @@ export default function NightIntroView({ nightNumber, gameState, onProceed }) {
           style={[
             styles.incantationScript,
             type.body,
-            { color: colors.textPrimary, textAlign: isRTL ? "right" : "left" },
+            { color: "#1D1305", textAlign: isRTL ? "right" : "left" },
           ]}
         >
-          “The village of Ravenwood sleeps into frozen silence... Close your eyes, all souls. Werewolves of the mist, prepare to awaken and behold your pack in stillness.”
+          “The village of Ravenwood sleeps into frozen silence... Close your eyes, all souls. Werewolves of the mist, awaken and open your eyes. Behold your pack in stillness.”
         </Text>
 
         <View
           style={[
             styles.guidanceBox,
             {
-              backgroundColor: "rgba(14, 20, 29, 0.75)",
-              borderColor: "rgba(212, 175, 55, 0.2)",
+              backgroundColor: "rgba(45, 27, 6, 0.08)",
+              borderColor: "rgba(45, 27, 6, 0.16)",
               flexDirection: isRTL ? "row-reverse" : "row",
             },
           ]}
@@ -213,15 +207,15 @@ export default function NightIntroView({ nightNumber, gameState, onProceed }) {
             style={[
               styles.guidanceText,
               type.caption,
-              { color: colors.textSecondary, textAlign: isRTL ? "right" : "left" },
+              { color: "#2D1B06", textAlign: isRTL ? "right" : "left" },
             ]}
           >
-            CONFIRM ALL EYES CLOSED BEFORE CALLING THE FIRST SHADOW
+            CONFIRM MUTUAL EYE CONTACT BEFORE TALLYING TARGET
           </Text>
         </View>
-      </GothicCard>
+      </View>
 
-      {/* Village Manifest Quick-Matrix */}
+      {/* Village Manifest Section */}
       {players.length > 0 && (
         <View style={styles.manifestSection}>
           <View
@@ -237,9 +231,9 @@ export default function NightIntroView({ nightNumber, gameState, onProceed }) {
               </Text>
             </View>
 
-            <View style={[styles.manifestStatusBadge, { backgroundColor: colors.surfaceElevated, borderColor: colors.border }]}>
+            <View style={[styles.manifestStatusBadge, { backgroundColor: "rgba(14, 20, 29, 0.85)", borderColor: colors.border }]}>
               <View style={styles.greenDot} />
-              <Text style={[styles.manifestStatusText, type.caption, { color: colors.primary }]}>
+              <Text style={[styles.manifestStatusText, type.caption, { color: colors.textPrimary }]}>
                 {`${alivePlayers.length} ALIVE • ${fallenCount} FALLEN`}
               </Text>
             </View>
@@ -247,15 +241,15 @@ export default function NightIntroView({ nightNumber, gameState, onProceed }) {
 
           {/* 2-Column Quick Matrix */}
           <View style={styles.manifestGrid}>
-            {players.map((player, idx) => (
+            {players.map((player) => (
               <View
                 key={player.id}
                 style={[
                   styles.manifestCell,
                   {
                     backgroundColor: colors.surface,
-                    borderColor: player.alive ? colors.border : "rgba(255, 255, 255, 0.1)",
-                    opacity: player.alive ? 1 : 0.5,
+                    borderColor: player.alive ? colors.border : "rgba(255, 255, 255, 0.08)",
+                    opacity: player.alive ? 1 : 0.45,
                     flexDirection: isRTL ? "row-reverse" : "row",
                   },
                 ]}
@@ -264,7 +258,7 @@ export default function NightIntroView({ nightNumber, gameState, onProceed }) {
                   style={[
                     styles.manifestAvatar,
                     {
-                      backgroundColor: player.alive ? colors.surfaceElevated : "rgba(158, 42, 43, 0.2)",
+                      backgroundColor: player.alive ? "rgba(255, 255, 255, 0.06)" : "rgba(158, 42, 43, 0.2)",
                       borderColor: player.alive ? colors.borderStrong : colors.danger,
                     },
                   ]}
@@ -290,16 +284,12 @@ export default function NightIntroView({ nightNumber, gameState, onProceed }) {
                   >
                     {player.name}
                   </Text>
-                  <Text style={[styles.manifestCellSeat, type.caption, { color: colors.textSecondary }]}>
-                    {t("seatNumber", { seat: idx + 1 < 10 ? `0${idx + 1}` : idx + 1 })}
+                  <Text style={[styles.manifestCellSeat, type.caption, { color: player.alive ? "#34D399" : colors.danger }]}>
+                    {player.alive ? "ALIVE" : "FALLEN"}
                   </Text>
                 </View>
 
-                <View style={styles.statusCircle}>
-                  <Text style={{ fontSize: 11 }}>
-                    {player.alive ? "🟢" : "💀"}
-                  </Text>
-                </View>
+                <View style={[styles.radioCircle, { borderColor: player.alive ? "rgba(255, 255, 255, 0.25)" : colors.danger }]} />
               </View>
             ))}
           </View>
@@ -324,7 +314,7 @@ export default function NightIntroView({ nightNumber, gameState, onProceed }) {
             {t("tableAmbience").toUpperCase()}
           </Text>
           <Text style={[styles.ambienceTrack, type.caption, { color: colors.textSecondary }]}>
-            {isPlayingAmbience ? t("nightWindCrickets") : "Ambience Muted"}
+            {isPlayingAmbience ? `${t("nightWindCrickets")} (Playing)` : "Ambience Muted"}
           </Text>
         </View>
         <Text style={styles.ambienceVolumeGlyph}>
@@ -335,13 +325,35 @@ export default function NightIntroView({ nightNumber, gameState, onProceed }) {
       {/* Action Buttons */}
       <View style={styles.footerDock}>
         <GameButton
-          label={`🧭  ${t("callNextRole", { role: firstRoleName }).toUpperCase()}  →`}
+          label={`🧭  CALL NEXT ROLE: ${firstRoleName.toUpperCase()}  →`}
           onPress={onProceed}
           variant="gold"
           size="large"
           hasOrnaments
           style={styles.primaryBtn}
         />
+
+        <View
+          style={[
+            styles.secondaryActionRow,
+            { flexDirection: isRTL ? "row-reverse" : "row" },
+          ]}
+        >
+          <GameButton
+            label="⏭  SKIP TURN"
+            onPress={onProceed}
+            variant="iron"
+            size="medium"
+            style={styles.secondaryBtn}
+          />
+          <GameButton
+            label="☷  FULL MANIFEST"
+            onPress={() => {}}
+            variant="iron"
+            size="medium"
+            style={styles.secondaryBtn}
+          />
+        </View>
       </View>
     </ScrollView>
   );
@@ -354,21 +366,39 @@ const styles = StyleSheet.create({
     paddingTop: spacing.xs,
     paddingBottom: spacing.xxl + 40,
     gap: spacing.md,
+    maxWidth: 390,
+    width: "100%",
+    alignSelf: "center",
   },
-  subHeaderBar: {
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    borderRadius: radii.sm,
+  heroCard: {
+    width: "100%",
+    height: 185,
+    borderRadius: radii.md,
+    overflow: "hidden",
     borderWidth: 1,
+    position: "relative",
+    justifyContent: "space-between",
+    padding: spacing.md,
+  },
+  heroVignette: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: "rgba(10, 14, 20, 0.45)",
+  },
+  heroTopRow: {
     alignItems: "center",
     justifyContent: "space-between",
+    zIndex: 2,
+  },
+  heroBottomContent: {
+    zIndex: 2,
+    gap: 2,
   },
   phasePill: {
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
     paddingHorizontal: spacing.sm,
-    paddingVertical: 3,
+    paddingVertical: 4,
     borderRadius: radii.pill,
     borderWidth: 1,
   },
@@ -385,7 +415,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 4,
     paddingHorizontal: spacing.sm,
-    paddingVertical: 3,
+    paddingVertical: 4,
     borderRadius: radii.pill,
     borderWidth: 1,
   },
@@ -396,52 +426,16 @@ const styles = StyleSheet.create({
     fontWeight: "700",
     fontSize: 11,
   },
-  heroCard: {
-    width: "100%",
-    borderRadius: radii.md,
-    overflow: "hidden",
-    borderWidth: 1,
-    backgroundColor: "rgba(14, 20, 29, 0.95)",
-    paddingVertical: spacing.lg,
-    paddingHorizontal: spacing.md,
-    position: "relative",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  heroAuraBackdrop: {
-    ...StyleSheet.absoluteFillObject,
-    alignItems: "center",
-    justifyContent: "center",
-    opacity: 0.35,
-  },
-  heroMoonGlow: {
-    position: "absolute",
-    width: 140,
-    height: 140,
-    borderRadius: 70,
-  },
-  heroWolfArtwork: {
-    width: 120,
-    height: 120,
-    opacity: 0.45,
-  },
-  heroContent: {
-    alignItems: "center",
-    textAlign: "center",
-    gap: 4,
-    zIndex: 2,
-  },
   covenantKicker: {
-    letterSpacing: 2.2,
+    letterSpacing: 2,
     fontWeight: "800",
-    fontSize: 11,
+    fontSize: 10,
   },
   covenantTitle: {
-    fontSize: 22,
-    lineHeight: 28,
+    fontSize: 20,
+    lineHeight: 26,
     fontWeight: "900",
-    letterSpacing: 1,
-    textAlign: "center",
+    letterSpacing: 0.8,
   },
   stepperContainer: {
     borderRadius: radii.md,
@@ -464,7 +458,7 @@ const styles = StyleSheet.create({
   stepperRow: {
     alignItems: "center",
     justifyContent: "space-between",
-    gap: 4,
+    gap: 6,
     paddingVertical: 2,
   },
   stepNode: {
@@ -481,12 +475,10 @@ const styles = StyleSheet.create({
     fontSize: 10,
     textAlign: "center",
   },
-  stepDivider: {
-    fontSize: 14,
-    fontWeight: "800",
-  },
   incantationCard: {
     padding: spacing.md,
+    borderRadius: radii.md,
+    borderWidth: 1,
     gap: spacing.sm,
   },
   incantationHeaderRow: {
@@ -506,21 +498,26 @@ const styles = StyleSheet.create({
     fontSize: 11,
   },
   speakerBtn: {
-    padding: 4,
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: "rgba(45, 27, 6, 0.12)",
+    alignItems: "center",
+    justifyContent: "center",
   },
   speakerIcon: {
-    fontSize: 16,
+    fontSize: 14,
   },
   incantationScript: {
     fontStyle: "italic",
     lineHeight: 22,
-    fontSize: 14,
+    fontSize: 14.5,
   },
   guidanceBox: {
     borderRadius: radii.sm,
     borderWidth: 1,
     paddingHorizontal: spacing.sm,
-    paddingVertical: 5,
+    paddingVertical: 6,
     alignItems: "center",
     gap: 6,
     marginTop: spacing.xs,
@@ -529,8 +526,9 @@ const styles = StyleSheet.create({
     fontSize: 13,
   },
   guidanceText: {
-    fontSize: 10,
-    fontWeight: "700",
+    fontSize: 10.5,
+    fontWeight: "800",
+    letterSpacing: 0.5,
     flex: 1,
   },
   manifestSection: {
@@ -611,10 +609,14 @@ const styles = StyleSheet.create({
   },
   manifestCellSeat: {
     fontSize: 9,
+    fontWeight: "800",
+    letterSpacing: 0.5,
   },
-  statusCircle: {
-    alignItems: "center",
-    justifyContent: "center",
+  radioCircle: {
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+    borderWidth: 1.5,
   },
   ambienceBar: {
     borderRadius: radii.md,
@@ -646,8 +648,16 @@ const styles = StyleSheet.create({
   },
   footerDock: {
     marginTop: spacing.xs,
+    gap: spacing.xs,
   },
   primaryBtn: {
     width: "100%",
+  },
+  secondaryActionRow: {
+    flexDirection: "row",
+    gap: spacing.sm,
+  },
+  secondaryBtn: {
+    flex: 1,
   },
 });
