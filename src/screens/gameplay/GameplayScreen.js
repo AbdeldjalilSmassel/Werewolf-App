@@ -10,7 +10,7 @@ import {
 } from "../../theme";
 import { useI18n } from "../../i18n";
 import { useGame } from "../../context/GameContext";
-import { GAME_PHASES, GAME_MODES, WINNERS } from "../../game/engine/constants";
+import { GAME_PHASES, GAME_MODES, WINNERS, HANDOFF_STAGES } from "../../game/engine/constants";
 import ScreenContainer from "../../components/ScreenContainer";
 import GameButton from "../../components/GameButton";
 import ConfirmDialog from "../../components/ConfirmDialog";

@@ -6,6 +6,7 @@ import {
   ScrollView,
   Pressable,
   TextInput,
+  Image,
 } from "react-native";
 import {
   useTheme,
@@ -157,154 +158,254 @@ export default function PassPlayNightView({
   if (stage === HANDOFF_STAGES.HANDOFF) {
     return (
       <ScrollView
-        contentContainerStyle={styles.centeredContainer}
+        contentContainerStyle={styles.handoffScrollContent}
         showsVerticalScrollIndicator={false}
         style={{ flex: 1, backgroundColor: colors.background }}
       >
-        {/* Top Header Bar: The Witching Hour / Locked Gate */}
-        <View
-          style={[
-            styles.witchingHourBar,
-            { flexDirection: isRTL ? "row-reverse" : "row" },
-          ]}
-        >
-          <View style={[styles.witchingHourLeft, { flexDirection: isRTL ? "row-reverse" : "row" }]}>
-            <Text style={styles.witchingHourMoon}>🌙</Text>
-            <Text style={[styles.witchingHourTitle, type.caption, { color: colors.primary }]}>
-              {t("witchingHour").toUpperCase()}
-            </Text>
+        {/* Atmospheric Moonlit Hero Vignette with Overlapping Padlock Motif */}
+        <View style={styles.vignetteWrapper}>
+          <View style={[styles.heroCard, { borderColor: colors.border }]}>
+            <Image
+              source={require("../../../design-assets/backgrounds/home-cliff-werewolf.jpg")}
+              style={StyleSheet.absoluteFillObject}
+              resizeMode="cover"
+            />
+            <View style={styles.heroOverlay} />
+
+            {/* Top Status Badges inside Hero Banner */}
+            <View
+              style={[
+                styles.heroTopRow,
+                { flexDirection: isRTL ? "row-reverse" : "row" },
+              ]}
+            >
+              <View
+                style={[
+                  styles.witchingHourBadge,
+                  {
+                    backgroundColor: "rgba(14, 20, 29, 0.9)",
+                    borderColor: colors.border,
+                    flexDirection: isRTL ? "row-reverse" : "row",
+                  },
+                ]}
+              >
+                <Text style={styles.witchingHourMoon}>🌙</Text>
+                <Text style={[styles.witchingHourTitle, type.caption, { color: colors.primary }]}>
+                  {t("witchingHour").toUpperCase()}
+                </Text>
+              </View>
+
+              <View
+                style={[
+                  styles.lockedGateBadge,
+                  {
+                    backgroundColor: "rgba(14, 20, 29, 0.9)",
+                    borderColor: colors.border,
+                    flexDirection: isRTL ? "row-reverse" : "row",
+                  },
+                ]}
+              >
+                <View style={[styles.pulsingRedDot, { backgroundColor: colors.danger }]} />
+                <Text style={[styles.lockedGateText, type.caption, { color: colors.textSecondary }]}>
+                  {t("lockedGate").toUpperCase()}
+                </Text>
+              </View>
+            </View>
           </View>
-          <View style={[styles.lockedGateBadge, { borderColor: colors.border, flexDirection: isRTL ? "row-reverse" : "row" }]}>
-            <Text style={styles.lockedGateIcon}>🔒</Text>
-            <Text style={[styles.lockedGateText, type.caption, { color: colors.textSecondary }]}>
-              {t("lockedGate").toUpperCase()}
-            </Text>
+
+          {/* Overlapping Antique Padlock Crest */}
+          <View style={styles.padlockCrestWrapper}>
+            <View style={[styles.padlockOuterRing, { borderColor: colors.primary, backgroundColor: colors.surface }]}>
+              <View style={[styles.padlockInnerCircle, { backgroundColor: colors.surfaceElevated }]}>
+                <Text style={styles.padlockGlyph}>🔒</Text>
+              </View>
+            </View>
           </View>
         </View>
 
-        {/* Handoff In Progress Pill */}
-        <View style={[styles.handoffStatusPill, { borderColor: colors.primary, flexDirection: isRTL ? "row-reverse" : "row" }]}>
+        {/* Handoff In Progress Status Pill */}
+        <View
+          style={[
+            styles.handoffStatusPill,
+            {
+              backgroundColor: colors.surfaceElevated,
+              borderColor: colors.border,
+              flexDirection: isRTL ? "row-reverse" : "row",
+            },
+          ]}
+        >
           <Text style={styles.handoffSyncIcon}>⇄</Text>
-          <Text style={[styles.handoffStatusText, type.caption, { color: colors.primary }]}>
+          <Text style={[styles.handoffStatusText, type.caption, { color: colors.textSecondary }]}>
             {t("handoffInProgress").toUpperCase()}
           </Text>
         </View>
 
-        {/* Padlock Emblem & Phone Pass Card */}
-        <GothicCard variant="dark" elevated style={styles.handoffCard}>
-          <View style={[styles.padlockAuraRing, { borderColor: colors.primary }]}>
-            <View style={styles.padlockCenter}>
-              <Text style={styles.padlockGlyph}>🔒</Text>
-            </View>
-          </View>
-
-          <Text style={[styles.handoffKicker, type.caption, { color: colors.primary }]}>
-            ◈ {t("passPhoneToNextSoul").toUpperCase()} ◈
+        {/* Passing Title & Recipient Focus */}
+        <View style={styles.recipientPlaque}>
+          <Text style={[styles.handoffKicker, type.caption, { color: colors.textSecondary }]}>
+            {t("passPhoneToNextSoul").toUpperCase()}
           </Text>
-
-          <Text style={[styles.handoffName, type.display, { color: colors.textPrimary, textAlign: "center" }]}>
+          <Text style={[styles.recipientName, type.display, { color: colors.primary }]}>
             {currentPlayer.name}
           </Text>
-
-          <View style={[styles.playerSeatBadge, { backgroundColor: colors.surfaceElevated, borderColor: colors.border }]}>
+          <View style={[styles.playerSeatBadge, { backgroundColor: colors.surface, borderColor: colors.border }]}>
             <Text style={[styles.playerSeatText, type.caption, { color: colors.textSecondary }]}>
-              {`${t("players").replace(/s$/, "")} ${currentNum} of ${totalNum} • ${t("seatNumber", { seat: playerSeat < 10 ? `0${playerSeat}` : playerSeat })}`}
+              {`${t("players").replace(/s$/, "")} ${currentNum} of ${totalNum}  •  ${t("seatNumber", { seat: playerSeat < 10 ? `0${playerSeat}` : playerSeat })}`}
             </Text>
           </View>
+        </View>
 
-          {/* Shield Screen Warning Box */}
+        {/* Explicit Secrecy Manuscript Banner */}
+        <View
+          style={[
+            styles.secrecyCard,
+            {
+              backgroundColor: colors.surfaceElevated,
+              borderColor: colors.border,
+              flexDirection: isRTL ? "row-reverse" : "row",
+            },
+          ]}
+        >
           <View
             style={[
-              styles.shieldWarningBox,
+              styles.secrecyStripe,
               {
-                backgroundColor: colors.surfaceElevated,
-                borderColor: "rgba(214, 40, 40, 0.35)",
-                flexDirection: isRTL ? "row-reverse" : "row",
+                backgroundColor: colors.danger,
+                left: isRTL ? undefined : 0,
+                right: isRTL ? 0 : undefined,
               },
             ]}
-          >
-            <Text style={styles.shieldWarningIcon}>👁‍🗨</Text>
-            <View style={[styles.shieldWarningTexts, { alignItems: isRTL ? "flex-end" : "flex-start" }]}>
-              <Text style={[styles.shieldWarningTitle, type.caption, { color: colors.danger }]}>
-                {t("shieldScreenEyes").toUpperCase()}
-              </Text>
-              <Text style={[styles.shieldWarningDesc, type.body, { color: colors.textSecondary, textAlign: isRTL ? "right" : "left" }]}>
-                {t("shieldScreenDesc", { name: currentPlayer.name })}
-              </Text>
-            </View>
+          />
+          <View style={[styles.secrecyIconBox, { backgroundColor: "rgba(158, 42, 43, 0.2)" }]}>
+            <Text style={styles.secrecyIcon}>👁️</Text>
           </View>
+          <View style={[styles.secrecyTexts, { alignItems: isRTL ? "flex-end" : "flex-start" }]}>
+            <Text style={[styles.secrecyTitle, type.caption, { color: colors.danger }]}>
+              {t("shieldScreenEyes").toUpperCase()}
+            </Text>
+            <Text style={[styles.secrecyDesc, type.body, { color: colors.textSecondary, textAlign: isRTL ? "right" : "left" }]}>
+              {t("shieldScreenDesc", { name: currentPlayer.name })}
+            </Text>
+          </View>
+        </View>
 
-          {/* Press and Hold Radial/Fill Progress Button */}
+        {/* Security Reveal Gate: Circular Sigil Hold Target */}
+        <View style={styles.sigilGateWrapper}>
           <Pressable
             onPressIn={handleHoldStart}
             onPressOut={handleHoldCancel}
             style={[
-              styles.holdToRevealBtn,
+              styles.sigilCircleButton,
               {
                 backgroundColor: colors.surfaceElevated,
-                borderColor: holdProgress > 0 ? colors.primary : colors.borderStrong,
+                borderColor: holdProgress > 0 ? colors.primary : colors.border,
               },
               holdProgress > 0 && gothicElevation.goldGlow,
             ]}
           >
+            {/* Fill progress indicator */}
             <View
               style={[
-                styles.holdFillOverlay,
+                styles.sigilProgressOverlay,
                 {
-                  width: `${Math.min(100, Math.round(holdProgress * 100))}%`,
-                  backgroundColor: "rgba(212, 175, 55, 0.35)",
+                  height: `${Math.min(100, Math.round(holdProgress * 100))}%`,
+                  backgroundColor: "rgba(212, 175, 55, 0.25)",
                 },
               ]}
             />
-            <View style={styles.holdBtnContent}>
-              <Text style={styles.holdGlyph}>👆</Text>
-              <Text style={[styles.holdBtnTitle, type.card, { color: colors.primary }]}>
-                {holdProgress > 0 ? `${Math.round(holdProgress * 100)}% UNLOCKING...` : t("holdToReveal").toUpperCase()}
-              </Text>
-              <Text style={[styles.holdBtnSubtitle, type.caption, { color: colors.textSecondary }]}>
-                {t("pressAndHold15s")}
-              </Text>
-            </View>
-          </Pressable>
-
-          <Text style={[styles.sealedAntiTapText, type.caption, { color: colors.textSecondary }]}>
-            🛡️ {t("sealedAgainstTaps")}
-          </Text>
-
-          {/* Previous Player Receipt */}
-          {prevPlayerName && (
             <View
               style={[
-                styles.prevPlayerReceipt,
+                styles.sigilInnerGlyphBox,
                 {
-                  backgroundColor: "rgba(46, 125, 50, 0.12)",
-                  borderColor: colors.success,
-                  flexDirection: isRTL ? "row-reverse" : "row",
+                  backgroundColor: holdProgress > 0 ? "rgba(212, 175, 55, 0.3)" : colors.surface,
                 },
               ]}
             >
-              <Text style={styles.prevCheckIcon}>✓</Text>
-              <View style={[styles.prevTexts, { alignItems: isRTL ? "flex-end" : "flex-start" }]}>
-                <Text style={[styles.prevPlayerTitle, type.caption, { color: colors.success }]}>
-                  {t("playerHasConcluded", { name: prevPlayerName })}
-                </Text>
-                <Text style={[styles.prevPlayerDesc, type.caption, { color: colors.textSecondary }]}>
-                  {t("actionCommittedSealed")}
-                </Text>
-              </View>
+              <Text style={styles.sigilGlyph}>
+                {holdProgress >= 1 ? "🔓" : holdProgress > 0 ? "⏳" : "👆"}
+              </Text>
             </View>
-          )}
+            <Text
+              style={[
+                styles.sigilBtnText,
+                type.caption,
+                { color: holdProgress > 0 ? colors.primary : colors.textSecondary },
+              ]}
+            >
+              {holdProgress > 0
+                ? `${Math.round(holdProgress * 100)}% UNSEALING`
+                : t("holdToReveal").toUpperCase()}
+            </Text>
+          </Pressable>
 
-          {/* Direct Ready Button Fallback */}
-          <GameButton
-            label={`👉  ${t("imReady").toUpperCase()}`}
-            onPress={() => onSetStage(HANDOFF_STAGES.CONFIRM)}
-            variant="gold"
-            size="large"
-            hasOrnaments
-            style={styles.actionBtn}
-          />
-        </GothicCard>
+          <View
+            style={[
+              styles.timerInstructionRow,
+              { flexDirection: isRTL ? "row-reverse" : "row" },
+            ]}
+          >
+            <Text style={styles.timerGlyph}>⏱</Text>
+            <Text
+              style={[
+                styles.timerPromptText,
+                type.caption,
+                { color: colors.textPrimary },
+              ]}
+            >
+              {t("pressAndHold15s")}
+            </Text>
+          </View>
+          <Text
+            style={[
+              styles.sealedAntiTapText,
+              type.caption,
+              { color: colors.textSecondary },
+            ]}
+          >
+            🛡️ {t("sealedAgainstTaps")}
+          </Text>
+        </View>
+
+        {/* Previous Player Handover Receipt */}
+        {prevPlayerName && (
+          <View
+            style={[
+              styles.prevPlayerReceipt,
+              {
+                backgroundColor: colors.surfaceElevated,
+                borderColor: colors.border,
+                flexDirection: isRTL ? "row-reverse" : "row",
+              },
+            ]}
+          >
+            <View style={[styles.prevCheckCircle, { backgroundColor: "rgba(46, 125, 50, 0.2)" }]}>
+              <Text style={[styles.prevCheckIcon, { color: colors.success }]}>✓</Text>
+            </View>
+            <View style={[styles.prevTexts, { alignItems: isRTL ? "flex-end" : "flex-start" }]}>
+              <Text style={[styles.prevPlayerTitle, type.caption, { color: colors.textPrimary }]}>
+                {t("playerHasConcluded", { name: prevPlayerName })}
+              </Text>
+              <Text style={[styles.prevPlayerDesc, type.caption, { color: colors.textSecondary }]}>
+                {t("actionCommittedSealed")}
+              </Text>
+            </View>
+            <View style={[styles.doneTag, { backgroundColor: "rgba(46, 125, 50, 0.2)" }]}>
+              <Text style={[styles.doneTagText, type.caption, { color: colors.success }]}>
+                ✓ Done
+              </Text>
+            </View>
+          </View>
+        )}
+
+        {/* Direct Ready Button Fallback */}
+        <GameButton
+          label={`👉  ${t("imReady").toUpperCase()}`}
+          onPress={() => onSetStage(HANDOFF_STAGES.CONFIRM)}
+          variant="gold"
+          size="large"
+          hasOrnaments
+          style={styles.actionBtn}
+        />
       </ScrollView>
     );
   }
@@ -315,37 +416,50 @@ export default function PassPlayNightView({
   if (stage === HANDOFF_STAGES.CONFIRM) {
     return (
       <ScrollView
-        contentContainerStyle={styles.centeredContainer}
+        contentContainerStyle={styles.handoffScrollContent}
         showsVerticalScrollIndicator={false}
         style={{ flex: 1, backgroundColor: colors.background }}
       >
-        <GothicCard variant="gold" elevated style={styles.handoffCard}>
-          <View style={[styles.padlockAuraRing, { borderColor: colors.primary }]}>
-            <View style={styles.padlockCenter}>
-              <Text style={styles.padlockGlyph}>🤫</Text>
+        <View style={styles.vignetteWrapper}>
+          <View style={[styles.heroCard, { borderColor: colors.border }]}>
+            <Image
+              source={require("../../../design-assets/backgrounds/home-cliff-werewolf.jpg")}
+              style={StyleSheet.absoluteFillObject}
+              resizeMode="cover"
+            />
+            <View style={styles.heroOverlay} />
+          </View>
+          <View style={styles.padlockCrestWrapper}>
+            <View style={[styles.padlockOuterRing, { borderColor: colors.primary, backgroundColor: colors.surface }]}>
+              <View style={[styles.padlockInnerCircle, { backgroundColor: colors.surfaceElevated }]}>
+                <Text style={styles.padlockGlyph}>✨</Text>
+              </View>
             </View>
           </View>
+        </View>
 
-          <Text style={[styles.handoffKicker, type.caption, { color: colors.primary }]}>
+        <GothicCard variant="gold" elevated style={styles.confirmCard}>
+          <Text style={[styles.handoffKicker, type.caption, { color: colors.primary, textAlign: "center" }]}>
             ◈ {t("confidentialIdentity").toUpperCase()} ◈
           </Text>
 
-          <Text style={[styles.handoffName, type.display, { color: colors.textPrimary, textAlign: "center" }]}>
+          <Text style={[styles.recipientName, type.display, { color: colors.textPrimary, textAlign: "center" }]}>
             {t("welcomePlayer", { name: currentPlayer.name })}
           </Text>
 
           <View
             style={[
-              styles.shieldWarningBox,
+              styles.secrecyCard,
               {
-                backgroundColor: colors.surfaceElevated,
+                backgroundColor: colors.surface,
                 borderColor: colors.border,
                 flexDirection: isRTL ? "row-reverse" : "row",
+                marginVertical: spacing.md,
               },
             ]}
           >
-            <Text style={styles.shieldWarningIcon}>👁</Text>
-            <Text style={[styles.shieldWarningDesc, type.body, { color: colors.textSecondary, textAlign: isRTL ? "right" : "left", flex: 1 }]}>
+            <Text style={{ fontSize: 24 }}>👁️</Text>
+            <Text style={[styles.secrecyDesc, type.body, { color: colors.textSecondary, textAlign: isRTL ? "right" : "left", flex: 1 }]}>
               {t("shroudParts")}
             </Text>
           </View>
@@ -2005,10 +2119,102 @@ const styles = StyleSheet.create({
   lockedGateIcon: {
     fontSize: 11,
   },
+  handoffScrollContent: {
+    padding: spacing.md,
+    paddingBottom: spacing.xxl + 20,
+    gap: spacing.sm,
+    maxWidth: 390,
+    width: "100%",
+    alignSelf: "center",
+  },
+  vignetteWrapper: {
+    width: "100%",
+    position: "relative",
+    marginBottom: spacing.md,
+  },
+  heroCard: {
+    width: "100%",
+    height: 160,
+    borderRadius: radii.md,
+    overflow: "hidden",
+    borderWidth: 1,
+    position: "relative",
+  },
+  heroOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: "rgba(10, 14, 20, 0.45)",
+  },
+  heroTopRow: {
+    position: "absolute",
+    top: spacing.sm,
+    left: spacing.sm,
+    right: spacing.sm,
+    alignItems: "center",
+    justifyContent: "space-between",
+    zIndex: 2,
+  },
+  witchingHourBadge: {
+    alignItems: "center",
+    gap: 6,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 4,
+    borderRadius: radii.pill,
+    borderWidth: 1,
+  },
+  witchingHourMoon: {
+    fontSize: 12,
+  },
+  witchingHourTitle: {
+    fontSize: 10,
+    fontWeight: "800",
+    letterSpacing: 1,
+  },
+  lockedGateBadge: {
+    alignItems: "center",
+    gap: 6,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 4,
+    borderRadius: radii.pill,
+    borderWidth: 1,
+  },
+  pulsingRedDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+  },
   lockedGateText: {
     fontWeight: "800",
     letterSpacing: 1,
     fontSize: 10,
+  },
+  padlockCrestWrapper: {
+    position: "absolute",
+    bottom: -24,
+    alignSelf: "center",
+    zIndex: 10,
+  },
+  padlockOuterRing: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    borderWidth: 2,
+    alignItems: "center",
+    justifyContent: "center",
+    elevation: 8,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.5,
+    shadowRadius: 6,
+  },
+  padlockInnerCircle: {
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  padlockGlyph: {
+    fontSize: 20,
   },
   handoffStatusPill: {
     alignItems: "center",
@@ -2017,128 +2223,162 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
     borderRadius: radii.pill,
     borderWidth: 1,
-    marginBottom: spacing.sm,
-    backgroundColor: "rgba(212, 175, 55, 0.1)",
+    alignSelf: "center",
+    marginTop: spacing.xs,
   },
   handoffSyncIcon: {
     fontSize: 13,
-    color: "#D4AF37",
+    color: "#E9C349",
   },
   handoffStatusText: {
-    fontWeight: "900",
+    fontWeight: "800",
     letterSpacing: 1.2,
+    fontSize: 10.5,
+  },
+  recipientPlaque: {
+    alignItems: "center",
+    gap: 2,
+    width: "100%",
+    marginVertical: spacing.xs,
+  },
+  handoffKicker: {
+    letterSpacing: 1.5,
+    fontWeight: "800",
     fontSize: 11,
   },
-  padlockAuraRing: {
-    width: 68,
-    height: 68,
-    borderRadius: 34,
-    borderWidth: 2,
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: spacing.sm,
-  },
-  padlockCenter: {
-    width: 52,
-    height: 52,
-    borderRadius: 26,
-    backgroundColor: "rgba(212, 175, 55, 0.14)",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  padlockGlyph: {
-    fontSize: 24,
+  recipientName: {
+    fontSize: 34,
+    fontWeight: "900",
+    letterSpacing: 1.5,
+    textAlign: "center",
+    marginVertical: 2,
   },
   playerSeatBadge: {
     paddingHorizontal: spacing.md,
     paddingVertical: 3,
     borderRadius: radii.pill,
     borderWidth: 1,
-    marginTop: 2,
-    marginBottom: spacing.md,
   },
   playerSeatText: {
     fontSize: 11,
     fontWeight: "700",
   },
-  shieldWarningBox: {
+  secrecyCard: {
     width: "100%",
     padding: spacing.md,
-    borderRadius: radii.sm,
+    borderRadius: radii.md,
     borderWidth: 1,
+    overflow: "hidden",
+    position: "relative",
+    alignItems: "center",
     gap: spacing.sm,
-    marginBottom: spacing.md,
-    alignItems: "flex-start",
   },
-  shieldWarningIcon: {
+  secrecyStripe: {
+    position: "absolute",
+    top: 0,
+    bottom: 0,
+    width: 4,
+  },
+  secrecyIconBox: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  secrecyIcon: {
     fontSize: 18,
-    marginTop: 1,
   },
-  shieldWarningTexts: {
+  secrecyTexts: {
     flex: 1,
     gap: 2,
   },
-  shieldWarningTitle: {
+  secrecyTitle: {
     fontWeight: "900",
     letterSpacing: 1,
     fontSize: 11,
   },
-  shieldWarningDesc: {
-    fontSize: 12,
-    lineHeight: 18,
+  secrecyDesc: {
+    fontSize: 11.5,
+    lineHeight: 17,
   },
-  holdToRevealBtn: {
+  sigilGateWrapper: {
     width: "100%",
-    borderRadius: radii.sm,
-    borderWidth: 1.5,
-    paddingVertical: spacing.md,
-    paddingHorizontal: spacing.lg,
-    marginBottom: spacing.xs,
-    overflow: "hidden",
-    position: "relative",
+    alignItems: "center",
+    gap: spacing.xs,
+    marginVertical: spacing.xs,
+  },
+  sigilCircleButton: {
+    width: 124,
+    height: 124,
+    borderRadius: 62,
+    borderWidth: 2.5,
     alignItems: "center",
     justifyContent: "center",
+    overflow: "hidden",
+    position: "relative",
+    elevation: 8,
   },
-  holdFillOverlay: {
+  sigilProgressOverlay: {
     position: "absolute",
-    top: 0,
     bottom: 0,
     left: 0,
+    right: 0,
   },
-  holdBtnContent: {
+  sigilInnerGlyphBox: {
+    width: 50,
+    height: 50,
+    borderRadius: 25,
     alignItems: "center",
-    gap: 3,
+    justifyContent: "center",
+    marginBottom: 4,
     zIndex: 2,
   },
-  holdGlyph: {
-    fontSize: 20,
+  sigilGlyph: {
+    fontSize: 22,
   },
-  holdBtnTitle: {
+  sigilBtnText: {
+    fontSize: 10,
     fontWeight: "900",
-    letterSpacing: 1.2,
+    letterSpacing: 1,
+    zIndex: 2,
+  },
+  timerInstructionRow: {
+    alignItems: "center",
+    gap: 6,
+    marginTop: 6,
+  },
+  timerGlyph: {
     fontSize: 13,
   },
-  holdBtnSubtitle: {
+  timerPromptText: {
     fontSize: 11,
+    fontWeight: "700",
+    letterSpacing: 0.8,
   },
   sealedAntiTapText: {
-    fontSize: 11,
+    fontSize: 10,
     textAlign: "center",
-    marginBottom: spacing.md,
+    fontStyle: "italic",
   },
   prevPlayerReceipt: {
     width: "100%",
     padding: spacing.sm,
-    borderRadius: radii.sm,
+    borderRadius: radii.md,
     borderWidth: 1,
     alignItems: "center",
     gap: spacing.sm,
-    marginBottom: spacing.md,
+  },
+  prevCheckCircle: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    alignItems: "center",
+    justifyContent: "center",
   },
   prevCheckIcon: {
-    fontSize: 16,
+    fontSize: 14,
     fontWeight: "900",
-    color: "#34D399",
   },
   prevTexts: {
     flex: 1,
@@ -2150,5 +2390,19 @@ const styles = StyleSheet.create({
   prevPlayerDesc: {
     fontSize: 10,
     marginTop: 1,
+  },
+  doneTag: {
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: radii.pill,
+  },
+  doneTagText: {
+    fontSize: 10,
+    fontWeight: "800",
+  },
+  confirmCard: {
+    width: "100%",
+    padding: spacing.lg,
+    alignItems: "center",
   },
 });
