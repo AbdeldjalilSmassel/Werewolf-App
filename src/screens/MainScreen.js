@@ -6,26 +6,25 @@ import {
   Modal,
   Pressable,
   ScrollView,
+  Image,
+  Dimensions,
 } from "react-native";
-import { Image } from "react-native";
-import { WEREWOLF_ICON } from "../components/RoleIcon";
+import { SafeAreaView } from "react-native-safe-area-context";
 import {
   useTheme,
-  elevation,
-  radii,
   spacing,
-  themeMetadata,
-  themePalettes,
-  typography,
+  radii,
   getTypography,
   gothicBorders,
   gothicElevation,
+  themeMetadata,
+  themePalettes,
 } from "../theme";
 import { useI18n } from "../i18n";
 import { useGame } from "../context/GameContext";
-import ScreenContainer from "../components/ScreenContainer";
-import PrimaryButton from "../components/PrimaryButton";
 import GameButton from "../components/GameButton";
+
+const HOME_WOLF_ARTWORK = require("../../design-assets/backgrounds/home-cliff-werewolf.jpg");
 
 function OptionChip({ label, active, onPress }) {
   const { colors } = useTheme();
@@ -73,118 +72,156 @@ export default function MainScreen({ navigation }) {
   };
 
   return (
-    <ScreenContainer style={styles.container}>
-      <ScrollView
-        contentContainerStyle={styles.scrollContent}
-        showsVerticalScrollIndicator={false}
-      >
-        <View style={styles.hero}>
-          <View style={styles.sigilContainer}>
-            <View
+    <View style={styles.container}>
+      {/* Background Layer: Authentic Stitch Moonlit Wolf on Cliff */}
+      <View style={styles.backdropContainer} pointerEvents="none">
+        <Image
+          source={HOME_WOLF_ARTWORK}
+          style={styles.backdropImage}
+          resizeMode="cover"
+        />
+        {/* Layered Nocturnal Vignette: Deep indigo-black shading towards bottom */}
+        <View style={styles.vignetteOverlay} />
+        <View style={styles.vignetteBottomFade} />
+      </View>
+
+      <SafeAreaView style={styles.safeArea}>
+        {/* Top Utility Bar */}
+        <View
+          style={[
+            styles.topBar,
+            { flexDirection: isRTL ? "row-reverse" : "row" },
+          ]}
+        >
+          <Pressable
+            onPress={() => setSettingsVisible(true)}
+            style={({ pressed }) => [
+              styles.settingsButton,
+              pressed && styles.buttonPressed,
+            ]}
+            hitSlop={10}
+            accessibilityLabel={t("settings") || "Settings"}
+          >
+            <Text style={styles.settingsIcon}>⚙️</Text>
+          </Pressable>
+        </View>
+
+        <ScrollView
+          contentContainerStyle={styles.scrollContent}
+          showsVerticalScrollIndicator={false}
+          bounces={false}
+        >
+          {/* Middle Spacer to preserve artwork visibility in the upper half */}
+          <View style={styles.artworkShowcaseSpace} />
+
+          {/* Title & Branding Hero Section */}
+          <View style={styles.brandingHero}>
+            <Text
               style={[
-                styles.sigilGlow,
-                { backgroundColor: "rgba(212, 175, 55, 0.16)" },
-              ]}
-            />
-            <View
-              style={[
-                styles.sigilRing,
-                {
-                  backgroundColor: colors.surfaceElevated,
-                  borderColor: colors.primary,
-                },
-                gothicElevation.goldGlow,
+                styles.title,
+                type.gothicDisplay,
+                { color: "#F5C869" },
               ]}
             >
-              <Image
-                source={WEREWOLF_ICON}
-                style={styles.sigilImage}
-                resizeMode="contain"
-              />
-            </View>
-          </View>
-
-          <Text
-            style={[
-              styles.kicker,
-              type.gothicKicker,
-              { color: colors.primary, textAlign: "center" },
-            ]}
-          >
-            ◈ NIGHTFALL OVER MILLERS HOLLOW ◈
-          </Text>
-          <Text
-            style={[
-              styles.title,
-              type.gothicDisplay,
-              { color: colors.textPrimary, textAlign: "center" },
-            ]}
-          >
-            {t("appName").toUpperCase()}
-          </Text>
-
-          <View style={styles.dividerRow}>
-            <View
-              style={[
-                styles.dividerLine,
-                { backgroundColor: colors.borderStrong },
-              ]}
-            />
-            <Text style={[styles.dividerDiamond, { color: colors.primary }]}>
-              ◈
+              {t("appName") || "WEREWOLF"}
             </Text>
-            <View
+
+            {/* Ornate Flourish Filigree Divider */}
+            <View style={styles.filigreeRow}>
+              <View style={styles.filigreeLine} />
+              <Text style={styles.filigreeDiamond}>❖</Text>
+              <View style={styles.filigreeLine} />
+            </View>
+
+            {/* Subtitle */}
+            <Text
               style={[
-                styles.dividerLine,
-                { backgroundColor: colors.borderStrong },
+                styles.subtitle,
+                type.caption,
+                { color: "rgba(246, 213, 133, 0.85)" },
               ]}
-            />
+            >
+              {t("appTagline")?.toUpperCase() || "THE HIDDEN ROLES GAME"}
+            </Text>
           </View>
 
-          <Text
-            style={[
-              styles.tagline,
-              type.vellumBody,
-              { color: colors.textSecondary, textAlign: "center" },
-            ]}
-          >
-            {t("appTagline")}
-          </Text>
-        </View>
+          {/* Primary Action Hub (Stitch Screen 01 vertical stack) */}
+          <View style={styles.actionHub}>
+            {/* Primary: New Game (Crimson Velvet CTA with Gilded Rim) */}
+            <Pressable
+              onPress={handleNewGame}
+              style={({ pressed }) => [
+                styles.crimsonCta,
+                gothicElevation.crimsonGlow,
+                pressed && styles.buttonPressed,
+              ]}
+              accessibilityRole="button"
+            >
+              <View
+                style={[
+                  styles.ctaInner,
+                  { flexDirection: isRTL ? "row-reverse" : "row" },
+                ]}
+              >
+                <Text style={styles.ctaIcon}>⚔️</Text>
+                <Text style={styles.crimsonCtaText}>
+                  {t("newGame").toUpperCase()}
+                </Text>
+                <Text style={styles.chevronIcon}>
+                  {isRTL ? "‹" : "›"}
+                </Text>
+              </View>
+            </Pressable>
 
-        <View style={styles.actions}>
-          <GameButton
-            label={`⚔️  ${t("newGame").toUpperCase()}`}
-            onPress={handleNewGame}
-            variant="crimson"
-            size="large"
-            hasOrnaments={true}
-            style={styles.heroAction}
-          />
-          <View
-            style={[
-              styles.secondaryRow,
-              { flexDirection: isRTL ? "row-reverse" : "row" },
-            ]}
-          >
-            <GameButton
-              label={`📜  ${t("roleInformation")}`}
+            {/* Secondary: Role Info (Weathered Iron CTA) */}
+            <Pressable
               onPress={() => navigation.navigate("RoleInformation")}
-              variant="iron"
-              size="regular"
-              style={styles.secondaryButton}
-            />
-            <GameButton
-              label={`⚙️  ${t("language")} & ${t("theme")}`}
-              onPress={() => setSettingsVisible(true)}
-              variant="iron"
-              size="regular"
-              style={styles.secondaryButton}
-            />
-          </View>
-        </View>
-      </ScrollView>
+              style={({ pressed }) => [
+                styles.ironCta,
+                gothicElevation.ironDepth,
+                pressed && styles.buttonPressed,
+              ]}
+              accessibilityRole="button"
+            >
+              <View
+                style={[
+                  styles.ctaInner,
+                  { flexDirection: isRTL ? "row-reverse" : "row" },
+                ]}
+              >
+                <Text style={styles.ctaIcon}>📜</Text>
+                <Text style={styles.ironCtaText}>
+                  {t("roleInformation").toUpperCase()}
+                </Text>
+              </View>
+            </Pressable>
 
+            {/* Tertiary: Language & Theme (Midnight Frame) */}
+            <Pressable
+              onPress={() => setSettingsVisible(true)}
+              style={({ pressed }) => [
+                styles.midnightCta,
+                pressed && styles.buttonPressed,
+              ]}
+              accessibilityRole="button"
+            >
+              <View
+                style={[
+                  styles.ctaInner,
+                  { flexDirection: isRTL ? "row-reverse" : "row" },
+                ]}
+              >
+                <Text style={styles.ctaIcon}>🌐</Text>
+                <Text style={styles.midnightCtaText}>
+                  {`${t("language")} & ${t("theme")}`.toUpperCase()}
+                </Text>
+              </View>
+            </Pressable>
+          </View>
+        </ScrollView>
+      </SafeAreaView>
+
+      {/* Settings Modal (Language & Theme) */}
       <Modal
         visible={settingsVisible}
         transparent
@@ -192,11 +229,11 @@ export default function MainScreen({ navigation }) {
         onRequestClose={() => setSettingsVisible(false)}
       >
         <Pressable
-          style={[styles.overlay, { backgroundColor: colors.overlay }]}
+          style={[styles.modalOverlay, { backgroundColor: colors.overlay }]}
           onPress={() => setSettingsVisible(false)}
         >
           <Pressable
-            style={[styles.sheet, { backgroundColor: colors.surface }]}
+            style={[styles.modalSheet, { backgroundColor: colors.surface }]}
             onPress={() => {}}
           >
             <ScrollView
@@ -204,13 +241,23 @@ export default function MainScreen({ navigation }) {
               contentContainerStyle={styles.sheetContent}
             >
               <View style={styles.sheetHeaderRow}>
-                <Text style={[styles.modalTitle, type.section, { color: colors.primary }]}>
+                <Text
+                  style={[
+                    styles.modalTitle,
+                    type.section,
+                    { color: colors.primary },
+                  ]}
+                >
                   ◈ {t("language")} & {t("theme")} ◈
                 </Text>
               </View>
 
               <Text
-                style={[styles.sectionTitle, type.caption, { color: colors.textSecondary }]}
+                style={[
+                  styles.sectionTitle,
+                  type.caption,
+                  { color: colors.textSecondary },
+                ]}
               >
                 {t("language").toUpperCase()}
               </Text>
@@ -247,7 +294,10 @@ export default function MainScreen({ navigation }) {
                 {t("theme").toUpperCase()}
               </Text>
               <View
-                style={[styles.themeGrid, { direction: isRTL ? "rtl" : "ltr" }]}
+                style={[
+                  styles.themeGrid,
+                  { direction: isRTL ? "rtl" : "ltr" },
+                ]}
               >
                 {Object.entries(themeMetadata).map(([value, metadata]) => (
                   <Pressable
@@ -257,7 +307,9 @@ export default function MainScreen({ navigation }) {
                       styles.themeOption,
                       {
                         backgroundColor:
-                          theme === value ? colors.surfaceElevated : colors.surface,
+                          theme === value
+                            ? colors.surfaceElevated
+                            : colors.surface,
                         borderColor:
                           theme === value ? colors.primary : colors.border,
                       },
@@ -266,7 +318,7 @@ export default function MainScreen({ navigation }) {
                   >
                     <View
                       style={[
-                        styles.preview,
+                        styles.themePreview,
                         {
                           backgroundColor: themePalettes[value].background,
                           borderColor: themePalettes[value].primary,
@@ -279,7 +331,9 @@ export default function MainScreen({ navigation }) {
                         getTypography(isRTL).helper,
                         {
                           color:
-                            theme === value ? colors.primary : colors.textPrimary,
+                            theme === value
+                              ? colors.primary
+                              : colors.textPrimary,
                           fontWeight: theme === value ? "800" : "600",
                         },
                       ]}
@@ -300,106 +354,213 @@ export default function MainScreen({ navigation }) {
           </Pressable>
         </Pressable>
       </Modal>
-    </ScreenContainer>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+    backgroundColor: "#07090E",
+  },
+  backdropContainer: {
+    ...StyleSheet.absoluteFillObject,
+    overflow: "hidden",
+  },
+  backdropImage: {
+    width: "100%",
+    height: "65%",
+    position: "absolute",
+    top: 0,
+    opacity: 0.92,
+  },
+  vignetteOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: "rgba(7, 9, 14, 0.35)",
+  },
+  vignetteBottomFade: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    bottom: 0,
+    height: "60%",
+    backgroundColor: "#07090E",
+    opacity: 0.95,
+  },
+  safeArea: {
+    flex: 1,
+  },
+  topBar: {
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.xs,
+    paddingBottom: spacing.xs,
+    alignItems: "center",
+    justifyContent: "space-between",
+    zIndex: 10,
+  },
+  settingsButton: {
+    width: 44,
+    height: 44,
+    borderRadius: radii.md,
+    backgroundColor: "rgba(12, 16, 23, 0.85)",
+    borderWidth: 1,
+    borderColor: "rgba(229, 169, 60, 0.35)",
+    alignItems: "center",
+    justifyContent: "center",
+    shadowColor: "#000000",
+    shadowOpacity: 0.6,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 3 },
+    elevation: 4,
+  },
+  settingsIcon: {
+    fontSize: 20,
   },
   scrollContent: {
     flexGrow: 1,
-    justifyContent: "space-between",
+    justifyContent: "flex-end",
+    paddingHorizontal: spacing.lg,
+    paddingBottom: spacing.xl,
+  },
+  artworkShowcaseSpace: {
+    minHeight: 180,
+    flex: 1,
+  },
+  brandingHero: {
     alignItems: "center",
-    paddingVertical: spacing.lg,
-    paddingHorizontal: spacing.md,
-  },
-  hero: {
-    alignItems: "center",
-    marginTop: spacing.md,
-    paddingBottom: spacing.sm,
-    width: "100%",
-    maxWidth: 420,
-  },
-  sigilContainer: {
-    width: 104,
-    height: 104,
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: spacing.lg,
-  },
-  sigilGlow: {
-    position: "absolute",
-    width: 124,
-    height: 124,
-    borderRadius: 62,
-  },
-  sigilRing: {
-    width: 96,
-    height: 96,
-    borderRadius: 48,
-    borderWidth: gothicBorders.ornate,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  sigilImage: {
-    width: 72,
-    height: 72,
-  },
-  kicker: {
-    marginBottom: spacing.xs,
+    marginBottom: spacing.xl,
   },
   title: {
-    marginBottom: spacing.xs,
+    fontSize: 38,
+    lineHeight: 46,
+    fontWeight: "900",
+    letterSpacing: 3,
+    textAlign: "center",
+    textShadowColor: "rgba(229, 169, 60, 0.5)",
+    textShadowOffset: { width: 0, height: 2 },
+    textShadowRadius: 14,
   },
-  dividerRow: {
+  filigreeRow: {
     flexDirection: "row",
     alignItems: "center",
-    marginVertical: spacing.md,
-    width: "70%",
     justifyContent: "center",
+    gap: spacing.sm,
+    marginTop: 4,
+    marginBottom: 6,
+    opacity: 0.85,
+    width: "70%",
   },
-  dividerLine: {
+  filigreeLine: {
     flex: 1,
     height: 1,
-    opacity: 0.6,
+    backgroundColor: "rgba(229, 169, 60, 0.5)",
   },
-  dividerDiamond: {
+  filigreeDiamond: {
+    color: "#E5A93C",
     fontSize: 12,
-    marginHorizontal: spacing.sm,
   },
-  tagline: {
-    maxWidth: 300,
-    lineHeight: 22,
+  subtitle: {
+    fontSize: 10,
+    letterSpacing: 2.8,
+    fontWeight: "800",
+    textAlign: "center",
   },
-  actions: {
+  actionHub: {
     gap: spacing.md,
     width: "100%",
-    maxWidth: 420,
-    marginTop: spacing.lg,
+    maxWidth: 400,
+    alignSelf: "center",
   },
-  heroAction: {
-    width: "100%",
+  crimsonCta: {
+    height: 56,
+    borderRadius: radii.md,
+    borderWidth: 1.5,
+    borderColor: "#E5A93C",
+    backgroundColor: "#7A1919",
+    overflow: "hidden",
+    justifyContent: "center",
   },
-  secondaryRow: {
-    flexDirection: "row",
+  ironCta: {
+    height: 54,
+    borderRadius: radii.md,
+    borderWidth: 1,
+    borderColor: "rgba(229, 169, 60, 0.4)",
+    backgroundColor: "#161B24",
+    overflow: "hidden",
+    justifyContent: "center",
+  },
+  midnightCta: {
+    height: 50,
+    borderRadius: radii.md,
+    borderWidth: 1,
+    borderColor: "rgba(100, 116, 139, 0.45)",
+    backgroundColor: "rgba(12, 16, 23, 0.75)",
+    overflow: "hidden",
+    justifyContent: "center",
+  },
+  ctaInner: {
+    paddingHorizontal: spacing.lg,
+    alignItems: "center",
+    justifyContent: "center",
     gap: spacing.sm,
     width: "100%",
   },
-  secondaryButton: {
+  ctaIcon: {
+    fontSize: 18,
+  },
+  crimsonCtaText: {
+    color: "#FFF4D6",
+    fontSize: 15,
+    fontWeight: "900",
+    letterSpacing: 1.5,
+    textAlign: "center",
+    flex: 1,
+    textShadowColor: "rgba(0, 0, 0, 0.8)",
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 4,
+  },
+  chevronIcon: {
+    color: "#F6D585",
+    fontSize: 22,
+    fontWeight: "700",
+    opacity: 0.85,
+  },
+  ironCtaText: {
+    color: "#F6D585",
+    fontSize: 13,
+    fontWeight: "800",
+    letterSpacing: 1.2,
+    textAlign: "center",
     flex: 1,
   },
-  overlay: { flex: 1, justifyContent: "flex-end" },
-  sheet: {
-    maxHeight: "90%",
+  midnightCtaText: {
+    color: "#CBD5E1",
+    fontSize: 12,
+    fontWeight: "700",
+    letterSpacing: 1,
+    textAlign: "center",
+    flex: 1,
+  },
+  buttonPressed: {
+    opacity: 0.88,
+    transform: [{ scale: 0.985 }],
+  },
+  modalOverlay: {
+    flex: 1,
+    justifyContent: "flex-end",
+  },
+  modalSheet: {
+    maxHeight: "88%",
     borderTopLeftRadius: gothicBorders.radii.crest,
     borderTopRightRadius: gothicBorders.radii.crest,
-    borderTopWidth: gothicBorders.beveled,
-    borderLeftWidth: gothicBorders.beveled,
-    borderRightWidth: gothicBorders.beveled,
-    borderColor: "#3A4D66",
+    borderTopWidth: 2,
+    borderLeftWidth: 1,
+    borderRightWidth: 1,
+    borderColor: "#D4AF37",
     padding: spacing.xl,
+  },
+  sheetContent: {
+    paddingBottom: spacing.lg,
   },
   sheetHeaderRow: {
     alignItems: "center",
@@ -410,18 +571,19 @@ const styles = StyleSheet.create({
     letterSpacing: 1.5,
     textAlign: "center",
   },
-  sheetContent: { paddingBottom: spacing.sm },
   sectionTitle: {
     letterSpacing: 1.5,
     marginBottom: spacing.sm,
     fontWeight: "800",
   },
-  optionsRow: { gap: spacing.sm },
+  optionsRow: {
+    gap: spacing.sm,
+  },
   chip: {
     paddingVertical: spacing.md,
     paddingHorizontal: spacing.sm,
-    borderRadius: gothicBorders.radii.subtle,
-    borderWidth: gothicBorders.beveled,
+    borderRadius: radii.sm,
+    borderWidth: 1,
     flex: 1,
   },
   themeGrid: {
@@ -433,15 +595,15 @@ const styles = StyleSheet.create({
   themeOption: {
     width: "31%",
     minHeight: 74,
-    borderWidth: gothicBorders.beveled,
-    borderRadius: gothicBorders.radii.subtle,
+    borderWidth: 1,
+    borderRadius: radii.sm,
     padding: spacing.sm,
     alignItems: "center",
   },
-  preview: {
+  themePreview: {
     width: "100%",
     height: 24,
-    borderRadius: gothicBorders.radii.sharp,
+    borderRadius: 3,
     marginBottom: spacing.xs,
     borderWidth: 1.5,
   },
