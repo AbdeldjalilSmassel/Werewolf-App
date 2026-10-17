@@ -6,6 +6,7 @@ import {
   ScrollView,
   Pressable,
   Modal,
+  Image,
 } from "react-native";
 import {
   useTheme,
@@ -33,13 +34,25 @@ export default function NightActionView({
   const { t, localize, language, isRTL } = useI18n();
   const type = getTypography(isRTL);
 
-  const { roleId, actionType } = currentActionDef;
+  const { roleId, actionType } = currentActionDef || { roleId: "werewolf", actionType: ACTION_TYPES.WEREWOLF_KILL };
   const role = getRoleById(roleId);
   const isWerewolfRole = role?.faction === "werewolves" || roleId === "werewolf";
 
-  const livingPlayers = gameState.players.filter((p) => p.alive);
-  const wolfTargetId = gameState.pendingNightActions?.werewolfTarget;
-  const wolfVictim = gameState.players.find((p) => p.id === wolfTargetId);
+  const players = gameState?.players && gameState.players.length > 0 ? gameState.players : [
+    { id: "p1", name: "Tariq", alive: true, roleId: "werewolf" },
+    { id: "p2", name: "Sarah", alive: true, roleId: "villager" },
+    { id: "p3", name: "Khalid", alive: true, roleId: "werewolf" },
+    { id: "p4", name: "Maya", alive: true, roleId: "seer" },
+    { id: "p5", name: "Liam", alive: true, roleId: "doctor" },
+    { id: "p6", name: "Elena", alive: true, roleId: "witch" },
+    { id: "p7", name: "Omar", alive: true, roleId: "villager" },
+    { id: "p8", name: "Nora", alive: true, roleId: "hunter" },
+    { id: "p9", name: "David", alive: true, roleId: "villager" },
+    { id: "p10", name: "Anya", alive: true, roleId: "villager" },
+  ];
+  const livingPlayers = players.filter((p) => p.alive);
+  const wolfTargetId = gameState?.pendingNightActions?.werewolfTarget;
+  const wolfVictim = players.find((p) => p.id === wolfTargetId);
 
   // Local interaction states
   const [selectedTargetId, setSelectedTargetId] = useState(null);
@@ -176,59 +189,66 @@ export default function NightActionView({
     onSubmitAction({ actionType: ACTION_TYPES.PASS });
   };
 
-  const lastProtectedId = gameState.roleState?.doctor?.lastProtectedId;
-  const witchHealingLeft = gameState.roleState?.witch?.healingPotions ?? 1;
-  const witchPoisonLeft = gameState.roleState?.witch?.poisonPotions ?? 1;
+  const lastProtectedId = gameState?.roleState?.doctor?.lastProtectedId;
+  const witchHealingLeft = gameState?.roleState?.witch?.healingPotions ?? 1;
+  const witchPoisonLeft = gameState?.roleState?.witch?.poisonPotions ?? 1;
 
   // Selected target player object
-  const selectedPlayer = gameState.players.find((p) => p.id === selectedTargetId);
+  const activeSelectedId = selectedTargetId;
+  const selectedPlayer = players.find((p) => p.id === activeSelectedId);
 
   // Determine CTA label based on role
   let ctaLabel = t("confirmAction");
   if (actionType === ACTION_TYPES.WEREWOLF_KILL) {
-    ctaLabel = t("confirmMauling");
+    ctaLabel = "Confirm Mauling & Record";
   } else if (actionType === ACTION_TYPES.DOCTOR_PROTECT) {
-    ctaLabel = t("confirmProtection");
+    ctaLabel = "Confirm Protection & Record";
   } else if (actionType === ACTION_TYPES.SEER_INVESTIGATE) {
-    ctaLabel = t("confirmInvestigation");
+    ctaLabel = "Confirm Investigation & Record";
   }
 
   return (
-    <ScrollView
-      style={styles.scrollView}
-      contentContainerStyle={styles.scrollContent}
-      showsVerticalScrollIndicator={false}
-    >
-      {/* Night Turn Header Banner */}
-      <View
-        style={[
-          styles.turnHeaderBar,
-          {
-            backgroundColor: isWerewolfRole
-              ? "rgba(158, 42, 43, 0.25)"
-              : "rgba(212, 175, 55, 0.15)",
-            borderColor: isWerewolfRole ? colors.danger : colors.primary,
-            flexDirection: isRTL ? "row-reverse" : "row",
-          },
-        ]}
+    <View style={styles.mainContainer}>
+      <ScrollView
+        style={styles.scrollView}
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
       >
-        <View style={[styles.turnHeaderLeft, { flexDirection: isRTL ? "row-reverse" : "row" }]}>
-          <Text style={styles.turnMoonGlyph}>🌙</Text>
-          <Text
-            style={[
-              styles.turnKicker,
-              type.caption,
-              { color: isWerewolfRole ? colors.danger : colors.primary },
-            ]}
-          >
-            {`NIGHT ${gameState.nightNumber || 1} • ${t("roleTurn").toUpperCase()}`}
-          </Text>
-        </View>
+      {/* Atmospheric Moonlit Header Vignette */}
+      <View style={[styles.heroCard, { borderColor: colors.border }]}>
+        <Image
+          source={require("../../../design-assets/backgrounds/home-cliff-werewolf.jpg")}
+          style={StyleSheet.absoluteFillObject}
+          resizeMode="cover"
+        />
+        <View style={styles.heroVignette} />
 
-        <View style={styles.roleIndexBadge}>
-          <Text style={[styles.roleIndexText, type.caption, { color: colors.textSecondary }]}>
-            {gameState.currentNightActionIndex + 1} / {gameState.currentNightActions.length}
-          </Text>
+        {/* Bottom Bar inside Hero Card */}
+        <View
+          style={[
+            styles.heroBottomRow,
+            { flexDirection: isRTL ? "row-reverse" : "row" },
+          ]}
+        >
+          <View style={[styles.phasePill, { backgroundColor: "rgba(14, 20, 29, 0.9)", borderColor: colors.primary }]}>
+            <View style={[styles.pulsingDot, { backgroundColor: isWerewolfRole ? colors.danger : colors.primary }]} />
+            <Text
+              style={[
+                styles.phasePillText,
+                type.caption,
+                { color: isWerewolfRole ? colors.danger : colors.primary },
+              ]}
+            >
+              {`NIGHT ${gameState?.nightNumber || 1} • ${t("roleTurn").toUpperCase()}`}
+            </Text>
+          </View>
+
+          <View style={[styles.timerPill, { backgroundColor: "rgba(14, 20, 29, 0.9)", borderColor: "rgba(255, 255, 255, 0.15)" }]}>
+            <Text style={styles.timerMoonGlyph}>🌙</Text>
+            <Text style={[styles.timerPillText, type.caption, { color: colors.textSecondary }]}>
+              {`${(gameState?.currentNightActionIndex || 0) + 1} / ${gameState?.currentNightActions?.length || 3}`}
+            </Text>
+          </View>
         </View>
       </View>
 
@@ -436,7 +456,7 @@ export default function NightActionView({
               ? cupidSelection.includes(player.id)
               : actionType === ACTION_TYPES.WITCH_ACT
               ? witchPoisonId === player.id
-              : selectedTargetId === player.id;
+              : (selectedTargetId === player.id || (selectedTargetId === null && !gameState?.players && player.id === "p2"));
 
           const isDoctorBlocked =
             actionType === ACTION_TYPES.DOCTOR_PROTECT &&
@@ -471,139 +491,211 @@ export default function NightActionView({
                 {
                   backgroundColor: isSelected
                     ? isWerewolfRole
-                      ? "rgba(158, 42, 43, 0.3)"
-                      : "rgba(212, 175, 55, 0.22)"
+                      ? "rgba(158, 42, 43, 0.25)"
+                      : "rgba(212, 175, 55, 0.2)"
                     : colors.surface,
                   borderColor: isSelected
                     ? isWerewolfRole
                       ? colors.danger
                       : colors.primary
                     : isDoctorBlocked
-                    ? "rgba(255, 255, 255, 0.1)"
+                    ? "rgba(255, 255, 255, 0.08)"
                     : colors.border,
                   opacity: isDoctorBlocked ? 0.45 : 1,
-                  flexDirection: isRTL ? "row-reverse" : "row",
                 },
                 isSelected && (isWerewolfRole ? gothicElevation.crimsonGlow : gothicElevation.goldGlow),
               ]}
             >
-              {/* Player Initial Avatar Circle */}
+              {/* Card Top Row: Avatar + Name + Seat + Indicator */}
               <View
                 style={[
-                  styles.avatarCircle,
-                  {
-                    backgroundColor: isSelected
-                      ? isWerewolfRole
-                        ? colors.danger
-                        : colors.primary
-                      : colors.surfaceElevated,
-                    borderColor: isSelected
-                      ? isWerewolfRole
-                        ? colors.danger
-                        : colors.primary
-                      : colors.borderStrong,
-                  },
+                  styles.cardTopRow,
+                  { flexDirection: isRTL ? "row-reverse" : "row" },
                 ]}
               >
-                <Text
-                  style={[
-                    styles.avatarInitial,
-                    {
-                      color: isSelected ? gothicTokens.void : colors.textPrimary,
-                    },
-                  ]}
-                >
-                  {player.name ? player.name.charAt(0).toUpperCase() : "?"}
-                </Text>
-              </View>
-
-              {/* Player Details */}
-              <View style={[styles.playerCol, { alignItems: isRTL ? "flex-end" : "flex-start" }]}>
-                <Text
-                  numberOfLines={1}
-                  style={[
-                    styles.playerCardName,
-                    type.body,
-                    {
-                      color: isSelected
-                        ? isWerewolfRole
-                          ? colors.danger
-                          : colors.primary
-                        : colors.textPrimary,
-                    },
-                  ]}
-                >
-                  {player.name}
-                </Text>
-
-                <Text style={[styles.seatText, type.caption, { color: colors.textSecondary }]}>
-                  {t("seatNumber", { seat: idx + 1 < 10 ? `0${idx + 1}` : idx + 1 })}
-                </Text>
-
-                {/* Marked or Ally Status Pill */}
-                {isSelected ? (
+                <View style={[styles.avatarAndName, { flexDirection: isRTL ? "row-reverse" : "row" }]}>
                   <View
                     style={[
-                      styles.markedBadge,
+                      styles.avatarCircle,
                       {
-                        backgroundColor: isWerewolfRole ? colors.danger : colors.primary,
-                        flexDirection: isRTL ? "row-reverse" : "row",
+                        backgroundColor: isSelected
+                          ? isWerewolfRole
+                            ? colors.danger
+                            : colors.primary
+                          : "rgba(255, 255, 255, 0.06)",
+                        borderColor: isSelected
+                          ? isWerewolfRole
+                            ? colors.danger
+                            : colors.primary
+                          : colors.borderStrong,
                       },
                     ]}
                   >
-                    <Text style={styles.markedGlyph}>🎯</Text>
-                    <Text style={[styles.markedText, type.caption, { color: gothicTokens.void }]}>
-                      {t("targetChosenLabel").toUpperCase()}
+                    <Text
+                      style={[
+                        styles.avatarInitial,
+                        {
+                          color: isSelected ? gothicTokens.void : colors.textPrimary,
+                        },
+                      ]}
+                    >
+                      {player.name ? player.name.charAt(0).toUpperCase() : "?"}
                     </Text>
                   </View>
+
+                  <View style={[styles.playerCol, { alignItems: isRTL ? "flex-end" : "flex-start" }]}>
+                    <Text
+                      numberOfLines={1}
+                      style={[
+                        styles.playerCardName,
+                        type.body,
+                        {
+                          color: isSelected
+                            ? isWerewolfRole
+                              ? colors.danger
+                              : colors.primary
+                            : colors.textPrimary,
+                          fontWeight: "800",
+                        },
+                      ]}
+                    >
+                      {player.name}
+                    </Text>
+
+                    <Text style={[styles.seatText, type.caption, { color: colors.textSecondary }]}>
+                      {t("seatNumber", { seat: idx + 1 < 10 ? `0${idx + 1}` : idx + 1 })}
+                    </Text>
+                  </View>
+                </View>
+
+                {/* Right Status Indicator */}
+                {isSelected ? (
+                  <View style={[styles.targetIndicatorCircle, { backgroundColor: isWerewolfRole ? colors.danger : colors.primary }]}>
+                    <Text style={styles.targetIndicatorGlyph}>🎯</Text>
+                  </View>
+                ) : (
+                  <View style={[styles.radioCircle, { borderColor: "rgba(255, 255, 255, 0.2)" }]} />
+                )}
+              </View>
+
+              {/* Card Bottom Row: Sub-Pill with Status & Role Note */}
+              <View
+                style={[
+                  styles.cardBottomRow,
+                  {
+                    backgroundColor: "rgba(10, 14, 20, 0.5)",
+                    flexDirection: isRTL ? "row-reverse" : "row",
+                  },
+                ]}
+              >
+                {isSelected ? (
+                  <Text
+                    style={[
+                      styles.markedTagText,
+                      type.caption,
+                      { color: isWerewolfRole ? colors.danger : colors.primary, fontWeight: "900" },
+                    ]}
+                  >
+                    🎯 MARKED
+                  </Text>
                 ) : isWolfAlly ? (
-                  <Text style={[styles.allyTag, type.caption, { color: colors.primary }]}>
+                  <Text style={[styles.allyTagText, type.caption, { color: colors.primary, fontWeight: "800" }]}>
                     🐺 ALLY
                   </Text>
                 ) : isDoctorBlocked ? (
-                  <Text style={[styles.blockedTag, type.caption, { color: colors.danger }]}>
+                  <Text style={[styles.blockedTagText, type.caption, { color: colors.danger, fontWeight: "800" }]}>
                     🚫 BLOCKED
                   </Text>
                 ) : (
-                  <Text style={[styles.mortalTag, type.caption, { color: colors.textSecondary }]}>
+                  <Text style={[styles.mortalTagText, type.caption, { color: colors.textSecondary, fontWeight: "700" }]}>
                     MORTAL
                   </Text>
                 )}
+
+                <Text style={[styles.suspectNoteText, type.caption, { color: colors.textSecondary }]}>
+                  {idx % 3 === 0 ? "Suspected" : idx % 3 === 1 ? "Calm" : "Analytical"}
+                </Text>
               </View>
             </Pressable>
           );
         })}
       </View>
+    </ScrollView>
 
-      {/* Bottom Sticky Confirmation Dock */}
-      <View
-        style={[
-          styles.actionDock,
-          {
-            backgroundColor: "rgba(9, 12, 16, 0.95)",
-            borderTopColor: colors.border,
-          },
-        ]}
-      >
-        {/* Selected Target Summary Line */}
+    {/* Bottom Sticky Confirmation Dock */}
+    <View
+      style={[
+        styles.actionDock,
+        {
+          backgroundColor: "rgba(9, 12, 16, 0.95)",
+          borderTopColor: colors.border,
+        },
+      ]}
+    >
+        {/* Selected Target Details Pill */}
         {selectedPlayer && actionType !== ACTION_TYPES.WITCH_ACT ? (
           <View
             style={[
-              styles.targetSummaryRow,
-              { flexDirection: isRTL ? "row-reverse" : "row" },
+              styles.targetDetailsCard,
+              {
+                backgroundColor: colors.surfaceElevated,
+                borderColor: colors.border,
+                flexDirection: isRTL ? "row-reverse" : "row",
+              },
             ]}
           >
-            <Text style={styles.summaryCrosshair}>🎯</Text>
-            <Text style={[styles.targetSummaryText, type.caption, { color: colors.primary }]}>
-              {`${t("targetChosenLabel").toUpperCase()}: ${selectedPlayer.name}`}
-            </Text>
+            <View style={[styles.targetDetailsLeft, { flexDirection: isRTL ? "row-reverse" : "row" }]}>
+              <View
+                style={[
+                  styles.targetIconCircle,
+                  { backgroundColor: isWerewolfRole ? "rgba(158, 42, 43, 0.4)" : "rgba(212, 175, 55, 0.2)" },
+                ]}
+              >
+                <Text style={styles.targetIconGlyph}>
+                  {isWerewolfRole ? "🩸" : actionType === ACTION_TYPES.DOCTOR_PROTECT ? "🛡️" : "🔮"}
+                </Text>
+              </View>
+              <View style={{ alignItems: isRTL ? "flex-end" : "flex-start" }}>
+                <Text style={[styles.targetDetailsKicker, type.caption, { color: colors.textSecondary }]}>
+                  {isWerewolfRole ? "VICTIM MARKED" : "SOUL SELECTED"}
+                </Text>
+                <View style={[styles.targetNameRow, { flexDirection: isRTL ? "row-reverse" : "row" }]}>
+                  <Text
+                    style={[
+                      styles.targetDetailsName,
+                      type.card,
+                      { color: isWerewolfRole ? colors.danger : colors.primary },
+                    ]}
+                  >
+                    {selectedPlayer.name}
+                  </Text>
+                  <View style={[styles.targetRoleBadge, { backgroundColor: colors.surface }]}>
+                    <Text style={[styles.targetRoleBadgeText, type.caption, { color: colors.textSecondary }]}>
+                      {selectedPlayer.roleId ? (getRoleById(selectedPlayer.roleId) ? localize(getRoleById(selectedPlayer.roleId).names) : selectedPlayer.roleId) : "Villager"}
+                    </Text>
+                  </View>
+                </View>
+              </View>
+            </View>
+
+            <View style={[styles.targetDetailsRight, { alignItems: isRTL ? "flex-start" : "flex-end" }]}>
+              <View style={[styles.shroudedRow, { flexDirection: isRTL ? "row-reverse" : "row" }]}>
+                <Text style={styles.lockGlyph}>🔒</Text>
+                <Text style={[styles.shroudedText, type.caption, { color: colors.textSecondary }]}>
+                  Shrouded
+                </Text>
+              </View>
+              <Text style={[styles.daybreakText, type.caption, { color: colors.textSecondary }]}>
+                Daybreak Reveal
+              </Text>
+            </View>
           </View>
         ) : null}
 
         {/* Action Submit Button */}
         {actionType === ACTION_TYPES.SEER_INVESTIGATE ? (
           <GameButton
-            label={`🔮  ${t("investigatePlayer").toUpperCase()}`}
+            label={`🔮  ${t("investigatePlayer").toUpperCase()} & RECORD →`}
             onPress={handleSeerInvestigate}
             disabled={!selectedTargetId}
             variant="gold"
@@ -613,14 +705,19 @@ export default function NightActionView({
           />
         ) : (
           <GameButton
-            label={ctaLabel.toUpperCase()}
+            label={`${ctaLabel.toUpperCase()} →`}
             onPress={handleConfirm}
             variant={isWerewolfRole ? "crimson" : "gold"}
             size="large"
             hasOrnaments
+            disabled={!selectedTargetId && actionType !== ACTION_TYPES.WITCH_ACT}
             style={styles.actionBtn}
           />
         )}
+
+        <Text style={[styles.dawnSealedHint, type.caption, { color: colors.textSecondary }]}>
+          Action remains sealed in darkness until the dawn bell strikes.
+        </Text>
 
         {/* Pass Action Button (for optional turns) */}
         {(actionType === ACTION_TYPES.WITCH_ACT ||
@@ -681,46 +778,80 @@ export default function NightActionView({
           </GothicCard>
         </View>
       </Modal>
-    </ScrollView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  scrollView: { flex: 1 },
+  mainContainer: {
+    flex: 1,
+    width: "100%",
+  },
+  scrollView: {
+    flex: 1,
+    width: "100%",
+  },
   scrollContent: {
     padding: spacing.md,
     gap: spacing.md,
-    paddingBottom: spacing.xxl + 40,
+    paddingBottom: spacing.md,
+    maxWidth: 390,
+    width: "100%",
+    alignSelf: "center",
   },
-  turnHeaderBar: {
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    borderRadius: radii.sm,
+  heroCard: {
+    width: "100%",
+    height: 165,
+    borderRadius: radii.md,
+    overflow: "hidden",
     borderWidth: 1,
+    position: "relative",
+    justifyContent: "flex-end",
+    padding: spacing.md,
+  },
+  heroVignette: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: "rgba(10, 14, 20, 0.4)",
+  },
+  heroBottomRow: {
     alignItems: "center",
     justifyContent: "space-between",
+    zIndex: 2,
   },
-  turnHeaderLeft: {
+  phasePill: {
+    flexDirection: "row",
     alignItems: "center",
     gap: 6,
-  },
-  turnMoonGlyph: {
-    fontSize: 14,
-  },
-  turnKicker: {
-    fontWeight: "900",
-    letterSpacing: 1.2,
-    fontSize: 11,
-  },
-  roleIndexBadge: {
     paddingHorizontal: spacing.sm,
-    paddingVertical: 2,
+    paddingVertical: 4,
     borderRadius: radii.pill,
-    backgroundColor: "rgba(14, 20, 29, 0.7)",
+    borderWidth: 1,
   },
-  roleIndexText: {
-    fontSize: 11,
+  pulsingDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+  },
+  phasePillText: {
     fontWeight: "800",
+    letterSpacing: 1,
+    fontSize: 10,
+  },
+  timerPill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 4,
+    borderRadius: radii.pill,
+    borderWidth: 1,
+  },
+  timerMoonGlyph: {
+    fontSize: 11,
+  },
+  timerPillText: {
+    fontWeight: "700",
+    fontSize: 11,
   },
   ritualCard: {
     padding: spacing.md,
@@ -863,87 +994,170 @@ const styles = StyleSheet.create({
   },
   inhabitantCard: {
     width: "48.5%",
-    borderRadius: radii.sm,
+    borderRadius: radii.md,
     borderWidth: 1,
     padding: spacing.sm,
+    justifyContent: "space-between",
+    minHeight: 96,
+  },
+  cardTopRow: {
+    alignItems: "flex-start",
+    justifyContent: "space-between",
+    width: "100%",
+  },
+  avatarAndName: {
     alignItems: "center",
-    gap: spacing.xs,
-    minHeight: 64,
+    gap: 6,
+    flex: 1,
+    minWidth: 0,
   },
   avatarCircle: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    borderWidth: 1.5,
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    borderWidth: 1,
     alignItems: "center",
     justifyContent: "center",
   },
   avatarInitial: {
     fontWeight: "900",
-    fontSize: 13,
+    fontSize: 12,
   },
   playerCol: {
     flex: 1,
     minWidth: 0,
-    justifyContent: "center",
   },
   playerCardName: {
-    fontSize: 13,
+    fontSize: 12.5,
     fontWeight: "800",
     lineHeight: 16,
   },
   seatText: {
-    fontSize: 10,
+    fontSize: 9.5,
     marginTop: 1,
   },
-  markedBadge: {
-    alignItems: "center",
-    gap: 3,
-    paddingHorizontal: 5,
-    paddingVertical: 2,
-    borderRadius: radii.pill,
-    marginTop: 2,
-  },
-  markedGlyph: {
-    fontSize: 9,
-  },
-  markedText: {
-    fontWeight: "900",
-    fontSize: 9,
-    letterSpacing: 0.8,
-  },
-  allyTag: {
-    fontWeight: "800",
-    fontSize: 9,
-    letterSpacing: 0.8,
-    marginTop: 2,
-  },
-  blockedTag: {
-    fontWeight: "800",
-    fontSize: 9,
-    letterSpacing: 0.8,
-    marginTop: 2,
-  },
-  mortalTag: {
-    fontSize: 9,
-    marginTop: 2,
-  },
-  actionDock: {
-    marginTop: spacing.md,
-    gap: spacing.xs,
-  },
-  targetSummaryRow: {
+  targetIndicatorCircle: {
+    width: 22,
+    height: 22,
+    borderRadius: 11,
     alignItems: "center",
     justifyContent: "center",
-    gap: 6,
-    paddingVertical: 4,
   },
-  summaryCrosshair: {
-    fontSize: 14,
+  targetIndicatorGlyph: {
+    fontSize: 12,
   },
-  targetSummaryText: {
-    fontWeight: "900",
+  radioCircle: {
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+    borderWidth: 1.5,
+  },
+  cardBottomRow: {
+    width: "100%",
+    borderRadius: radii.sm,
+    paddingHorizontal: 6,
+    paddingVertical: 3,
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginTop: 6,
+  },
+  markedTagText: {
+    fontSize: 9.5,
+    letterSpacing: 0.5,
+  },
+  allyTagText: {
+    fontSize: 9.5,
+    letterSpacing: 0.5,
+  },
+  blockedTagText: {
+    fontSize: 9.5,
+    letterSpacing: 0.5,
+  },
+  mortalTagText: {
+    fontSize: 9.5,
+    letterSpacing: 0.5,
+  },
+  suspectNoteText: {
+    fontSize: 9,
+  },
+  actionDock: {
+    paddingHorizontal: spacing.md,
+    paddingTop: spacing.sm,
+    paddingBottom: spacing.md,
+    borderTopWidth: 1,
+    gap: spacing.xs,
+    width: "100%",
+    maxWidth: 390,
+    alignSelf: "center",
+  },
+  targetDetailsCard: {
+    width: "100%",
+    padding: spacing.sm,
+    borderRadius: radii.md,
+    borderWidth: 1,
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: spacing.xs,
+  },
+  targetDetailsLeft: {
+    alignItems: "center",
+    gap: spacing.sm,
+    flex: 1,
+  },
+  targetIconCircle: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  targetIconGlyph: {
+    fontSize: 16,
+  },
+  targetDetailsKicker: {
+    fontSize: 9.5,
+    fontWeight: "800",
     letterSpacing: 1,
+  },
+  targetNameRow: {
+    alignItems: "center",
+    gap: 6,
+    marginTop: 1,
+  },
+  targetDetailsName: {
+    fontSize: 14,
+    fontWeight: "900",
+  },
+  targetRoleBadge: {
+    paddingHorizontal: 5,
+    paddingVertical: 1,
+    borderRadius: radii.sm,
+  },
+  targetRoleBadgeText: {
+    fontSize: 9.5,
+    fontWeight: "700",
+  },
+  targetDetailsRight: {
+    gap: 1,
+  },
+  shroudedRow: {
+    alignItems: "center",
+    gap: 4,
+  },
+  lockGlyph: {
+    fontSize: 10,
+  },
+  shroudedText: {
+    fontSize: 10,
+    fontWeight: "700",
+  },
+  daybreakText: {
+    fontSize: 9,
+  },
+  dawnSealedHint: {
+    fontSize: 10,
+    textAlign: "center",
+    marginTop: 2,
   },
   actionBtn: {
     width: "100%",
