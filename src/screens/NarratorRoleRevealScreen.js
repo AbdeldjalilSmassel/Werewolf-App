@@ -1,18 +1,27 @@
 import React from "react";
-import { View, Text, StyleSheet, ScrollView } from "react-native";
-import { useTheme, radii, spacing, getTypography, gothicBorders, gothicElevation } from "../theme";
+import {
+  View,
+  Text,
+  StyleSheet,
+  ScrollView,
+  useWindowDimensions,
+} from "react-native";
+import { useTheme, spacing, getTypography } from "../theme";
 import { useI18n } from "../i18n";
 import { useGame } from "../context/GameContext";
 import { getRoleById } from "../data/roles";
 import ScreenContainer from "../components/ScreenContainer";
 import GameButton from "../components/GameButton";
 import GothicCard from "../components/GothicCard";
-import RoleEmblem from "../components/RoleEmblem";
+import RoleCard from "../components/RoleCard";
 
 export default function NarratorRoleRevealScreen({ navigation, route }) {
   const { colors } = useTheme();
   const { t, localize, isRTL } = useI18n();
   const type = getTypography(isRTL);
+  const { width: screenWidth } = useWindowDimensions();
+  const heroCardWidth = Math.min(276, Math.max(220, Math.round(screenWidth * 0.7)));
+
   const { assignments } = useGame();
   const playerId = route.params?.playerId;
   const assignment = assignments?.find((item) => item.playerId === playerId);
@@ -21,12 +30,17 @@ export default function NarratorRoleRevealScreen({ navigation, route }) {
   if (!assignment || !role) {
     return (
       <ScreenContainer phase="night">
-        <GameButton label={t("back")} onPress={() => navigation.goBack()} variant="iron" />
+        <GameButton
+          label={t("back")}
+          onPress={() => navigation.goBack()}
+          variant="iron"
+        />
       </ScreenContainer>
     );
   }
 
-  const isWerewolf = role.faction === "werewolves";
+  const isWerewolf =
+    role.category === "werewolf" || role.category === "werewolves";
 
   return (
     <ScreenContainer phase={isWerewolf ? "night" : "twilight"}>
@@ -34,7 +48,9 @@ export default function NarratorRoleRevealScreen({ navigation, route }) {
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
       >
-        <Text style={[styles.eyebrow, type.caption, { color: colors.textSecondary }]}>
+        <Text
+          style={[styles.eyebrow, type.caption, { color: colors.textSecondary }]}
+        >
           ◈ {t("rosterTitle").toUpperCase()} ◈
         </Text>
         <Text
@@ -42,7 +58,17 @@ export default function NarratorRoleRevealScreen({ navigation, route }) {
         >
           {assignment.playerName}
         </Text>
-        <RoleEmblem role={role} icon={role.icon} size={150} />
+
+        <View style={styles.cardWrapper}>
+          <RoleCard
+            role={role}
+            width={heroCardWidth}
+            showName={true}
+            showFaction={true}
+            selected
+          />
+        </View>
+
         <Text
           style={[
             styles.roleName,
@@ -92,9 +118,19 @@ const styles = StyleSheet.create({
     padding: spacing.md,
     gap: spacing.sm,
   },
+  cardWrapper: {
+    marginVertical: spacing.xs,
+    alignItems: "center",
+  },
   eyebrow: { letterSpacing: 2, fontWeight: "700" },
   playerName: { textAlign: "center", fontWeight: "900", letterSpacing: 1 },
-  roleName: { fontSize: 28, lineHeight: 34, textAlign: "center", fontWeight: "900", letterSpacing: 1.2 },
+  roleName: {
+    fontSize: 26,
+    lineHeight: 32,
+    textAlign: "center",
+    fontWeight: "900",
+    letterSpacing: 1.2,
+  },
   descriptionCard: {
     width: "100%",
     maxWidth: 520,

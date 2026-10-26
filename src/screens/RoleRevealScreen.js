@@ -1,24 +1,29 @@
 import React, { useEffect, useState } from "react";
-import { View, Text, StyleSheet, TextInput, BackHandler, ScrollView } from "react-native";
+import {
+  View,
+  Text,
+  StyleSheet,
+  TextInput,
+  BackHandler,
+  ScrollView,
+  useWindowDimensions,
+} from "react-native";
 import {
   useTheme,
-  radii,
   spacing,
   typography,
   getTypography,
   gothicBorders,
-  gothicElevation,
 } from "../theme";
 import { useI18n } from "../i18n";
 import { useGame } from "../context/GameContext";
 import { getRoleById } from "../data/roles";
 import ScreenContainer from "../components/ScreenContainer";
 import GameButton from "../components/GameButton";
-import GothicCard from "../components/GothicCard";
 import ParchmentBanner from "../components/ParchmentBanner";
 import ProgressBadge from "../components/ProgressBadge";
 import ConfirmDialog from "../components/ConfirmDialog";
-import RoleEmblem from "../components/RoleEmblem";
+import RoleCard from "../components/RoleCard";
 
 const PHASE = {
   NAME_ENTRY: "name-entry",
@@ -30,6 +35,10 @@ export default function RoleRevealScreen({ navigation }) {
   const { colors } = useTheme();
   const { t, localize, isRTL } = useI18n();
   const type = getTypography(isRTL);
+  const { width: screenWidth } = useWindowDimensions();
+  const heroCardWidth = Math.min(276, Math.max(220, Math.round(screenWidth * 0.7)));
+  const faceDownWidth = Math.min(220, Math.max(180, Math.round(screenWidth * 0.54)));
+
   const {
     assignments,
     currentAssignment,
@@ -84,7 +93,8 @@ export default function RoleRevealScreen({ navigation }) {
   if (!currentAssignment) return null;
 
   const role = getRoleById(currentAssignment.roleId);
-  const isWerewolfFaction = role?.faction === "werewolves";
+  const isWerewolfFaction =
+    role?.category === "werewolf" || role?.category === "werewolves";
 
   const handleReveal = () => {
     const trimmed = name.trim();
@@ -176,42 +186,48 @@ export default function RoleRevealScreen({ navigation }) {
       {/* Only the current player's own role is ever rendered. Once
           "Hide Role" is tapped, this component holds no visible trace
           of it, and the very next player starts from NAME_ENTRY again. */}
-      <ScrollView contentContainerStyle={styles.center} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        contentContainerStyle={styles.center}
+        showsVerticalScrollIndicator={false}
+      >
         {phase === PHASE.NAME_ENTRY && (
           <View style={styles.contentColumn}>
-            <GothicCard
-              variant="gold"
-              elevated
-              style={styles.mysteryCard}
+            <View style={styles.cardWrapper}>
+              <RoleCard
+                faceDown
+                width={faceDownWidth}
+                style={styles.faceDownCard}
+              />
+            </View>
+
+            <Text
+              style={[
+                styles.mysteryTitle,
+                type.card,
+                { color: colors.primary },
+              ]}
             >
-              <View style={styles.sealCircle}>
-                <Text style={styles.sealGlyph}>⚔</Text>
-              </View>
-              <Text
-                style={[
-                  styles.mysteryTitle,
-                  type.card,
-                  { color: colors.primary },
-                ]}
-              >
-                {t("secretRole")}
-              </Text>
-              <Text
-                style={[
-                  styles.mysteryHint,
-                  type.helper,
-                  { color: colors.textSecondary },
-                ]}
-              >
-                {t("secretRoleHint")}
-              </Text>
-            </GothicCard>
+              {t("secretRole")}
+            </Text>
+            <Text
+              style={[
+                styles.mysteryHint,
+                type.helper,
+                { color: colors.textSecondary },
+              ]}
+            >
+              {t("secretRoleHint")}
+            </Text>
 
             <Text
               style={[
                 styles.prompt,
                 type.card,
-                { color: colors.textPrimary, textAlign: isRTL ? "right" : "left" },
+                {
+                  color: colors.textPrimary,
+                  textAlign: isRTL ? "right" : "left",
+                  marginTop: spacing.md,
+                },
               ]}
             >
               {t("enterYourName")}
@@ -258,40 +274,40 @@ export default function RoleRevealScreen({ navigation }) {
               variant="gold"
               size="large"
               hasOrnaments
-              style={{ marginTop: spacing.xl, width: "100%" }}
+              style={{ marginTop: spacing.lg, width: "100%" }}
             />
           </View>
         )}
 
         {phase === PHASE.READY_TO_REVEAL && (
           <View style={styles.contentColumn}>
-            <GothicCard
-              variant="gold"
-              elevated
-              style={styles.mysteryCard}
+            <View style={styles.cardWrapper}>
+              <RoleCard
+                faceDown
+                width={heroCardWidth}
+                onPress={handleReadyReveal}
+                style={styles.faceDownCard}
+              />
+            </View>
+
+            <Text
+              style={[
+                styles.mysteryTitle,
+                type.card,
+                { color: colors.primary },
+              ]}
             >
-              <View style={styles.sealCircle}>
-                <Text style={styles.sealGlyph}>✦</Text>
-              </View>
-              <Text
-                style={[
-                  styles.mysteryTitle,
-                  type.card,
-                  { color: colors.primary },
-                ]}
-              >
-                {currentAssignment.playerName}
-              </Text>
-              <Text
-                style={[
-                  styles.mysteryHint,
-                  type.helper,
-                  { color: colors.textSecondary },
-                ]}
-              >
-                {t("secretRoleHint")}
-              </Text>
-            </GothicCard>
+              {currentAssignment.playerName}
+            </Text>
+            <Text
+              style={[
+                styles.mysteryHint,
+                type.helper,
+                { color: colors.textSecondary },
+              ]}
+            >
+              {t("secretRoleHint")}
+            </Text>
 
             <GameButton
               label={t("revealMyRole")}
@@ -306,10 +322,6 @@ export default function RoleRevealScreen({ navigation }) {
 
         {phase === PHASE.REVEALED && (
           <View style={styles.contentColumn}>
-            <View style={styles.emblemWrapper}>
-              <RoleEmblem role={role} icon={role?.icon} size={150} />
-            </View>
-
             <Text
               style={[
                 styles.youAre,
@@ -325,14 +337,23 @@ export default function RoleRevealScreen({ navigation }) {
                 styles.roleName,
                 type.display,
                 {
-                  color: isWerewolfFaction
-                    ? colors.danger
-                    : colors.primary,
+                  color: isWerewolfFaction ? colors.danger : colors.primary,
                 },
               ]}
             >
               {localize(role.names).toUpperCase()}
             </Text>
+
+            <View style={styles.cardWrapper}>
+              <RoleCard
+                role={role}
+                width={heroCardWidth}
+                selected
+                showName={true}
+                showFaction={true}
+                style={styles.revealedCard}
+              />
+            </View>
 
             {role?.descriptions && (
               <ParchmentBanner
@@ -397,27 +418,16 @@ const styles = StyleSheet.create({
     maxWidth: 380,
     alignItems: "center",
   },
-  mysteryCard: {
-    width: "100%",
-    alignItems: "center",
-    marginBottom: spacing.xl,
-    paddingVertical: spacing.xl,
-  },
-  sealCircle: {
-    width: 68,
-    height: 68,
-    borderRadius: 34,
-    borderWidth: 2,
-    borderColor: "#D4AF37",
-    backgroundColor: "rgba(212, 175, 55, 0.12)",
+  cardWrapper: {
+    marginBottom: spacing.md,
     alignItems: "center",
     justifyContent: "center",
-    marginBottom: spacing.md,
   },
-  sealGlyph: {
-    fontSize: 28,
-    color: "#FDE68A",
-    textAlign: "center",
+  faceDownCard: {
+    marginVertical: spacing.xs,
+  },
+  revealedCard: {
+    marginVertical: spacing.xs,
   },
   mysteryTitle: {
     fontSize: 22,
@@ -430,7 +440,7 @@ const styles = StyleSheet.create({
     fontSize: 14,
     lineHeight: 20,
     textAlign: "center",
-    marginTop: spacing.sm,
+    marginTop: spacing.xs,
     paddingHorizontal: spacing.md,
   },
   prompt: {
@@ -453,10 +463,6 @@ const styles = StyleSheet.create({
     ...typography.helper,
     fontWeight: "700",
   },
-  emblemWrapper: {
-    marginBottom: spacing.md,
-    alignItems: "center",
-  },
   youAre: {
     letterSpacing: 2.5,
     marginBottom: 4,
@@ -465,15 +471,15 @@ const styles = StyleSheet.create({
   },
   roleName: {
     maxWidth: "100%",
-    fontSize: 32,
-    lineHeight: 38,
+    fontSize: 28,
+    lineHeight: 34,
     letterSpacing: 1.5,
     fontWeight: "900",
     textAlign: "center",
-    marginBottom: spacing.md,
+    marginBottom: spacing.sm,
   },
   roleBanner: {
     width: "100%",
-    marginTop: spacing.xs,
+    marginTop: spacing.sm,
   },
 });
