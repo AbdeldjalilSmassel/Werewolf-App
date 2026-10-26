@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   View,
   Text,
@@ -6,6 +6,7 @@ import {
   TextInput,
   BackHandler,
   ScrollView,
+  Keyboard,
   useWindowDimensions,
 } from "react-native";
 import {
@@ -58,6 +59,7 @@ export default function RoleRevealScreen({ navigation }) {
   const [nameError, setNameError] = useState(null);
   const [restartVisible, setRestartVisible] = useState(false);
   const [leaveVisible, setLeaveVisible] = useState(false);
+  const actionLockRef = useRef(false);
 
   useEffect(() => {
     if (isComplete) {
@@ -66,6 +68,7 @@ export default function RoleRevealScreen({ navigation }) {
   }, [isComplete, navigation]);
 
   useEffect(() => {
+    actionLockRef.current = false;
     if (!currentAssignment) return;
     setName(currentAssignment.playerName || "");
     setNameError(null);
@@ -97,6 +100,7 @@ export default function RoleRevealScreen({ navigation }) {
     role?.category === "werewolf" || role?.category === "werewolves";
 
   const handleReveal = () => {
+    if (phase !== PHASE.NAME_ENTRY || actionLockRef.current) return;
     const trimmed = name.trim();
     if (!trimmed) {
       setNameError("required");
@@ -106,13 +110,18 @@ export default function RoleRevealScreen({ navigation }) {
       setNameError("duplicate");
       return;
     }
+    actionLockRef.current = true;
+    Keyboard.dismiss();
     setNameError(null);
     recordCurrentPlayerName(trimmed);
     markCurrentPlayerRevealed();
     setPhase(PHASE.REVEALED);
+    actionLockRef.current = false;
   };
 
   const handleHide = () => {
+    if (phase !== PHASE.REVEALED || actionLockRef.current) return;
+    actionLockRef.current = true;
     const nextIndex = currentPlayerIndex + 1;
     if (assignments && nextIndex < assignments.length) {
       const nextAssignment = assignments[nextIndex];
@@ -128,8 +137,11 @@ export default function RoleRevealScreen({ navigation }) {
   };
 
   const handleReadyReveal = () => {
+    if (phase !== PHASE.READY_TO_REVEAL || actionLockRef.current) return;
+    actionLockRef.current = true;
     markCurrentPlayerRevealed();
     setPhase(PHASE.REVEALED);
+    actionLockRef.current = false;
   };
 
   const handleRestart = () => {
@@ -189,6 +201,7 @@ export default function RoleRevealScreen({ navigation }) {
       <ScrollView
         contentContainerStyle={styles.center}
         showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
       >
         {phase === PHASE.NAME_ENTRY && (
           <View style={styles.contentColumn}>
