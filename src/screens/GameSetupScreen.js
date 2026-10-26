@@ -6,6 +6,7 @@ import {
   ScrollView,
   TextInput,
   Pressable,
+  useWindowDimensions,
 } from "react-native";
 import {
   useTheme,
@@ -22,6 +23,7 @@ import { useGame } from "../context/GameContext";
 import {
   CATEGORY_ORDER,
   CONFIGURABLE_ROLES,
+  FALLBACK_ROLE,
   getRolesByCategory,
 } from "../data/roles";
 import { MAX_PLAYERS, MIN_PLAYERS, validateSetup } from "../game/validation";
@@ -110,6 +112,9 @@ export default function GameSetupScreen({ navigation }) {
   } = useGame();
   const [infoRole, setInfoRole] = useState(null);
   const [leaveVisible, setLeaveVisible] = useState(false);
+  const { width: screenWidth } = useWindowDimensions();
+  const availableWidth = Math.max(280, screenWidth - spacing.lg * 2);
+  const cardColumnWidth = Math.floor((availableWidth - 12) / 2);
 
   const allPresets = useMemo(() => getAllPresets(), []);
   const activePreset = useMemo(
@@ -521,6 +526,7 @@ export default function GameSetupScreen({ navigation }) {
             CONFIGURABLE_ROLES.includes(role),
           );
           if (rolesInCategory.length === 0) return null;
+          const isWolfCat = category === "werewolf";
           return (
             <View key={category} style={styles.categoryBlock}>
               <Text
@@ -528,34 +534,55 @@ export default function GameSetupScreen({ navigation }) {
                   styles.categoryTitle,
                   type.caption,
                   {
-                    color: colors.textSecondary,
+                    color: isWolfCat ? colors.danger : colors.primary,
                     textAlign: isRTL ? "right" : "left",
                   },
                 ]}
               >
-                {t(`category_${category}`).toUpperCase()}
+                ◈ {t(`category_${category}`).toUpperCase()} ◈
               </Text>
-              {rolesInCategory.map((role) => (
-                <RoleQuantityRow
-                  key={role.id}
-                  role={role}
-                  quantity={setup.roleQuantities[role.id] || 0}
-                  onIncrement={() =>
-                    setRoleQuantity(
-                      role.id,
-                      (setup.roleQuantities[role.id] || 0) + 1,
-                    )
-                  }
-                  onDecrement={() =>
-                    setRoleQuantity(
-                      role.id,
-                      Math.max(0, (setup.roleQuantities[role.id] || 0) - 1),
-                    )
-                  }
-                  incrementDisabled={validation.assigned >= setup.playerCount}
-                  onInfoPress={setInfoRole}
-                />
-              ))}
+              <View
+                style={[
+                  styles.cardGrid,
+                  { flexDirection: isRTL ? "row-reverse" : "row" },
+                ]}
+              >
+                {rolesInCategory.map((role) => (
+                  <RoleQuantityRow
+                    key={role.id}
+                    role={role}
+                    cardWidth={cardColumnWidth}
+                    quantity={setup.roleQuantities[role.id] || 0}
+                    onIncrement={() =>
+                      setRoleQuantity(
+                        role.id,
+                        (setup.roleQuantities[role.id] || 0) + 1,
+                      )
+                    }
+                    onDecrement={() =>
+                      setRoleQuantity(
+                        role.id,
+                        Math.max(0, (setup.roleQuantities[role.id] || 0) - 1),
+                      )
+                    }
+                    incrementDisabled={validation.assigned >= setup.playerCount}
+                    onInfoPress={setInfoRole}
+                  />
+                ))}
+                {category === "village" && FALLBACK_ROLE && (
+                  <RoleQuantityRow
+                    key={FALLBACK_ROLE.id}
+                    role={FALLBACK_ROLE}
+                    cardWidth={cardColumnWidth}
+                    quantity={Math.max(0, validation.remainingVillagers)}
+                    isAutoFallback={true}
+                    onIncrement={() => {}}
+                    onDecrement={() => {}}
+                    incrementDisabled={true}
+                    onInfoPress={setInfoRole}
+                  />
+                )}
+              </View>
             </View>
           );
         })}
@@ -764,6 +791,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
   },
   categoryBlock: { marginBottom: spacing.lg },
+  cardGrid: {
+    flexWrap: "wrap",
+    gap: 12,
+    justifyContent: "flex-start",
+  },
   potionCard: {
     borderWidth: 1,
     borderRadius: radii.lg,
