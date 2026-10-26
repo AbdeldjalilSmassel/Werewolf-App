@@ -21,7 +21,7 @@ import { getRoleById } from "../../data/roles";
 import { getInvestigativeTeam } from "../../game/engine/roleRegistry";
 import GameButton from "../../components/GameButton";
 import GothicCard from "../../components/GothicCard";
-import RoleIcon from "../../components/RoleIcon";
+import RoleCard from "../../components/RoleCard";
 
 export default function NightActionView({
   gameState,
@@ -34,7 +34,7 @@ export default function NightActionView({
 
   const { roleId, actionType } = currentActionDef;
   const role = getRoleById(roleId);
-  const isWerewolfRole = role?.faction === "werewolves" || roleId === "werewolf";
+  const isWerewolfRole = role?.category === "werewolf" || role?.category === "werewolves" || role?.faction === "werewolves" || roleId === "werewolf";
 
   const livingPlayers = gameState.players.filter((p) => p.alive);
   const wolfTargetId = gameState.pendingNightActions?.werewolfTarget;
@@ -178,7 +178,7 @@ export default function NightActionView({
         style={styles.roleBanner}
       >
         <View style={[styles.roleBannerRow, { flexDirection: isRTL ? "row-reverse" : "row" }]}>
-          <RoleIcon role={role} size={42} />
+          <RoleCard role={role} size="roster" selected showName={true} showFaction={false} />
           <View style={styles.roleTextContainer}>
             <Text
               style={[
@@ -645,7 +645,7 @@ export default function NightActionView({
         <View style={styles.modalOverlay}>
           <GothicCard variant="gold" elevated style={styles.modalCard}>
             <View style={styles.modalIconWrap}>
-              <Text style={{ fontSize: 44, textAlign: "center" }}>🔮</Text>
+              <RoleCard role="seer" size="compact" selected showName={false} />
             </View>
             <Text
               style={[

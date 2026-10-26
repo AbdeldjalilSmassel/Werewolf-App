@@ -3,7 +3,6 @@ import { View, Text, StyleSheet, ScrollView, Pressable } from "react-native";
 import {
   useTheme,
   spacing,
-  radii,
   getTypography,
   gothicBorders,
   gothicElevation,
@@ -11,6 +10,7 @@ import {
 import { useI18n } from "../../i18n";
 import GameButton from "../../components/GameButton";
 import GothicCard from "../../components/GothicCard";
+import RoleCard from "../../components/RoleCard";
 
 export default function DeathTriggerView({
   gameState,
@@ -43,9 +43,14 @@ export default function DeathTriggerView({
       showsVerticalScrollIndicator={false}
     >
       <GothicCard variant="crimson" elevated style={styles.headerCard}>
-        <View style={styles.bowCrest}>
-          <Text style={styles.bowIcon}>🏹</Text>
-        </View>
+        <RoleCard
+          role="hunter"
+          size="medium"
+          selected
+          showName={true}
+          showFaction={false}
+          style={{ marginBottom: spacing.xs }}
+        />
         <Text
           style={[
             styles.kicker,
@@ -62,7 +67,7 @@ export default function DeathTriggerView({
             { color: colors.danger, textAlign: "center" },
           ]}
         >
-          HUNTER'S DYING SHOT!
+          HUNTER&apos;S DYING SHOT!
         </Text>
         <Text
           style={[
@@ -86,7 +91,9 @@ export default function DeathTriggerView({
       </GothicCard>
 
       {errorMsg && (
-        <Text style={[styles.error, { color: colors.danger }]}>⚠ {errorMsg}</Text>
+        <Text style={[styles.error, { color: colors.danger }]}>
+          ⚠ {errorMsg}
+        </Text>
       )}
 
       <View style={styles.section}>
@@ -115,7 +122,9 @@ export default function DeathTriggerView({
                     backgroundColor: isSelected
                       ? "rgba(158, 42, 43, 0.3)"
                       : colors.surface,
-                    borderColor: isSelected ? colors.danger : colors.borderStrong,
+                    borderColor: isSelected
+                      ? colors.danger
+                      : colors.borderStrong,
                     flexDirection: isRTL ? "row-reverse" : "row",
                   },
                   isSelected && gothicElevation.crimsonGlow,
@@ -126,13 +135,22 @@ export default function DeathTriggerView({
                   style={[
                     styles.playerName,
                     type.body,
-                    { color: colors.textPrimary, textAlign: isRTL ? "right" : "left" },
+                    {
+                      color: colors.textPrimary,
+                      textAlign: isRTL ? "right" : "left",
+                    },
                   ]}
                 >
                   {player.name}
                 </Text>
                 {isSelected && (
-                  <Text style={{ color: colors.danger, fontWeight: "900", letterSpacing: 1 }}>
+                  <Text
+                    style={{
+                      color: colors.danger,
+                      fontWeight: "900",
+                      letterSpacing: 1,
+                    }}
+                  >
                     🎯 TARGET ACQUIRED
                   </Text>
                 )}
@@ -166,19 +184,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: spacing.xs,
   },
-  bowCrest: {
-    width: 68,
-    height: 68,
-    borderRadius: 34,
-    borderWidth: 2,
-    borderColor: "#E63946",
-    backgroundColor: "rgba(158, 42, 43, 0.2)",
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: spacing.xs,
-    ...gothicElevation.crimsonGlow,
-  },
-  bowIcon: { fontSize: 32 },
   kicker: {
     letterSpacing: 2,
     fontWeight: "700",
@@ -192,7 +197,11 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(230, 57, 70, 0.35)",
     marginVertical: spacing.xs,
   },
-  prompt: { lineHeight: 22, marginTop: spacing.xs, paddingHorizontal: spacing.sm },
+  prompt: {
+    lineHeight: 22,
+    marginTop: spacing.xs,
+    paddingHorizontal: spacing.sm,
+  },
   error: { fontWeight: "700", textAlign: "center" },
   section: { gap: spacing.sm },
   sectionTitle: { fontSize: 15, fontWeight: "900", letterSpacing: 1.2 },

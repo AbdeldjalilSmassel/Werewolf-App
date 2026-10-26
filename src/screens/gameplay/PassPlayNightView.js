@@ -28,7 +28,7 @@ import { getRoleById } from "../../data/roles";
 import { getScopedPlayerView } from "../../game/engine/PlayerViewFilter";
 import GameButton from "../../components/GameButton";
 import GothicCard from "../../components/GothicCard";
-import RoleIcon from "../../components/RoleIcon";
+import RoleCard from "../../components/RoleCard";
 
 export default function PassPlayNightView({
   gameState,
@@ -367,7 +367,7 @@ export default function PassPlayNightView({
         ]}
       >
         <View style={styles.headerRow}>
-          <RoleIcon roleId={scopedView?.roleId} size={48} />
+          <RoleCard role={scopedView?.roleId} size="roster" selected showName={true} showFaction={false} />
           <View style={styles.headerInfo}>
             <Text style={[styles.playerBadge, type.caption, { color: colors.textSecondary }]}>
               {currentPlayer.name}

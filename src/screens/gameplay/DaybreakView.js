@@ -12,6 +12,7 @@ import { useI18n } from "../../i18n";
 import { GAME_MODES, TEAMS } from "../../game/engine/constants";
 import GameButton from "../../components/GameButton";
 import GothicCard from "../../components/GothicCard";
+import RoleCard from "../../components/RoleCard";
 
 export default function DaybreakView({ gameState, onProceedToDiscussion }) {
   const { colors } = useTheme();
@@ -280,7 +281,7 @@ export default function DaybreakView({ gameState, onProceedToDiscussion }) {
               gap: spacing.sm,
             }}
           >
-            <Text style={{ fontSize: 24 }}>🔮</Text>
+            <RoleCard role="seer" width={54} selected showName={false} />
             <Text
               style={[
                 styles.sectionTitle,
@@ -331,7 +332,7 @@ export default function DaybreakView({ gameState, onProceedToDiscussion }) {
                 gap: spacing.sm,
               }}
             >
-              <Text style={{ fontSize: 24 }}>🤐</Text>
+              <RoleCard role="blackWolf" width={54} selected showName={false} />
               <Text
                 style={[
                   styles.sectionTitle,
