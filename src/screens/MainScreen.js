@@ -7,8 +7,7 @@ import {
   Pressable,
   ScrollView,
 } from "react-native";
-import { Image } from "react-native";
-import { WEREWOLF_ICON } from "../components/RoleIcon";
+import RoleCard from "../components/RoleCard";
 import {
   useTheme,
   elevation,
@@ -79,27 +78,30 @@ export default function MainScreen({ navigation }) {
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.hero}>
-          <View style={styles.sigilContainer}>
-            <View
-              style={[
-                styles.sigilGlow,
-                { backgroundColor: "rgba(212, 175, 55, 0.16)" },
-              ]}
-            />
-            <View
-              style={[
-                styles.sigilRing,
-                {
-                  backgroundColor: colors.surfaceElevated,
-                  borderColor: colors.primary,
-                },
-                gothicElevation.goldGlow,
-              ]}
-            >
-              <Image
-                source={WEREWOLF_ICON}
-                style={styles.sigilImage}
-                resizeMode="contain"
+          <View style={styles.cardFanContainer}>
+            <View style={styles.fanCardLeft}>
+              <RoleCard
+                role="seer"
+                width={94}
+                showName={false}
+                showFaction={false}
+              />
+            </View>
+            <View style={styles.fanCardRight}>
+              <RoleCard
+                role="witch"
+                width={94}
+                showName={false}
+                showFaction={false}
+              />
+            </View>
+            <View style={styles.fanCardCenter}>
+              <RoleCard
+                role="werewolf"
+                width={118}
+                selected
+                showName={true}
+                showFaction={false}
               />
             </View>
           </View>
@@ -322,30 +324,30 @@ const styles = StyleSheet.create({
     width: "100%",
     maxWidth: 420,
   },
-  sigilContainer: {
-    width: 104,
-    height: 104,
+  cardFanContainer: {
+    width: 240,
+    height: 186,
     alignItems: "center",
     justifyContent: "center",
-    marginBottom: spacing.lg,
+    marginBottom: spacing.md,
+    position: "relative",
   },
-  sigilGlow: {
+  fanCardLeft: {
     position: "absolute",
-    width: 124,
-    height: 124,
-    borderRadius: 62,
+    left: 16,
+    top: 18,
+    transform: [{ rotate: "-12deg" }],
+    opacity: 0.9,
   },
-  sigilRing: {
-    width: 96,
-    height: 96,
-    borderRadius: 48,
-    borderWidth: gothicBorders.ornate,
-    alignItems: "center",
-    justifyContent: "center",
+  fanCardRight: {
+    position: "absolute",
+    right: 16,
+    top: 18,
+    transform: [{ rotate: "12deg" }],
+    opacity: 0.9,
   },
-  sigilImage: {
-    width: 72,
-    height: 72,
+  fanCardCenter: {
+    zIndex: 5,
   },
   kicker: {
     marginBottom: spacing.xs,

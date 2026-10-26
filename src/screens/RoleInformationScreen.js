@@ -1,29 +1,37 @@
 import React, { useState } from "react";
-import { View, Text, StyleSheet, ScrollView, Pressable } from "react-native";
+import {
+  View,
+  Text,
+  StyleSheet,
+  ScrollView,
+  Pressable,
+  useWindowDimensions,
+} from "react-native";
 import {
   useTheme,
   spacing,
-  radii,
-  typography,
   getTypography,
   gothicBorders,
   gothicElevation,
 } from "../theme";
 import { useI18n } from "../i18n";
-import { ROLES, ABILITY_DEFINITIONS } from "../data/roles";
+import { CATEGORY_ORDER, getRolesByCategory } from "../data/roles";
 import ScreenContainer from "../components/ScreenContainer";
 import GameButton from "../components/GameButton";
-import GothicCard from "../components/GothicCard";
-import RoleIcon from "../components/RoleIcon";
+import RoleCard from "../components/RoleCard";
+import RoleInfoModal from "../components/RoleInfoModal";
+
+const COLUMN_GAP = 12;
 
 export default function RoleInformationScreen({ navigation }) {
   const { colors } = useTheme();
   const { t, localize, isRTL } = useI18n();
   const type = getTypography(isRTL);
-  const [expandedRole, setExpandedRole] = useState(null);
+  const [inspectedRole, setInspectedRole] = useState(null);
+  const { width: screenWidth } = useWindowDimensions();
 
-  const teamLabel = (category) =>
-    t(`team${category.charAt(0).toUpperCase()}${category.slice(1)}`);
+  const availableWidth = Math.max(280, screenWidth - spacing.lg * 2);
+  const cardColumnWidth = Math.floor((availableWidth - COLUMN_GAP) / 2);
 
   return (
     <ScreenContainer phase="twilight">
@@ -74,119 +82,86 @@ export default function RoleInformationScreen({ navigation }) {
           </Text>
         </View>
       </View>
+
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.list}
       >
-        {ROLES.map((role) => {
-          const expanded = expandedRole === role.id;
-          const isWerewolf = role.category === "werewolves";
+        {CATEGORY_ORDER.map((category) => {
+          const rolesInCategory = getRolesByCategory(category);
+          if (!rolesInCategory.length) return null;
+          const isWolfCat = category === "werewolf";
 
           return (
-            <Pressable
-              key={role.id}
-              onPress={() => setExpandedRole(expanded ? null : role.id)}
-              style={({ pressed }) => [
-                styles.pressWrapper,
-                pressed && styles.pressed,
-              ]}
-            >
-              <GothicCard
-                variant={isWerewolf ? "crimson" : "gold"}
-                elevated
-                style={styles.card}
+            <View key={category} style={styles.categorySection}>
+              <Text
+                style={[
+                  styles.categoryTitle,
+                  type.caption,
+                  {
+                    color: isWolfCat ? colors.danger : colors.primary,
+                    textAlign: isRTL ? "right" : "left",
+                  },
+                ]}
               >
-                <View
-                  style={[
-                    styles.roleHeader,
-                    { flexDirection: isRTL ? "row-reverse" : "row" },
-                  ]}
-                >
-                  <RoleIcon role={role} size={48} style={styles.icon} />
-                  <View style={styles.roleCopy}>
-                    <Text
-                      style={[
-                        styles.roleName,
-                        type.card,
-                        {
-                          color: isWerewolf ? colors.danger : colors.primary,
-                          textAlign: isRTL ? "right" : "left",
-                        },
+                ◈ {t(`category_${category}`).toUpperCase()} ◈
+              </Text>
+
+              <View
+                style={[
+                  styles.cardGrid,
+                  { flexDirection: isRTL ? "row-reverse" : "row" },
+                ]}
+              >
+                {rolesInCategory.map((role) => {
+                  const isWerewolf =
+                    role.category === "werewolf" ||
+                    role.category === "werewolves";
+
+                  return (
+                    <Pressable
+                      key={role.id}
+                      onPress={() => setInspectedRole(role)}
+                      style={({ pressed }) => [
+                        styles.gridItem,
+                        { width: cardColumnWidth },
+                        pressed && styles.pressed,
                       ]}
                     >
-                      {localize(role.names).toUpperCase()}
-                    </Text>
-                    <Text
-                      style={[
-                        styles.team,
-                        type.caption,
-                        {
-                          color: isWerewolf ? colors.danger : colors.primary,
-                          textAlign: isRTL ? "right" : "left",
-                        },
-                      ]}
-                    >
-                      ◈ {teamLabel(role.category).toUpperCase()} ◈
-                    </Text>
-                  </View>
-                  <View style={styles.chevronBox}>
-                    <Text style={[styles.chevron, { color: isWerewolf ? colors.danger : colors.primary }]}>
-                      {expanded ? "−" : "+"}
-                    </Text>
-                  </View>
-                </View>
-                <Text
-                  style={[
-                    styles.description,
-                    type.body,
-                    {
-                      color: colors.textPrimary,
-                      textAlign: isRTL ? "right" : "left",
-                    },
-                  ]}
-                >
-                  {localize(role.descriptions)}
-                </Text>
-                {expanded && (
-                  <View
-                    style={[
-                      styles.detail,
-                      {
-                        borderTopColor: isWerewolf
-                          ? "rgba(230, 57, 70, 0.3)"
-                          : "rgba(212, 175, 55, 0.3)",
-                      },
-                    ]}
-                  >
-                    <Text
-                      style={[
-                        styles.detailLabel,
-                        type.caption,
-                        {
-                          color: isWerewolf ? colors.danger : colors.primary,
-                          textAlign: isRTL ? "right" : "left",
-                        },
-                      ]}
-                    >
-                      ◈ {t("detailedInformation").toUpperCase()} ◈
-                    </Text>
-                    <Text
-                      style={[
-                        styles.detailText,
-                        type.body,
-                        {
-                          color: colors.textSecondary,
-                          textAlign: isRTL ? "right" : "left",
-                        },
-                      ]}
-                    >
-                      {localize(role.detailedDescriptions)}
-                    </Text>
-                    {role.abilities.length > 0 && (
-                      <View style={styles.abilityList}>
+                      <RoleCard
+                        role={role}
+                        width={cardColumnWidth}
+                        selected={true}
+                        onPress={() => setInspectedRole(role)}
+                      />
+                      <View
+                        style={[
+                          styles.codexCaptionBox,
+                          {
+                            backgroundColor: colors.surface,
+                            borderColor: isWerewolf
+                              ? "rgba(230, 57, 70, 0.4)"
+                              : colors.border,
+                          },
+                          gothicElevation.subtle,
+                        ]}
+                      >
                         <Text
                           style={[
-                            styles.detailLabel,
+                            styles.shortDesc,
+                            type.caption,
+                            {
+                              color: colors.textSecondary,
+                              textAlign: isRTL ? "right" : "left",
+                            },
+                          ]}
+                          numberOfLines={3}
+                        >
+                          {localize(role.descriptions)}
+                        </Text>
+                        <Text
+                          style={[
+                            styles.inspectHint,
                             type.caption,
                             {
                               color: isWerewolf ? colors.danger : colors.primary,
@@ -194,36 +169,23 @@ export default function RoleInformationScreen({ navigation }) {
                             },
                           ]}
                         >
-                          ◈ {t("abilities").toUpperCase()} ◈
+                          ◈ {t("detailedInformation")} →
                         </Text>
-                        {role.abilities.map((ability) => (
-                          <Text
-                            key={ability.id}
-                            style={[
-                              styles.ability,
-                              type.helper,
-                              {
-                                color: colors.textPrimary,
-                                textAlign: isRTL ? "right" : "left",
-                              },
-                            ]}
-                          >
-                            {ability.icon}{" "}
-                            {localize(ABILITY_DEFINITIONS[ability.id]?.names)}
-                            {ability.limited
-                              ? ` · ${ability.maxUses ?? t("configured")}`
-                              : ` · ${t("availableEveryNight")}`}
-                          </Text>
-                        ))}
                       </View>
-                    )}
-                  </View>
-                )}
-              </GothicCard>
-            </Pressable>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </View>
           );
         })}
       </ScrollView>
+
+      <RoleInfoModal
+        role={inspectedRole}
+        visible={!!inspectedRole}
+        onClose={() => setInspectedRole(null)}
+      />
     </ScreenContainer>
   );
 }
@@ -235,35 +197,45 @@ const styles = StyleSheet.create({
   kicker: { letterSpacing: 2, fontWeight: "700", marginBottom: 2 },
   title: { fontWeight: "900", letterSpacing: 1.5 },
   subtitle: { marginTop: spacing.xs, lineHeight: 20 },
-  list: { gap: spacing.md, paddingBottom: spacing.xxl },
-  pressWrapper: { width: "100%" },
-  card: {
-    padding: spacing.lg,
+  list: { gap: spacing.lg, paddingBottom: spacing.xxl },
+  categorySection: {
+    gap: spacing.sm,
   },
-  pressed: { opacity: 0.9, transform: [{ scale: 0.99 }] },
-  roleHeader: { alignItems: "center", gap: spacing.md },
-  icon: { width: 48, height: 48 },
-  roleCopy: { flex: 1, minWidth: 0 },
-  roleName: { fontSize: 18, fontWeight: "900", letterSpacing: 1 },
-  team: { marginTop: 2, fontWeight: "800", letterSpacing: 0.8 },
-  chevronBox: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: "rgba(212, 175, 55, 0.4)",
+  categoryTitle: {
+    letterSpacing: 1.4,
+    fontWeight: "900",
+    marginBottom: 4,
+  },
+  cardGrid: {
+    flexWrap: "wrap",
+    gap: COLUMN_GAP,
+    justifyContent: "flex-start",
+  },
+  gridItem: {
     alignItems: "center",
-    justifyContent: "center",
-  },
-  chevron: { fontSize: 20, fontWeight: "900", marginTop: -2 },
-  description: { marginTop: spacing.md, lineHeight: 22 },
-  detail: { borderTopWidth: 1, marginTop: spacing.md, paddingTop: spacing.md },
-  detailLabel: {
-    letterSpacing: 1.2,
-    fontWeight: "800",
     marginBottom: spacing.xs,
   },
-  detailText: { fontSize: 14, lineHeight: 22 },
-  abilityList: { marginTop: spacing.md, gap: spacing.xs },
-  ability: { fontWeight: "700", marginVertical: 2 },
+  pressed: {
+    opacity: 0.92,
+  },
+  codexCaptionBox: {
+    width: "100%",
+    marginTop: 6,
+    borderRadius: gothicBorders.radii.subtle,
+    borderWidth: 1,
+    padding: 8,
+    gap: 4,
+    minHeight: 74,
+    justifyContent: "space-between",
+  },
+  shortDesc: {
+    lineHeight: 16,
+    fontSize: 11.5,
+  },
+  inspectHint: {
+    fontSize: 10.5,
+    fontWeight: "800",
+    letterSpacing: 0.5,
+    textTransform: "uppercase",
+  },
 });
