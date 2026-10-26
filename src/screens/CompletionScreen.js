@@ -2,7 +2,6 @@ import React, { useState } from "react";
 import { View, Text, StyleSheet, ScrollView, Pressable } from "react-native";
 import {
   useTheme,
-  radii,
   spacing,
   typography,
   getTypography,
@@ -19,7 +18,7 @@ import GothicCard from "../components/GothicCard";
 import ConfirmDialog from "../components/ConfirmDialog";
 import NarratorTimer from "../components/NarratorTimer";
 import NightOrderTimeline from "../components/NightOrderTimeline";
-import RoleIcon from "../components/RoleIcon";
+import RoleCard from "../components/RoleCard";
 
 export default function CompletionScreen({ navigation }) {
   const { colors } = useTheme();
@@ -53,104 +52,178 @@ export default function CompletionScreen({ navigation }) {
 
   const renderAssignment = (assignment, index) => {
     const role = getRoleById(assignment.roleId);
-    const isWerewolf = role?.faction === "werewolves";
+    const isWerewolf =
+      role?.category === "werewolf" || role?.category === "werewolves";
+    const limitedAbilities =
+      role?.abilities?.filter((ability) => ability.limited) || [];
+
+    const openPlayerReveal = () =>
+      navigation.navigate("NarratorRoleReveal", {
+        playerId: assignment.playerId,
+      });
 
     return (
       <Pressable
         key={assignment.playerId}
-        onPress={() =>
-          navigation.navigate("NarratorRoleReveal", {
-            playerId: assignment.playerId,
-          })
-        }
+        onPress={openPlayerReveal}
         style={({ pressed }) => [
-          styles.playerRow,
+          styles.playerCard,
           {
             backgroundColor: assignment.alive
               ? colors.surface
               : colors.surfaceVariant,
             borderColor: assignment.alive
               ? isWerewolf
-                ? "rgba(230, 57, 70, 0.4)"
+                ? "rgba(230, 57, 70, 0.45)"
                 : colors.borderStrong
               : colors.border,
-            flexDirection: isRTL ? "row-reverse" : "row",
           },
           pressed && styles.playerRowPressed,
           !assignment.alive && styles.deadPlayerRow,
         ]}
       >
-        <Text style={styles.avatar}>{assignment.alive ? "👤" : "⚰️"}</Text>
-        <Text
-          style={[
-            styles.playerName,
-            type.card,
-            {
-              color: colors.textPrimary,
-              textAlign: isRTL ? "right" : "left",
-            },
-          ]}
-        >
-          {assignment.playerName}
-        </Text>
-        <RoleIcon role={role} size={32} style={styles.roleIcon} />
-        <Text
-          style={[
-            styles.assignedRole,
-            type.caption,
-            {
-              color: isWerewolf ? colors.danger : colors.primary,
-              textAlign: isRTL ? "right" : "left",
-            },
-          ]}
-        >
-          {role ? localize(role.names).toUpperCase() : ""}
-        </Text>
         <View
-          style={styles.playerActions}
-          onStartShouldSetResponder={() => true}
+          style={[
+            styles.playerTopSection,
+            { flexDirection: isRTL ? "row-reverse" : "row" },
+          ]}
         >
-          <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
-            <Text
+          {/* Full recognizable portrait RoleCard for each player */}
+          <RoleCard
+            role={role}
+            size="roster"
+            selected={assignment.alive}
+            disabled={!assignment.alive}
+            onPress={openPlayerReveal}
+          />
+
+          <View style={styles.playerInfoColumn}>
+            <View
               style={[
-                styles.status,
-                type.caption,
-                { color: assignment.alive ? colors.success : colors.danger },
+                styles.nameStatusRow,
+                { flexDirection: isRTL ? "row-reverse" : "row" },
               ]}
             >
-              ◈ {assignment.alive ? t("statusAlive").toUpperCase() : t("statusDead").toUpperCase()} ◈
+              <Text
+                style={[
+                  styles.playerName,
+                  type.card,
+                  {
+                    color: colors.textPrimary,
+                    textAlign: isRTL ? "right" : "left",
+                  },
+                ]}
+                numberOfLines={1}
+              >
+                {assignment.playerName}
+              </Text>
+              <View
+                style={[
+                  styles.statusPill,
+                  {
+                    backgroundColor: assignment.alive
+                      ? "rgba(46, 125, 50, 0.2)"
+                      : "rgba(158, 42, 43, 0.22)",
+                    borderColor: assignment.alive
+                      ? colors.success
+                      : colors.danger,
+                  },
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.statusText,
+                    type.caption,
+                    {
+                      color: assignment.alive ? colors.success : colors.danger,
+                    },
+                  ]}
+                >
+                  {assignment.alive
+                    ? t("statusAlive").toUpperCase()
+                    : t("statusDead").toUpperCase()}
+                </Text>
+              </View>
+            </View>
+
+            <Text
+              style={[
+                styles.assignedRole,
+                type.card,
+                {
+                  color: isWerewolf ? colors.danger : colors.primary,
+                  textAlign: isRTL ? "right" : "left",
+                },
+              ]}
+            >
+              {role ? localize(role.names).toUpperCase() : ""}
             </Text>
-            <GameButton
-              label={assignment.alive ? t("markDead") : t("markAlive")}
-              onPress={() =>
-                setPlayerAlive(assignment.playerId, !assignment.alive)
-              }
-              variant={assignment.alive ? "crimson" : "gold"}
-              size="compact"
-              style={styles.actionButton}
-            />
+
+            {role?.descriptions && (
+              <Text
+                style={[
+                  styles.roleBrief,
+                  type.caption,
+                  {
+                    color: colors.textSecondary,
+                    textAlign: isRTL ? "right" : "left",
+                  },
+                ]}
+                numberOfLines={2}
+              >
+                {localize(role.descriptions)}
+              </Text>
+            )}
+
+            <View
+              style={[
+                styles.playerActions,
+                { alignItems: isRTL ? "flex-end" : "flex-start" },
+              ]}
+              onStartShouldSetResponder={() => true}
+            >
+              <GameButton
+                label={assignment.alive ? t("markDead") : t("markAlive")}
+                onPress={() =>
+                  setPlayerAlive(assignment.playerId, !assignment.alive)
+                }
+                variant={assignment.alive ? "crimson" : "gold"}
+                size="compact"
+                style={styles.actionButton}
+              />
+            </View>
           </View>
         </View>
-        {role?.abilities?.some((ability) => ability.limited) && (
-          <View style={[styles.abilities, { borderTopColor: colors.border }]}>
-            <Text style={[styles.abilityTitle, { color: colors.textPrimary }]}>
-              {t("abilities").toUpperCase()}
+
+        {limitedAbilities.length > 0 && (
+          <View
+            style={[styles.abilities, { borderTopColor: colors.border }]}
+            onStartShouldSetResponder={() => true}
+          >
+            <Text
+              style={[
+                styles.abilityTitle,
+                {
+                  color: colors.textPrimary,
+                  textAlign: isRTL ? "right" : "left",
+                },
+              ]}
+            >
+              ◈ {t("abilities").toUpperCase()} ◈
             </Text>
-            {role.abilities
-              .filter((ability) => ability.limited)
-              .map((ability) => {
-                const current = abilityState?.[index]?.[ability.id] || 0;
-                return (
-                  <AbilityCounter
-                    key={ability.id}
-                    ability={ability}
-                    value={current}
-                    onChange={(value) =>
-                      adjustAbilityRemaining(index, ability.id, value - current)
-                    }
-                  />
-                );
-              })}
+            {limitedAbilities.map((ability) => {
+              const current = abilityState?.[index]?.[ability.id] || 0;
+              return (
+                <AbilityCounter
+                  key={ability.id}
+                  ability={ability}
+                  value={current}
+                  onChange={(value) =>
+                    adjustAbilityRemaining(index, ability.id, value - current)
+                  }
+                />
+              );
+            })}
           </View>
         )}
       </Pressable>
@@ -168,9 +241,6 @@ export default function CompletionScreen({ navigation }) {
         showsVerticalScrollIndicator={false}
       >
         <GothicCard variant="dark" elevated style={styles.headerCard}>
-          <View style={styles.rosterCrest}>
-            <Text style={styles.rosterIcon}>📜</Text>
-          </View>
           <Text
             style={[
               styles.kicker,
@@ -205,7 +275,11 @@ export default function CompletionScreen({ navigation }) {
             variant="gold"
             size="large"
             hasOrnaments
-            style={{ width: "100%", marginTop: spacing.md, marginBottom: spacing.xs }}
+            style={{
+              width: "100%",
+              marginTop: spacing.md,
+              marginBottom: spacing.xs,
+            }}
           />
           <NarratorTimer />
         </GothicCard>
@@ -227,7 +301,12 @@ export default function CompletionScreen({ navigation }) {
 
         {deadAssignments.length > 0 && (
           <>
-            <Text style={[styles.sectionTitle, { color: colors.danger, marginTop: spacing.md }]}>
+            <Text
+              style={[
+                styles.sectionTitle,
+                { color: colors.danger, marginTop: spacing.md },
+              ]}
+            >
               ◈ {t("deadPlayers").toUpperCase()} ({deadAssignments.length}) ◈
             </Text>
             {deadAssignments.map((assignment) =>
@@ -237,12 +316,7 @@ export default function CompletionScreen({ navigation }) {
         )}
       </ScrollView>
 
-      <View
-        style={[
-          styles.footer,
-          { backgroundColor: "transparent" },
-        ]}
-      >
+      <View style={[styles.footer, { backgroundColor: "transparent" }]}>
         <GameButton
           label={`🔐  ${t("secretWord")}`}
           onPress={() => navigation.navigate("SecretWord")}
@@ -294,19 +368,6 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
     marginBottom: spacing.sm,
   },
-  rosterCrest: {
-    width: 68,
-    height: 68,
-    borderRadius: 34,
-    borderWidth: 2,
-    borderColor: "#D4AF37",
-    backgroundColor: "rgba(212, 175, 55, 0.12)",
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: spacing.xs,
-    ...gothicElevation.goldGlow,
-  },
-  rosterIcon: { fontSize: 32 },
   kicker: {
     letterSpacing: 2,
     fontWeight: "700",
@@ -334,51 +395,73 @@ const styles = StyleSheet.create({
     marginBottom: spacing.xs,
   },
   emptySection: { ...typography.helper, paddingVertical: spacing.sm },
-  playerRow: {
-    minHeight: 64,
-    borderRadius: gothicBorders.radii.subtle,
+  playerCard: {
+    borderRadius: gothicBorders.radii.card,
     borderWidth: gothicBorders.beveled,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    alignItems: "center",
+    padding: spacing.md,
     gap: spacing.sm,
-    flexWrap: "wrap",
     ...gothicElevation.low,
   },
-  playerRowPressed: { opacity: 0.8 },
-  deadPlayerRow: { opacity: 0.72 },
-  avatar: { fontSize: 20 },
+  playerRowPressed: { opacity: 0.88 },
+  deadPlayerRow: { opacity: 0.75 },
+  playerTopSection: {
+    alignItems: "center",
+    gap: spacing.md,
+  },
+  playerInfoColumn: {
+    flex: 1,
+    minWidth: 0,
+    gap: 6,
+    justifyContent: "space-between",
+  },
+  nameStatusRow: {
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: spacing.xs,
+  },
   playerName: {
     flex: 1,
     minWidth: 0,
-    flexShrink: 1,
-    fontWeight: "700",
-    fontSize: 16,
-  },
-  roleIcon: { width: 32, height: 32 },
-  assignedRole: {
-    flexShrink: 1,
-    minWidth: 0,
     fontWeight: "800",
+    fontSize: 18,
+  },
+  statusPill: {
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 10,
+    borderWidth: 1,
+  },
+  statusText: {
+    fontSize: 10,
+    fontWeight: "900",
     letterSpacing: 0.8,
   },
+  assignedRole: {
+    fontWeight: "900",
+    letterSpacing: 1,
+    fontSize: 14,
+  },
+  roleBrief: {
+    lineHeight: 16,
+    fontSize: 12,
+  },
+  playerActions: {
+    marginTop: 4,
+  },
+  actionButton: { minWidth: 120 },
   abilities: {
     width: "100%",
     borderTopWidth: 1,
-    marginTop: spacing.sm,
+    marginTop: spacing.xs,
     paddingTop: spacing.sm,
     gap: spacing.xs,
   },
-  playerActions: {
-    width: "100%",
-    marginTop: spacing.xs,
-    paddingTop: spacing.xs,
-    borderTopWidth: 1,
-    borderTopColor: "rgba(212, 175, 55, 0.15)",
+  abilityTitle: {
+    fontSize: 12,
+    lineHeight: 16,
+    fontWeight: "900",
+    letterSpacing: 0.8,
   },
-  status: { fontWeight: "800", letterSpacing: 1 },
-  actionButton: { minWidth: 110 },
-  abilityTitle: { fontSize: 13, lineHeight: 18, fontWeight: "800", letterSpacing: 0.8 },
   footer: {
     flexShrink: 0,
     gap: spacing.sm,
