@@ -117,14 +117,14 @@ export default function VotingView({ gameState, onSubmitVote, onResolveVoting })
                   styles.voterRow,
                   {
                     backgroundColor: currentTargetId
-                      ? "rgba(212, 175, 55, 0.12)"
+                      ? (colors.selectedSurface || colors.surfaceElevated)
                       : colors.surface,
                     borderColor: currentTargetId
                       ? colors.primary
                       : colors.borderStrong,
                     flexDirection: isRTL ? "row-reverse" : "row",
                   },
-                  currentTargetId && gothicElevation.goldGlow,
+                  
                   pressed && { opacity: 0.8 },
                 ]}
               >
@@ -149,7 +149,7 @@ export default function VotingView({ gameState, onSubmitVote, onResolveVoting })
                     styles.targetBadge,
                     {
                       backgroundColor: currentTargetId
-                        ? "rgba(212, 175, 55, 0.25)"
+                        ? (colors.selectedSurface || colors.surfaceElevated)
                         : "transparent",
                       borderColor: currentTargetId
                         ? colors.primary
@@ -218,12 +218,12 @@ export default function VotingView({ gameState, onSubmitVote, onResolveVoting })
                       styles.tallyRow,
                       {
                         backgroundColor: isLeader
-                          ? "rgba(158, 42, 43, 0.3)"
+                          ? (colors.selectedCrimsonSurface || colors.surfaceElevated)
                           : colors.surface,
                         borderColor: isLeader ? colors.danger : colors.border,
                         flexDirection: isRTL ? "row-reverse" : "row",
                       },
-                      isLeader && gothicElevation.crimsonGlow,
+                      
                     ]}
                   >
                     <Text
@@ -365,7 +365,7 @@ const styles = StyleSheet.create({
     borderRadius: 34,
     borderWidth: 2,
     borderColor: "#D4AF37",
-    backgroundColor: "rgba(212, 175, 55, 0.12)",
+    backgroundColor: "#221D15",
     alignItems: "center",
     justifyContent: "center",
     marginBottom: spacing.xs,

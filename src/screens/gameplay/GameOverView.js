@@ -3,17 +3,15 @@ import { View, Text, StyleSheet, ScrollView } from "react-native";
 import {
   useTheme,
   spacing,
-  radii,
   getTypography,
   gothicBorders,
-  gothicElevation,
 } from "../../theme";
 import { useI18n } from "../../i18n";
 import { WINNERS } from "../../game/engine/constants";
 import { getRoleById } from "../../data/roles";
 import GameButton from "../../components/GameButton";
 import GothicCard from "../../components/GothicCard";
-import RoleIcon from "../../components/RoleIcon";
+import RoleCard from "../../components/RoleCard";
 
 export default function GameOverView({
   gameState,
@@ -28,39 +26,107 @@ export default function GameOverView({
   const { winner, winReason, players } = gameState;
 
   let victoryTitle = t("gameOverTitle");
-  let victoryColor = colors.primary;
-  let victoryIcon = "🏆";
+  let victoryRole = "werewolf";
   let victoryVariant = "gold";
   let victoryKicker = "THE CURTAIN FALLS";
 
   if (winner === WINNERS.VILLAGE) {
     victoryTitle = t("villageWins");
-    victoryColor = colors.success;
-    victoryIcon = "👑";
+    victoryRole = "villager";
     victoryVariant = "gold";
     victoryKicker = "VICTORY FOR MILLERS HOLLOW";
   } else if (winner === WINNERS.WEREWOLF) {
     victoryTitle = t("werewolvesWin");
-    victoryColor = colors.danger;
-    victoryIcon = "🐺";
+    victoryRole = "werewolf";
     victoryVariant = "crimson";
     victoryKicker = "BLOOD MOON OVER THE VILLAGE";
   } else if (winner === WINNERS.LOVERS) {
     victoryTitle = t("loversWins");
-    victoryColor = colors.accent;
-    victoryIcon = "💘";
+    victoryRole = "cupid";
     victoryVariant = "gold";
     victoryKicker = "LOVE TRIUMPHS OVER DEATH";
   } else if (winner === WINNERS.DRAW) {
     victoryTitle = t("drawGame");
-    victoryColor = colors.textSecondary;
-    victoryIcon = "⚔️";
+    victoryRole = "threeFaced";
     victoryVariant = "dark";
     victoryKicker = "NO SURVIVORS REMAIN";
   }
 
   const livingPlayers = players.filter((p) => p.alive);
   const deadPlayers = players.filter((p) => !p.alive);
+
+  const renderPlayerCard = (player, isAlive) => {
+    const role = getRoleById(player.roleId);
+    const isWerewolf =
+      role?.category === "werewolf" || role?.category === "werewolves";
+
+    return (
+      <View
+        key={player.id}
+        style={[
+          styles.playerRow,
+          {
+            backgroundColor: isAlive ? colors.surface : colors.surfaceVariant,
+            borderColor: isAlive
+              ? isWerewolf
+                ? "rgba(230, 57, 70, 0.45)"
+                : colors.borderStrong
+              : colors.border,
+            opacity: isAlive ? 1 : 0.8,
+            flexDirection: isRTL ? "row-reverse" : "row",
+          },
+        ]}
+      >
+        <RoleCard
+          role={role}
+          width={80}
+          selected={isAlive}
+          disabled={!isAlive}
+          showName={false}
+        />
+        <View style={styles.playerInfo}>
+          <Text
+            style={[
+              styles.playerName,
+              type.card,
+              {
+                color: isAlive ? colors.textPrimary : colors.textSecondary,
+                textAlign: isRTL ? "right" : "left",
+              },
+            ]}
+          >
+            {player.name}
+          </Text>
+          <Text
+            style={[
+              styles.roleName,
+              type.caption,
+              {
+                color: isWerewolf ? colors.danger : colors.primary,
+                textAlign: isRTL ? "right" : "left",
+              },
+            ]}
+          >
+            ◈ {role ? localize(role.names).toUpperCase() : player.roleId} ◈
+          </Text>
+          <Text
+            style={[
+              styles.statusText,
+              type.caption,
+              {
+                color: isAlive ? colors.success : colors.danger,
+                textAlign: isRTL ? "right" : "left",
+              },
+            ]}
+          >
+            {isAlive
+              ? t("statusAlive").toUpperCase()
+              : t("statusDead").toUpperCase()}
+          </Text>
+        </View>
+      </View>
+    );
+  };
 
   return (
     <ScrollView
@@ -73,23 +139,13 @@ export default function GameOverView({
         elevated
         style={styles.victoryCard}
       >
-        <View
-          style={[
-            styles.victoryCrest,
-            {
-              borderColor: victoryVariant === "crimson" ? colors.danger : "#D4AF37",
-              backgroundColor:
-                victoryVariant === "crimson"
-                  ? "rgba(158, 42, 43, 0.25)"
-                  : "rgba(212, 175, 55, 0.15)",
-            },
-            victoryVariant === "crimson"
-              ? gothicElevation.crimsonGlow
-              : gothicElevation.goldGlow,
-          ]}
-        >
-          <Text style={styles.victoryIcon}>{victoryIcon}</Text>
-        </View>
+        <RoleCard
+          role={victoryRole}
+          size="medium"
+          selected
+          showName={false}
+          style={{ marginBottom: spacing.xs }}
+        />
 
         <Text
           style={[
@@ -106,7 +162,8 @@ export default function GameOverView({
             styles.victoryTitle,
             type.display,
             {
-              color: victoryVariant === "crimson" ? colors.danger : colors.primary,
+              color:
+                victoryVariant === "crimson" ? colors.danger : colors.primary,
               textAlign: "center",
             },
           ]}
@@ -152,48 +209,7 @@ export default function GameOverView({
           ◈ SURVIVING HEROES ({livingPlayers.length}) ◈
         </Text>
         <View style={styles.playerList}>
-          {livingPlayers.map((player) => {
-            const role = getRoleById(player.roleId);
-            return (
-              <View
-                key={player.id}
-                style={[
-                  styles.playerRow,
-                  {
-                    backgroundColor: colors.surface,
-                    borderColor: colors.borderStrong,
-                    flexDirection: isRTL ? "row-reverse" : "row",
-                  },
-                ]}
-              >
-                <Text style={{ fontSize: 20 }}>👤</Text>
-                <Text
-                  style={[
-                    styles.playerName,
-                    type.body,
-                    { color: colors.textPrimary, textAlign: isRTL ? "right" : "left" },
-                  ]}
-                >
-                  {player.name}
-                </Text>
-                <RoleIcon role={role} size={28} />
-                <Text
-                  style={[
-                    styles.roleName,
-                    type.caption,
-                    {
-                      color:
-                        role?.faction === "werewolves"
-                          ? colors.danger
-                          : colors.primary,
-                    },
-                  ]}
-                >
-                  {role ? localize(role.names) : player.roleId}
-                </Text>
-              </View>
-            );
-          })}
+          {livingPlayers.map((player) => renderPlayerCard(player, true))}
         </View>
       </View>
 
@@ -213,44 +229,7 @@ export default function GameOverView({
             ◈ THE FALLEN MARTYRS ({deadPlayers.length}) ◈
           </Text>
           <View style={styles.playerList}>
-            {deadPlayers.map((player) => {
-              const role = getRoleById(player.roleId);
-              return (
-                <View
-                  key={player.id}
-                  style={[
-                    styles.playerRow,
-                    {
-                      backgroundColor: colors.surfaceVariant,
-                      borderColor: colors.border,
-                      opacity: 0.75,
-                      flexDirection: isRTL ? "row-reverse" : "row",
-                    },
-                  ]}
-                >
-                  <Text style={{ fontSize: 20 }}>⚰️</Text>
-                  <Text
-                    style={[
-                      styles.playerName,
-                      type.body,
-                      { color: colors.textSecondary, textAlign: isRTL ? "right" : "left" },
-                    ]}
-                  >
-                    {player.name}
-                  </Text>
-                  <RoleIcon role={role} size={24} />
-                  <Text
-                    style={[
-                      styles.roleName,
-                      type.caption,
-                      { color: colors.textTertiary },
-                    ]}
-                  >
-                    {role ? localize(role.names) : player.roleId}
-                  </Text>
-                </View>
-              );
-            })}
+            {deadPlayers.map((player) => renderPlayerCard(player, false))}
           </View>
         </View>
       )}
@@ -293,16 +272,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: spacing.xs,
   },
-  victoryCrest: {
-    width: 76,
-    height: 76,
-    borderRadius: 38,
-    borderWidth: 2,
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: spacing.xs,
-  },
-  victoryIcon: { fontSize: 38 },
   kicker: {
     letterSpacing: 2,
     fontWeight: "700",
@@ -319,23 +288,42 @@ const styles = StyleSheet.create({
     height: 1,
     marginVertical: spacing.xs,
   },
-  winReason: { lineHeight: 22, fontWeight: "600", paddingHorizontal: spacing.sm },
+  winReason: {
+    lineHeight: 22,
+    fontWeight: "600",
+    paddingHorizontal: spacing.sm,
+  },
   section: { gap: spacing.sm },
   sectionTitle: {
     fontSize: 15,
     fontWeight: "900",
     letterSpacing: 1.2,
   },
-  playerList: { gap: spacing.xs },
+  playerList: { gap: spacing.sm },
   playerRow: {
     alignItems: "center",
-    gap: spacing.sm,
+    gap: spacing.md,
     borderWidth: gothicBorders.beveled,
-    borderRadius: gothicBorders.radii.subtle,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
+    borderRadius: gothicBorders.radii.card,
+    padding: spacing.sm,
   },
-  playerName: { flex: 1, fontWeight: "700" },
-  roleName: { fontWeight: "800", letterSpacing: 0.5 },
+  playerInfo: {
+    flex: 1,
+    minWidth: 0,
+    gap: 4,
+  },
+  playerName: {
+    fontSize: 17,
+    fontWeight: "800",
+  },
+  roleName: {
+    fontWeight: "900",
+    letterSpacing: 0.8,
+  },
+  statusText: {
+    fontWeight: "800",
+    letterSpacing: 0.6,
+    fontSize: 11,
+  },
   actions: { gap: spacing.sm, marginTop: spacing.md },
 });

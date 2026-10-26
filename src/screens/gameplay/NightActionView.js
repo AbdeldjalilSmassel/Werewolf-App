@@ -21,7 +21,7 @@ import { getRoleById } from "../../data/roles";
 import { getInvestigativeTeam } from "../../game/engine/roleRegistry";
 import GameButton from "../../components/GameButton";
 import GothicCard from "../../components/GothicCard";
-import RoleIcon from "../../components/RoleIcon";
+import RoleCard from "../../components/RoleCard";
 
 export default function NightActionView({
   gameState,
@@ -34,7 +34,7 @@ export default function NightActionView({
 
   const { roleId, actionType } = currentActionDef;
   const role = getRoleById(roleId);
-  const isWerewolfRole = role?.faction === "werewolves" || roleId === "werewolf";
+  const isWerewolfRole = role?.category === "werewolf" || role?.category === "werewolves" || role?.faction === "werewolves" || roleId === "werewolf";
 
   const livingPlayers = gameState.players.filter((p) => p.alive);
   const wolfTargetId = gameState.pendingNightActions?.werewolfTarget;
@@ -178,7 +178,7 @@ export default function NightActionView({
         style={styles.roleBanner}
       >
         <View style={[styles.roleBannerRow, { flexDirection: isRTL ? "row-reverse" : "row" }]}>
-          <RoleIcon role={role} size={42} />
+          <RoleCard role={role} size="roster" selected showName={true} showFaction={false} />
           <View style={styles.roleTextContainer}>
             <Text
               style={[
@@ -254,7 +254,7 @@ export default function NightActionView({
                   style={[
                     styles.playerBadge,
                     {
-                      backgroundColor: "rgba(158, 42, 43, 0.25)",
+                      backgroundColor: (colors.selectedCrimsonSurface || colors.surfaceElevated),
                       borderColor: colors.danger,
                     },
                   ]}
@@ -280,12 +280,12 @@ export default function NightActionView({
                     styles.playerCard,
                     {
                       backgroundColor: isSelected
-                        ? "rgba(158, 42, 43, 0.3)"
+                        ? (colors.selectedCrimsonSurface || colors.surfaceElevated)
                         : colors.surface,
                       borderColor: isSelected ? colors.danger : colors.border,
                       flexDirection: isRTL ? "row-reverse" : "row",
                     },
-                    isSelected && gothicElevation.crimsonGlow,
+                    
                   ]}
                 >
                   <Text style={styles.playerAvatar}>👤</Text>
@@ -327,12 +327,12 @@ export default function NightActionView({
                     styles.playerCard,
                     {
                       backgroundColor: isSelected
-                        ? "rgba(212, 175, 55, 0.25)"
+                        ? (colors.selectedSurface || colors.surfaceElevated)
                         : colors.surface,
                       borderColor: isSelected ? colors.primary : colors.border,
                       flexDirection: isRTL ? "row-reverse" : "row",
                     },
-                    isSelected && gothicElevation.goldGlow,
+                    
                   ]}
                 >
                   <Text style={styles.playerAvatar}>👤</Text>
@@ -429,7 +429,7 @@ export default function NightActionView({
               styles.infoBox,
               {
                 backgroundColor: wolfVictim
-                  ? "rgba(158, 42, 43, 0.2)"
+                  ? (colors.selectedCrimsonSurface || colors.surfaceElevated)
                   : colors.surfaceVariant,
                 borderColor: wolfVictim ? colors.danger : colors.border,
                 flexDirection: isRTL ? "row-reverse" : "row",
@@ -526,7 +526,7 @@ export default function NightActionView({
                             styles.smallPlayerRow,
                             {
                               backgroundColor: isPoisoned
-                                ? "rgba(158, 42, 43, 0.35)"
+                                ? (colors.selectedCrimsonSurface || colors.surfaceElevated)
                                 : colors.surfaceVariant,
                               borderColor: isPoisoned
                                 ? colors.danger
@@ -575,12 +575,12 @@ export default function NightActionView({
                     styles.playerCard,
                     {
                       backgroundColor: isSelected
-                        ? "rgba(212, 175, 55, 0.25)"
+                        ? (colors.selectedSurface || colors.surfaceElevated)
                         : colors.surface,
                       borderColor: isSelected ? colors.primary : colors.border,
                       flexDirection: isRTL ? "row-reverse" : "row",
                     },
-                    isSelected && gothicElevation.goldGlow,
+                    
                   ]}
                 >
                   <Text style={styles.playerAvatar}>💘</Text>
@@ -645,7 +645,7 @@ export default function NightActionView({
         <View style={styles.modalOverlay}>
           <GothicCard variant="gold" elevated style={styles.modalCard}>
             <View style={styles.modalIconWrap}>
-              <Text style={{ fontSize: 44, textAlign: "center" }}>🔮</Text>
+              <RoleCard role="seer" size="compact" selected showName={false} />
             </View>
             <Text
               style={[
@@ -709,7 +709,7 @@ const styles = StyleSheet.create({
   promptText: { flex: 1, lineHeight: 22, fontWeight: "600" },
   errorBanner: {
     padding: spacing.sm,
-    backgroundColor: "rgba(158, 42, 43, 0.2)",
+    backgroundColor: "#281519",
     borderRadius: gothicBorders.radii.subtle,
     borderWidth: 1,
     borderColor: "#E63946",

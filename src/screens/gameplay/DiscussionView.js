@@ -106,9 +106,9 @@ export default function DiscussionView({ gameState, onProceedToVoting }) {
                   styles.playerChip,
                   {
                     backgroundColor: isMayor
-                      ? "rgba(212, 175, 55, 0.15)"
+                      ? (colors.selectedSurface || colors.surfaceElevated)
                       : isSilenced
-                      ? "rgba(158, 42, 43, 0.2)"
+                      ? (colors.selectedCrimsonSurface || colors.surfaceElevated)
                       : colors.surface,
                     borderColor: isMayor
                       ? colors.primary
@@ -117,7 +117,7 @@ export default function DiscussionView({ gameState, onProceedToVoting }) {
                       : colors.border,
                     flexDirection: isRTL ? "row-reverse" : "row",
                   },
-                  isMayor && gothicElevation.goldGlow,
+                  
                 ]}
               >
                 <Text style={{ fontSize: 16 }}>
@@ -176,7 +176,7 @@ const styles = StyleSheet.create({
     borderRadius: 34,
     borderWidth: 2,
     borderColor: "#D4AF37",
-    backgroundColor: "rgba(212, 175, 55, 0.12)",
+    backgroundColor: "#221D15",
     alignItems: "center",
     justifyContent: "center",
     marginBottom: spacing.xs,

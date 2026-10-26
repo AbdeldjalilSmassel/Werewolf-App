@@ -6,8 +6,13 @@ import React, {
   useState,
 } from "react";
 import { countAssignedRoles, generateDistribution } from "../game/distribution";
-import { MAX_PLAYERS, MIN_PLAYERS } from "../game/validation";
-import { getRoleById } from "../data/roles";
+import {
+  ASSIGNMENT_MODES,
+  deriveRoleQuantitiesFromManualIds,
+  MAX_PLAYERS,
+  MIN_PLAYERS,
+} from "../game/validation";
+import { FALLBACK_ROLE, getRoleById } from "../data/roles";
 import { applyPresetToSetup } from "../game/presets";
 import {
   createInitialGameState,
@@ -39,6 +44,7 @@ const initialSetup = {
   selectedPresetId: "custom",
   playerCount: DEFAULT_PLAYER_COUNT,
   gameMode: GAME_MODES.PASS_AND_PLAY,
+  assignmentMode: ASSIGNMENT_MODES.RANDOM,
   // roleId -> quantity. Any role missing here is treated as 0.
   // This is the single source of truth for "how many of each role"
   // and is what makes multiple instances of the same role a simple
@@ -48,6 +54,7 @@ const initialSetup = {
   witchPoisonPotions: 1,
   collectPlayerNames: false,
   playerNames: [],
+  manualRoleIds: [],
 };
 
 function clampPlayerCount(count) {
@@ -90,8 +97,8 @@ const GameContext = createContext(null);
 export function GameProvider({ children }) {
   const [setup, setSetup] = useState(initialSetup);
   // assignments: array of { playerId, roleId, playerName, revealed, alive },
-  // one entry per player, in final (already shuffled) order. null until the
-  // user starts distribution.
+  // one entry per player, in final (already shuffled or manually assigned) order.
+  // null until the user starts distribution.
   const [assignments, setAssignments] = useState(null);
   const [currentPlayerIndex, setCurrentPlayerIndex] = useState(0);
   const [abilityState, setAbilityState] = useState(null);
@@ -293,7 +300,13 @@ export function GameProvider({ children }) {
       }));
       return;
     }
-    setSetup((prev) => applyPresetToSetup(prev, presetId));
+    setSetup((prev) => {
+      const next = applyPresetToSetup(prev, presetId);
+      return {
+        ...next,
+        manualRoleIds: (prev.manualRoleIds || []).slice(0, next.playerCount),
+      };
+    });
   }, []);
 
   const setPlayerCount = useCallback((count) => {
@@ -304,11 +317,23 @@ export function GameProvider({ children }) {
       playerCount: nextPlayerCount,
       roleQuantities: limitRoleQuantities(prev.roleQuantities, nextPlayerCount),
       playerNames: prev.playerNames.slice(0, nextPlayerCount),
+      manualRoleIds: (prev.manualRoleIds || []).slice(0, nextPlayerCount),
     }));
   }, []);
 
   const setGameMode = useCallback((gameMode) => {
     setSetup((prev) => ({ ...prev, gameMode }));
+  }, []);
+
+  const setAssignmentMode = useCallback((assignmentMode) => {
+    setSetup((prev) => ({
+      ...prev,
+      assignmentMode,
+      collectPlayerNames:
+        assignmentMode === ASSIGNMENT_MODES.MANUAL
+          ? true
+          : prev.collectPlayerNames,
+    }));
   }, []);
 
   const setRoleQuantity = useCallback((roleId, quantity) => {
@@ -336,6 +361,33 @@ export function GameProvider({ children }) {
     });
   }, []);
 
+  const adjustRoleQuantity = useCallback((roleId, delta) => {
+    setSetup((prev) => {
+      const currentQuantity = Math.max(
+        0,
+        Math.floor(Number(prev.roleQuantities[roleId]) || 0),
+      );
+      const otherRolesTotal =
+        countAssignedRoles(prev.roleQuantities) - currentQuantity;
+      const availableSlots = Math.max(0, prev.playerCount - otherRolesTotal);
+      const nextQuantity = Math.min(
+        availableSlots,
+        Math.max(0, currentQuantity + delta),
+      );
+
+      if (nextQuantity === currentQuantity) return prev;
+
+      return {
+        ...prev,
+        selectedPresetId: "custom",
+        roleQuantities: {
+          ...prev.roleQuantities,
+          [roleId]: nextQuantity,
+        },
+      };
+    });
+  }, []);
+
   const setWitchPotionQuantity = useCallback((key, quantity) => {
     setSetup((prev) => ({
       ...prev,
@@ -345,7 +397,11 @@ export function GameProvider({ children }) {
   }, []);
 
   const setCollectPlayerNames = useCallback((value) => {
-    setSetup((prev) => ({ ...prev, collectPlayerNames: value }));
+    setSetup((prev) => ({
+      ...prev,
+      collectPlayerNames:
+        prev.assignmentMode === ASSIGNMENT_MODES.MANUAL ? true : value,
+    }));
   }, []);
 
   const setPlayerNameAt = useCallback((index, name) => {
@@ -353,6 +409,41 @@ export function GameProvider({ children }) {
       const playerNames = prev.playerNames.slice();
       playerNames[index] = name;
       return { ...prev, playerNames };
+    });
+  }, []);
+
+  const setManualRoleAt = useCallback((index, roleId) => {
+    setSetup((prev) => {
+      const manualRoleIds = Array.from(
+        { length: prev.playerCount },
+        (_, idx) => prev.manualRoleIds?.[idx] || null,
+      );
+      manualRoleIds[index] = roleId || null;
+      return {
+        ...prev,
+        manualRoleIds,
+      };
+    });
+  }, []);
+
+  const clearManualRoles = useCallback(() => {
+    setSetup((prev) => ({
+      ...prev,
+      manualRoleIds: [],
+    }));
+  }, []);
+
+  const fillRemainingManualRolesWithVillager = useCallback(() => {
+    const fallbackId = FALLBACK_ROLE?.id || "villager";
+    setSetup((prev) => {
+      const manualRoleIds = Array.from(
+        { length: prev.playerCount },
+        (_, idx) => prev.manualRoleIds?.[idx] || fallbackId,
+      );
+      return {
+        ...prev,
+        manualRoleIds,
+      };
     });
   }, []);
 
@@ -372,6 +463,45 @@ export function GameProvider({ children }) {
     setAbilityState(pool.map((roleId) => createAbilityState(roleId, setup)));
     setCurrentPlayerIndex(0);
   }, [setup]);
+
+  // Starts a game using exact narrator-assigned roles without shuffling.
+  const startManualDistribution = useCallback(
+    (overrideRoleIds) => {
+      const roleIds = Array.from(
+        { length: setup.playerCount },
+        (_, index) =>
+          (overrideRoleIds ? overrideRoleIds[index] : setup.manualRoleIds?.[index]) ||
+          FALLBACK_ROLE?.id ||
+          "villager",
+      );
+      const derivedQuantities = deriveRoleQuantitiesFromManualIds(
+        roleIds,
+        setup.playerCount,
+      );
+      const updatedSetup = {
+        ...setup,
+        assignmentMode: ASSIGNMENT_MODES.MANUAL,
+        collectPlayerNames: true,
+        manualRoleIds: roleIds,
+        roleQuantities: derivedQuantities,
+      };
+      setSetup(updatedSetup);
+      setAssignments(
+        roleIds.map((roleId, index) => ({
+          playerId: `player-${index + 1}`,
+          roleId,
+          playerName: (setup.playerNames[index] || `Player ${index + 1}`).trim(),
+          revealed: false,
+          alive: true,
+        })),
+      );
+      setAbilityState(
+        roleIds.map((roleId) => createAbilityState(roleId, updatedSetup)),
+      );
+      setCurrentPlayerIndex(0);
+    },
+    [setup],
+  );
 
   const adjustAbilityRemaining = useCallback(
     (assignmentIndex, abilityId, delta) => {
@@ -470,7 +600,7 @@ export function GameProvider({ children }) {
 
   // Discards the current distribution (used by "Restart Game") but
   // keeps the setup configuration so the user lands back on
-  // confirmation with the same role counts.
+  // confirmation with the same role counts or manual assignments.
   const resetGame = useCallback(() => {
     setAssignments(null);
     setAbilityState(null);
@@ -501,11 +631,16 @@ export function GameProvider({ children }) {
       setup,
       applyPreset,
       setGameMode,
+      setAssignmentMode,
       setPlayerCount,
       setRoleQuantity,
+      adjustRoleQuantity,
       setWitchPotionQuantity,
       setCollectPlayerNames,
       setPlayerNameAt,
+      setManualRoleAt,
+      clearManualRoles,
+      fillRemainingManualRolesWithVillager,
       assignments,
       abilityState,
       secretWord,
@@ -530,6 +665,7 @@ export function GameProvider({ children }) {
       engineResolveMayorElection,
       engineProceedFromMayorElection,
       startDistribution,
+      startManualDistribution,
       adjustAbilityRemaining,
       setSecretWord,
       isPlayerNameTaken,
@@ -574,13 +710,19 @@ export function GameProvider({ children }) {
       totalPlayers,
       isComplete,
       setGameMode,
+      setAssignmentMode,
       applyPreset,
       setPlayerCount,
       setRoleQuantity,
+      adjustRoleQuantity,
       setWitchPotionQuantity,
       setCollectPlayerNames,
       setPlayerNameAt,
+      setManualRoleAt,
+      clearManualRoles,
+      fillRemainingManualRolesWithVillager,
       startDistribution,
+      startManualDistribution,
       adjustAbilityRemaining,
       setSecretWord,
       isPlayerNameTaken,

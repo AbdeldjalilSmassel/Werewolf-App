@@ -1,9 +1,28 @@
 import { countAssignedRoles } from "./distribution.js";
-import { CATEGORIES, CONFIGURABLE_ROLES } from "../data/roles.js";
+import { CATEGORIES, CONFIGURABLE_ROLES, getRoleById } from "../data/roles.js";
 import { checkInitialComposition } from "./engine/WinCondition.js";
 
 export const MIN_PLAYERS = 3;
 export const MAX_PLAYERS = 40;
+export const ASSIGNMENT_MODES = {
+  RANDOM: "random",
+  MANUAL: "manual",
+};
+
+// Derives a { roleId: quantity } map for configurable roles from an array of role IDs.
+export function deriveRoleQuantitiesFromManualIds(manualRoleIds = [], playerCount = 0) {
+  const quantities = {};
+  const count = Math.max(0, Number(playerCount) || manualRoleIds.length);
+  for (let i = 0; i < count; i += 1) {
+    const roleId = manualRoleIds[i];
+    if (!roleId) continue;
+    const role = getRoleById(roleId);
+    if (role && !role.isFallback) {
+      quantities[role.id] = (quantities[role.id] || 0) + 1;
+    }
+  }
+  return quantities;
+}
 
 // Validates a game setup configuration and returns a plain result
 // object. Error entries carry a `code` plus any `params` needed to
@@ -79,5 +98,89 @@ export function validateSetup({
     errors,
     assigned,
     remainingVillagers: Math.max(0, remainingVillagers),
+  };
+}
+
+// Validates narrator-controlled manual role assignments where each player slot
+// (0 .. playerCount - 1) must have a unique name and a valid role card assigned,
+// and the resulting composition must satisfy all standard game rules.
+export function validateManualAssignments({
+  playerCount,
+  playerNames = [],
+  manualRoleIds = [],
+}) {
+  const errors = [];
+  const count = Number(playerCount) || 0;
+
+  if (!count || count < MIN_PLAYERS) {
+    errors.push({ code: "MIN_PLAYERS", params: { min: MIN_PLAYERS } });
+  } else if (count > MAX_PLAYERS) {
+    errors.push({ code: "MAX_PLAYERS", params: { max: MAX_PLAYERS } });
+  }
+
+  const names = Array.from({ length: count }, (_, index) =>
+    String(playerNames[index] || "").trim(),
+  );
+  if (names.some((name) => !name)) {
+    errors.push({ code: "PLAYER_NAMES_REQUIRED" });
+  } else {
+    const uniqueNames = new Set(names.map((name) => name.toLocaleLowerCase()));
+    if (uniqueNames.size !== names.length) {
+      errors.push({ code: "PLAYER_NAMES_DUPLICATE" });
+    }
+  }
+
+  let assignedCount = 0;
+  let werewolfCount = 0;
+  let villagerCount = 0;
+
+  for (let i = 0; i < count; i += 1) {
+    const roleId = manualRoleIds[i];
+    const role = roleId ? getRoleById(roleId) : null;
+    if (role) {
+      assignedCount += 1;
+      if (role.category === CATEGORIES.WEREWOLF) {
+        werewolfCount += 1;
+      } else {
+        villagerCount += 1;
+      }
+    }
+  }
+
+  const unassignedCount = Math.max(0, count - assignedCount);
+  if (unassignedCount > 0) {
+    errors.push({
+      code: "UNASSIGNED_PLAYERS",
+      params: { unassigned: unassignedCount, assigned: assignedCount, players: count },
+    });
+  } else if (count >= MIN_PLAYERS) {
+    const compositionCheck = checkInitialComposition({
+      werewolfCount,
+      villagerCount,
+    });
+    if (!compositionCheck.valid) {
+      if (compositionCheck.code === "NO_WEREWOLF") {
+        errors.push({ code: "NO_WEREWOLF" });
+      } else {
+        errors.push({
+          code: compositionCheck.code,
+          params: {
+            werewolfCount,
+            villagerCount,
+            reason: compositionCheck.reason,
+          },
+        });
+      }
+    }
+  }
+
+  return {
+    valid: errors.length === 0,
+    errors,
+    assignedCount,
+    unassignedCount,
+    werewolfCount,
+    villagerCount,
+    roleQuantities: deriveRoleQuantitiesFromManualIds(manualRoleIds, count),
   };
 }

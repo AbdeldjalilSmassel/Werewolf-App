@@ -166,10 +166,10 @@ export default function MayorElectionView({
               style={[
                 styles.candidateRow,
                 {
-                  backgroundColor: isSelected ? "rgba(212, 175, 55, 0.2)" : colors.surface,
+                  backgroundColor: isSelected ? (colors.selectedSurface || colors.surfaceElevated) : colors.surface,
                   borderColor: isSelected ? colors.primary : colors.borderStrong,
                 },
-                isSelected && gothicElevation.goldGlow,
+                
               ]}
             >
               <Text
@@ -225,7 +225,7 @@ const styles = StyleSheet.create({
     borderRadius: 34,
     borderWidth: 2,
     borderColor: "#D4AF37",
-    backgroundColor: "rgba(212, 175, 55, 0.12)",
+    backgroundColor: "#221D15",
     alignItems: "center",
     justifyContent: "center",
     marginBottom: spacing.xs,

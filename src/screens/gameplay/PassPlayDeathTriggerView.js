@@ -9,7 +9,6 @@ import {
 import {
   useTheme,
   spacing,
-  radii,
   getTypography,
   gothicBorders,
   gothicElevation,
@@ -18,6 +17,7 @@ import { useI18n } from "../../i18n";
 import { HANDOFF_STAGES } from "../../game/engine/constants";
 import GameButton from "../../components/GameButton";
 import GothicCard from "../../components/GothicCard";
+import RoleCard from "../../components/RoleCard";
 
 export default function PassPlayDeathTriggerView({
   gameState,
@@ -50,9 +50,14 @@ export default function PassPlayDeathTriggerView({
         style={{ flex: 1, backgroundColor: colors.background }}
       >
         <GothicCard variant="crimson" elevated style={styles.card}>
-          <View style={styles.bowCrest}>
-            <Text style={styles.bowIcon}>🏹</Text>
-          </View>
+          <RoleCard
+            role="hunter"
+            size="medium"
+            selected
+            showName={true}
+            showFaction={false}
+            style={{ marginBottom: spacing.xs }}
+          />
           <Text
             style={[
               styles.kicker,
@@ -60,7 +65,7 @@ export default function PassPlayDeathTriggerView({
               { color: colors.textSecondary },
             ]}
           >
-            ◈ HUNTER'S FINAL BULLET ◈
+            ◈ HUNTER&apos;S FINAL BULLET ◈
           </Text>
 
           <Text
@@ -117,9 +122,14 @@ export default function PassPlayDeathTriggerView({
         style={{ flex: 1, backgroundColor: colors.background }}
       >
         <GothicCard variant="crimson" elevated style={styles.card}>
-          <View style={styles.bowCrest}>
-            <Text style={styles.bowIcon}>🤫</Text>
-          </View>
+          <RoleCard
+            role="hunter"
+            size="medium"
+            selected
+            showName={true}
+            showFaction={false}
+            style={{ marginBottom: spacing.xs }}
+          />
           <Text
             style={[
               styles.kicker,
@@ -178,32 +188,58 @@ export default function PassPlayDeathTriggerView({
       style={[styles.container, { backgroundColor: colors.background }]}
       contentContainerStyle={styles.contentContainer}
     >
-      <GothicCard
-        variant="crimson"
-        elevated
-        style={styles.headerCard}
-      >
-        <Text
+      <GothicCard variant="crimson" elevated style={styles.headerCard}>
+        <View
           style={[
-            styles.kicker,
-            type.caption,
-            { color: colors.textSecondary, textAlign: isRTL ? "right" : "left" },
+            styles.activeHeaderRow,
+            { flexDirection: isRTL ? "row-reverse" : "row" },
           ]}
         >
-          ◈ DYING RETRIBUTION ◈
-        </Text>
-        <Text style={[styles.hunterTitle, type.h2, { color: colors.danger, textAlign: isRTL ? "right" : "left" }]}>
-          🏹 {hunter.name}
-        </Text>
-        <Text
-          style={[
-            styles.hunterPrompt,
-            type.body,
-            { color: colors.textSecondary, textAlign: isRTL ? "right" : "left" },
-          ]}
-        >
-          {t("hunterDyingShotPrompt")}
-        </Text>
+          <RoleCard
+            role="hunter"
+            size="compact"
+            selected
+            showName={false}
+          />
+          <View style={styles.activeHeaderCopy}>
+            <Text
+              style={[
+                styles.kicker,
+                type.caption,
+                {
+                  color: colors.textSecondary,
+                  textAlign: isRTL ? "right" : "left",
+                },
+              ]}
+            >
+              ◈ DYING RETRIBUTION ◈
+            </Text>
+            <Text
+              style={[
+                styles.hunterTitle,
+                type.h2,
+                {
+                  color: colors.danger,
+                  textAlign: isRTL ? "right" : "left",
+                },
+              ]}
+            >
+              {hunter.name}
+            </Text>
+            <Text
+              style={[
+                styles.hunterPrompt,
+                type.body,
+                {
+                  color: colors.textSecondary,
+                  textAlign: isRTL ? "right" : "left",
+                },
+              ]}
+            >
+              {t("hunterDyingShotPrompt")}
+            </Text>
+          </View>
+        </View>
       </GothicCard>
 
       <View style={styles.targetsList}>
@@ -219,10 +255,14 @@ export default function PassPlayDeathTriggerView({
               style={[
                 styles.targetRow,
                 {
-                  backgroundColor: isSelected ? "rgba(158, 42, 43, 0.3)" : colors.surface,
-                  borderColor: isSelected ? colors.danger : colors.borderStrong,
+                  backgroundColor: isSelected
+                    ? (colors.selectedCrimsonSurface || colors.surfaceElevated)
+                    : colors.surface,
+                  borderColor: isSelected
+                    ? colors.danger
+                    : colors.borderStrong,
                 },
-                isSelected && gothicElevation.crimsonGlow,
+                
               ]}
             >
               <Text
@@ -244,7 +284,17 @@ export default function PassPlayDeathTriggerView({
       </View>
 
       {errorMsg && (
-        <Text style={[styles.errorText, type.caption, { color: colors.danger, textAlign: "center", marginBottom: spacing.md }]}>
+        <Text
+          style={[
+            styles.errorText,
+            type.caption,
+            {
+              color: colors.danger,
+              textAlign: "center",
+              marginBottom: spacing.md,
+            },
+          ]}
+        >
           ⚠ {errorMsg}
         </Text>
       )}
@@ -277,31 +327,31 @@ const styles = StyleSheet.create({
     padding: spacing.xl,
     alignItems: "center",
   },
-  bowCrest: {
-    width: 68,
-    height: 68,
-    borderRadius: 34,
-    borderWidth: 2,
-    borderColor: "#E63946",
-    backgroundColor: "rgba(158, 42, 43, 0.2)",
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: spacing.xs,
-    ...gothicElevation.crimsonGlow,
-  },
-  bowIcon: { fontSize: 32 },
   kicker: {
     letterSpacing: 2,
     fontWeight: "700",
     marginBottom: 2,
   },
   title: { fontSize: 22, fontWeight: "900", letterSpacing: 1.2 },
-  name: { fontSize: 26, fontWeight: "900", marginBottom: spacing.xs, letterSpacing: 1 },
+  name: {
+    fontSize: 26,
+    fontWeight: "900",
+    marginBottom: spacing.xs,
+    letterSpacing: 1,
+  },
   notice: { fontSize: 14, marginBottom: spacing.xl, lineHeight: 20 },
   actionBtn: { width: "100%" },
   headerCard: {
     padding: spacing.md,
     marginBottom: spacing.md,
+  },
+  activeHeaderRow: {
+    alignItems: "center",
+    gap: spacing.md,
+  },
+  activeHeaderCopy: {
+    flex: 1,
+    minWidth: 0,
   },
   hunterTitle: { fontSize: 20, fontWeight: "900", letterSpacing: 1 },
   hunterPrompt: { fontSize: 15, lineHeight: 22, marginTop: 4 },

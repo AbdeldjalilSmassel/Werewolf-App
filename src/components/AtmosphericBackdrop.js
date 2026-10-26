@@ -1,10 +1,10 @@
-import React, { useMemo } from "react";
+import React, { memo, useMemo } from "react";
 import { View, StyleSheet, Dimensions } from "react-native";
 import { useTheme } from "../theme";
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
 
-export default function AtmosphericBackdrop({ phase = "twilight" }) {
+function AtmosphericBackdrop({ phase = "twilight" }) {
   const { colors } = useTheme();
 
   // Phase-specific atmospheric lighting palette
@@ -172,6 +172,8 @@ export default function AtmosphericBackdrop({ phase = "twilight" }) {
     </View>
   );
 }
+
+export default memo(AtmosphericBackdrop);
 
 const styles = StyleSheet.create({
   container: {
