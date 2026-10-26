@@ -1,0 +1,485 @@
+import React from "react";
+import { View, Text, Image, StyleSheet, Pressable } from "react-native";
+import { useTheme, getTypography, gothicElevation } from "../theme";
+import { useI18n } from "../i18n";
+import { getRoleById } from "../data/roles";
+import { getRoleCardAsset, CARD_ASPECT_RATIO } from "../data/roleCards";
+
+const SIZES = {
+  hero: { width: 252, height: 378, radius: 14, borderWidth: 2.5 },
+  large: { width: 200, height: 300, radius: 12, borderWidth: 2 },
+  medium: { width: 140, height: 210, radius: 10, borderWidth: 1.75 },
+  roster: { width: 108, height: 162, radius: 9, borderWidth: 1.5 },
+  compact: { width: 84, height: 126, radius: 8, borderWidth: 1.5 },
+  mini: { width: 52, height: 78, radius: 6, borderWidth: 1.2 },
+  fill: { width: "100%", aspectRatio: CARD_ASPECT_RATIO, radius: 12, borderWidth: 2 },
+};
+
+export default function RoleCard({
+  role: roleProp,
+  size = "medium",
+  width: customWidth,
+  faceDown = false,
+  selected = false,
+  disabled = false,
+  showName = true,
+  showFaction = true,
+  badge,
+  statusBadge,
+  onPress,
+  accessibilityLabel,
+  style,
+  testID,
+}) {
+  useTheme();
+  const { t, localize, isRTL } = useI18n();
+  const type = getTypography(isRTL);
+
+  const role = typeof roleProp === "string" ? getRoleById(roleProp) : roleProp;
+  const cardAsset = getRoleCardAsset(role?.id || roleProp);
+
+  const isWerewolf =
+    role?.category === "werewolf" || role?.category === "werewolves";
+
+  const baseDim = SIZES[size] || SIZES.medium;
+  const dim =
+    typeof customWidth === "number"
+      ? {
+          width: customWidth,
+          height: Math.round(customWidth / CARD_ASPECT_RATIO),
+          radius: customWidth >= 180 ? 12 : customWidth >= 110 ? 10 : 8,
+          borderWidth: customWidth >= 180 ? 2 : 1.5,
+        }
+      : baseDim;
+
+  const numericWidth =
+    typeof dim.width === "number"
+      ? dim.width
+      : size === "hero"
+      ? 252
+      : size === "large"
+      ? 200
+      : 150;
+
+  const isSmallCard = numericWidth < 96 || size === "compact" || size === "mini";
+
+  // Collectible dark medieval frame colors
+  const borderColor = faceDown
+    ? "#8A7036"
+    : disabled
+    ? "#4A4238"
+    : isWerewolf
+    ? selected
+      ? "#E63946"
+      : "#9E2A2B"
+    : selected
+    ? "#FDE68A"
+    : "#C5A059";
+
+  const glowStyle = disabled
+    ? gothicElevation.subtle
+    : selected
+    ? isWerewolf
+      ? gothicElevation.crimsonGlow
+      : gothicElevation.goldGlow
+    : gothicElevation.medium;
+
+  const roleName = role ? localize(role.names) : "";
+  const factionLabel = isWerewolf ? t("teamWerewolf") : t("teamVillage");
+  const computedA11yLabel =
+    accessibilityLabel ||
+    (faceDown
+      ? t("tapCardToReveal")
+      : [roleName, factionLabel, badge ? `${badge}` : null]
+          .filter(Boolean)
+          .join(", "));
+
+  const cardContent = (
+    <View
+      style={[
+        styles.cardContainer,
+        {
+          width: dim.width,
+          height: dim.height,
+          aspectRatio: dim.aspectRatio,
+          borderRadius: dim.radius,
+          borderColor,
+          borderWidth: dim.borderWidth,
+          backgroundColor: "#0D0B10",
+        },
+        glowStyle,
+        style,
+      ]}
+      testID={testID}
+      accessible={!onPress}
+      accessibilityRole={!onPress ? "image" : undefined}
+      accessibilityLabel={!onPress ? computedA11yLabel : undefined}
+    >
+      {faceDown ? (
+        // Face-down ornate medieval card back
+        <View style={[styles.cardBack, { borderRadius: Math.max(2, dim.radius - 2) }]}>
+          <View style={styles.backLattice}>
+            <View style={[styles.backInnerBorder, { borderColor: "#8A7036" }]}>
+              <View style={[styles.cornerTL, { borderColor: "#D4AF37" }]} />
+              <View style={[styles.cornerTR, { borderColor: "#D4AF37" }]} />
+              <View style={[styles.cornerBL, { borderColor: "#D4AF37" }]} />
+              <View style={[styles.cornerBR, { borderColor: "#D4AF37" }]} />
+
+              <View style={styles.backSeal}>
+                <View
+                  style={[
+                    styles.backSealRing,
+                    isSmallCard && { width: 32, height: 32, borderRadius: 16 },
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.backSealGlyph,
+                      isSmallCard && { fontSize: 14 },
+                    ]}
+                  >
+                    ⚔
+                  </Text>
+                </View>
+                {!isSmallCard && (
+                  <Text style={[styles.backTitle, type.caption]}>
+                    ◈ THE WEREWOLF ◈
+                  </Text>
+                )}
+              </View>
+            </View>
+          </View>
+        </View>
+      ) : (
+        // Face-up collectible role card
+        <View style={[styles.cardFace, { borderRadius: Math.max(2, dim.radius - 2) }]}>
+          {cardAsset && (
+            <Image
+              source={cardAsset}
+              style={StyleSheet.absoluteFillObject}
+              resizeMode="contain"
+            />
+          )}
+
+          {/* Subtle dim overlay when disabled or eliminated */}
+          {disabled && <View pointerEvents="none" style={styles.disabledOverlay} />}
+
+          {/* Inner beveled hairline border with gothic corner brackets */}
+          <View
+            pointerEvents="none"
+            style={[
+              styles.innerBorder,
+              {
+                top: isSmallCard ? 3 : 5,
+                left: isSmallCard ? 3 : 5,
+                right: isSmallCard ? 3 : 5,
+                bottom: isSmallCard ? 3 : 5,
+                borderColor: disabled
+                  ? "rgba(160, 148, 130, 0.25)"
+                  : isWerewolf
+                  ? "rgba(230, 57, 70, 0.45)"
+                  : "rgba(212, 175, 55, 0.45)",
+                borderRadius: Math.max(2, dim.radius - 4),
+              },
+            ]}
+          >
+            <View
+              style={[
+                styles.cornerTL,
+                {
+                  borderColor: disabled
+                    ? "#6E6254"
+                    : isWerewolf
+                    ? "#E63946"
+                    : "#D4AF37",
+                },
+              ]}
+            />
+            <View
+              style={[
+                styles.cornerTR,
+                {
+                  borderColor: disabled
+                    ? "#6E6254"
+                    : isWerewolf
+                    ? "#E63946"
+                    : "#D4AF37",
+                },
+              ]}
+            />
+            <View
+              style={[
+                styles.cornerBL,
+                {
+                  borderColor: disabled
+                    ? "#6E6254"
+                    : isWerewolf
+                    ? "#E63946"
+                    : "#D4AF37",
+                },
+              ]}
+            />
+            <View
+              style={[
+                styles.cornerBR,
+                {
+                  borderColor: disabled
+                    ? "#6E6254"
+                    : isWerewolf
+                    ? "#E63946"
+                    : "#D4AF37",
+                },
+              ]}
+            />
+          </View>
+
+          {/* Top-left status badge if provided */}
+          {statusBadge !== undefined && statusBadge !== null && (
+            <View style={styles.statusBadge}>{statusBadge}</View>
+          )}
+
+          {/* Top-right quantity/count badge overlay (e.g. x2) */}
+          {badge !== undefined && badge !== null && (
+            <View
+              style={[
+                styles.badge,
+                {
+                  backgroundColor: isWerewolf ? "#8B1E22" : "#8A6D2F",
+                  borderColor: isWerewolf ? "#FF858D" : "#FDE68A",
+                },
+              ]}
+            >
+              <Text style={styles.badgeText}>{badge}</Text>
+            </View>
+          )}
+
+          {/* Restrained bottom nameplate plaque */}
+          {showName && role && !isSmallCard && (
+            <View
+              style={[
+                styles.plaque,
+                {
+                  borderColor: isWerewolf
+                    ? "rgba(230, 57, 70, 0.42)"
+                    : "rgba(212, 175, 55, 0.42)",
+                },
+              ]}
+            >
+              {showFaction && (
+                <Text
+                  style={[
+                    styles.factionText,
+                    type.caption,
+                    {
+                      color: isWerewolf ? "#FF858D" : "#E6C770",
+                      fontSize:
+                        numericWidth >= 220 ? 10 : numericWidth >= 150 ? 9 : 8,
+                    },
+                  ]}
+                  numberOfLines={1}
+                >
+                  ◈ {factionLabel} ◈
+                </Text>
+              )}
+              <Text
+                style={[
+                  styles.roleTitle,
+                  type.card,
+                  {
+                    color: disabled ? "#A89F91" : "#F9F6EE",
+                    fontSize:
+                      numericWidth >= 220
+                        ? 15
+                        : numericWidth >= 150
+                        ? 12.5
+                        : 10.5,
+                    textAlign: "center",
+                  },
+                ]}
+                numberOfLines={1}
+              >
+                {roleName.toUpperCase()}
+              </Text>
+            </View>
+          )}
+        </View>
+      )}
+    </View>
+  );
+
+  if (onPress) {
+    return (
+      <Pressable
+        onPress={onPress}
+        accessibilityRole="button"
+        accessibilityLabel={computedA11yLabel}
+        style={({ pressed }) => [
+          styles.pressable,
+          dim.width === "100%" && { width: "100%" },
+          pressed && styles.pressed,
+        ]}
+      >
+        {cardContent}
+      </Pressable>
+    );
+  }
+
+  return cardContent;
+}
+
+const styles = StyleSheet.create({
+  pressable: {
+    alignSelf: "center",
+  },
+  pressed: {
+    opacity: 0.92,
+    transform: [{ scale: 0.985 }],
+  },
+  cardContainer: {
+    position: "relative",
+    overflow: "hidden",
+  },
+  cardFace: {
+    flex: 1,
+    position: "relative",
+    overflow: "hidden",
+    backgroundColor: "#0D0B10",
+  },
+  disabledOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: "rgba(10, 8, 12, 0.38)",
+  },
+  innerBorder: {
+    position: "absolute",
+    borderWidth: 1,
+  },
+  cornerTL: {
+    position: "absolute",
+    top: 2,
+    left: 2,
+    width: 6,
+    height: 6,
+    borderTopWidth: 1.5,
+    borderLeftWidth: 1.5,
+  },
+  cornerTR: {
+    position: "absolute",
+    top: 2,
+    right: 2,
+    width: 6,
+    height: 6,
+    borderTopWidth: 1.5,
+    borderRightWidth: 1.5,
+  },
+  cornerBL: {
+    position: "absolute",
+    bottom: 2,
+    left: 2,
+    width: 6,
+    height: 6,
+    borderBottomWidth: 1.5,
+    borderLeftWidth: 1.5,
+  },
+  cornerBR: {
+    position: "absolute",
+    bottom: 2,
+    right: 2,
+    width: 6,
+    height: 6,
+    borderBottomWidth: 1.5,
+    borderRightWidth: 1.5,
+  },
+  plaque: {
+    position: "absolute",
+    bottom: 6,
+    left: 6,
+    right: 6,
+    backgroundColor: "rgba(10, 8, 14, 0.86)",
+    borderRadius: 6,
+    borderWidth: 1,
+    paddingVertical: 3.5,
+    paddingHorizontal: 6,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  factionText: {
+    letterSpacing: 0.8,
+    fontWeight: "800",
+    textTransform: "uppercase",
+  },
+  roleTitle: {
+    fontWeight: "900",
+    letterSpacing: 0.8,
+    marginTop: 1,
+  },
+  badge: {
+    position: "absolute",
+    top: 7,
+    right: 7,
+    minWidth: 26,
+    height: 26,
+    borderRadius: 13,
+    borderWidth: 1.5,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 6,
+    zIndex: 10,
+  },
+  badgeText: {
+    color: "#FFFFFF",
+    fontSize: 12,
+    fontWeight: "900",
+  },
+  statusBadge: {
+    position: "absolute",
+    top: 7,
+    left: 7,
+    zIndex: 10,
+  },
+  // Card Back styles
+  cardBack: {
+    flex: 1,
+    backgroundColor: "#120E17",
+    padding: 6,
+  },
+  backLattice: {
+    flex: 1,
+    backgroundColor: "#1A1524",
+    borderRadius: 6,
+    padding: 6,
+  },
+  backInnerBorder: {
+    flex: 1,
+    borderWidth: 1.5,
+    borderRadius: 4,
+    position: "relative",
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "rgba(10, 8, 14, 0.7)",
+  },
+  backSeal: {
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+  },
+  backSealRing: {
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    borderWidth: 2,
+    borderColor: "#D4AF37",
+    backgroundColor: "rgba(212, 175, 55, 0.12)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  backSealGlyph: {
+    fontSize: 22,
+    color: "#FDE68A",
+  },
+  backTitle: {
+    color: "#D4AF37",
+    fontWeight: "800",
+    letterSpacing: 1.5,
+    fontSize: 10,
+  },
+});

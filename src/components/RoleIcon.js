@@ -1,39 +1,15 @@
 import React from "react";
-import { View, Text, Image, StyleSheet } from "react-native";
+import { View, Image, StyleSheet } from "react-native";
+import { ROLE_CARD_ASSETS, CARD_ASPECT_RATIO } from "../data/roleCards";
 
-export const ROLE_ASSETS = {
-  werewolf: require("../../design-assets/werewolf-icon/werewolf-icon.png"),
-  seer: require("../../design-assets/role-icons/seer.png"),
-  doctor: require("../../design-assets/role-icons/protector.png"),
-  protector: require("../../design-assets/role-icons/protector.png"),
-  witch: require("../../design-assets/role-icons/witch.png"),
-  hunter: require("../../design-assets/role-icons/hunter.png"),
-  cupid: require("../../design-assets/role-icons/cupid.png"),
-};
+export const ROLE_ASSETS = ROLE_CARD_ASSETS;
 
-export const WEREWOLF_ICON = ROLE_ASSETS.werewolf;
-export const SEER_ICON = ROLE_ASSETS.seer;
-export const PROTECTOR_ICON = ROLE_ASSETS.doctor;
-export const WITCH_ICON = ROLE_ASSETS.witch;
-export const HUNTER_ICON = ROLE_ASSETS.hunter;
-export const CUPID_ICON = ROLE_ASSETS.cupid;
-
-// Outermost radial bounds in 1024x1024 canvas for circular containers (RoleEmblem):
-// Scaled so every role sits with ~3.5px margin inside a 96px circle (radius 48px).
-const CIRCULAR_SCALE_FACTORS = {
-  werewolf: 1.04,
-  seer: 1.06,
-  doctor: 1.10,
-  protector: 1.10,
-  witch: 1.08,
-  hunter: 0.85,
-  cupid: 0.82,
-};
-
-// Rectangular/square scale factor: All 6 assets have Cartesian bounds ~430px (84.4%).
-// A 1.07x multiplier expands visible artwork to ~90-92% of the container,
-// leaving 1.2-1.8px safe margin inside small slots (26px/30px/42px) without collision.
-const RECTANGULAR_SCALE_FACTOR = 1.07;
+export const WEREWOLF_ICON = ROLE_CARD_ASSETS.werewolf;
+export const SEER_ICON = ROLE_CARD_ASSETS.seer;
+export const PROTECTOR_ICON = ROLE_CARD_ASSETS.doctor;
+export const WITCH_ICON = ROLE_CARD_ASSETS.witch;
+export const HUNTER_ICON = ROLE_CARD_ASSETS.hunter;
+export const CUPID_ICON = ROLE_CARD_ASSETS.cupid;
 
 const TEXT_STYLE_KEYS = new Set([
   "fontSize",
@@ -57,123 +33,103 @@ function extractViewStyle(styleObj) {
   if (!styleObj) return {};
   const viewStyle = {};
   for (const key of Object.keys(styleObj)) {
-    if (!TEXT_STYLE_KEYS.has(key)) {
+    if (!TEXT_STYLE_KEYS.has(key) && key !== "borderRadius") {
       viewStyle[key] = styleObj[key];
     }
   }
   return viewStyle;
 }
 
-export function resolveRoleImage(role, icon) {
-  const targetIcon = icon !== undefined ? icon : role?.icon;
+export function resolveRoleImage(role, icon, roleIdProp) {
+  const targetIcon = icon !== undefined ? icon : role?.card || role?.icon;
+  const effectiveRoleId =
+    role?.id || (typeof role === "string" ? role : roleIdProp) || null;
 
-  // Direct asset object or require number
+  if (effectiveRoleId && ROLE_CARD_ASSETS[effectiveRoleId]) {
+    return {
+      source: ROLE_CARD_ASSETS[effectiveRoleId],
+      roleId: effectiveRoleId,
+      isCardArtwork: true,
+    };
+  }
+
   if (
     typeof targetIcon === "number" ||
-    (targetIcon && typeof targetIcon === "object" && (targetIcon.uri || targetIcon.testUri))
+    (targetIcon &&
+      typeof targetIcon === "object" &&
+      (targetIcon.uri || targetIcon.testUri))
   ) {
-    // If targetIcon matches one of our known constants, resolve roleId for scale adjustments
-    let roleId = role?.id || null;
+    let roleId = effectiveRoleId;
     if (!roleId) {
-      for (const [id, asset] of Object.entries(ROLE_ASSETS)) {
+      for (const [id, asset] of Object.entries(ROLE_CARD_ASSETS)) {
         if (targetIcon === asset) {
           roleId = id;
           break;
         }
       }
     }
-    return { source: targetIcon, roleId };
+    return { source: targetIcon, roleId, isCardArtwork: true };
   }
 
-  // Known role ID
-  if (role?.id && ROLE_ASSETS[role.id]) {
-    return { source: ROLE_ASSETS[role.id], roleId: role.id };
-  }
-
-  // Fallback match by known emoji or asset reference
-  if (targetIcon === "🐺" || targetIcon === WEREWOLF_ICON) {
-    return { source: ROLE_ASSETS.werewolf, roleId: "werewolf" };
-  }
-  if ((targetIcon === "🔮" && (!role || role.id === "seer")) || targetIcon === SEER_ICON) {
-    return { source: ROLE_ASSETS.seer, roleId: "seer" };
-  }
-  if ((targetIcon === "🛡️" && (!role || role.id === "doctor")) || targetIcon === PROTECTOR_ICON) {
-    return { source: ROLE_ASSETS.doctor, roleId: "doctor" };
-  }
-  if ((targetIcon === "🧪" && (!role || role.id === "witch")) || targetIcon === WITCH_ICON) {
-    return { source: ROLE_ASSETS.witch, roleId: "witch" };
-  }
-  if ((targetIcon === "🏹" && (!role || role.id === "hunter")) || targetIcon === HUNTER_ICON) {
-    return { source: ROLE_ASSETS.hunter, roleId: "hunter" };
-  }
-  if ((targetIcon === "💘" && (!role || role.id === "cupid")) || targetIcon === CUPID_ICON) {
-    return { source: ROLE_ASSETS.cupid, roleId: "cupid" };
-  }
-
-  return null;
+  return {
+    source: ROLE_CARD_ASSETS.werewolf,
+    roleId: "werewolf",
+    isCardArtwork: true,
+  };
 }
 
 export default function RoleIcon({
   role,
+  roleId,
   icon,
-  size = 24,
-  isCircular = false,
+  size = 44,
   style,
-  resizeMode = "contain",
 }) {
-  const imageInfo = resolveRoleImage(role, icon);
-
-  if (imageInfo) {
-    const flattened = StyleSheet.flatten(style) || {};
-    const containerWidth =
-      typeof flattened.width === "number" ? flattened.width : size;
-    const containerHeight =
-      typeof flattened.height === "number"
-        ? flattened.height
-        : typeof flattened.width === "number"
-        ? flattened.width
-        : size;
-
-    const baseDimension = Math.min(containerWidth, containerHeight);
-    const circular =
-      isCircular ||
-      (flattened.borderRadius && flattened.borderRadius >= baseDimension / 2);
-
-    const scaleFactor = circular
-      ? CIRCULAR_SCALE_FACTORS[imageInfo.roleId] || 1.0
-      : RECTANGULAR_SCALE_FACTOR;
-
-    const imageSize = Math.round(baseDimension * scaleFactor);
-    const viewStyle = extractViewStyle(flattened);
-
-    return (
-      <View
-        style={[
-          styles.imageContainer,
-          {
-            width: containerWidth,
-            height: containerHeight,
-          },
-          viewStyle,
-        ]}
-      >
-        <Image
-          source={imageInfo.source}
-          style={{ width: imageSize, height: imageSize }}
-          resizeMode={resizeMode}
-        />
-      </View>
+  const imageInfo = resolveRoleImage(role, icon, roleId);
+  const flattened = StyleSheet.flatten(style) || {};
+  const cardWidth =
+    typeof flattened.width === "number"
+      ? flattened.width
+      : Math.max(36, Math.round(size));
+  const cardHeight = Math.round(cardWidth / CARD_ASPECT_RATIO);
+  const isWerewolf =
+    role?.category === "werewolf" ||
+    role?.category === "werewolves" ||
+    ["werewolf", "fatherWolf", "blackWolf", "mysticWolf"].includes(
+      imageInfo?.roleId
     );
-  }
+  const borderColor = isWerewolf ? "#9E2A2B" : "#C5A059";
+  const viewStyle = extractViewStyle(flattened);
 
-  const targetIcon = icon !== undefined ? icon : role?.icon;
-  return <Text style={style}>{targetIcon}</Text>;
+  return (
+    <View
+      style={[
+        styles.cardFrame,
+        viewStyle,
+        {
+          width: cardWidth,
+          height: cardHeight,
+          borderRadius: Math.max(5, Math.round(cardWidth * 0.12)),
+          borderColor,
+        },
+      ]}
+    >
+      <Image
+        source={imageInfo.source}
+        style={StyleSheet.absoluteFillObject}
+        resizeMode="contain"
+      />
+    </View>
+  );
 }
 
 const styles = StyleSheet.create({
-  imageContainer: {
+  cardFrame: {
+    position: "relative",
+    overflow: "hidden",
+    backgroundColor: "#0D0B10",
+    borderWidth: 1.5,
     alignItems: "center",
     justifyContent: "center",
   },
 });
-
