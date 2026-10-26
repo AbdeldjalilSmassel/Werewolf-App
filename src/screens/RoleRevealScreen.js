@@ -18,6 +18,7 @@ import {
 } from "../theme";
 import { useI18n } from "../i18n";
 import { useGame } from "../context/GameContext";
+import { ASSIGNMENT_MODES } from "../game/validation";
 import { getRoleById } from "../data/roles";
 import ScreenContainer from "../components/ScreenContainer";
 import GameButton from "../components/GameButton";
@@ -41,6 +42,7 @@ export default function RoleRevealScreen({ navigation }) {
   const faceDownWidth = Math.min(220, Math.max(180, Math.round(screenWidth * 0.54)));
 
   const {
+    setup,
     assignments,
     currentAssignment,
     currentPlayerIndex,
@@ -147,7 +149,11 @@ export default function RoleRevealScreen({ navigation }) {
   const handleRestart = () => {
     setRestartVisible(false);
     resetGame();
-    navigation.replace("DistributionConfirmation");
+    navigation.replace(
+      setup?.assignmentMode === ASSIGNMENT_MODES.MANUAL
+        ? "ManualRoleAssignment"
+        : "DistributionConfirmation",
+    );
   };
 
   const handleLeave = () => {

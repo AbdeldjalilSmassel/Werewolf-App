@@ -214,6 +214,16 @@ export default function DistributionConfirmationScreen({ navigation }) {
           size="large"
           hasOrnaments
         />
+        {setup.collectPlayerNames && (
+          <GameButton
+            label={t("assignRolesManually")}
+            onPress={() => navigation.navigate("ManualRoleAssignment")}
+            disabled={!validation.valid}
+            variant="iron"
+            size="regular"
+            style={{ marginTop: spacing.xs }}
+          />
+        )}
         <GameButton
           label={t("editSetup")}
           onPress={() => navigation.goBack()}

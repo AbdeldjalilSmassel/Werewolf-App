@@ -4,6 +4,7 @@ import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import MainScreen from "../screens/MainScreen";
 import GameSetupScreen from "../screens/GameSetupScreen";
 import DistributionConfirmationScreen from "../screens/DistributionConfirmationScreen";
+import ManualRoleAssignmentScreen from "../screens/ManualRoleAssignmentScreen";
 import RoleRevealScreen from "../screens/RoleRevealScreen";
 import CompletionScreen from "../screens/CompletionScreen";
 import RoleInformationScreen from "../screens/RoleInformationScreen";
@@ -16,7 +17,7 @@ const Stack = createNativeStackNavigator();
 export default function RootNavigator() {
   return (
     <Stack.Navigator
-      screenOptions={{ headerShown: false }}
+      screenOptions={{ headerShown: false, animation: "fade_from_bottom" }}
       initialRouteName="Main"
     >
       <Stack.Screen name="Main" component={MainScreen} />
@@ -30,6 +31,10 @@ export default function RootNavigator() {
       <Stack.Screen
         name="DistributionConfirmation"
         component={DistributionConfirmationScreen}
+      />
+      <Stack.Screen
+        name="ManualRoleAssignment"
+        component={ManualRoleAssignmentScreen}
       />
       {/* gestureEnabled disabled during the reveal flow: back-swiping mid-reveal
           could expose the previous player's role or skip the hide step. */}
