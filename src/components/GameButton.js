@@ -1,9 +1,9 @@
-import React from "react";
+import React, { memo } from "react";
 import { Pressable, Text, StyleSheet, ActivityIndicator, View } from "react-native";
 import { useTheme, getTypography, gothicBorders, gothicElevation } from "../theme";
 import { useI18n } from "../i18n";
 
-export default function GameButton({
+function GameButton({
   label,
   onPress,
   disabled = false,
@@ -56,6 +56,7 @@ export default function GameButton({
     <Pressable
       onPress={onPress}
       disabled={disabled || loading}
+      hitSlop={4}
       style={({ pressed }) => [
         styles.button,
         {
@@ -101,6 +102,8 @@ export default function GameButton({
     </Pressable>
   );
 }
+
+export default memo(GameButton);
 
 const styles = StyleSheet.create({
   button: {

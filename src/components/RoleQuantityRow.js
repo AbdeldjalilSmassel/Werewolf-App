@@ -1,33 +1,34 @@
-import React from "react";
-import { View, Text, StyleSheet, Pressable, useWindowDimensions } from "react-native";
+import React, { memo, useCallback } from "react";
+import { View, Text, StyleSheet, Pressable, Dimensions } from "react-native";
 import {
   useTheme,
   spacing,
   getTypography,
   gothicBorders,
-  gothicElevation,
 } from "../theme";
 import { useI18n } from "../i18n";
 import RoleCard from "./RoleCard";
 
 const COLUMN_GAP = 12;
+const DEFAULT_SCREEN_WIDTH = Dimensions.get("window").width;
 
-export default function RoleQuantityRow({
+function RoleQuantityRow({
   role,
   quantity,
   cardWidth: propCardWidth,
   isAutoFallback = false,
   onIncrement,
   onDecrement,
+  onIncrementRole,
+  onDecrementRole,
   incrementDisabled,
   onInfoPress,
 }) {
   const { colors } = useTheme();
   const { t, localize, isRTL } = useI18n();
   const type = getTypography(isRTL);
-  const { width: screenWidth } = useWindowDimensions();
 
-  const availableWidth = Math.max(280, screenWidth - spacing.lg * 2);
+  const availableWidth = Math.max(280, DEFAULT_SCREEN_WIDTH - spacing.lg * 2);
   const cardWidth =
     propCardWidth || Math.floor((availableWidth - COLUMN_GAP) / 2);
 
@@ -40,10 +41,30 @@ export default function RoleQuantityRow({
     : colors.selectedSurface || "#221D15";
   const activeBadgeBg = isWolf ? "#8B1E22" : "#8A6D2F";
 
+  const handleInfo = useCallback(() => {
+    if (onInfoPress) onInfoPress(role);
+  }, [onInfoPress, role]);
+
+  const handleInc = useCallback(() => {
+    if (onIncrementRole) {
+      onIncrementRole(role.id);
+    } else if (onIncrement) {
+      onIncrement();
+    }
+  }, [onIncrementRole, onIncrement, role.id]);
+
+  const handleDec = useCallback(() => {
+    if (onDecrementRole) {
+      onDecrementRole(role.id);
+    } else if (onDecrement) {
+      onDecrement();
+    }
+  }, [onDecrementRole, onDecrement, role.id]);
+
   const infoBadge = (
     <Pressable
-      onPress={() => onInfoPress && onInfoPress(role)}
-      hitSlop={6}
+      onPress={handleInfo}
+      hitSlop={8}
       accessibilityRole="button"
       accessibilityLabel={`${localize(role.names)} info`}
       style={[
@@ -73,7 +94,7 @@ export default function RoleQuantityRow({
         disabled={!isSelected}
         badge={isSelected ? `×${quantity}` : null}
         statusBadge={infoBadge}
-        onPress={() => onInfoPress && onInfoPress(role)}
+        onPress={handleInfo}
       />
 
       {/* Compact secondary control bar beneath the card */}
@@ -89,7 +110,7 @@ export default function RoleQuantityRow({
       >
         {isAutoFallback ? (
           <Pressable
-            onPress={() => onInfoPress && onInfoPress(role)}
+            onPress={handleInfo}
             style={[
               styles.autoFallbackBar,
               { flexDirection: isRTL ? "row-reverse" : "row" },
@@ -130,8 +151,9 @@ export default function RoleQuantityRow({
         ) : (
           <>
             <Pressable
-              onPress={onDecrement}
+              onPress={handleDec}
               disabled={quantity <= 0}
+              hitSlop={6}
               accessibilityRole="button"
               accessibilityLabel={`Decrease ${localize(role.names)}`}
               style={({ pressed }) => [
@@ -149,7 +171,7 @@ export default function RoleQuantityRow({
             </Pressable>
 
             <Pressable
-              onPress={() => onInfoPress && onInfoPress(role)}
+              onPress={handleInfo}
               style={styles.countCenter}
             >
               <View
@@ -178,8 +200,9 @@ export default function RoleQuantityRow({
             </Pressable>
 
             <Pressable
-              onPress={onIncrement}
+              onPress={handleInc}
               disabled={incrementDisabled}
+              hitSlop={6}
               accessibilityRole="button"
               accessibilityLabel={`Increase ${localize(role.names)}`}
               style={({ pressed }) => [
@@ -208,6 +231,8 @@ export default function RoleQuantityRow({
     </View>
   );
 }
+
+export default memo(RoleQuantityRow);
 
 const styles = StyleSheet.create({
   gridItem: {

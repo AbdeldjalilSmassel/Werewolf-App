@@ -1,6 +1,6 @@
-import React from "react";
+import React, { memo } from "react";
 import { View, Text, Image, StyleSheet, Pressable } from "react-native";
-import { useTheme, getTypography, gothicElevation } from "../theme";
+import { getTypography, gothicElevation } from "../theme";
 import { useI18n } from "../i18n";
 import { getRoleById } from "../data/roles";
 import {
@@ -25,7 +25,7 @@ const SIZES = {
   },
 };
 
-export default function RoleCard({
+function RoleCard({
   role: roleProp,
   size = "medium",
   width: customWidth,
@@ -41,7 +41,6 @@ export default function RoleCard({
   style,
   testID,
 }) {
-  useTheme();
   const { t, localize, isRTL } = useI18n();
   const type = getTypography(isRTL);
 
@@ -200,6 +199,7 @@ export default function RoleCard({
             {cardAsset && (
               <Image
                 source={cardAsset}
+                fadeDuration={0}
                 style={[
                   styles.artworkImage,
                   cardMeta.imageScale && cardMeta.imageScale !== 1
@@ -378,6 +378,8 @@ export default function RoleCard({
 
   return cardContent;
 }
+
+export default memo(RoleCard);
 
 const styles = StyleSheet.create({
   pressable: {
