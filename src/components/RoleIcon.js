@@ -1,6 +1,10 @@
 import React from "react";
 import { View, Image, StyleSheet } from "react-native";
-import { ROLE_CARD_ASSETS, CARD_ASPECT_RATIO } from "../data/roleCards";
+import {
+  ROLE_CARD_ASSETS,
+  CARD_ASPECT_RATIO,
+  getRoleCardMeta,
+} from "../data/roleCards";
 
 export const ROLE_ASSETS = ROLE_CARD_ASSETS;
 
@@ -99,6 +103,7 @@ export default function RoleIcon({
       imageInfo?.roleId
     );
   const borderColor = isWerewolf ? "#9E2A2B" : "#C5A059";
+  const cardMeta = getRoleCardMeta(imageInfo?.roleId);
   const viewStyle = extractViewStyle(flattened);
 
   return (
@@ -111,12 +116,13 @@ export default function RoleIcon({
           height: cardHeight,
           borderRadius: Math.max(5, Math.round(cardWidth * 0.12)),
           borderColor,
+          backgroundColor: cardMeta.backgroundColor || "#0D0B10",
         },
       ]}
     >
       <Image
         source={imageInfo.source}
-        style={StyleSheet.absoluteFillObject}
+        style={styles.cardImage}
         resizeMode="contain"
       />
     </View>
@@ -131,5 +137,9 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     alignItems: "center",
     justifyContent: "center",
+  },
+  cardImage: {
+    width: "100%",
+    height: "100%",
   },
 });

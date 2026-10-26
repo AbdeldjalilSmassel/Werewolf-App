@@ -3,7 +3,11 @@ import { View, Text, Image, StyleSheet, Pressable } from "react-native";
 import { useTheme, getTypography, gothicElevation } from "../theme";
 import { useI18n } from "../i18n";
 import { getRoleById } from "../data/roles";
-import { getRoleCardAsset, CARD_ASPECT_RATIO } from "../data/roleCards";
+import {
+  getRoleCardAsset,
+  getRoleCardMeta,
+  CARD_ASPECT_RATIO,
+} from "../data/roleCards";
 
 const SIZES = {
   hero: { width: 252, height: 378, radius: 14, borderWidth: 2.5 },
@@ -12,7 +16,12 @@ const SIZES = {
   roster: { width: 108, height: 162, radius: 9, borderWidth: 1.5 },
   compact: { width: 84, height: 126, radius: 8, borderWidth: 1.5 },
   mini: { width: 52, height: 78, radius: 6, borderWidth: 1.2 },
-  fill: { width: "100%", aspectRatio: CARD_ASPECT_RATIO, radius: 12, borderWidth: 2 },
+  fill: {
+    width: "100%",
+    aspectRatio: CARD_ASPECT_RATIO,
+    radius: 12,
+    borderWidth: 2,
+  },
 };
 
 export default function RoleCard({
@@ -36,7 +45,10 @@ export default function RoleCard({
   const type = getTypography(isRTL);
 
   const role = typeof roleProp === "string" ? getRoleById(roleProp) : roleProp;
-  const cardAsset = getRoleCardAsset(role?.id || roleProp);
+  const resolvedRoleId =
+    role?.id || (typeof roleProp === "string" ? roleProp : null);
+  const cardAsset = getRoleCardAsset(resolvedRoleId || roleProp);
+  const cardMeta = getRoleCardMeta(resolvedRoleId);
 
   const isWerewolf =
     role?.category === "werewolf" || role?.category === "werewolves";
@@ -62,6 +74,7 @@ export default function RoleCard({
       : 150;
 
   const isSmallCard = numericWidth < 96 || size === "compact" || size === "mini";
+  const shouldShowFooter = Boolean(showName && role && !isSmallCard);
 
   // Collectible dark medieval frame colors
   const borderColor = faceDown
@@ -117,7 +130,12 @@ export default function RoleCard({
     >
       {faceDown ? (
         // Face-down ornate medieval card back
-        <View style={[styles.cardBack, { borderRadius: Math.max(2, dim.radius - 2) }]}>
+        <View
+          style={[
+            styles.cardBack,
+            { borderRadius: Math.max(2, dim.radius - 2) },
+          ]}
+        >
           <View style={styles.backLattice}>
             <View style={[styles.backInnerBorder, { borderColor: "#8A7036" }]}>
               <View style={[styles.cornerTL, { borderColor: "#D4AF37" }]} />
@@ -151,18 +169,89 @@ export default function RoleCard({
           </View>
         </View>
       ) : (
-        // Face-up collectible role card
-        <View style={[styles.cardFace, { borderRadius: Math.max(2, dim.radius - 2) }]}>
-          {cardAsset && (
-            <Image
-              source={cardAsset}
-              style={StyleSheet.absoluteFillObject}
-              resizeMode="contain"
-            />
-          )}
+        // Face-up collectible role card with dedicated non-overlapping artwork viewport + footer
+        <View
+          style={[
+            styles.cardFace,
+            { borderRadius: Math.max(2, dim.radius - 2) },
+          ]}
+        >
+          <View
+            style={[
+              styles.artworkViewport,
+              {
+                backgroundColor: cardMeta.backgroundColor || "#0D0B10",
+              },
+            ]}
+          >
+            {cardAsset && (
+              <Image
+                source={cardAsset}
+                style={[
+                  styles.artworkImage,
+                  cardMeta.imageScale && cardMeta.imageScale !== 1
+                    ? { transform: [{ scale: cardMeta.imageScale }] }
+                    : null,
+                ]}
+                resizeMode="contain"
+              />
+            )}
 
-          {/* Subtle dim overlay when disabled or eliminated */}
-          {disabled && <View pointerEvents="none" style={styles.disabledOverlay} />}
+            {/* Subtle dim overlay when disabled or eliminated */}
+            {disabled && (
+              <View pointerEvents="none" style={styles.disabledOverlay} />
+            )}
+          </View>
+
+          {/* Non-overlapping integrated bottom nameplate plaque */}
+          {shouldShowFooter && (
+            <View
+              style={[
+                styles.plaque,
+                {
+                  borderTopColor: isWerewolf
+                    ? "rgba(230, 57, 70, 0.5)"
+                    : "rgba(212, 175, 55, 0.5)",
+                },
+              ]}
+            >
+              {showFaction && (
+                <Text
+                  style={[
+                    styles.factionText,
+                    type.caption,
+                    {
+                      color: isWerewolf ? "#FF858D" : "#E6C770",
+                      fontSize:
+                        numericWidth >= 220 ? 9.5 : numericWidth >= 150 ? 8.5 : 7.5,
+                    },
+                  ]}
+                  numberOfLines={1}
+                >
+                  ◈ {factionLabel} ◈
+                </Text>
+              )}
+              <Text
+                style={[
+                  styles.roleTitle,
+                  type.card,
+                  {
+                    color: disabled ? "#A89F91" : "#F9F6EE",
+                    fontSize:
+                      numericWidth >= 220
+                        ? 14
+                        : numericWidth >= 150
+                        ? 12
+                        : 10,
+                    textAlign: "center",
+                  },
+                ]}
+                numberOfLines={1}
+              >
+                {roleName.toUpperCase()}
+              </Text>
+            </View>
+          )}
 
           {/* Inner beveled hairline border with gothic corner brackets */}
           <View
@@ -170,15 +259,15 @@ export default function RoleCard({
             style={[
               styles.innerBorder,
               {
-                top: isSmallCard ? 3 : 5,
-                left: isSmallCard ? 3 : 5,
-                right: isSmallCard ? 3 : 5,
-                bottom: isSmallCard ? 3 : 5,
+                top: isSmallCard ? 3 : 4,
+                left: isSmallCard ? 3 : 4,
+                right: isSmallCard ? 3 : 4,
+                bottom: isSmallCard ? 3 : 4,
                 borderColor: disabled
                   ? "rgba(160, 148, 130, 0.25)"
                   : isWerewolf
-                  ? "rgba(230, 57, 70, 0.45)"
-                  : "rgba(212, 175, 55, 0.45)",
+                  ? "rgba(230, 57, 70, 0.42)"
+                  : "rgba(212, 175, 55, 0.42)",
                 borderRadius: Math.max(2, dim.radius - 4),
               },
             ]}
@@ -252,56 +341,6 @@ export default function RoleCard({
               <Text style={styles.badgeText}>{badge}</Text>
             </View>
           )}
-
-          {/* Restrained bottom nameplate plaque */}
-          {showName && role && !isSmallCard && (
-            <View
-              style={[
-                styles.plaque,
-                {
-                  borderColor: isWerewolf
-                    ? "rgba(230, 57, 70, 0.42)"
-                    : "rgba(212, 175, 55, 0.42)",
-                },
-              ]}
-            >
-              {showFaction && (
-                <Text
-                  style={[
-                    styles.factionText,
-                    type.caption,
-                    {
-                      color: isWerewolf ? "#FF858D" : "#E6C770",
-                      fontSize:
-                        numericWidth >= 220 ? 10 : numericWidth >= 150 ? 9 : 8,
-                    },
-                  ]}
-                  numberOfLines={1}
-                >
-                  ◈ {factionLabel} ◈
-                </Text>
-              )}
-              <Text
-                style={[
-                  styles.roleTitle,
-                  type.card,
-                  {
-                    color: disabled ? "#A89F91" : "#F9F6EE",
-                    fontSize:
-                      numericWidth >= 220
-                        ? 15
-                        : numericWidth >= 150
-                        ? 12.5
-                        : 10.5,
-                    textAlign: "center",
-                  },
-                ]}
-                numberOfLines={1}
-              >
-                {roleName.toUpperCase()}
-              </Text>
-            </View>
-          )}
         </View>
       )}
     </View>
@@ -341,13 +380,28 @@ const styles = StyleSheet.create({
   },
   cardFace: {
     flex: 1,
+    width: "100%",
+    height: "100%",
+    flexDirection: "column",
     position: "relative",
     overflow: "hidden",
     backgroundColor: "#0D0B10",
   },
+  artworkViewport: {
+    flex: 1,
+    width: "100%",
+    position: "relative",
+    overflow: "hidden",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  artworkImage: {
+    width: "100%",
+    height: "100%",
+  },
   disabledOverlay: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: "rgba(10, 8, 12, 0.38)",
+    backgroundColor: "rgba(10, 8, 12, 0.36)",
   },
   innerBorder: {
     position: "absolute",
@@ -390,14 +444,10 @@ const styles = StyleSheet.create({
     borderRightWidth: 1.5,
   },
   plaque: {
-    position: "absolute",
-    bottom: 6,
-    left: 6,
-    right: 6,
-    backgroundColor: "rgba(10, 8, 14, 0.86)",
-    borderRadius: 6,
-    borderWidth: 1,
-    paddingVertical: 3.5,
+    width: "100%",
+    backgroundColor: "#0E0B12",
+    borderTopWidth: 1,
+    paddingVertical: 4,
     paddingHorizontal: 6,
     alignItems: "center",
     justifyContent: "center",
@@ -410,7 +460,7 @@ const styles = StyleSheet.create({
   roleTitle: {
     fontWeight: "900",
     letterSpacing: 0.8,
-    marginTop: 1,
+    marginTop: 0.5,
   },
   badge: {
     position: "absolute",
