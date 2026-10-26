@@ -97,11 +97,11 @@ export default function DaybreakView({ gameState, onProceedToDiscussion }) {
                     styles.playerChip,
                     {
                       backgroundColor: isSelected
-                        ? "rgba(212, 175, 55, 0.25)"
+                        ? (colors.selectedSurface || colors.surfaceElevated)
                         : colors.surface,
                       borderColor: isSelected ? colors.primary : colors.border,
                     },
-                    isSelected && gothicElevation.goldGlow,
+                    
                   ]}
                 >
                   <Text
@@ -394,7 +394,7 @@ const styles = StyleSheet.create({
     borderRadius: 36,
     borderWidth: 2,
     borderColor: "#D4AF37",
-    backgroundColor: "rgba(212, 175, 55, 0.12)",
+    backgroundColor: "#221D15",
     alignItems: "center",
     justifyContent: "center",
     marginBottom: spacing.xs,
@@ -417,7 +417,7 @@ const styles = StyleSheet.create({
     marginTop: spacing.xs,
     paddingHorizontal: spacing.sm,
     paddingVertical: spacing.xs,
-    backgroundColor: "rgba(212, 175, 55, 0.1)",
+    backgroundColor: "#1E1912",
     borderRadius: gothicBorders.radii.subtle,
     borderWidth: 1,
     borderColor: "rgba(212, 175, 55, 0.3)",
@@ -445,7 +445,7 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     borderWidth: 1,
     borderColor: "#E63946",
-    backgroundColor: "rgba(158, 42, 43, 0.2)",
+    backgroundColor: "#281519",
     alignItems: "center",
     justifyContent: "center",
   },

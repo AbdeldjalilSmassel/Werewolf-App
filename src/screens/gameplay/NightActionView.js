@@ -254,7 +254,7 @@ export default function NightActionView({
                   style={[
                     styles.playerBadge,
                     {
-                      backgroundColor: "rgba(158, 42, 43, 0.25)",
+                      backgroundColor: (colors.selectedCrimsonSurface || colors.surfaceElevated),
                       borderColor: colors.danger,
                     },
                   ]}
@@ -280,12 +280,12 @@ export default function NightActionView({
                     styles.playerCard,
                     {
                       backgroundColor: isSelected
-                        ? "rgba(158, 42, 43, 0.3)"
+                        ? (colors.selectedCrimsonSurface || colors.surfaceElevated)
                         : colors.surface,
                       borderColor: isSelected ? colors.danger : colors.border,
                       flexDirection: isRTL ? "row-reverse" : "row",
                     },
-                    isSelected && gothicElevation.crimsonGlow,
+                    
                   ]}
                 >
                   <Text style={styles.playerAvatar}>👤</Text>
@@ -327,12 +327,12 @@ export default function NightActionView({
                     styles.playerCard,
                     {
                       backgroundColor: isSelected
-                        ? "rgba(212, 175, 55, 0.25)"
+                        ? (colors.selectedSurface || colors.surfaceElevated)
                         : colors.surface,
                       borderColor: isSelected ? colors.primary : colors.border,
                       flexDirection: isRTL ? "row-reverse" : "row",
                     },
-                    isSelected && gothicElevation.goldGlow,
+                    
                   ]}
                 >
                   <Text style={styles.playerAvatar}>👤</Text>
@@ -429,7 +429,7 @@ export default function NightActionView({
               styles.infoBox,
               {
                 backgroundColor: wolfVictim
-                  ? "rgba(158, 42, 43, 0.2)"
+                  ? (colors.selectedCrimsonSurface || colors.surfaceElevated)
                   : colors.surfaceVariant,
                 borderColor: wolfVictim ? colors.danger : colors.border,
                 flexDirection: isRTL ? "row-reverse" : "row",
@@ -526,7 +526,7 @@ export default function NightActionView({
                             styles.smallPlayerRow,
                             {
                               backgroundColor: isPoisoned
-                                ? "rgba(158, 42, 43, 0.35)"
+                                ? (colors.selectedCrimsonSurface || colors.surfaceElevated)
                                 : colors.surfaceVariant,
                               borderColor: isPoisoned
                                 ? colors.danger
@@ -575,12 +575,12 @@ export default function NightActionView({
                     styles.playerCard,
                     {
                       backgroundColor: isSelected
-                        ? "rgba(212, 175, 55, 0.25)"
+                        ? (colors.selectedSurface || colors.surfaceElevated)
                         : colors.surface,
                       borderColor: isSelected ? colors.primary : colors.border,
                       flexDirection: isRTL ? "row-reverse" : "row",
                     },
-                    isSelected && gothicElevation.goldGlow,
+                    
                   ]}
                 >
                   <Text style={styles.playerAvatar}>💘</Text>
@@ -709,7 +709,7 @@ const styles = StyleSheet.create({
   promptText: { flex: 1, lineHeight: 22, fontWeight: "600" },
   errorBanner: {
     padding: spacing.sm,
-    backgroundColor: "rgba(158, 42, 43, 0.2)",
+    backgroundColor: "#281519",
     borderRadius: gothicBorders.radii.subtle,
     borderWidth: 1,
     borderColor: "#E63946",

@@ -205,14 +205,13 @@ export default function GameSetupScreen({ navigation }) {
               {
                 backgroundColor:
                   setup.gameMode === GAME_MODES.PASS_AND_PLAY
-                    ? "rgba(212, 175, 55, 0.14)"
+                    ? (colors.selectedSurface || colors.surfaceElevated)
                     : colors.surface,
                 borderColor:
                   setup.gameMode === GAME_MODES.PASS_AND_PLAY
                     ? colors.primary
                     : colors.border,
               },
-              setup.gameMode === GAME_MODES.PASS_AND_PLAY && gothicElevation.goldGlow,
             ]}
           >
             <View style={[styles.modeHeaderRow, { flexDirection: isRTL ? "row-reverse" : "row" }]}>
@@ -248,14 +247,13 @@ export default function GameSetupScreen({ navigation }) {
               {
                 backgroundColor:
                   setup.gameMode === GAME_MODES.NARRATOR
-                    ? "rgba(212, 175, 55, 0.14)"
+                    ? (colors.selectedSurface || colors.surfaceElevated)
                     : colors.surface,
                 borderColor:
                   setup.gameMode === GAME_MODES.NARRATOR
                     ? colors.primary
                     : colors.border,
               },
-              setup.gameMode === GAME_MODES.NARRATOR && gothicElevation.goldGlow,
             ]}
           >
             <View style={[styles.modeHeaderRow, { flexDirection: isRTL ? "row-reverse" : "row" }]}>
@@ -306,15 +304,13 @@ export default function GameSetupScreen({ navigation }) {
               {
                 backgroundColor:
                   setup.selectedPresetId === "custom" || !setup.selectedPresetId
-                    ? "rgba(212, 175, 55, 0.14)"
+                    ? (colors.selectedSurface || colors.surfaceElevated)
                     : colors.surface,
                 borderColor:
                   setup.selectedPresetId === "custom" || !setup.selectedPresetId
                     ? colors.primary
                     : colors.border,
               },
-              (setup.selectedPresetId === "custom" || !setup.selectedPresetId) &&
-                gothicElevation.goldGlow,
             ]}
           >
             <Text
@@ -344,11 +340,10 @@ export default function GameSetupScreen({ navigation }) {
                   styles.presetCard,
                   {
                     backgroundColor: isSelected
-                      ? "rgba(212, 175, 55, 0.14)"
+                      ? (colors.selectedSurface || colors.surfaceElevated)
                       : colors.surface,
                     borderColor: isSelected ? colors.primary : colors.border,
                   },
-                  isSelected && gothicElevation.goldGlow,
                 ]}
               >
                 <Text

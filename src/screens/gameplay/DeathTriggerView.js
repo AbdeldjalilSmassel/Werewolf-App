@@ -120,14 +120,14 @@ export default function DeathTriggerView({
                   styles.playerCard,
                   {
                     backgroundColor: isSelected
-                      ? "rgba(158, 42, 43, 0.3)"
+                      ? (colors.selectedCrimsonSurface || colors.surfaceElevated)
                       : colors.surface,
                     borderColor: isSelected
                       ? colors.danger
                       : colors.borderStrong,
                     flexDirection: isRTL ? "row-reverse" : "row",
                   },
-                  isSelected && gothicElevation.crimsonGlow,
+                  
                 ]}
               >
                 <Text style={{ fontSize: 20 }}>👤</Text>

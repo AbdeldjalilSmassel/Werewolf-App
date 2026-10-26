@@ -36,8 +36,8 @@ export default function RoleQuantityRow({
     role?.category === "werewolf" || role?.category === "werewolves";
   const activeBorder = isWolf ? "#C1292E" : "#C5A059";
   const activeBg = isWolf
-    ? "rgba(158, 42, 43, 0.18)"
-    : "rgba(197, 160, 89, 0.14)";
+    ? colors.selectedCrimsonSurface || "#281519"
+    : colors.selectedSurface || "#221D15";
   const activeBadgeBg = isWolf ? "#8B1E22" : "#8A6D2F";
 
   const infoBadge = (
@@ -85,8 +85,6 @@ export default function RoleQuantityRow({
             backgroundColor: isSelected ? activeBg : colors.surface,
             borderColor: isSelected ? activeBorder : colors.border,
           },
-          isSelected &&
-            (isWolf ? gothicElevation.crimsonGlow : gothicElevation.goldGlow),
         ]}
       >
         {isAutoFallback ? (

@@ -256,13 +256,13 @@ export default function PassPlayDeathTriggerView({
                 styles.targetRow,
                 {
                   backgroundColor: isSelected
-                    ? "rgba(158, 42, 43, 0.3)"
+                    ? (colors.selectedCrimsonSurface || colors.surfaceElevated)
                     : colors.surface,
                   borderColor: isSelected
                     ? colors.danger
                     : colors.borderStrong,
                 },
-                isSelected && gothicElevation.crimsonGlow,
+                
               ]}
             >
               <Text

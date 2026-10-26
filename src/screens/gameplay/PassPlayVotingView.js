@@ -233,11 +233,11 @@ export default function PassPlayVotingView({
               style={[
                 styles.candidateRow,
                 {
-                  backgroundColor: isSelected ? "rgba(158, 42, 43, 0.22)" : colors.surface,
+                  backgroundColor: isSelected ? (colors.selectedCrimsonSurface || colors.surfaceElevated) : colors.surface,
                   borderColor: isSelected ? colors.danger : colors.borderStrong,
                   flexDirection: isRTL ? "row-reverse" : "row",
                 },
-                isSelected && gothicElevation.crimsonGlow,
+                
               ]}
             >
               <View
@@ -304,13 +304,13 @@ export default function PassPlayVotingView({
             styles.candidateRow,
             {
               backgroundColor:
-                selectedCandidateId === "ABSTAIN" ? "rgba(212, 175, 55, 0.15)" : colors.surface,
+                selectedCandidateId === "ABSTAIN" ? (colors.selectedSurface || colors.surfaceElevated) : colors.surface,
               borderColor:
                 selectedCandidateId === "ABSTAIN" ? colors.primary : colors.border,
               borderStyle: "dashed",
               flexDirection: isRTL ? "row-reverse" : "row",
             },
-            selectedCandidateId === "ABSTAIN" && gothicElevation.goldGlow,
+            
           ]}
         >
           <View
@@ -398,7 +398,7 @@ const styles = StyleSheet.create({
     borderRadius: 34,
     borderWidth: 2,
     borderColor: "#D4AF37",
-    backgroundColor: "rgba(212, 175, 55, 0.12)",
+    backgroundColor: "#221D15",
     alignItems: "center",
     justifyContent: "center",
     marginBottom: spacing.xs,
