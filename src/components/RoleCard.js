@@ -7,18 +7,19 @@ import {
   getRoleCardAsset,
   getRoleCardMeta,
   CARD_ASPECT_RATIO,
+  ARTWORK_ASPECT_RATIO,
 } from "../data/roleCards";
 
 const SIZES = {
-  hero: { width: 252, height: 378, radius: 14, borderWidth: 2.5 },
-  large: { width: 200, height: 300, radius: 12, borderWidth: 2 },
-  medium: { width: 140, height: 210, radius: 10, borderWidth: 1.75 },
-  roster: { width: 108, height: 162, radius: 9, borderWidth: 1.5 },
-  compact: { width: 84, height: 126, radius: 8, borderWidth: 1.5 },
-  mini: { width: 52, height: 78, radius: 6, borderWidth: 1.2 },
+  hero: { width: 252, height: 394, radius: 14, borderWidth: 2.5 },
+  large: { width: 200, height: 316, radius: 12, borderWidth: 2 },
+  medium: { width: 140, height: 226, radius: 10, borderWidth: 1.75 },
+  roster: { width: 108, height: 178, radius: 9, borderWidth: 1.5 },
+  compact: { width: 84, height: 122, radius: 8, borderWidth: 1.5 },
+  mini: { width: 52, height: 76, radius: 6, borderWidth: 1.2 },
   fill: {
     width: "100%",
-    aspectRatio: CARD_ASPECT_RATIO,
+    aspectRatio: 0.625,
     radius: 12,
     borderWidth: 2,
   },
@@ -54,19 +55,11 @@ export default function RoleCard({
     role?.category === "werewolf" || role?.category === "werewolves";
 
   const baseDim = SIZES[size] || SIZES.medium;
-  const dim =
-    typeof customWidth === "number"
-      ? {
-          width: customWidth,
-          height: Math.round(customWidth / CARD_ASPECT_RATIO),
-          radius: customWidth >= 180 ? 12 : customWidth >= 110 ? 10 : 8,
-          borderWidth: customWidth >= 180 ? 2 : 1.5,
-        }
-      : baseDim;
-
   const numericWidth =
-    typeof dim.width === "number"
-      ? dim.width
+    typeof customWidth === "number"
+      ? customWidth
+      : typeof baseDim.width === "number"
+      ? baseDim.width
       : size === "hero"
       ? 252
       : size === "large"
@@ -75,6 +68,26 @@ export default function RoleCard({
 
   const isSmallCard = numericWidth < 96 || size === "compact" || size === "mini";
   const shouldShowFooter = Boolean(showName && role && !isSmallCard);
+  const footerAllowance = shouldShowFooter
+    ? numericWidth >= 220
+      ? 30
+      : numericWidth >= 150
+      ? 27
+      : 24
+    : 0;
+
+  const dim =
+    typeof customWidth === "number"
+      ? {
+          width: customWidth,
+          height:
+            Math.round(customWidth / ARTWORK_ASPECT_RATIO) + footerAllowance,
+          radius: customWidth >= 180 ? 12 : customWidth >= 110 ? 10 : 8,
+          borderWidth: customWidth >= 180 ? 2 : 1.5,
+        }
+      : size === "fill" && !shouldShowFooter
+      ? { ...baseDim, aspectRatio: ARTWORK_ASPECT_RATIO }
+      : baseDim;
 
   // Collectible dark medieval frame colors
   const borderColor = faceDown

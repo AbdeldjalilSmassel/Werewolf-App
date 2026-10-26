@@ -7,6 +7,7 @@
 // ---------------------------------------------------------------------------
 
 export const CARD_ASPECT_RATIO = 2 / 3;
+export const ARTWORK_ASPECT_RATIO = 720 / 1040;
 
 export const ROLE_CARD_SOURCE_FILES = {
   werewolf: "design-assets/cards/wolf card.jpg",
