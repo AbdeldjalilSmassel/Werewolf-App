@@ -17,6 +17,8 @@
 // distribution pool are all derived from this array.
 // ---------------------------------------------------------------------------
 
+import { ROLE_CARD_ASSETS } from "./roleCards.js";
+
 export const CATEGORIES = {
   WEREWOLF: "werewolf",
   VILLAGE: "village",
@@ -167,7 +169,8 @@ const role = (
   return {
     id,
     category,
-    icon,
+    icon: ROLE_CARD_ASSETS[id] || icon,
+    card: ROLE_CARD_ASSETS[id] || null,
     names,
     descriptions: short,
     detailedDescriptions: resolvedDetailed,
@@ -177,12 +180,12 @@ const role = (
   };
 };
 
-export const WEREWOLF_ICON = require("../../design-assets/werewolf-icon/werewolf-icon.png");
-export const SEER_ICON = require("../../design-assets/role-icons/seer.png");
-export const PROTECTOR_ICON = require("../../design-assets/role-icons/protector.png");
-export const WITCH_ICON = require("../../design-assets/role-icons/witch.png");
-export const HUNTER_ICON = require("../../design-assets/role-icons/hunter.png");
-export const CUPID_ICON = require("../../design-assets/role-icons/cupid.png");
+export const WEREWOLF_ICON = ROLE_CARD_ASSETS.werewolf;
+export const SEER_ICON = ROLE_CARD_ASSETS.seer;
+export const PROTECTOR_ICON = ROLE_CARD_ASSETS.doctor;
+export const WITCH_ICON = ROLE_CARD_ASSETS.witch;
+export const HUNTER_ICON = ROLE_CARD_ASSETS.hunter;
+export const CUPID_ICON = ROLE_CARD_ASSETS.cupid;
 
 export const ROLES = [
   role(
