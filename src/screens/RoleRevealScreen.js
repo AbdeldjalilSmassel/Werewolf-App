@@ -421,6 +421,7 @@ export default function RoleRevealScreen({ navigation }) {
           </View>
         )}
       </ScrollView>
+      </KeyboardAvoidingView>
 
       <ConfirmDialog
         visible={restartVisible}
