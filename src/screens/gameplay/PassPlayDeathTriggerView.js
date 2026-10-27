@@ -11,13 +11,13 @@ import {
   spacing,
   getTypography,
   gothicBorders,
-  gothicElevation,
 } from "../../theme";
 import { useI18n } from "../../i18n";
 import { HANDOFF_STAGES } from "../../game/engine/constants";
 import GameButton from "../../components/GameButton";
 import GothicCard from "../../components/GothicCard";
 import RoleCard from "../../components/RoleCard";
+import GothicIcon from "../../components/GothicIcon";
 
 export default function PassPlayDeathTriggerView({
   gameState,
@@ -161,6 +161,7 @@ export default function PassPlayDeathTriggerView({
 
           <GameButton
             label={t("hunterShoots")}
+            icon="bow"
             onPress={() => onSetStage(HANDOFF_STAGES.ACTIVE)}
             variant="crimson"
             size="large"
@@ -256,13 +257,12 @@ export default function PassPlayDeathTriggerView({
                 styles.targetRow,
                 {
                   backgroundColor: isSelected
-                    ? (colors.selectedCrimsonSurface || colors.surfaceElevated)
+                    ? colors.selectedCrimsonSurface || colors.surfaceElevated
                     : colors.surface,
                   borderColor: isSelected
                     ? colors.danger
                     : colors.borderStrong,
                 },
-                
               ]}
             >
               <Text
@@ -277,30 +277,35 @@ export default function PassPlayDeathTriggerView({
               >
                 {player.name}
               </Text>
-              {isSelected && <Text style={styles.checkIcon}>🎯</Text>}
+              {isSelected && (
+                <GothicIcon name="bow" size={18} color={colors.danger} />
+              )}
             </Pressable>
           );
         })}
       </View>
 
       {errorMsg && (
-        <Text
-          style={[
-            styles.errorText,
-            type.caption,
-            {
-              color: colors.danger,
-              textAlign: "center",
-              marginBottom: spacing.md,
-            },
-          ]}
-        >
-          ⚠ {errorMsg}
-        </Text>
+        <View style={styles.errorRow}>
+          <GothicIcon name="warning" size={16} color={colors.danger} />
+          <Text
+            style={[
+              styles.errorText,
+              type.caption,
+              {
+                color: colors.danger,
+                textAlign: "center",
+              },
+            ]}
+          >
+            {errorMsg}
+          </Text>
+        </View>
       )}
 
       <GameButton
         label={t("hunterShoots")}
+        icon="bow"
         onPress={handleFireShot}
         variant="crimson"
         size="large"
@@ -366,6 +371,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
   },
   targetName: { fontSize: 16 },
-  checkIcon: { fontSize: 18 },
+  errorRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    marginBottom: spacing.md,
+  },
   errorText: { fontWeight: "700" },
 });

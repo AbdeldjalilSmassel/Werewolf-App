@@ -12,7 +12,6 @@ import {
   spacing,
   radii,
   getTypography,
-  elevation,
   gothicBorders,
   gothicElevation,
 } from "../../theme";
@@ -29,6 +28,7 @@ import { getScopedPlayerView } from "../../game/engine/PlayerViewFilter";
 import GameButton from "../../components/GameButton";
 import GothicCard from "../../components/GothicCard";
 import RoleCard from "../../components/RoleCard";
+import GothicIcon from "../../components/GothicIcon";
 
 export default function PassPlayNightView({
   gameState,
@@ -119,7 +119,7 @@ export default function PassPlayNightView({
       >
         <GothicCard variant="dark" elevated style={styles.handoffCard}>
           <View style={styles.shroudSeal}>
-            <Text style={styles.shroudGlyph}>📜</Text>
+            <GothicIcon name="scroll" size={30} color={colors.primary} />
           </View>
           <Text
             style={[
@@ -176,7 +176,7 @@ export default function PassPlayNightView({
       >
         <GothicCard variant="gold" elevated style={styles.handoffCard}>
           <View style={styles.shroudSeal}>
-            <Text style={styles.shroudGlyph}>🤫</Text>
+            <GothicIcon name="lock" size={30} color={colors.primary} />
           </View>
           <Text
             style={[
@@ -209,6 +209,7 @@ export default function PassPlayNightView({
 
           <GameButton
             label={t("revealMyRoleAndActions")}
+            icon="eye"
             onPress={() => onSetStage(HANDOFF_STAGES.ACTIVE)}
             variant="gold"
             size="large"
@@ -399,9 +400,12 @@ export default function PassPlayNightView({
               { backgroundColor: colors.surfaceHover, borderColor: colors.primary, marginTop: spacing.sm },
             ]}
           >
-            <Text style={[styles.loverText, type.body, { color: colors.primary, textAlign: "center" }]}>
-              💘 You are in love! If your lover dies, you will perish of heartbreak.
-            </Text>
+            <View style={styles.inlineIconRowCenter}>
+              <GothicIcon name="heart" size={16} color={colors.primary} />
+              <Text style={[styles.loverText, type.body, { color: colors.primary, textAlign: "center" }]}>
+                You are in love! If your lover dies, you will perish of heartbreak.
+              </Text>
+            </View>
           </View>
         )}
       </View>
@@ -451,14 +455,21 @@ export default function PassPlayNightView({
                     },
                   ]}
                 >
-                  <Text
-                    style={[
-                      type.card,
-                      { color: fatherWolfAction === "kill" ? "#ffffff" : colors.textPrimary, textAlign: "center" },
-                    ]}
-                  >
-                    🐺 Normal Kill
-                  </Text>
+                  <View style={styles.inlineIconRowCenter}>
+                    <GothicIcon
+                      name="wolf"
+                      size={15}
+                      color={fatherWolfAction === "kill" ? "#ffffff" : colors.textPrimary}
+                    />
+                    <Text
+                      style={[
+                        type.card,
+                        { color: fatherWolfAction === "kill" ? "#ffffff" : colors.textPrimary, textAlign: "center" },
+                      ]}
+                    >
+                      Normal Kill
+                    </Text>
+                  </View>
                 </Pressable>
                 <Pressable
                   onPress={() => setFatherWolfAction("infect")}
@@ -471,14 +482,21 @@ export default function PassPlayNightView({
                     },
                   ]}
                 >
-                  <Text
-                    style={[
-                      type.card,
-                      { color: fatherWolfAction === "infect" ? "#ffffff" : colors.textPrimary, textAlign: "center" },
-                    ]}
-                  >
-                    💉 Infect
-                  </Text>
+                  <View style={styles.inlineIconRowCenter}>
+                    <GothicIcon
+                      name="blood"
+                      size={15}
+                      color={fatherWolfAction === "infect" ? "#ffffff" : colors.textPrimary}
+                    />
+                    <Text
+                      style={[
+                        type.card,
+                        { color: fatherWolfAction === "infect" ? "#ffffff" : colors.textPrimary, textAlign: "center" },
+                      ]}
+                    >
+                      Infect
+                    </Text>
+                  </View>
                 </Pressable>
               </View>
               {fatherWolfAction === "infect" && (
@@ -519,7 +537,9 @@ export default function PassPlayNightView({
                             >
                               {target.name}
                             </Text>
-                            {isSelected && <Text style={styles.checkIcon}>💉</Text>}
+                            {isSelected && (
+                              <GothicIcon name="blood" size={16} color={colors.accent} />
+                            )}
                           </Pressable>
                         );
                       })}
@@ -532,9 +552,12 @@ export default function PassPlayNightView({
           {/* Father Wolf Chosen Infection Notice */}
           {scopedView.fatherWolfInfected && (
             <View style={[styles.firstWolfNoticeBox, { marginBottom: spacing.md }]}>
-              <Text style={[type.body, { color: colors.accent, fontWeight: "700" }]}>
-                💉 Father Wolf chose to infect tonight!
-              </Text>
+              <View style={styles.inlineIconRow}>
+                <GothicIcon name="blood" size={16} color={colors.accent} />
+                <Text style={[type.body, { color: colors.accent, fontWeight: "700" }]}>
+                  Father Wolf chose to infect tonight!
+                </Text>
+              </View>
               <Text style={[type.caption, { color: colors.textSecondary, marginTop: 2 }]}>
                 The werewolf pack will not hunt tonight. The infected target will join your pack!
               </Text>
@@ -559,21 +582,26 @@ export default function PassPlayNightView({
                           { borderColor: colors.border, backgroundColor: colors.background },
                         ]}
                       >
-                        <Text style={[type.body, { color: colors.textPrimary, fontWeight: "700" }]}>
-                          🐺 {t("packVoteEntry", { wolf: vote.wolfName, target: vote.targetName })}
-                        </Text>
-                        <Text
-                          style={[
-                            type.caption,
-                            {
-                              color: vote.message ? colors.textPrimary : colors.textSecondary,
-                              fontStyle: "italic",
-                              marginTop: 4,
-                            },
-                          ]}
-                        >
-                          💬 {vote.message ? t("packMessageEntry", { message: vote.message }) : t("noPackMessage")}
-                        </Text>
+                        <View style={styles.inlineIconRow}>
+                          <GothicIcon name="wolf" size={14} color={colors.error} />
+                          <Text style={[type.body, { color: colors.textPrimary, fontWeight: "700" }]}>
+                            {t("packVoteEntry", { wolf: vote.wolfName, target: vote.targetName })}
+                          </Text>
+                        </View>
+                        <View style={[styles.inlineIconRow, { marginTop: 4 }]}>
+                          <GothicIcon name="speech" size={13} color={colors.textSecondary} />
+                          <Text
+                            style={[
+                              type.caption,
+                              {
+                                color: vote.message ? colors.textPrimary : colors.textSecondary,
+                                fontStyle: "italic",
+                              },
+                            ]}
+                          >
+                            {vote.message ? t("packMessageEntry", { message: vote.message }) : t("noPackMessage")}
+                          </Text>
+                        </View>
                       </View>
                     ))}
                   </View>
@@ -630,7 +658,9 @@ export default function PassPlayNightView({
                           >
                             {target.name}
                           </Text>
-                          {isSelected && <Text style={styles.checkIcon}>🐺</Text>}
+                          {isSelected && (
+                            <GothicIcon name="wolf" size={16} color={colors.error} />
+                          )}
                         </Pressable>
                       );
                     })}
@@ -644,9 +674,12 @@ export default function PassPlayNightView({
                   const chosenTarget = scopedView.livingTargets.find((t) => t.id === targetId);
                   return (
                     <View style={styles.wolfTargetHighlight}>
-                      <Text style={[type.body, { color: colors.error, fontWeight: "700" }]}>
-                        🎯 {t("selectedWolfTargetLabel", { name: chosenTarget?.name || "" })}
-                      </Text>
+                      <View style={styles.inlineIconRow}>
+                        <GothicIcon name="bow" size={16} color={colors.error} />
+                        <Text style={[type.body, { color: colors.error, fontWeight: "700" }]}>
+                          {t("selectedWolfTargetLabel", { name: chosenTarget?.name || "" })}
+                        </Text>
+                      </View>
                     </View>
                   );
                 })()}
@@ -687,11 +720,14 @@ export default function PassPlayNightView({
           {/* Black Wolf Silence Option */}
           {scopedView.hasBlackWolfAction && (
             <View style={{ marginTop: spacing.md, borderTopWidth: 1, borderColor: colors.border, paddingTop: spacing.md }}>
-              <Text style={[type.card, { color: colors.textPrimary, marginBottom: spacing.xs }]}>
-                🤐 Black Wolf Silence (Optional)
-              </Text>
+              <View style={[styles.inlineIconRow, { marginBottom: spacing.xs }]}>
+                <GothicIcon name="mute" size={16} color={colors.warning || "#f59e0b"} />
+                <Text style={[type.card, { color: colors.textPrimary }]}>
+                  Black Wolf Silence (Optional)
+                </Text>
+              </View>
               <Text style={[type.caption, { color: colors.textSecondary, marginBottom: spacing.xs }]}>
-                Silence one player during tomorrow's discussion. They can still vote.
+                Silence one player during tomorrow&apos;s discussion. They can still vote.
               </Text>
               <View style={styles.targetsList}>
                 {scopedView.livingTargets.map((target) => {
@@ -723,7 +759,9 @@ export default function PassPlayNightView({
                       >
                         {target.name} {isRestricted ? "(Cannot repeat)" : ""}
                       </Text>
-                      {isSelected && <Text style={styles.checkIcon}>🤐</Text>}
+                      {isSelected && (
+                        <GothicIcon name="mute" size={16} color={colors.warning || "#f59e0b"} />
+                      )}
                     </Pressable>
                   );
                 })}
@@ -734,9 +772,12 @@ export default function PassPlayNightView({
           {/* Mystic Wolf Investigation */}
           {scopedView.hasMysticWolfAction && (
             <View style={{ marginTop: spacing.md, borderTopWidth: 1, borderColor: colors.border, paddingTop: spacing.md }}>
-              <Text style={[type.card, { color: colors.textPrimary, marginBottom: spacing.xs }]}>
-                🔮 Mystic Wolf Investigation
-              </Text>
+              <View style={[styles.inlineIconRow, { marginBottom: spacing.xs }]}>
+                <GothicIcon name="eye" size={16} color="#a855f7" />
+                <Text style={[type.card, { color: colors.textPrimary }]}>
+                  Mystic Wolf Investigation
+                </Text>
+              </View>
               <Text style={[type.caption, { color: colors.textSecondary, marginBottom: spacing.xs }]}>
                 Discover the EXACT role of one player.
               </Text>
@@ -799,7 +840,9 @@ export default function PassPlayNightView({
                         >
                           {target.name}
                         </Text>
-                        {isSelected && <Text style={styles.checkIcon}>🔮</Text>}
+                        {isSelected && (
+                          <GothicIcon name="eye" size={16} color="#a855f7" />
+                        )}
                       </Pressable>
                     );
                   })}
@@ -891,7 +934,9 @@ export default function PassPlayNightView({
                     >
                       {target.name}
                     </Text>
-                    {isSelected && <Text style={styles.checkIcon}>🔮</Text>}
+                    {isSelected && (
+                      <GothicIcon name="eye" size={16} color={colors.primary} />
+                    )}
                   </Pressable>
                 );
               })}
@@ -947,7 +992,9 @@ export default function PassPlayNightView({
                   >
                     {target.name}
                   </Text>
-                  {isSelected && <Text style={styles.checkIcon}>🛡️</Text>}
+                  {isSelected && (
+                    <GothicIcon name="shield" size={16} color={colors.primary} />
+                  )}
                 </Pressable>
               );
             })}
@@ -983,14 +1030,21 @@ export default function PassPlayNightView({
                     },
                   ]}
                 >
-                  <Text
-                    style={[
-                      type.card,
-                      { color: witchHeal ? "#ffffff" : colors.textPrimary },
-                    ]}
-                  >
-                    🧪 {witchHeal ? "Revival Potion Selected" : "Use Healing Potion to Revive"}
-                  </Text>
+                  <View style={styles.inlineIconRowCenter}>
+                    <GothicIcon
+                      name="potion"
+                      size={16}
+                      color={witchHeal ? "#ffffff" : colors.textPrimary}
+                    />
+                    <Text
+                      style={[
+                        type.card,
+                        { color: witchHeal ? "#ffffff" : colors.textPrimary },
+                      ]}
+                    >
+                      {witchHeal ? "Revival Potion Selected" : "Use Healing Potion to Revive"}
+                    </Text>
+                  </View>
                 </Pressable>
               )}
             </View>
@@ -1035,7 +1089,9 @@ export default function PassPlayNightView({
                       >
                         {target.name}
                       </Text>
-                      {isSelected && <Text style={styles.checkIcon}>☠️</Text>}
+                      {isSelected && (
+                        <GothicIcon name="skull" size={16} color={colors.error} />
+                      )}
                     </Pressable>
                   );
                 })}
@@ -1088,7 +1144,9 @@ export default function PassPlayNightView({
                   >
                     {target.name}
                   </Text>
-                  {isSelected && <Text style={styles.checkIcon}>💘</Text>}
+                  {isSelected && (
+                    <GothicIcon name="heart" size={16} color={colors.primary} />
+                  )}
                 </Pressable>
               );
             })}
@@ -1111,18 +1169,25 @@ export default function PassPlayNightView({
             },
           ]}
         >
-          <Text
-            style={[
-              type.h2,
-              {
-                color:
-                  scopedView.bearResult === "danger" ? colors.error : colors.accent,
-                textAlign: "center",
-              },
-            ]}
-          >
-            {scopedView.bearResult === "danger" ? "⚠️ You are in danger!" : "🛡️ You are safe."}
-          </Text>
+          <View style={styles.inlineIconRowCenter}>
+            <GothicIcon
+              name={scopedView.bearResult === "danger" ? "warning" : "shield"}
+              size={20}
+              color={scopedView.bearResult === "danger" ? colors.error : colors.accent}
+            />
+            <Text
+              style={[
+                type.h2,
+                {
+                  color:
+                    scopedView.bearResult === "danger" ? colors.error : colors.accent,
+                  textAlign: "center",
+                },
+              ]}
+            >
+              {scopedView.bearResult === "danger" ? "You are in danger!" : "You are safe."}
+            </Text>
+          </View>
           <Text
             style={[
               type.body,
@@ -1183,18 +1248,25 @@ export default function PassPlayNightView({
                       >
                         {target.name}
                       </Text>
-                      {isSelected && <Text style={styles.checkIcon}>👨</Text>}
+                      {isSelected && (
+                        <GothicIcon name="user" size={16} color={colors.primary} />
+                      )}
                     </Pressable>
                   );
                 })}
               </View>
             </>
           ) : (
-            <Text style={[type.body, { color: colors.textSecondary, textAlign: "center" }]}>
-              {scopedView.isTransformed
-                ? "🐺 Your role model has fallen! You have transformed into a Werewolf!"
-                : "You have chosen your role model. Protect them to preserve your humanity."}
-            </Text>
+            <View style={styles.inlineIconRowCenter}>
+              {scopedView.isTransformed && (
+                <GothicIcon name="wolf" size={16} color={colors.error} />
+              )}
+              <Text style={[type.body, { color: colors.textSecondary, textAlign: "center" }]}>
+                {scopedView.isTransformed
+                  ? "Your role model has fallen! You have transformed into a Werewolf!"
+                  : "You have chosen your role model. Protect them to preserve your humanity."}
+              </Text>
+            </View>
           )}
         </View>
       )}
@@ -1259,7 +1331,9 @@ export default function PassPlayNightView({
                       >
                         {target.name} ({left.name}, {target.name}, {right.name})
                       </Text>
-                      {isSelected && <Text style={styles.checkIcon}>🦊</Text>}
+                      {isSelected && (
+                        <GothicIcon name="eye" size={16} color={colors.primary} />
+                      )}
                     </Pressable>
                   );
                 })}
@@ -1279,21 +1353,28 @@ export default function PassPlayNightView({
                     },
                   ]}
                 >
-                  <Text
-                    style={[
-                      type.body,
-                      {
-                        color:
-                          foxResult === "wolf_detected" ? colors.error : colors.accent,
-                        fontWeight: "700",
-                        textAlign: "center",
-                      },
-                    ]}
-                  >
-                    {foxResult === "wolf_detected"
-                      ? "🐺 At least one of these three players is a Werewolf! (Power lost)"
-                      : "🌿 None of these three players is a Werewolf."}
-                  </Text>
+                  <View style={styles.inlineIconRowCenter}>
+                    <GothicIcon
+                      name={foxResult === "wolf_detected" ? "wolf" : "check"}
+                      size={16}
+                      color={foxResult === "wolf_detected" ? colors.error : colors.accent}
+                    />
+                    <Text
+                      style={[
+                        type.body,
+                        {
+                          color:
+                            foxResult === "wolf_detected" ? colors.error : colors.accent,
+                          fontWeight: "700",
+                          textAlign: "center",
+                        },
+                      ]}
+                    >
+                      {foxResult === "wolf_detected"
+                        ? "At least one of these three players is a Werewolf! (Power lost)"
+                        : "None of these three players is a Werewolf."}
+                    </Text>
+                  </View>
                 </View>
               )}
             </>
@@ -1317,7 +1398,7 @@ export default function PassPlayNightView({
             Raven Curse
           </Text>
           <Text style={[type.caption, { color: colors.textSecondary, marginBottom: spacing.sm }]}>
-            Secretly curse a player. During tomorrow's vote, they will receive +2 additional votes!
+            Secretly curse a player. During tomorrow&apos;s vote, they will receive +2 additional votes!
           </Text>
           <View style={styles.targetsList}>
             {scopedView.livingTargets?.map((target) => {
@@ -1346,7 +1427,9 @@ export default function PassPlayNightView({
                   >
                     {target.name}
                   </Text>
-                  {isSelected && <Text style={styles.checkIcon}>🦅</Text>}
+                  {isSelected && (
+                    <GothicIcon name="scroll" size={16} color={colors.primary} />
+                  )}
                 </Pressable>
               );
             })}
@@ -1368,9 +1451,12 @@ export default function PassPlayNightView({
               { backgroundColor: colors.surfaceHover, borderColor: colors.primary, marginBottom: spacing.md },
             ]}
           >
-            <Text style={[styles.loverText, type.card, { color: colors.primary, textAlign: "center" }]}>
-              🎭 Tonight you assume the role of the {scopedView.threeFacedPersona?.toUpperCase()}!
-            </Text>
+            <View style={styles.inlineIconRowCenter}>
+              <GothicIcon name="crest" size={16} color={colors.primary} />
+              <Text style={[styles.loverText, type.card, { color: colors.primary, textAlign: "center" }]}>
+                Tonight you assume the role of the {scopedView.threeFacedPersona?.toUpperCase()}!
+              </Text>
+            </View>
           </View>
 
           {/* Persona: Doctor */}
@@ -1414,7 +1500,9 @@ export default function PassPlayNightView({
                       >
                         {target.name}
                       </Text>
-                      {isSelected && <Text style={styles.checkIcon}>🛡️</Text>}
+                      {isSelected && (
+                        <GothicIcon name="shield" size={16} color={colors.primary} />
+                      )}
                     </Pressable>
                   );
                 })}
@@ -1502,7 +1590,9 @@ export default function PassPlayNightView({
                       >
                         {target.name}
                       </Text>
-                      {isSelected && <Text style={styles.checkIcon}>🔮</Text>}
+                      {isSelected && (
+                        <GothicIcon name="eye" size={16} color={colors.primary} />
+                      )}
                     </Pressable>
                   );
                 })}
@@ -1529,14 +1619,21 @@ export default function PassPlayNightView({
                       },
                     ]}
                   >
-                    <Text
-                      style={[
-                        type.card,
-                        { color: witchHeal ? "#ffffff" : colors.textPrimary },
-                      ]}
-                    >
-                      🧪 {witchHeal ? "Revival Potion Selected" : "Use Healing Potion to Revive"}
-                    </Text>
+                    <View style={styles.inlineIconRowCenter}>
+                      <GothicIcon
+                        name="potion"
+                        size={16}
+                        color={witchHeal ? "#ffffff" : colors.textPrimary}
+                      />
+                      <Text
+                        style={[
+                          type.card,
+                          { color: witchHeal ? "#ffffff" : colors.textPrimary },
+                        ]}
+                      >
+                        {witchHeal ? "Revival Potion Selected" : "Use Healing Potion to Revive"}
+                      </Text>
+                    </View>
                   </Pressable>
                 </View>
               )}
@@ -1574,7 +1671,9 @@ export default function PassPlayNightView({
                           >
                             {target.name}
                           </Text>
-                          {isSelected && <Text style={styles.checkIcon}>☠️</Text>}
+                          {isSelected && (
+                            <GothicIcon name="skull" size={16} color={colors.error} />
+                          )}
                         </Pressable>
                       );
                     })}
@@ -1594,9 +1693,12 @@ export default function PassPlayNightView({
             { backgroundColor: colors.surface, borderColor: colors.border },
           ]}
         >
-          <Text style={[styles.pickerTitle, type.card, { color: colors.textPrimary, textAlign: "center" }]}>
-            👀 Little Girl's Secret
-          </Text>
+          <View style={styles.inlineIconRowCenter}>
+            <GothicIcon name="eye" size={18} color={colors.primary} />
+            <Text style={[styles.pickerTitle, type.card, { color: colors.textPrimary, textAlign: "center", marginBottom: 0 }]}>
+              Little Girl&apos;s Secret
+            </Text>
+          </View>
           <Text style={[type.body, { color: colors.textSecondary, textAlign: "center", marginTop: spacing.xs }]}>
             During the werewolf night phase, you may secretly peek through your fingers to identify the werewolves.
             Beware: if the wolves catch you looking, you will be immediately eliminated!
@@ -1696,10 +1798,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     marginBottom: spacing.md,
   },
-  shroudGlyph: {
-    fontSize: 32,
-    textAlign: "center",
-  },
   handoffKicker: {
     letterSpacing: 2,
     fontWeight: "700",
@@ -1728,6 +1826,17 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   loverText: { fontSize: 13, fontWeight: "700" },
+  inlineIconRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+  },
+  inlineIconRowCenter: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+  },
   infoCard: {
     borderWidth: gothicBorders.beveled,
     borderRadius: gothicBorders.radii.card,
@@ -1737,13 +1846,6 @@ const styles = StyleSheet.create({
   },
   villagerSleepText: { fontSize: 15, lineHeight: 22, textAlign: "center", paddingVertical: spacing.md },
   sectionSubtitle: { fontSize: 14, marginBottom: spacing.xs },
-  wolfCurrentTargetNotice: {
-    paddingVertical: spacing.xs,
-    paddingHorizontal: spacing.sm,
-    borderRadius: gothicBorders.radii.subtle,
-    backgroundColor: "rgba(239, 68, 68, 0.1)",
-    marginVertical: spacing.xs,
-  },
   pickerTitle: { fontSize: 15, fontWeight: "700", marginBottom: spacing.xs },
   targetsList: { marginTop: spacing.xs },
   targetRow: {
@@ -1757,7 +1859,6 @@ const styles = StyleSheet.create({
     marginBottom: spacing.xs,
   },
   targetName: { fontSize: 15 },
-  checkIcon: { fontSize: 18 },
   investigationResultBox: {
     padding: spacing.md,
     borderRadius: radii.md,
