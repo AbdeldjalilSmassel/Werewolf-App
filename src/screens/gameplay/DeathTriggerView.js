@@ -5,12 +5,12 @@ import {
   spacing,
   getTypography,
   gothicBorders,
-  gothicElevation,
 } from "../../theme";
 import { useI18n } from "../../i18n";
 import GameButton from "../../components/GameButton";
 import GothicCard from "../../components/GothicCard";
 import RoleCard from "../../components/RoleCard";
+import GothicIcon from "../../components/GothicIcon";
 
 export default function DeathTriggerView({
   gameState,
@@ -91,21 +91,27 @@ export default function DeathTriggerView({
       </GothicCard>
 
       {errorMsg && (
-        <Text style={[styles.error, { color: colors.danger }]}>
-          ⚠ {errorMsg}
-        </Text>
+        <View style={styles.errorRow}>
+          <GothicIcon name="warning" size={16} color={colors.danger} />
+          <Text style={[styles.error, { color: colors.danger }]}>
+            {errorMsg}
+          </Text>
+        </View>
       )}
 
       <View style={styles.section}>
-        <Text
-          style={[
-            styles.sectionTitle,
-            type.card,
-            { color: colors.danger, textAlign: isRTL ? "right" : "left" },
-          ]}
-        >
-          🎯 SELECT TARGET TO ELIMINATE:
-        </Text>
+        <View style={[styles.sectionHeaderRow, { flexDirection: isRTL ? "row-reverse" : "row" }]}>
+          <GothicIcon name="bow" size={16} color={colors.danger} />
+          <Text
+            style={[
+              styles.sectionTitle,
+              type.card,
+              { color: colors.danger, textAlign: isRTL ? "right" : "left" },
+            ]}
+          >
+            SELECT TARGET TO ELIMINATE:
+          </Text>
+        </View>
         <View style={styles.playerList}>
           {livingPlayers.map((player) => {
             const isSelected = selectedTargetId === player.id;
@@ -120,17 +126,20 @@ export default function DeathTriggerView({
                   styles.playerCard,
                   {
                     backgroundColor: isSelected
-                      ? (colors.selectedCrimsonSurface || colors.surfaceElevated)
+                      ? colors.selectedCrimsonSurface || colors.surfaceElevated
                       : colors.surface,
                     borderColor: isSelected
                       ? colors.danger
                       : colors.borderStrong,
                     flexDirection: isRTL ? "row-reverse" : "row",
                   },
-                  
                 ]}
               >
-                <Text style={{ fontSize: 20 }}>👤</Text>
+                <GothicIcon
+                  name="user"
+                  size={16}
+                  color={isSelected ? colors.danger : colors.textSecondary}
+                />
                 <Text
                   style={[
                     styles.playerName,
@@ -144,15 +153,19 @@ export default function DeathTriggerView({
                   {player.name}
                 </Text>
                 {isSelected && (
-                  <Text
-                    style={{
-                      color: colors.danger,
-                      fontWeight: "900",
-                      letterSpacing: 1,
-                    }}
-                  >
-                    🎯 TARGET ACQUIRED
-                  </Text>
+                  <View style={styles.selectedIndicatorRow}>
+                    <GothicIcon name="bow" size={14} color={colors.danger} />
+                    <Text
+                      style={{
+                        color: colors.danger,
+                        fontWeight: "900",
+                        letterSpacing: 1,
+                        fontSize: 12,
+                      }}
+                    >
+                      TARGET ACQUIRED
+                    </Text>
+                  </View>
                 )}
               </Pressable>
             );
@@ -162,6 +175,7 @@ export default function DeathTriggerView({
 
       <GameButton
         label={t("hunterShoots")}
+        icon="bow"
         variant="crimson"
         size="large"
         hasOrnaments
@@ -202,8 +216,18 @@ const styles = StyleSheet.create({
     marginTop: spacing.xs,
     paddingHorizontal: spacing.sm,
   },
+  errorRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+  },
   error: { fontWeight: "700", textAlign: "center" },
   section: { gap: spacing.sm },
+  sectionHeaderRow: {
+    alignItems: "center",
+    gap: 6,
+  },
   sectionTitle: { fontSize: 15, fontWeight: "900", letterSpacing: 1.2 },
   playerList: { gap: spacing.xs },
   playerCard: {
@@ -216,5 +240,10 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   playerName: { flex: 1, fontWeight: "700" },
+  selectedIndicatorRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+  },
   button: { width: "100%", marginTop: spacing.md },
 });

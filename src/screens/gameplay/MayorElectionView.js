@@ -9,7 +9,6 @@ import {
 import {
   useTheme,
   spacing,
-  radii,
   getTypography,
   gothicBorders,
   gothicElevation,
@@ -17,6 +16,7 @@ import {
 import { useI18n } from "../../i18n";
 import GameButton from "../../components/GameButton";
 import GothicCard from "../../components/GothicCard";
+import GothicIcon from "../../components/GothicIcon";
 
 export default function MayorElectionView({
   gameState,
@@ -37,7 +37,9 @@ export default function MayorElectionView({
 
   // If already resolved or elected
   if (mayorElection?.resolved || mayorPlayerId) {
-    const electedPlayer = players.find((p) => p.id === (mayorElection?.electedMayorId || mayorPlayerId));
+    const electedPlayer = players.find(
+      (p) => p.id === (mayorElection?.electedMayorId || mayorPlayerId),
+    );
     return (
       <ScrollView
         contentContainerStyle={styles.centeredContainer}
@@ -46,7 +48,7 @@ export default function MayorElectionView({
       >
         <GothicCard variant="gold" elevated style={styles.card}>
           <View style={styles.mayorCrest}>
-            <Text style={styles.mayorIcon}>🎖️</Text>
+            <GothicIcon name="crown" size={30} color={colors.primary} />
           </View>
           <Text
             style={[
@@ -79,6 +81,7 @@ export default function MayorElectionView({
 
           <GameButton
             label={t("continue")}
+            icon="speech"
             onPress={onProceedToDiscussion}
             variant="gold"
             size="large"
@@ -110,7 +113,7 @@ export default function MayorElectionView({
     >
       <GothicCard variant="dark" elevated style={styles.headerCard}>
         <View style={styles.mayorCrest}>
-          <Text style={styles.mayorIcon}>🎖️</Text>
+          <GothicIcon name="crown" size={30} color={colors.primary} />
         </View>
         <Text
           style={[
@@ -166,10 +169,11 @@ export default function MayorElectionView({
               style={[
                 styles.candidateRow,
                 {
-                  backgroundColor: isSelected ? (colors.selectedSurface || colors.surfaceElevated) : colors.surface,
+                  backgroundColor: isSelected
+                    ? colors.selectedSurface || colors.surfaceElevated
+                    : colors.surface,
                   borderColor: isSelected ? colors.primary : colors.borderStrong,
                 },
-                
               ]}
             >
               <Text
@@ -184,7 +188,9 @@ export default function MayorElectionView({
               >
                 {player.name}
               </Text>
-              {isSelected && <Text style={styles.checkIcon}>🎖️</Text>}
+              {isSelected && (
+                <GothicIcon name="crown" size={18} color={colors.primary} />
+              )}
             </Pressable>
           );
         })}
@@ -192,6 +198,7 @@ export default function MayorElectionView({
 
       <GameButton
         label={t("confirmMayorVote")}
+        icon="crown"
         onPress={handleConfirmElection}
         disabled={!selectedMayorId}
         variant="gold"
@@ -231,7 +238,6 @@ const styles = StyleSheet.create({
     marginBottom: spacing.xs,
     ...gothicElevation.goldGlow,
   },
-  mayorIcon: { fontSize: 32 },
   kicker: {
     letterSpacing: 2,
     fontWeight: "700",
@@ -257,5 +263,4 @@ const styles = StyleSheet.create({
     minHeight: 52,
   },
   candidateName: { fontSize: 16 },
-  checkIcon: { fontSize: 20 },
 });

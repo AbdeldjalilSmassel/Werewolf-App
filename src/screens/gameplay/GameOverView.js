@@ -237,20 +237,23 @@ export default function GameOverView({
       {/* Action Buttons */}
       <View style={styles.actions}>
         <GameButton
-          label={`⚔️  ${t("playAgain").toUpperCase()}`}
+          label={t("playAgain").toUpperCase()}
+          icon="swords"
           onPress={onPlayAgain}
           variant="crimson"
           size="large"
           hasOrnaments
         />
         <GameButton
-          label={`📜  ${t("exitToRoster").toUpperCase()}`}
+          label={t("exitToRoster").toUpperCase()}
+          icon="scroll"
           variant="iron"
           size="regular"
           onPress={onViewRoster}
         />
         <GameButton
-          label={`🏠  ${t("returnToMainMenu").toUpperCase()}`}
+          label={t("returnToMainMenu").toUpperCase()}
+          icon="village"
           variant="iron"
           size="regular"
           onPress={onReturnHome}

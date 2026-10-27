@@ -10,6 +10,7 @@ import {
 import { useI18n } from "../../i18n";
 import GameButton from "../../components/GameButton";
 import GothicCard from "../../components/GothicCard";
+import GothicIcon from "../../components/GothicIcon";
 
 export default function NightIntroView({ nightNumber, onProceed }) {
   const { colors } = useTheme();
@@ -22,10 +23,10 @@ export default function NightIntroView({ nightNumber, onProceed }) {
       showsVerticalScrollIndicator={false}
     >
       <GothicCard variant="dark" elevated style={styles.card}>
-        {/* Mystical Hourglass Relic in Celestial Aura */}
+        {/* Mystical Moon Relic in Celestial Aura */}
         <View style={styles.hourglassAura}>
           <View style={styles.hourglassRing}>
-            <Text style={styles.hourglassIcon}>⏳</Text>
+            <GothicIcon name="moon" size={34} color={colors.primary} />
           </View>
         </View>
 
@@ -69,7 +70,8 @@ export default function NightIntroView({ nightNumber, onProceed }) {
       </GothicCard>
 
       <GameButton
-        label={`⚔️  ${t("beginNightActions").toUpperCase()}`}
+        label={t("beginNightActions").toUpperCase()}
+        icon="swords"
         onPress={onProceed}
         variant="crimson"
         size="large"
@@ -113,10 +115,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     ...gothicElevation.goldGlow,
-  },
-  hourglassIcon: {
-    fontSize: 34,
-    textAlign: "center",
   },
   kicker: {
     letterSpacing: 2,

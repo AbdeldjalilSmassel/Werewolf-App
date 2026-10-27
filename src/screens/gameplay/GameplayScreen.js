@@ -3,7 +3,6 @@ import { View, Text, StyleSheet, BackHandler } from "react-native";
 import {
   useTheme,
   spacing,
-  radii,
   getTypography,
   gothicBorders,
   gothicElevation,
@@ -14,6 +13,7 @@ import { GAME_PHASES, GAME_MODES, WINNERS } from "../../game/engine/constants";
 import ScreenContainer from "../../components/ScreenContainer";
 import GameButton from "../../components/GameButton";
 import ConfirmDialog from "../../components/ConfirmDialog";
+import GothicIcon from "../../components/GothicIcon";
 
 // Sub-views
 import NightIntroView from "./NightIntroView";
@@ -128,22 +128,30 @@ export default function GameplayScreen({ navigation }) {
     containerPhase = gameState?.winner === WINNERS.WEREWOLF ? "wolfWin" : "win";
   }
 
-  // Phase title helper
+  // Phase title & icon helper
   let phaseTitle = "";
+  let phaseIcon = "moon";
   if (phase === GAME_PHASES.NIGHT_INTRO || phase === GAME_PHASES.NIGHT_ACTION) {
-    phaseTitle = `🌙 NIGHT ${nightNumber || 1}`;
+    phaseTitle = `NIGHT ${nightNumber || 1}`;
+    phaseIcon = "moon";
   } else if (phase === GAME_PHASES.DAYBREAK) {
-    phaseTitle = `☀️ MORNING ${nightNumber || 1}`;
+    phaseTitle = `MORNING ${nightNumber || 1}`;
+    phaseIcon = "sun";
   } else if (phase === GAME_PHASES.MAYOR_ELECTION) {
-    phaseTitle = `🎖️ MAYOR ELECTION`;
+    phaseTitle = "MAYOR ELECTION";
+    phaseIcon = "crown";
   } else if (phase === GAME_PHASES.DISCUSSION) {
-    phaseTitle = `🗣️ DAY ${dayNumber || nightNumber || 1}`;
+    phaseTitle = `DAY ${dayNumber || nightNumber || 1}`;
+    phaseIcon = "speech";
   } else if (phase === GAME_PHASES.VOTING || phase === GAME_PHASES.VOTE_RESOLUTION) {
-    phaseTitle = `⚖️ TRIBUNAL ${dayNumber || nightNumber || 1}`;
+    phaseTitle = `TRIBUNAL ${dayNumber || nightNumber || 1}`;
+    phaseIcon = "scales";
   } else if (phase === GAME_PHASES.DEATH_TRIGGER) {
-    phaseTitle = "🏹 DYING ACTION";
+    phaseTitle = "DYING ACTION";
+    phaseIcon = "bow";
   } else if (phase === GAME_PHASES.GAME_OVER) {
-    phaseTitle = "🏆 GAME OVER";
+    phaseTitle = "GAME OVER";
+    phaseIcon = "trophy";
   }
 
   return (
@@ -159,25 +167,39 @@ export default function GameplayScreen({ navigation }) {
           },
         ]}
       >
-        <View style={styles.phaseInfo}>
-          <Text
-            style={[
-              styles.phaseTitle,
-              type.card,
-              { color: colors.primary, textAlign: isRTL ? "right" : "left" },
-            ]}
-          >
-            {phaseTitle}
-          </Text>
-          <Text
-            style={[
-              styles.livingCount,
-              type.caption,
-              { color: colors.textSecondary, textAlign: isRTL ? "right" : "left" },
-            ]}
-          >
-            ◈ {livingCount} LIVING SURVIVORS ◈
-          </Text>
+        <View
+          style={[
+            styles.phaseInfoRow,
+            { flexDirection: isRTL ? "row-reverse" : "row" },
+          ]}
+        >
+          <GothicIcon
+            name={phaseIcon}
+            size={18}
+            color={colors.primary}
+            medallion
+            variant="gold"
+          />
+          <View style={styles.phaseInfo}>
+            <Text
+              style={[
+                styles.phaseTitle,
+                type.card,
+                { color: colors.primary, textAlign: isRTL ? "right" : "left" },
+              ]}
+            >
+              {phaseTitle}
+            </Text>
+            <Text
+              style={[
+                styles.livingCount,
+                type.caption,
+                { color: colors.textSecondary, textAlign: isRTL ? "right" : "left" },
+              ]}
+            >
+              ◈ {livingCount} LIVING SURVIVORS ◈
+            </Text>
+          </View>
         </View>
 
         <GameButton
@@ -333,8 +355,13 @@ const styles = StyleSheet.create({
     marginBottom: spacing.sm,
     ...gothicElevation.low,
   },
+  phaseInfoRow: {
+    flex: 1,
+    alignItems: "center",
+    gap: spacing.sm,
+  },
   phaseInfo: { flex: 1 },
-  phaseTitle: { fontSize: 18, fontWeight: "900", letterSpacing: 1 },
+  phaseTitle: { fontSize: 17, fontWeight: "900", letterSpacing: 1.2 },
   livingCount: { fontWeight: "700", letterSpacing: 0.8, marginTop: 1 },
   exitBtn: { minWidth: 70 },
   viewContainer: { flex: 1 },

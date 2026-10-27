@@ -3,7 +3,6 @@ import { View, Text, StyleSheet, ScrollView } from "react-native";
 import {
   useTheme,
   spacing,
-  radii,
   getTypography,
   gothicBorders,
   gothicElevation,
@@ -11,6 +10,7 @@ import {
 import { useI18n } from "../../i18n";
 import GameButton from "../../components/GameButton";
 import GothicCard from "../../components/GothicCard";
+import GothicIcon from "../../components/GothicIcon";
 
 export default function VoteResolutionView({
   gameState,
@@ -34,7 +34,7 @@ export default function VoteResolutionView({
     >
       <GothicCard variant="dark" elevated style={styles.headerCard}>
         <View style={styles.verdictCrest}>
-          <Text style={styles.verdictIcon}>⚖️</Text>
+          <GothicIcon name="scales" size={30} color={colors.primary} />
         </View>
         <Text
           style={[
@@ -69,7 +69,13 @@ export default function VoteResolutionView({
             marginBottom: spacing.xs,
           }}
         >
-          <Text style={{ fontSize: 26 }}>{eliminatedPlayer ? "⚰️" : "🕊️"}</Text>
+          <GothicIcon
+            name={eliminatedPlayer ? "skull" : "village"}
+            size={20}
+            color={eliminatedPlayer ? colors.danger : colors.primary}
+            medallion
+            variant={eliminatedPlayer ? "crimson" : "gold"}
+          />
           <Text
             style={[
               styles.resultText,
@@ -77,6 +83,7 @@ export default function VoteResolutionView({
               {
                 color: eliminatedPlayer ? colors.danger : colors.primary,
                 textAlign: isRTL ? "right" : "left",
+                flex: 1,
               },
             ]}
           >
@@ -101,7 +108,7 @@ export default function VoteResolutionView({
                 ]}
               >
                 <View style={styles.tombstoneIconBox}>
-                  <Text style={{ fontSize: 22 }}>⚰️</Text>
+                  <GothicIcon name="skull" size={18} color={colors.danger} />
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text
@@ -133,6 +140,7 @@ export default function VoteResolutionView({
 
       <GameButton
         label={t("proceedToNextNight", { number: (nightNumber || 1) + 1 })}
+        icon="moon"
         onPress={onProceedToNextNight}
         variant="gold"
         size="large"
@@ -167,7 +175,6 @@ const styles = StyleSheet.create({
     marginBottom: spacing.xs,
     ...gothicElevation.goldGlow,
   },
-  verdictIcon: { fontSize: 32 },
   kicker: {
     letterSpacing: 2,
     fontWeight: "700",
