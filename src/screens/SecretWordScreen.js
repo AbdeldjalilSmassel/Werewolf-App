@@ -1,9 +1,16 @@
 import React, { useState } from "react";
-import { View, Text, StyleSheet, TextInput, ScrollView, KeyboardAvoidingView, Platform } from "react-native";
+import {
+  View,
+  Text,
+  StyleSheet,
+  TextInput,
+  ScrollView,
+  KeyboardAvoidingView,
+  Platform,
+} from "react-native";
 import {
   useTheme,
   spacing,
-  radii,
   typography,
   getTypography,
   gothicBorders,
@@ -14,6 +21,7 @@ import { useGame } from "../context/GameContext";
 import ScreenContainer from "../components/ScreenContainer";
 import GameButton from "../components/GameButton";
 import GothicCard from "../components/GothicCard";
+import GothicIcon from "../components/GothicIcon";
 
 export default function SecretWordScreen({ navigation }) {
   const { colors } = useTheme();
@@ -49,113 +57,134 @@ export default function SecretWordScreen({ navigation }) {
             { alignSelf: isRTL ? "flex-end" : "flex-start" },
           ]}
         />
-        <View style={styles.headingWrap}>
-          <Text
-            style={[
-              styles.kicker,
-              type.caption,
-              { color: colors.textSecondary, textAlign: isRTL ? "right" : "left" },
-            ]}
-          >
-            ◈ SACRED PASS-PHRASE ◈
-          </Text>
-          <Text
-            style={[
-              styles.title,
-              type.screen,
-              { color: colors.textPrimary, textAlign: isRTL ? "right" : "left" },
-            ]}
-          >
-            {t("secretWord").toUpperCase()}
-          </Text>
-          <Text
-            style={[
-              styles.hint,
-              type.body,
-              {
-                color: colors.textSecondary,
-                textAlign: isRTL ? "right" : "left",
-              },
-            ]}
-          >
-            {t("secretWordHint")}
-          </Text>
+        <View
+          style={[
+            styles.headingRow,
+            { flexDirection: isRTL ? "row-reverse" : "row" },
+          ]}
+        >
+          <GothicIcon name="lock" size={38} medallion variant="gold" />
+          <View style={styles.headingCopy}>
+            <Text
+              style={[
+                styles.kicker,
+                type.caption,
+                {
+                  color: colors.primary,
+                  textAlign: isRTL ? "right" : "left",
+                },
+              ]}
+            >
+              SACRED PASS-PHRASE
+            </Text>
+            <Text
+              style={[
+                styles.title,
+                type.screen,
+                {
+                  color: colors.textPrimary,
+                  textAlign: isRTL ? "right" : "left",
+                },
+              ]}
+            >
+              {t("secretWord").toUpperCase()}
+            </Text>
+          </View>
         </View>
+        <Text
+          style={[
+            styles.hint,
+            type.body,
+            {
+              color: colors.textSecondary,
+              textAlign: isRTL ? "right" : "left",
+            },
+          ]}
+        >
+          {t("secretWordHint")}
+        </Text>
       </View>
+
       <KeyboardAvoidingView
         style={{ flex: 1 }}
         behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
-      <ScrollView
-        style={styles.content}
-        contentContainerStyle={styles.contentInner}
-        showsVerticalScrollIndicator={false}
-        keyboardShouldPersistTaps="handled"
-      >
-        <TextInput
-          value={draft}
-          onChangeText={(value) => {
-            setDraft(value);
-            setError(false);
-          }}
-          placeholder={t("secretWordPlaceholder")}
-          placeholderTextColor={colors.textSecondary}
-          style={[
-            styles.input,
-            type.body,
-            {
-              color: colors.textPrimary,
-              backgroundColor: colors.surface,
-              borderColor: error ? colors.danger : colors.borderStrong,
-              textAlign: isRTL ? "right" : "left",
-            },
-          ]}
-          autoCorrect={false}
-        />
-        {error && (
-          <Text style={[styles.error, type.helper, { color: colors.danger }]}>
-            ⚠ {t("secretWordRequired")}
-          </Text>
-        )}
-        <GameButton
-          label={t("saveSecretWord")}
-          onPress={save}
-          variant="gold"
-          size="large"
-          hasOrnaments
-          style={styles.action}
-        />
-        {visible && (
-          <GothicCard
-            variant="gold"
-            elevated
-            style={styles.wordPanel}
-          >
-            <View style={styles.lockCrest}>
-              <Text style={{ fontSize: 28 }}>🔐</Text>
-            </View>
-            <Text style={[styles.wordLabel, { color: colors.textSecondary }]}>
-              ◈ {t("secretWord").toUpperCase()} ◈
-            </Text>
-            <Text
-              adjustsFontSizeToFit
-              style={[styles.word, type.display, { color: colors.primary }]}
+        <ScrollView
+          style={styles.content}
+          contentContainerStyle={styles.contentInner}
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+        >
+          <TextInput
+            value={draft}
+            onChangeText={(value) => {
+              setDraft(value);
+              setError(false);
+            }}
+            placeholder={t("secretWordPlaceholder")}
+            placeholderTextColor={colors.textTertiary}
+            style={[
+              styles.input,
+              type.body,
+              {
+                color: colors.textPrimary,
+                backgroundColor: colors.surface,
+                borderColor: error ? colors.danger : colors.borderStrong,
+                textAlign: isRTL ? "right" : "left",
+              },
+            ]}
+            autoCorrect={false}
+          />
+          {error && (
+            <View
+              style={[
+                styles.errorRow,
+                { flexDirection: isRTL ? "row-reverse" : "row" },
+              ]}
             >
-              {secretWord}
-            </Text>
-          </GothicCard>
-        )}
-        {!!secretWord && (
-          <View style={styles.visibilityControl}>
-            <GameButton
-              label={visible ? t("hideSecretWord") : t("showSecretWord")}
-              onPress={() => setVisible((current) => !current)}
-              variant="iron"
-              size="regular"
-            />
-          </View>
-        )}
-      </ScrollView>
+              <GothicIcon name="warning" size={16} color={colors.danger} />
+              <Text style={[styles.error, type.helper, { color: "#F08C89" }]}>
+                {t("secretWordRequired")}
+              </Text>
+            </View>
+          )}
+          <GameButton
+            label={t("saveSecretWord")}
+            icon="lock"
+            onPress={save}
+            variant="gold"
+            size="large"
+            hasOrnaments
+            style={styles.action}
+          />
+          {visible && (
+            <GothicCard variant="gold" elevated style={styles.wordPanel}>
+              <View style={styles.lockCrest}>
+                <GothicIcon name="lock" size={28} color="#D4AF37" />
+              </View>
+              <Text style={[styles.wordLabel, { color: colors.textSecondary }]}>
+                {t("secretWord").toUpperCase()}
+              </Text>
+              <Text
+                adjustsFontSizeToFit
+                style={[styles.word, type.display, { color: "#FDE68A" }]}
+              >
+                {secretWord}
+              </Text>
+            </GothicCard>
+          )}
+          {!!secretWord && (
+            <View style={styles.visibilityControl}>
+              <GameButton
+                label={visible ? t("hideSecretWord") : t("showSecretWord")}
+                icon="eye"
+                onPress={() => setVisible((current) => !current)}
+                variant="iron"
+                size="regular"
+              />
+            </View>
+          )}
+        </ScrollView>
       </KeyboardAvoidingView>
     </ScreenContainer>
   );
@@ -163,14 +192,21 @@ export default function SecretWordScreen({ navigation }) {
 
 const styles = StyleSheet.create({
   header: { paddingTop: spacing.xs },
-  back: { minWidth: 90 },
-  headingWrap: { marginTop: spacing.md },
-  kicker: { letterSpacing: 2, fontWeight: "700", marginBottom: 2 },
+  back: { minWidth: 92 },
+  headingRow: {
+    alignItems: "center",
+    gap: spacing.md,
+    marginTop: spacing.md,
+  },
+  headingCopy: {
+    flex: 1,
+  },
+  kicker: { letterSpacing: 2, fontWeight: "800", marginBottom: 2 },
   title: {
     fontWeight: "900",
     letterSpacing: 1.5,
   },
-  hint: { marginTop: spacing.xs, lineHeight: 22 },
+  hint: { marginTop: spacing.sm, lineHeight: 22 },
   content: { flex: 1, paddingTop: spacing.md },
   contentInner: { paddingBottom: spacing.xl },
   input: {
@@ -181,7 +217,12 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.md,
     ...typography.body,
   },
-  error: { marginTop: spacing.sm, fontWeight: "700" },
+  errorRow: {
+    alignItems: "center",
+    gap: 6,
+    marginTop: spacing.sm,
+  },
+  error: { fontWeight: "700" },
   action: { marginTop: spacing.md },
   wordPanel: {
     minHeight: 180,
@@ -205,7 +246,7 @@ const styles = StyleSheet.create({
   visibilityControl: { marginTop: spacing.md },
   wordLabel: {
     letterSpacing: 2,
-    fontWeight: "700",
+    fontWeight: "800",
     fontSize: 12,
   },
   word: {

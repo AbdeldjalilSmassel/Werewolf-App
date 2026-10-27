@@ -5,6 +5,7 @@ import { useI18n } from "../i18n";
 import { getRoleById } from "../data/roles";
 import RoleCard from "./RoleCard";
 import GothicCard from "./GothicCard";
+import GothicIcon from "./GothicIcon";
 
 const NIGHT_ONE = ["cupid", "wildChild", "bear"];
 const FIRST_TWO_NIGHTS = ["fatherWolf"];
@@ -35,7 +36,7 @@ function TimelineRow({ roleId, index }) {
         {
           flexDirection: isRTL ? "row-reverse" : "row",
           backgroundColor: colors.surface,
-          borderColor: isWolf ? "rgba(230, 57, 70, 0.35)" : colors.border,
+          borderColor: isWolf ? "rgba(224, 79, 75, 0.38)" : colors.border,
         },
       ]}
     >
@@ -51,7 +52,7 @@ function TimelineRow({ roleId, index }) {
             styles.roleName,
             type.card,
             {
-              color: isWolf ? colors.danger : colors.textPrimary,
+              color: isWolf ? "#F08C89" : colors.textPrimary,
               textAlign: isRTL ? "right" : "left",
             },
           ]}
@@ -92,7 +93,7 @@ function TimelineGroup({ title, roleIds }) {
           { color: colors.primary, textAlign: isRTL ? "right" : "left" },
         ]}
       >
-        ◈ {title.toUpperCase()} ◈
+        {title.toUpperCase()}
       </Text>
       {roleIds.map((roleId, index) => (
         <TimelineRow key={roleId} roleId={roleId} index={index} />
@@ -119,9 +120,17 @@ export default function NightOrderTimeline({ assignments = [] }) {
 
   return (
     <GothicCard variant="dark" elevated style={styles.card}>
-      <Text style={[styles.title, { color: colors.primary }]}>
-        🌙 {t("nightOrder").toUpperCase()}
-      </Text>
+      <View
+        style={[
+          styles.titleRow,
+          { flexDirection: isRTL ? "row-reverse" : "row" },
+        ]}
+      >
+        <GothicIcon name="moon" size={24} medallion variant="gold" />
+        <Text style={[styles.title, { color: colors.primary }]}>
+          {t("nightOrder").toUpperCase()}
+        </Text>
+      </View>
       <TimelineGroup title={t("nightOne")} roleIds={nightOne} />
       <TimelineGroup title={t("firstTwoNights")} roleIds={firstTwoNights} />
       <TimelineGroup title={t("everyNight")} roleIds={everyNight} />
@@ -143,12 +152,16 @@ const styles = StyleSheet.create({
     padding: spacing.md,
     marginBottom: spacing.md,
   },
+  titleRow: {
+    alignItems: "center",
+    gap: 10,
+    marginBottom: spacing.xs,
+  },
   title: {
     fontSize: 17,
     lineHeight: 23,
     fontWeight: "900",
     letterSpacing: 1.2,
-    marginBottom: spacing.xs,
   },
   group: { gap: spacing.xs, marginTop: spacing.sm },
   groupTitle: {

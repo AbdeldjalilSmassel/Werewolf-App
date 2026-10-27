@@ -15,6 +15,7 @@ import AbilityCounter from "../components/AbilityCounter";
 import ScreenContainer from "../components/ScreenContainer";
 import GameButton from "../components/GameButton";
 import GothicCard from "../components/GothicCard";
+import GothicIcon from "../components/GothicIcon";
 import ConfirmDialog from "../components/ConfirmDialog";
 import NarratorTimer from "../components/NarratorTimer";
 import NightOrderTimeline from "../components/NightOrderTimeline";
@@ -74,7 +75,7 @@ export default function CompletionScreen({ navigation }) {
               : colors.surfaceVariant,
             borderColor: assignment.alive
               ? isWerewolf
-                ? "rgba(230, 57, 70, 0.45)"
+                ? "rgba(224, 79, 75, 0.55)"
                 : colors.borderStrong
               : colors.border,
           },
@@ -122,8 +123,8 @@ export default function CompletionScreen({ navigation }) {
                   styles.statusPill,
                   {
                     backgroundColor: assignment.alive
-                      ? "rgba(46, 125, 50, 0.2)"
-                      : "rgba(158, 42, 43, 0.22)",
+                      ? "rgba(64, 145, 108, 0.22)"
+                      : "rgba(185, 43, 39, 0.24)",
                     borderColor: assignment.alive
                       ? colors.success
                       : colors.danger,
@@ -135,7 +136,7 @@ export default function CompletionScreen({ navigation }) {
                     styles.statusText,
                     type.caption,
                     {
-                      color: assignment.alive ? colors.success : colors.danger,
+                      color: assignment.alive ? "#52B788" : "#F08C89",
                     },
                   ]}
                 >
@@ -151,7 +152,7 @@ export default function CompletionScreen({ navigation }) {
                 styles.assignedRole,
                 type.card,
                 {
-                  color: isWerewolf ? colors.danger : colors.primary,
+                  color: isWerewolf ? "#F08C89" : "#FDE68A",
                   textAlign: isRTL ? "right" : "left",
                 },
               ]}
@@ -184,6 +185,7 @@ export default function CompletionScreen({ navigation }) {
             >
               <GameButton
                 label={assignment.alive ? t("markDead") : t("markAlive")}
+                icon={assignment.alive ? "skull" : "shield"}
                 onPress={() =>
                   setPlayerAlive(assignment.playerId, !assignment.alive)
                 }
@@ -204,12 +206,12 @@ export default function CompletionScreen({ navigation }) {
               style={[
                 styles.abilityTitle,
                 {
-                  color: colors.textPrimary,
+                  color: colors.primary,
                   textAlign: isRTL ? "right" : "left",
                 },
               ]}
             >
-              ◈ {t("abilities").toUpperCase()} ◈
+              {t("abilities").toUpperCase()}
             </Text>
             {limitedAbilities.map((ability) => {
               const current = abilityState?.[index]?.[ability.id] || 0;
@@ -240,15 +242,16 @@ export default function CompletionScreen({ navigation }) {
         contentContainerStyle={styles.rosterContent}
         showsVerticalScrollIndicator={false}
       >
-        <GothicCard variant="dark" elevated style={styles.headerCard}>
+        <GothicCard variant="gold" elevated style={styles.headerCard}>
+          <GothicIcon name="scroll" size={40} medallion variant="gold" />
           <Text
             style={[
               styles.kicker,
               type.caption,
-              { color: colors.textSecondary },
+              { color: colors.primary, marginTop: 4 },
             ]}
           >
-            ◈ VILLAGE ARCHIVES & GRIMOIRE ◈
+            VILLAGE ARCHIVES & GRIMOIRE
           </Text>
           <Text
             style={[styles.title, type.screen, { color: colors.textPrimary }]}
@@ -266,7 +269,8 @@ export default function CompletionScreen({ navigation }) {
             {t("gameReadyToBegin")}
           </Text>
           <GameButton
-            label={`🌙  ${t("beginNightOne")}`}
+            label={t("beginNightOne")}
+            icon="moon"
             onPress={() => {
               initGameplay();
               engineStartNight();
@@ -286,9 +290,18 @@ export default function CompletionScreen({ navigation }) {
 
         <NightOrderTimeline assignments={assignments} />
 
-        <Text style={[styles.sectionTitle, { color: colors.primary }]}>
-          ◈ {t("alivePlayers").toUpperCase()} ({aliveAssignments.length}) ◈
-        </Text>
+        <View
+          style={[
+            styles.sectionHeaderRow,
+            { flexDirection: isRTL ? "row-reverse" : "row" },
+          ]}
+        >
+          <GothicIcon name="shield" size={22} medallion variant="gold" />
+          <Text style={[styles.sectionTitle, { color: colors.primary }]}>
+            {t("alivePlayers").toUpperCase()} ({aliveAssignments.length})
+          </Text>
+          <View style={styles.sectionLine} />
+        </View>
         {aliveAssignments.length > 0 ? (
           aliveAssignments.map((assignment) =>
             renderAssignment(assignment, assignments.indexOf(assignment)),
@@ -301,14 +314,26 @@ export default function CompletionScreen({ navigation }) {
 
         {deadAssignments.length > 0 && (
           <>
-            <Text
+            <View
               style={[
-                styles.sectionTitle,
-                { color: colors.danger, marginTop: spacing.md },
+                styles.sectionHeaderRow,
+                {
+                  flexDirection: isRTL ? "row-reverse" : "row",
+                  marginTop: spacing.md,
+                },
               ]}
             >
-              ◈ {t("deadPlayers").toUpperCase()} ({deadAssignments.length}) ◈
-            </Text>
+              <GothicIcon name="skull" size={22} medallion variant="crimson" />
+              <Text style={[styles.sectionTitle, { color: "#F08C89" }]}>
+                {t("deadPlayers").toUpperCase()} ({deadAssignments.length})
+              </Text>
+              <View
+                style={[
+                  styles.sectionLine,
+                  { backgroundColor: "rgba(224, 79, 75, 0.35)" },
+                ]}
+              />
+            </View>
             {deadAssignments.map((assignment) =>
               renderAssignment(assignment, assignments.indexOf(assignment)),
             )}
@@ -318,7 +343,8 @@ export default function CompletionScreen({ navigation }) {
 
       <View style={[styles.footer, { backgroundColor: "transparent" }]}>
         <GameButton
-          label={`🔐  ${t("secretWord")}`}
+          label={t("secretWord")}
+          icon="lock"
           onPress={() => navigation.navigate("SecretWord")}
           variant="iron"
           size="regular"
@@ -334,6 +360,7 @@ export default function CompletionScreen({ navigation }) {
           onPress={() => setNewDistributionVisible(true)}
           variant="gold"
           size="regular"
+          hasOrnaments
         />
       </View>
 
@@ -370,7 +397,7 @@ const styles = StyleSheet.create({
   },
   kicker: {
     letterSpacing: 2,
-    fontWeight: "700",
+    fontWeight: "800",
     marginBottom: 2,
   },
   title: {
@@ -387,12 +414,21 @@ const styles = StyleSheet.create({
   },
   roster: { flex: 1, minHeight: 0 },
   rosterContent: { gap: spacing.sm, paddingBottom: spacing.lg },
+  sectionHeaderRow: {
+    alignItems: "center",
+    gap: 10,
+    marginTop: spacing.xs,
+    marginBottom: 2,
+  },
   sectionTitle: {
-    fontSize: 15,
+    fontSize: 14,
     fontWeight: "900",
     letterSpacing: 1.2,
-    marginTop: spacing.sm,
-    marginBottom: spacing.xs,
+  },
+  sectionLine: {
+    flex: 1,
+    height: 1.5,
+    backgroundColor: "rgba(150, 115, 65, 0.35)",
   },
   emptySection: { ...typography.helper, paddingVertical: spacing.sm },
   playerCard: {
@@ -403,7 +439,7 @@ const styles = StyleSheet.create({
     ...gothicElevation.low,
   },
   playerRowPressed: { opacity: 0.88 },
-  deadPlayerRow: { opacity: 0.75 },
+  deadPlayerRow: { opacity: 0.72 },
   playerTopSection: {
     alignItems: "center",
     gap: spacing.md,
@@ -428,7 +464,7 @@ const styles = StyleSheet.create({
   statusPill: {
     paddingHorizontal: 8,
     paddingVertical: 3,
-    borderRadius: 10,
+    borderRadius: 8,
     borderWidth: 1,
   },
   statusText: {
@@ -448,7 +484,7 @@ const styles = StyleSheet.create({
   playerActions: {
     marginTop: 4,
   },
-  actionButton: { minWidth: 120 },
+  actionButton: { minWidth: 124 },
   abilities: {
     width: "100%",
     borderTopWidth: 1,
@@ -457,10 +493,10 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
   },
   abilityTitle: {
-    fontSize: 12,
+    fontSize: 11,
     lineHeight: 16,
     fontWeight: "900",
-    letterSpacing: 0.8,
+    letterSpacing: 1,
   },
   footer: {
     flexShrink: 0,
