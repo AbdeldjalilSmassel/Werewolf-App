@@ -129,11 +129,12 @@ export default function RoleRevealScreen({ navigation }) {
     const nextIndex = currentPlayerIndex + 1;
     if (assignments && nextIndex < assignments.length) {
       const nextAssignment = assignments[nextIndex];
+      const nextHasPreassigned = Boolean(
+        nextAssignment.playerName && nextAssignment.playerName.trim().length > 0
+      );
       setName(nextAssignment.playerName || "");
       setNameError(null);
-      setPhase(
-        nextAssignment.playerName ? PHASE.READY_TO_REVEAL : PHASE.NAME_ENTRY,
-      );
+      setPhase(nextHasPreassigned ? PHASE.READY_TO_REVEAL : PHASE.NAME_ENTRY);
     } else {
       setPhase(PHASE.NAME_ENTRY);
     }
@@ -151,11 +152,7 @@ export default function RoleRevealScreen({ navigation }) {
   const handleRestart = () => {
     setRestartVisible(false);
     resetGame();
-    navigation.replace(
-      setup?.assignmentMode === ASSIGNMENT_MODES.MANUAL
-        ? "ManualRoleAssignment"
-        : "DistributionConfirmation",
-    );
+    navigation.replace("DistributionConfirmation");
   };
 
   const handleLeave = () => {
@@ -324,6 +321,29 @@ export default function RoleRevealScreen({ navigation }) {
             >
               {currentAssignment.playerName}
             </Text>
+
+            <View
+              style={[
+                styles.instructionBanner,
+                {
+                  backgroundColor: colors.surfaceElevated,
+                  borderColor: colors.borderStrong,
+                },
+              ]}
+            >
+              <Text
+                style={[
+                  styles.instructionText,
+                  type.card,
+                  { color: colors.textPrimary, textAlign: "center" },
+                ]}
+              >
+                {t("passPhoneToPlayer", {
+                  name: currentAssignment.playerName,
+                })}
+              </Text>
+            </View>
+
             <Text
               style={[
                 styles.mysteryHint,
@@ -331,7 +351,9 @@ export default function RoleRevealScreen({ navigation }) {
                 { color: colors.textSecondary },
               ]}
             >
-              {t("secretRoleHint")}
+              {t("passPhoneToPlayerPrompt", {
+                name: currentAssignment.playerName,
+              })}
             </Text>
 
             <GameButton
@@ -452,6 +474,22 @@ const styles = StyleSheet.create({
     marginBottom: spacing.md,
     alignItems: "center",
     justifyContent: "center",
+  },
+  instructionBanner: {
+    width: "100%",
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.md,
+    borderRadius: gothicBorders.radii.subtle,
+    borderWidth: 1,
+    marginTop: spacing.xs,
+    marginBottom: spacing.xs,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  instructionText: {
+    fontSize: 14,
+    fontWeight: "800",
+    lineHeight: 20,
   },
   faceDownCard: {
     marginVertical: spacing.xs,
