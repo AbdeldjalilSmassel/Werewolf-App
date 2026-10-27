@@ -17,13 +17,15 @@ import {
   typography,
   getTypography,
   gothicBorders,
+  gothicElevation,
 } from "../theme";
 import { useI18n } from "../i18n";
 import { useGame } from "../context/GameContext";
-import { ASSIGNMENT_MODES } from "../game/validation";
 import { getRoleById } from "../data/roles";
 import ScreenContainer from "../components/ScreenContainer";
 import GameButton from "../components/GameButton";
+import GothicCard from "../components/GothicCard";
+import GothicIcon from "../components/GothicIcon";
 import ParchmentBanner from "../components/ParchmentBanner";
 import ProgressBadge from "../components/ProgressBadge";
 import ConfirmDialog from "../components/ConfirmDialog";
@@ -44,7 +46,6 @@ export default function RoleRevealScreen({ navigation }) {
   const faceDownWidth = Math.min(220, Math.max(180, Math.round(screenWidth * 0.54)));
 
   const {
-    setup,
     assignments,
     currentAssignment,
     currentPlayerIndex,
@@ -81,10 +82,6 @@ export default function RoleRevealScreen({ navigation }) {
     );
   }, [currentAssignment?.playerId]);
 
-  // Intercept the hardware back button on Android so mid-reveal
-  // navigation always goes through the same confirmation as the
-  // explicit "Return to Main Screen" button (privacy + accidental
-  // data-loss protection).
   useEffect(() => {
     const onBackPress = () => {
       setLeaveVisible(true);
@@ -130,7 +127,7 @@ export default function RoleRevealScreen({ navigation }) {
     if (assignments && nextIndex < assignments.length) {
       const nextAssignment = assignments[nextIndex];
       const nextHasPreassigned = Boolean(
-        nextAssignment.playerName && nextAssignment.playerName.trim().length > 0
+        nextAssignment.playerName && nextAssignment.playerName.trim().length > 0,
       );
       setName(nextAssignment.playerName || "");
       setNameError(null);
@@ -161,7 +158,6 @@ export default function RoleRevealScreen({ navigation }) {
     navigation.reset({ index: 0, routes: [{ name: "Main" }] });
   };
 
-  // Select backdrop atmosphere: blood moon for werewolf, mystic twilight for village
   const backdropPhase =
     phase === PHASE.REVEALED
       ? isWerewolfFaction
@@ -200,227 +196,275 @@ export default function RoleRevealScreen({ navigation }) {
         })}
       />
 
-      {/* Only the current player's own role is ever rendered. Once
-          "Hide Role" is tapped, this component holds no visible trace
-          of it, and the very next player starts from NAME_ENTRY again. */}
       <KeyboardAvoidingView
         style={styles.keyboardAvoid}
         behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
-      <ScrollView
-        contentContainerStyle={styles.center}
-        showsVerticalScrollIndicator={false}
-        keyboardShouldPersistTaps="handled"
-      >
-        {phase === PHASE.NAME_ENTRY && (
-          <View style={styles.contentColumn}>
-            <View style={styles.cardWrapper}>
-              <RoleCard
-                faceDown
-                width={faceDownWidth}
-                style={styles.faceDownCard}
-              />
-            </View>
+        <ScrollView
+          contentContainerStyle={styles.center}
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+        >
+          {phase === PHASE.NAME_ENTRY && (
+            <View style={styles.contentColumn}>
+              <View style={styles.cardWrapper}>
+                <View pointerEvents="none" style={styles.sealedAura} />
+                <RoleCard
+                  faceDown
+                  width={faceDownWidth}
+                  style={styles.faceDownCard}
+                />
+              </View>
 
-            <Text
-              style={[
-                styles.mysteryTitle,
-                type.card,
-                { color: colors.primary },
-              ]}
-            >
-              {t("secretRole")}
-            </Text>
-            <Text
-              style={[
-                styles.mysteryHint,
-                type.helper,
-                { color: colors.textSecondary },
-              ]}
-            >
-              {t("secretRoleHint")}
-            </Text>
-
-            <Text
-              style={[
-                styles.prompt,
-                type.card,
-                {
-                  color: colors.textPrimary,
-                  textAlign: isRTL ? "right" : "left",
-                  marginTop: spacing.md,
-                },
-              ]}
-            >
-              {t("enterYourName")}
-            </Text>
-            <TextInput
-              style={[
-                styles.input,
-                {
-                  color: colors.textPrimary,
-                  borderColor: nameError ? colors.danger : colors.borderStrong,
-                  backgroundColor: colors.surface,
-                  textAlign: isRTL ? "right" : "left",
-                },
-              ]}
-              placeholder={t("namePlaceholder")}
-              placeholderTextColor={colors.textSecondary}
-              value={name}
-              onChangeText={(val) => {
-                setName(val);
-                if (nameError) setNameError(null);
-              }}
-              autoCorrect={false}
-              returnKeyType="done"
-              onSubmitEditing={handleReveal}
-            />
-            {nameError && (
+              <View style={styles.sealTitleRow}>
+                <GothicIcon name="lock" size={26} medallion variant="gold" />
+                <Text
+                  style={[
+                    styles.mysteryTitle,
+                    type.card,
+                    { color: colors.primary },
+                  ]}
+                >
+                  {t("secretRole")}
+                </Text>
+              </View>
               <Text
                 style={[
-                  styles.errorText,
-                  { color: colors.danger, textAlign: isRTL ? "right" : "left" },
+                  styles.mysteryHint,
+                  type.helper,
+                  { color: colors.textSecondary },
                 ]}
               >
-                {t(
-                  nameError === "duplicate"
-                    ? "nameAlreadyUsed"
-                    : "nameRequired",
+                {t("secretRoleHint")}
+              </Text>
+
+              <GothicCard variant="iron" style={styles.nameEntryPanel}>
+                <Text
+                  style={[
+                    styles.prompt,
+                    type.card,
+                    {
+                      color: colors.textPrimary,
+                      textAlign: isRTL ? "right" : "left",
+                    },
+                  ]}
+                >
+                  {t("enterYourName")}
+                </Text>
+                <TextInput
+                  style={[
+                    styles.input,
+                    {
+                      color: colors.textPrimary,
+                      borderColor: nameError ? colors.danger : colors.primary,
+                      backgroundColor: colors.surfaceElevated,
+                      textAlign: isRTL ? "right" : "left",
+                    },
+                  ]}
+                  placeholder={t("namePlaceholder")}
+                  placeholderTextColor={colors.textTertiary}
+                  value={name}
+                  onChangeText={(val) => {
+                    setName(val);
+                    if (nameError) setNameError(null);
+                  }}
+                  autoCorrect={false}
+                  returnKeyType="done"
+                  onSubmitEditing={handleReveal}
+                />
+                {nameError && (
+                  <Text
+                    style={[
+                      styles.errorText,
+                      {
+                        color: "#F08C89",
+                        textAlign: isRTL ? "right" : "left",
+                      },
+                    ]}
+                  >
+                    •{" "}
+                    {t(
+                      nameError === "duplicate"
+                        ? "nameAlreadyUsed"
+                        : "nameRequired",
+                    )}
+                  </Text>
                 )}
-              </Text>
-            )}
 
-            <GameButton
-              label={t("revealMyRole")}
-              onPress={handleReveal}
-              variant="gold"
-              size="large"
-              hasOrnaments
-              style={{ marginTop: spacing.lg, width: "100%" }}
-            />
-          </View>
-        )}
-
-        {phase === PHASE.READY_TO_REVEAL && (
-          <View style={styles.contentColumn}>
-            <View style={styles.cardWrapper}>
-              <RoleCard
-                faceDown
-                width={heroCardWidth}
-                onPress={handleReadyReveal}
-                style={styles.faceDownCard}
-              />
+                <GameButton
+                  label={t("revealMyRole")}
+                  icon="eye"
+                  onPress={handleReveal}
+                  variant="gold"
+                  size="large"
+                  hasOrnaments
+                  style={{ marginTop: spacing.md, width: "100%" }}
+                />
+              </GothicCard>
             </View>
+          )}
 
-            <Text
-              style={[
-                styles.mysteryTitle,
-                type.card,
-                { color: colors.primary },
-              ]}
-            >
-              {currentAssignment.playerName}
-            </Text>
+          {phase === PHASE.READY_TO_REVEAL && (
+            <View style={styles.contentColumn}>
+              <View style={styles.cardWrapper}>
+                <View pointerEvents="none" style={styles.sealedAura} />
+                <RoleCard
+                  faceDown
+                  selected
+                  width={heroCardWidth}
+                  onPress={handleReadyReveal}
+                  style={styles.faceDownCard}
+                />
+              </View>
 
-            <View
-              style={[
-                styles.instructionBanner,
-                {
-                  backgroundColor: colors.surfaceElevated,
-                  borderColor: colors.borderStrong,
-                },
-              ]}
-            >
-              <Text
+              <GothicCard variant="gold" style={styles.handoffPanel}>
+                <View style={styles.handoffHeaderRow}>
+                  <GothicIcon name="user" size={32} medallion variant="gold" />
+                  <Text
+                    style={[
+                      styles.mysteryTitle,
+                      type.card,
+                      { color: "#FDE68A" },
+                    ]}
+                  >
+                    {currentAssignment.playerName}
+                  </Text>
+                </View>
+
+                <View
+                  style={[
+                    styles.instructionBanner,
+                    {
+                      backgroundColor: "#231C11",
+                      borderColor: "#967341",
+                    },
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.instructionText,
+                      type.card,
+                      { color: colors.textPrimary, textAlign: "center" },
+                    ]}
+                  >
+                    {t("passPhoneToPlayer", {
+                      name: currentAssignment.playerName,
+                    })}
+                  </Text>
+                </View>
+
+                <Text
+                  style={[
+                    styles.mysteryHint,
+                    type.helper,
+                    { color: colors.textSecondary },
+                  ]}
+                >
+                  {t("passPhoneToPlayerPrompt", {
+                    name: currentAssignment.playerName,
+                  })}
+                </Text>
+
+                <GameButton
+                  label={t("revealMyRole")}
+                  icon="eye"
+                  onPress={handleReadyReveal}
+                  variant="gold"
+                  size="large"
+                  hasOrnaments
+                  style={{ marginTop: spacing.md, width: "100%" }}
+                />
+              </GothicCard>
+            </View>
+          )}
+
+          {phase === PHASE.REVEALED && (
+            <View style={styles.contentColumn}>
+              <View
                 style={[
-                  styles.instructionText,
-                  type.card,
-                  { color: colors.textPrimary, textAlign: "center" },
+                  styles.factionSealPill,
+                  {
+                    backgroundColor: isWerewolfFaction ? "#261216" : "#231C11",
+                    borderColor: isWerewolfFaction ? "#9E2A2B" : "#967341",
+                  },
                 ]}
               >
-                {t("passPhoneToPlayer", {
-                  name: currentAssignment.playerName,
-                })}
+                <GothicIcon
+                  name={isWerewolfFaction ? "wolf" : "shield"}
+                  size={16}
+                  color={isWerewolfFaction ? "#F08C89" : "#D4AF37"}
+                />
+                <Text
+                  style={[
+                    styles.youAre,
+                    type.caption,
+                    {
+                      color: isWerewolfFaction ? "#F08C89" : "#E5C168",
+                    },
+                  ]}
+                >
+                  {t("youAre").toUpperCase()}
+                </Text>
+              </View>
+
+              <Text
+                style={[
+                  styles.roleName,
+                  type.display,
+                  {
+                    color: isWerewolfFaction ? "#F08C89" : "#FDE68A",
+                  },
+                ]}
+              >
+                {localize(role.names).toUpperCase()}
               </Text>
-            </View>
 
-            <Text
-              style={[
-                styles.mysteryHint,
-                type.helper,
-                { color: colors.textSecondary },
-              ]}
-            >
-              {t("passPhoneToPlayerPrompt", {
-                name: currentAssignment.playerName,
-              })}
-            </Text>
+              <View style={styles.cardWrapper}>
+                <View
+                  pointerEvents="none"
+                  style={[
+                    styles.revealedAura,
+                    {
+                      backgroundColor: isWerewolfFaction
+                        ? "rgba(185, 43, 39, 0.16)"
+                        : "rgba(212, 175, 55, 0.14)",
+                      borderColor: isWerewolfFaction
+                        ? "rgba(224, 79, 75, 0.35)"
+                        : "rgba(212, 175, 55, 0.32)",
+                    },
+                  ]}
+                />
+                <RoleCard
+                  role={role}
+                  width={heroCardWidth}
+                  selected
+                  showName={true}
+                  showFaction={true}
+                  style={styles.revealedCard}
+                />
+              </View>
 
-            <GameButton
-              label={t("revealMyRole")}
-              onPress={handleReadyReveal}
-              variant="gold"
-              size="large"
-              hasOrnaments
-              style={{ marginTop: spacing.lg, width: "100%" }}
-            />
-          </View>
-        )}
+              {role?.descriptions && (
+                <ParchmentBanner
+                  accent={isWerewolfFaction ? "crimson" : "gold"}
+                  title={localize(role.names)}
+                  subtitle={localize(role.descriptions)}
+                  style={styles.roleBanner}
+                />
+              )}
 
-        {phase === PHASE.REVEALED && (
-          <View style={styles.contentColumn}>
-            <Text
-              style={[
-                styles.youAre,
-                type.caption,
-                { color: colors.textSecondary },
-              ]}
-            >
-              ◈ {t("youAre").toUpperCase()} ◈
-            </Text>
-
-            <Text
-              style={[
-                styles.roleName,
-                type.display,
-                {
-                  color: isWerewolfFaction ? colors.danger : colors.primary,
-                },
-              ]}
-            >
-              {localize(role.names).toUpperCase()}
-            </Text>
-
-            <View style={styles.cardWrapper}>
-              <RoleCard
-                role={role}
-                width={heroCardWidth}
-                selected
-                showName={true}
-                showFaction={true}
-                style={styles.revealedCard}
+              <GameButton
+                label={t("hideRole")}
+                icon="lock"
+                onPress={handleHide}
+                variant="crimson"
+                size="large"
+                hasOrnaments
+                style={{ marginTop: spacing.lg, width: "100%" }}
               />
             </View>
-
-            {role?.descriptions && (
-              <ParchmentBanner
-                accent={isWerewolfFaction ? "crimson" : "gold"}
-                subtitle={localize(role.descriptions)}
-                style={styles.roleBanner}
-              />
-            )}
-
-            <GameButton
-              label={t("hideRole")}
-              onPress={handleHide}
-              variant="crimson"
-              size="large"
-              hasOrnaments
-              style={{ marginTop: spacing.xl, width: "100%" }}
-            />
-          </View>
-        )}
-      </ScrollView>
+          )}
+        </ScrollView>
       </KeyboardAvoidingView>
 
       <ConfirmDialog
@@ -464,21 +508,60 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     paddingHorizontal: spacing.md,
     paddingTop: spacing.xs,
-    paddingBottom: spacing.xxl + 32,
+    paddingBottom: spacing.xxl + 24,
   },
   contentColumn: {
     width: "100%",
-    maxWidth: 380,
+    maxWidth: 390,
     alignItems: "center",
   },
   cardWrapper: {
     marginBottom: spacing.md,
     alignItems: "center",
     justifyContent: "center",
+    position: "relative",
+  },
+  sealedAura: {
+    position: "absolute",
+    width: 240,
+    height: 240,
+    borderRadius: 120,
+    backgroundColor: "rgba(212, 175, 55, 0.08)",
+    borderWidth: 1,
+    borderColor: "rgba(212, 175, 55, 0.16)",
+  },
+  revealedAura: {
+    position: "absolute",
+    width: 290,
+    height: 290,
+    borderRadius: 145,
+    borderWidth: 1.5,
+  },
+  sealTitleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 10,
+  },
+  nameEntryPanel: {
+    width: "100%",
+    marginTop: spacing.md,
+  },
+  handoffPanel: {
+    width: "100%",
+    alignItems: "center",
+    gap: spacing.xs,
+  },
+  handoffHeaderRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 10,
+    marginBottom: 4,
   },
   instructionBanner: {
     width: "100%",
-    paddingVertical: spacing.sm,
+    paddingVertical: spacing.sm + 2,
     paddingHorizontal: spacing.md,
     borderRadius: gothicBorders.radii.subtle,
     borderWidth: 1,
@@ -488,9 +571,9 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   instructionText: {
-    fontSize: 14,
-    fontWeight: "800",
-    lineHeight: 20,
+    fontSize: 15,
+    fontWeight: "900",
+    lineHeight: 21,
   },
   faceDownCard: {
     marginVertical: spacing.xs,
@@ -510,12 +593,12 @@ const styles = StyleSheet.create({
     lineHeight: 20,
     textAlign: "center",
     marginTop: spacing.xs,
-    paddingHorizontal: spacing.md,
+    paddingHorizontal: spacing.sm,
   },
   prompt: {
     width: "100%",
     marginBottom: spacing.sm,
-    fontWeight: "700",
+    fontWeight: "800",
   },
   input: {
     width: "100%",
@@ -525,17 +608,27 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.md,
     ...typography.body,
     minHeight: 52,
+    fontWeight: "700",
   },
   errorText: {
     width: "100%",
     marginTop: spacing.xs,
     ...typography.helper,
-    fontWeight: "700",
+    fontWeight: "800",
+  },
+  factionSealPill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    paddingHorizontal: 14,
+    paddingVertical: 5,
+    borderRadius: 999,
+    borderWidth: 1,
+    marginBottom: 6,
   },
   youAre: {
-    letterSpacing: 2.5,
-    marginBottom: 4,
-    fontWeight: "700",
+    letterSpacing: 2.2,
+    fontWeight: "900",
     textAlign: "center",
   },
   roleName: {
