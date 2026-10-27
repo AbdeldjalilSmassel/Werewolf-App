@@ -559,8 +559,6 @@ export default function GameSetupScreen({ navigation }) {
                 subtitle={localize(activePreset.descriptions)}
               />
             )}
-          </>
-        )}
 
         <Text
           style={[
