@@ -28,6 +28,7 @@ import {
 import ScreenContainer from "../components/ScreenContainer";
 import GameButton from "../components/GameButton";
 import GothicCard from "../components/GothicCard";
+import GothicIcon from "../components/GothicIcon";
 import ConfirmDialog from "../components/ConfirmDialog";
 import RoleCard from "../components/RoleCard";
 import RoleInfoModal from "../components/RoleInfoModal";
@@ -195,11 +196,14 @@ export default function DistributionConfirmationScreen({ navigation }) {
     [setup.playerNames, t],
   );
 
-  // Selected player for the picker modal
   const selectedPickerPlayerName =
     pickerPlayerIndex !== null ? getPlayerDisplayName(pickerPlayerIndex) : "";
   const selectedPickerPlayerRoleId =
     pickerPlayerIndex !== null ? activeManualRoleIds[pickerPlayerIndex] : null;
+
+  const canConfirm = isManualMode
+    ? allManualAssigned && validation.valid
+    : validation.valid;
 
   return (
     <ScreenContainer phase="twilight">
@@ -210,11 +214,21 @@ export default function DistributionConfirmationScreen({ navigation }) {
         <View
           style={[
             styles.topBar,
-            { alignItems: isRTL ? "flex-end" : "flex-start" },
+            {
+              flexDirection: isRTL ? "row-reverse" : "row",
+              justifyContent: "space-between",
+            },
           ]}
         >
           <GameButton
-            label={`← ${t("home")}`}
+            label={`← ${t("editSetup")}`}
+            onPress={() => navigation.goBack()}
+            variant="iron"
+            size="compact"
+            style={styles.homeButton}
+          />
+          <GameButton
+            label={t("home")}
             onPress={() => setLeaveVisible(true)}
             variant="iron"
             size="compact"
@@ -222,15 +236,21 @@ export default function DistributionConfirmationScreen({ navigation }) {
           />
         </View>
 
-        <GothicCard variant="dark" elevated style={styles.headerCard}>
+        <GothicCard variant="gold" elevated style={styles.headerCard}>
+          <GothicIcon
+            name={isManualMode ? "crown" : "wolf"}
+            size={42}
+            medallion
+            variant="gold"
+          />
           <Text
             style={[
               styles.kicker,
               type.caption,
-              { color: colors.textSecondary },
+              { color: colors.primary, marginTop: 4 },
             ]}
           >
-            ◈ MILLERS HOLLOW COVENANTS ◈
+            MILLERS HOLLOW COVENANTS
           </Text>
           <Text
             style={[styles.title, type.screen, { color: colors.textPrimary }]}
@@ -239,23 +259,26 @@ export default function DistributionConfirmationScreen({ navigation }) {
               ? t("manualAssignmentTitle").toUpperCase()
               : t("gameReady").toUpperCase()}
           </Text>
-          <Text
-            style={[
-              styles.playerCount,
-              type.body,
-              { color: colors.primary },
-            ]}
-          >
-            ◈ {setup.playerCount} {t("players").toUpperCase()}{" "}
-            {isManualMode
-              ? `• ${assignedPlayersCount}/${setup.playerCount} ${t("assigned").toUpperCase() || "ASSIGNED"}`
-              : "READY TO RECEIVE DESTINY"}{" "}
-            ◈
-          </Text>
+          <View style={styles.statusPill}>
+            <Text style={[styles.playerCount, type.caption]}>
+              {setup.playerCount} {t("players").toUpperCase()}{" "}
+              {isManualMode
+                ? `• ${assignedPlayersCount}/${setup.playerCount} ${(
+                    t("assigned") || "ASSIGNED"
+                  ).toUpperCase()}`
+                : "• READY TO DEAL CARDS"}
+            </Text>
+          </View>
         </GothicCard>
 
         {/* Section 1: Configured Role Deck Pool */}
-        <View style={styles.sectionHeader}>
+        <View
+          style={[
+            styles.sectionHeader,
+            { flexDirection: isRTL ? "row-reverse" : "row" },
+          ]}
+        >
+          <GothicIcon name="scroll" size={22} medallion variant="gold" />
           <Text
             style={[
               styles.sectionTitle,
@@ -263,8 +286,9 @@ export default function DistributionConfirmationScreen({ navigation }) {
               { color: colors.primary, textAlign: isRTL ? "right" : "left" },
             ]}
           >
-            ◈ {t("configuredRolePool").toUpperCase()} ◈
+            {t("configuredRolePool").toUpperCase()}
           </Text>
+          <View style={styles.sectionLine} />
         </View>
 
         <View
@@ -277,9 +301,7 @@ export default function DistributionConfirmationScreen({ navigation }) {
             const assigned = assignedCountsByRoleId[role.id] || 0;
             const remaining = Math.max(0, total - assigned);
             const badgeLabel = isManualMode
-              ? remaining === 0
-                ? t("allCopiesAssigned", { total }) || `0/${total}`
-                : `${remaining}/${total}`
+              ? `${remaining}/${total}`
               : `×${total}`;
 
             return (
@@ -301,13 +323,9 @@ export default function DistributionConfirmationScreen({ navigation }) {
                       styles.deckRoleStatus,
                       {
                         backgroundColor:
-                          remaining === 0
-                            ? colors.surface
-                            : colors.surfaceElevated,
+                          remaining === 0 ? "#111626" : "#221C12",
                         borderColor:
-                          remaining === 0
-                            ? colors.border
-                            : colors.borderStrong,
+                          remaining === 0 ? colors.border : "#D4AF37",
                       },
                     ]}
                   >
@@ -319,7 +337,7 @@ export default function DistributionConfirmationScreen({ navigation }) {
                           color:
                             remaining === 0
                               ? colors.textSecondary
-                              : colors.primary,
+                              : "#FDE68A",
                         },
                       ]}
                       numberOfLines={1}
@@ -340,10 +358,11 @@ export default function DistributionConfirmationScreen({ navigation }) {
           <View style={styles.manualPlayersSection}>
             <View
               style={[
-                styles.playersHeaderRow,
+                styles.sectionHeader,
                 { flexDirection: isRTL ? "row-reverse" : "row" },
               ]}
             >
+              <GothicIcon name="user" size={22} medallion variant="gold" />
               <Text
                 style={[
                   styles.sectionTitle,
@@ -351,9 +370,10 @@ export default function DistributionConfirmationScreen({ navigation }) {
                   { color: colors.primary },
                 ]}
               >
-                ◈ {t("playersAssignment").toUpperCase()} (
-                {assignedPlayersCount}/{setup.playerCount}) ◈
+                {t("playersAssignment").toUpperCase()} ({assignedPlayersCount}/
+                {setup.playerCount})
               </Text>
+              <View style={styles.sectionLine} />
             </View>
 
             {/* Quick Actions Row */}
@@ -370,7 +390,8 @@ export default function DistributionConfirmationScreen({ navigation }) {
                 size="compact"
                 disabled={
                   unassignedPlayersCount === 0 ||
-                  (assignedCountsByRoleId[FALLBACK_ROLE?.id || "villager"] || 0) >=
+                  (assignedCountsByRoleId[FALLBACK_ROLE?.id || "villager"] ||
+                    0) >=
                     (poolList.find(
                       (e) => e.role.id === (FALLBACK_ROLE?.id || "villager"),
                     )?.total || 0)
@@ -399,6 +420,9 @@ export default function DistributionConfirmationScreen({ navigation }) {
                 const roleId = activeManualRoleIds[index];
                 const assignedRole = roleId ? getRoleById(roleId) : null;
                 const isAssigned = Boolean(assignedRole);
+                const isWolf =
+                  assignedRole?.category === "werewolf" ||
+                  assignedRole?.category === "werewolves";
 
                 return (
                   <View
@@ -409,7 +433,9 @@ export default function DistributionConfirmationScreen({ navigation }) {
                         width: cardColumnWidth,
                         backgroundColor: colors.surface,
                         borderColor: isAssigned
-                          ? colors.primary
+                          ? isWolf
+                            ? "#E04F4B"
+                            : "#D4AF37"
                           : colors.border,
                       },
                     ]}
@@ -419,7 +445,9 @@ export default function DistributionConfirmationScreen({ navigation }) {
                         styles.playerSlotHeader,
                         {
                           backgroundColor: isAssigned
-                            ? colors.selectedSurface || colors.surfaceElevated
+                            ? isWolf
+                              ? "#261216"
+                              : "#231C11"
                             : colors.surfaceElevated,
                           borderBottomColor: colors.border,
                         },
@@ -431,14 +459,16 @@ export default function DistributionConfirmationScreen({ navigation }) {
                           type.card,
                           {
                             color: isAssigned
-                              ? colors.primary
+                              ? isWolf
+                                ? "#F08C89"
+                                : "#FDE68A"
                               : colors.textPrimary,
-                            textAlign: isRTL ? "right" : "left",
+                            textAlign: "center",
                           },
                         ]}
                         numberOfLines={1}
                       >
-                        {index + 1}. {pName}
+                        #{index + 1} · {pName}
                       </Text>
                     </View>
 
@@ -468,7 +498,7 @@ export default function DistributionConfirmationScreen({ navigation }) {
                               : colors.primary,
                             borderColor: isAssigned
                               ? colors.borderStrong
-                              : colors.primary,
+                              : "#FDE68A",
                           },
                         ]}
                       >
@@ -498,15 +528,15 @@ export default function DistributionConfirmationScreen({ navigation }) {
                           style={[
                             styles.unassignSmallBtn,
                             {
-                              backgroundColor: colors.surfaceElevated,
-                              borderColor: colors.border,
+                              backgroundColor: "#261216",
+                              borderColor: "#8B1E1E",
                             },
                           ]}
                         >
                           <Text
                             style={[
                               styles.unassignSmallBtnText,
-                              { color: colors.danger },
+                              { color: "#F08C89" },
                             ]}
                           >
                             ✕
@@ -524,21 +554,34 @@ export default function DistributionConfirmationScreen({ navigation }) {
         {/* Witch Potion Configuration */}
         {(setup.roleQuantities.witch || 0) > 0 && (
           <GothicCard variant="gold" elevated style={styles.potionCard}>
-            <Text
+            <View
               style={[
-                styles.potionTitle,
-                {
-                  color: colors.primary,
-                  textAlign: isRTL ? "right" : "left",
-                },
+                styles.potionHeaderRow,
+                { flexDirection: isRTL ? "row-reverse" : "row" },
               ]}
             >
-              ◈ {t("witchConfiguration").toUpperCase()} ◈
-            </Text>
+              <GothicIcon
+                name="potion"
+                size={28}
+                medallion
+                variant="emerald"
+              />
+              <Text
+                style={[
+                  styles.potionTitle,
+                  {
+                    color: colors.primary,
+                    textAlign: isRTL ? "right" : "left",
+                  },
+                ]}
+              >
+                {t("witchConfiguration").toUpperCase()}
+              </Text>
+            </View>
             {[
-              ["witchHealingPotions", t("healingPotions")],
-              ["witchPoisonPotions", t("poisonPotions")],
-            ].map(([key, label]) => (
+              ["witchHealingPotions", t("healingPotions"), "potion"],
+              ["witchPoisonPotions", t("poisonPotions"), "skull"],
+            ].map(([key, label, iconName]) => (
               <View
                 key={key}
                 style={[
@@ -546,6 +589,11 @@ export default function DistributionConfirmationScreen({ navigation }) {
                   { flexDirection: isRTL ? "row-reverse" : "row" },
                 ]}
               >
+                <GothicIcon
+                  name={iconName}
+                  size={18}
+                  color={iconName === "skull" ? "#E04F4B" : "#52B788"}
+                />
                 <Text
                   style={[styles.potionLabel, { color: colors.textPrimary }]}
                 >
@@ -555,15 +603,16 @@ export default function DistributionConfirmationScreen({ navigation }) {
                   label="–"
                   onPress={() => setWitchPotionQuantity(key, setup[key] - 1)}
                   disabled={!setup[key]}
-                  size={32}
+                  size={34}
                 />
-                <Text style={[styles.potionCount, { color: colors.primary }]}>
+                <Text style={[styles.potionCount, { color: "#FDE68A" }]}>
                   {setup[key]}
                 </Text>
                 <IconButton
                   label="+"
+                  variant="gold"
                   onPress={() => setWitchPotionQuantity(key, setup[key] + 1)}
-                  size={32}
+                  size={34}
                 />
               </View>
             ))}
@@ -579,28 +628,41 @@ export default function DistributionConfirmationScreen({ navigation }) {
             />
           ) : (
             <GothicCard variant="crimson" style={styles.validationCard}>
-              <Text
+              <View
                 style={[
-                  styles.validationTitle,
-                  type.section,
-                  { color: colors.danger, textAlign: isRTL ? "right" : "left" },
+                  styles.validationHeaderRow,
+                  { flexDirection: isRTL ? "row-reverse" : "row" },
                 ]}
               >
-                ⚠ {t("covenantErrors") || "ROLE ASSIGNMENT REQUIRED"}
-              </Text>
+                <GothicIcon
+                  name="warning"
+                  size={24}
+                  medallion
+                  variant="crimson"
+                />
+                <Text
+                  style={[
+                    styles.validationTitle,
+                    type.section,
+                    { color: "#F08C89", textAlign: isRTL ? "right" : "left" },
+                  ]}
+                >
+                  {t("covenantErrors") || "ROLE ASSIGNMENT REQUIRED"}
+                </Text>
+              </View>
               {!allManualAssigned && (
                 <Text
                   style={[
                     styles.errorText,
                     type.helper,
                     {
-                      color: "#FF858D",
+                      color: "#FFD6D8",
                       textAlign: isRTL ? "right" : "left",
                       marginTop: 4,
                     },
                   ]}
                 >
-                  ◈{" "}
+                  •{" "}
                   {t("errorUnassignedPlayers", {
                     unassigned: unassignedPlayersCount,
                   })}
@@ -613,57 +675,60 @@ export default function DistributionConfirmationScreen({ navigation }) {
                     styles.errorText,
                     type.helper,
                     {
-                      color: "#FF858D",
+                      color: "#FFD6D8",
                       textAlign: isRTL ? "right" : "left",
                       marginTop: 4,
                     },
                   ]}
                 >
-                  ◈ {t(errorKeyFor(err.code), err.params)}
+                  • {t(errorKeyFor(err.code), err.params)}
                 </Text>
               ))}
             </GothicCard>
           )
         ) : validation.valid ? (
-          <View style={styles.validBanner}>
-            <Text style={[styles.good, { color: colors.success }]}>
-              ✓ {t("everythingLooksGood").toUpperCase()}
-            </Text>
-          </View>
+          <ParchmentBanner
+            title={t("everythingLooksGood")}
+            subtitle={t("configReady")}
+          />
         ) : (
-          validation.errors.map((err) => (
-            <Text
-              key={err.code}
-              style={[
-                styles.error,
-                { color: colors.danger, textAlign: isRTL ? "right" : "left" },
-              ]}
-            >
-              ⚠ {t(errorKeyFor(err.code), err.params)}
-            </Text>
-          ))
+          <GothicCard variant="crimson" style={styles.validationCard}>
+            {validation.errors.map((err) => (
+              <Text
+                key={err.code}
+                style={[
+                  styles.errorText,
+                  type.helper,
+                  { color: "#FFD6D8", textAlign: isRTL ? "right" : "left" },
+                ]}
+              >
+                • {t(errorKeyFor(err.code), err.params)}
+              </Text>
+            ))}
+          </GothicCard>
         )}
       </ScrollView>
 
       {/* Footer */}
-      <View style={styles.footer}>
+      <View
+        style={[
+          styles.footer,
+          {
+            backgroundColor: colors.background,
+            borderTopColor: "rgba(150, 115, 65, 0.3)",
+          },
+        ]}
+      >
         <GameButton
           label={
             isManualMode
-              ? allManualAssigned && validation.valid
-                ? `⚔️  ${t("confirmManualAssignments").toUpperCase()}`
-                : t("confirmManualAssignments").toUpperCase()
-              : validation.valid
-              ? `⚔️  ${t("startDistribution").toUpperCase()}`
+              ? t("confirmManualAssignments").toUpperCase()
               : t("startDistribution").toUpperCase()
           }
+          icon={canConfirm ? "swords" : undefined}
           onPress={handleStartGame}
-          disabled={isManualMode ? !allManualAssigned || !validation.valid : !validation.valid}
-          variant={
-            (isManualMode ? allManualAssigned && validation.valid : validation.valid)
-              ? "crimson"
-              : "iron"
-          }
+          disabled={!canConfirm}
+          variant={canConfirm ? "crimson" : "iron"}
           size="large"
           hasOrnaments
         />
@@ -689,19 +754,20 @@ export default function DistributionConfirmationScreen({ navigation }) {
               styles.modalSheet,
               {
                 backgroundColor: colors.surface,
-                borderColor: colors.borderStrong,
+                borderColor: colors.primary,
               },
             ]}
           >
             <View style={styles.modalHeader}>
+              <GothicIcon name="crown" size={28} medallion variant="gold" />
               <Text
                 style={[
                   styles.modalKicker,
                   type.caption,
-                  { color: colors.primary },
+                  { color: colors.primary, marginTop: 4 },
                 ]}
               >
-                ◈ {t("manualAssignmentTitle").toUpperCase()} ◈
+                {t("manualAssignmentTitle").toUpperCase()}
               </Text>
               <Text
                 style={[
@@ -738,12 +804,12 @@ export default function DistributionConfirmationScreen({ navigation }) {
                         backgroundColor: isSelected
                           ? colors.primary
                           : hasRole
-                          ? colors.surfaceElevated
-                          : colors.surface,
+                          ? "#231C11"
+                          : colors.surfaceElevated,
                         borderColor: isSelected
-                          ? colors.primary
+                          ? "#FDE68A"
                           : hasRole
-                          ? colors.borderStrong
+                          ? "#D4AF37"
                           : colors.border,
                       },
                     ]}
@@ -756,13 +822,13 @@ export default function DistributionConfirmationScreen({ navigation }) {
                           color: isSelected
                             ? colors.onPrimary
                             : hasRole
-                            ? colors.textPrimary
+                            ? "#FDE68A"
                             : colors.textSecondary,
-                          fontWeight: isSelected ? "800" : "600",
+                          fontWeight: isSelected ? "900" : "700",
                         },
                       ]}
                     >
-                      {idx + 1}. {getPlayerDisplayName(idx)}
+                      #{idx + 1} {getPlayerDisplayName(idx)}
                       {hasRole ? " ✓" : ""}
                     </Text>
                   </Pressable>
@@ -784,7 +850,6 @@ export default function DistributionConfirmationScreen({ navigation }) {
                 {poolList.map(({ role, total }) => {
                   const assigned = assignedCountsByRoleId[role.id] || 0;
                   const isCurrent = selectedPickerPlayerRoleId === role.id;
-                  // If this player currently holds it, remaining effectively includes their copy
                   const remaining = Math.max(
                     0,
                     total - assigned + (isCurrent ? 1 : 0),
@@ -800,14 +865,14 @@ export default function DistributionConfirmationScreen({ navigation }) {
                         styles.pickerRoleOption,
                         {
                           width: cardColumnWidth,
-                          opacity: canAssign ? 1 : 0.45,
+                          opacity: canAssign ? 1 : 0.42,
                           borderColor: isCurrent
                             ? colors.primary
                             : canAssign
                             ? colors.border
                             : "transparent",
                           backgroundColor: isCurrent
-                            ? colors.selectedSurface || colors.surfaceElevated
+                            ? "#231C11"
                             : colors.surfaceElevated,
                         },
                       ]}
@@ -817,7 +882,11 @@ export default function DistributionConfirmationScreen({ navigation }) {
                         width={cardColumnWidth - 12}
                         selected={isCurrent}
                         disabled={!canAssign}
-                        badge={isCurrent ? t("currentlyAssigned") : `${remaining}/${total}`}
+                        badge={
+                          isCurrent
+                            ? t("currentlyAssigned")
+                            : `${remaining}/${total}`
+                        }
                       />
 
                       <View style={styles.pickerOptionFooter}>
@@ -827,7 +896,7 @@ export default function DistributionConfirmationScreen({ navigation }) {
                             type.card,
                             {
                               color: isCurrent
-                                ? colors.primary
+                                ? "#FDE68A"
                                 : colors.textPrimary,
                             },
                           ]}
@@ -844,7 +913,7 @@ export default function DistributionConfirmationScreen({ navigation }) {
                                 ? colors.primary
                                 : canAssign
                                 ? colors.textSecondary
-                                : colors.danger,
+                                : "#F08C89",
                             },
                           ]}
                           numberOfLines={1}
@@ -880,6 +949,7 @@ export default function DistributionConfirmationScreen({ navigation }) {
                 onPress={() => setPickerPlayerIndex(null)}
                 variant="gold"
                 size="regular"
+                hasOrnaments
               />
             </View>
           </View>
@@ -910,39 +980,55 @@ export default function DistributionConfirmationScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-  scroll: { paddingTop: spacing.xs, paddingBottom: spacing.xxl + 40 },
-  topBar: { alignItems: "flex-start", marginBottom: spacing.sm },
-  homeButton: { minWidth: 90 },
+  scroll: { paddingTop: spacing.xs, paddingBottom: spacing.xxl + 24 },
+  topBar: { alignItems: "center", marginBottom: spacing.sm },
+  homeButton: { minWidth: 94 },
   headerCard: {
     padding: spacing.lg,
     alignItems: "center",
     marginBottom: spacing.md,
-    gap: spacing.xs,
+    gap: 4,
   },
   kicker: {
     letterSpacing: 2,
-    fontWeight: "700",
-    marginBottom: 2,
+    fontWeight: "800",
   },
   title: {
     ...typography.screen,
     fontWeight: "900",
     letterSpacing: 1.5,
-    marginBottom: spacing.xs,
+    marginBottom: 4,
     textAlign: "center",
   },
+  statusPill: {
+    backgroundColor: "#231C11",
+    borderWidth: 1,
+    borderColor: "#967341",
+    borderRadius: 999,
+    paddingHorizontal: 14,
+    paddingVertical: 5,
+    marginTop: 2,
+  },
   playerCount: {
-    fontWeight: "800",
+    color: "#FDE68A",
+    fontWeight: "900",
     letterSpacing: 1,
     textAlign: "center",
   },
   sectionHeader: {
+    alignItems: "center",
+    gap: 10,
     marginBottom: spacing.sm,
     marginTop: spacing.xs,
   },
   sectionTitle: {
     fontWeight: "900",
-    letterSpacing: 1.2,
+    letterSpacing: 1.3,
+  },
+  sectionLine: {
+    flex: 1,
+    height: 1.5,
+    backgroundColor: "rgba(150, 115, 65, 0.35)",
   },
   cardGrid: {
     flexWrap: "wrap",
@@ -951,8 +1037,8 @@ const styles = StyleSheet.create({
     marginBottom: spacing.md,
   },
   deckRoleStatus: {
-    marginTop: 4,
-    paddingVertical: 3,
+    marginTop: 5,
+    paddingVertical: 4,
     paddingHorizontal: 6,
     borderRadius: radii.sm,
     borderWidth: 1,
@@ -961,16 +1047,11 @@ const styles = StyleSheet.create({
   },
   deckRoleStatusText: {
     fontSize: 10,
-    fontWeight: "700",
+    fontWeight: "800",
   },
   manualPlayersSection: {
-    marginTop: spacing.md,
+    marginTop: spacing.sm,
     marginBottom: spacing.md,
-  },
-  playersHeaderRow: {
-    alignItems: "center",
-    justifyContent: "space-between",
-    marginBottom: spacing.sm,
   },
   quickActionsRow: {
     gap: spacing.sm,
@@ -1041,6 +1122,11 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     marginBottom: spacing.md,
   },
+  potionHeaderRow: {
+    alignItems: "center",
+    gap: 8,
+    marginBottom: 4,
+  },
   potionRow: {
     alignItems: "center",
     gap: spacing.sm,
@@ -1048,59 +1134,47 @@ const styles = StyleSheet.create({
   potionLabel: {
     flex: 1,
     ...typography.body,
-    fontWeight: "600",
+    fontWeight: "700",
   },
   potionCount: {
     minWidth: 28,
     textAlign: "center",
     ...typography.card,
-  },
-  validBanner: {
-    marginTop: spacing.sm,
-    padding: spacing.sm,
-    backgroundColor: "rgba(46, 125, 50, 0.15)",
-    borderRadius: gothicBorders.radii.subtle,
-    borderWidth: 1,
-    borderColor: "#2E7D32",
-    alignItems: "center",
-  },
-  good: {
     fontWeight: "900",
-    letterSpacing: 1,
-    textAlign: "center",
-  },
-  error: {
-    marginTop: spacing.md,
-    fontWeight: "700",
-    textAlign: "center",
   },
   potionTitle: { fontWeight: "900", letterSpacing: 1 },
   validationCard: {
     marginTop: spacing.sm,
     marginBottom: spacing.sm,
   },
+  validationHeaderRow: {
+    alignItems: "center",
+    gap: 10,
+    marginBottom: 6,
+  },
   validationTitle: {
     fontWeight: "900",
     letterSpacing: 1,
-    marginBottom: 4,
+    flexShrink: 1,
   },
   errorText: {
     lineHeight: 20,
     fontWeight: "600",
   },
   footer: {
-    paddingVertical: spacing.md,
+    paddingTop: spacing.sm,
+    paddingBottom: spacing.md,
+    borderTopWidth: 1,
     gap: spacing.xs,
   },
-  // Modal Styles
   modalOverlay: {
     flex: 1,
-    backgroundColor: "rgba(0, 0, 0, 0.75)",
+    backgroundColor: "rgba(5, 7, 13, 0.85)",
     justifyContent: "flex-end",
   },
   modalSheet: {
-    borderTopLeftRadius: radii.xl,
-    borderTopRightRadius: radii.xl,
+    borderTopLeftRadius: gothicBorders.radii.crest,
+    borderTopRightRadius: gothicBorders.radii.crest,
     borderWidth: 1.5,
     borderBottomWidth: 0,
     maxHeight: "88%",
@@ -1162,7 +1236,7 @@ const styles = StyleSheet.create({
   },
   pickerOptionSub: {
     fontSize: 10,
-    fontWeight: "600",
+    fontWeight: "700",
     marginTop: 1,
   },
   modalFooter: {
