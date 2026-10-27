@@ -401,7 +401,7 @@ export default function GameSetupScreen({ navigation }) {
             },
           ]}
         >
-          ◈ {t("roleAssignmentMode").toUpperCase()}
+          ◈ {t("roleAssignment").toUpperCase()}
         </Text>
         <View style={styles.modeContainer}>
           <Pressable
@@ -432,7 +432,7 @@ export default function GameSetupScreen({ navigation }) {
                 ]}
               >
                 {!isManualMode ? "◈ " : ""}
-                {t("assignmentModeRandom")}
+                {t("randomAssignment")}
               </Text>
             </View>
             <Text
@@ -445,7 +445,7 @@ export default function GameSetupScreen({ navigation }) {
                 },
               ]}
             >
-              {t("assignmentModeRandomDesc")}
+              {t("randomAssignmentDesc")}
             </Text>
           </Pressable>
 
@@ -477,7 +477,7 @@ export default function GameSetupScreen({ navigation }) {
                 ]}
               >
                 {isManualMode ? "◈ " : ""}
-                {t("assignmentModeManual")}
+                {t("manualAssignment")}
               </Text>
             </View>
             <Text
@@ -490,7 +490,7 @@ export default function GameSetupScreen({ navigation }) {
                 },
               ]}
             >
-              {t("assignmentModeManualDesc")}
+              {t("manualAssignmentDesc")}
             </Text>
           </Pressable>
         </View>
