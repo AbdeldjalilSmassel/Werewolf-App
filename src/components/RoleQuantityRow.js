@@ -35,11 +35,10 @@ function RoleQuantityRow({
   const isSelected = quantity > 0;
   const isWolf =
     role?.category === "werewolf" || role?.category === "werewolves";
-  const activeBorder = isWolf ? "#C1292E" : "#C5A059";
-  const activeBg = isWolf
-    ? colors.selectedCrimsonSurface || "#281519"
-    : colors.selectedSurface || "#221D15";
-  const activeBadgeBg = isWolf ? "#8B1E22" : "#8A6D2F";
+  const activeBorder = isWolf ? "#E04F4B" : "#D4AF37";
+  const idleBorder = isWolf ? "rgba(158, 42, 43, 0.55)" : "rgba(150, 115, 65, 0.55)";
+  const activeBg = isWolf ? "#261216" : "#221C12";
+  const activeBadgeBg = isWolf ? "#7A181C" : "#33270F";
 
   const handleInfo = useCallback(() => {
     if (onInfoPress) onInfoPress(role);
@@ -70,7 +69,7 @@ function RoleQuantityRow({
       style={[
         styles.infoPill,
         {
-          borderColor: isSelected ? activeBorder : "rgba(197, 160, 89, 0.45)",
+          borderColor: isSelected ? activeBorder : "#967341",
         },
       ]}
     >
@@ -91,20 +90,20 @@ function RoleQuantityRow({
         role={role}
         width={cardWidth}
         selected={isSelected}
-        disabled={!isSelected}
+        disabled={false}
         badge={isSelected ? `×${quantity}` : null}
         statusBadge={infoBadge}
         onPress={handleInfo}
       />
 
-      {/* Compact secondary control bar beneath the card */}
+      {/* Collectible card pedestal & deck quantity bar */}
       <View
         style={[
           styles.controlBar,
           {
             flexDirection: isRTL ? "row-reverse" : "row",
-            backgroundColor: isSelected ? activeBg : colors.surface,
-            borderColor: isSelected ? activeBorder : colors.border,
+            backgroundColor: isSelected ? activeBg : "#111626",
+            borderColor: isSelected ? activeBorder : idleBorder,
           },
         ]}
       >
@@ -120,7 +119,7 @@ function RoleQuantityRow({
               style={[
                 styles.autoLabel,
                 type.caption,
-                { color: colors.textSecondary },
+                { color: isSelected ? "#E5C168" : colors.textSecondary },
               ]}
               numberOfLines={1}
             >
@@ -141,10 +140,10 @@ function RoleQuantityRow({
                 style={[
                   styles.countText,
                   type.card,
-                  { color: isSelected ? "#FFFFFF" : colors.textSecondary },
+                  { color: isSelected ? "#FDE68A" : colors.textSecondary },
                 ]}
               >
-                {quantity}
+                ×{quantity}
               </Text>
             </View>
           </Pressable>
@@ -159,9 +158,9 @@ function RoleQuantityRow({
               style={({ pressed }) => [
                 styles.stepBtn,
                 {
-                  backgroundColor: colors.surfaceElevated,
+                  backgroundColor: "#181F34",
                   borderColor: quantity > 0 ? activeBorder : colors.border,
-                  opacity: quantity <= 0 ? 0.38 : pressed ? 0.8 : 1,
+                  opacity: quantity <= 0 ? 0.35 : pressed ? 0.8 : 1,
                 },
               ]}
             >
@@ -170,17 +169,12 @@ function RoleQuantityRow({
               </Text>
             </Pressable>
 
-            <Pressable
-              onPress={handleInfo}
-              style={styles.countCenter}
-            >
+            <Pressable onPress={handleInfo} style={styles.countCenter}>
               <View
                 style={[
                   styles.countBadge,
                   {
-                    backgroundColor: isSelected
-                      ? activeBadgeBg
-                      : colors.surfaceElevated,
+                    backgroundColor: isSelected ? activeBadgeBg : "#151B2D",
                     borderColor: isSelected ? activeBorder : colors.border,
                   },
                 ]}
@@ -190,11 +184,15 @@ function RoleQuantityRow({
                     styles.countText,
                     type.card,
                     {
-                      color: isSelected ? "#FFFFFF" : colors.textSecondary,
+                      color: isSelected
+                        ? isWolf
+                          ? "#FFD6D8"
+                          : "#FDE68A"
+                        : colors.textSecondary,
                     },
                   ]}
                 >
-                  {quantity}
+                  {isSelected ? `×${quantity}` : "0"}
                 </Text>
               </View>
             </Pressable>
@@ -208,18 +206,22 @@ function RoleQuantityRow({
               style={({ pressed }) => [
                 styles.stepBtn,
                 {
-                  backgroundColor: isSelected
-                    ? activeBadgeBg
-                    : colors.surfaceElevated,
-                  borderColor: isSelected ? activeBorder : colors.border,
-                  opacity: incrementDisabled ? 0.38 : pressed ? 0.8 : 1,
+                  backgroundColor: isSelected ? activeBadgeBg : "#181F34",
+                  borderColor: isSelected ? activeBorder : "#967341",
+                  opacity: incrementDisabled ? 0.35 : pressed ? 0.8 : 1,
                 },
               ]}
             >
               <Text
                 style={[
                   styles.stepBtnText,
-                  { color: isSelected ? "#FFFFFF" : colors.primary },
+                  {
+                    color: isSelected
+                      ? isWolf
+                        ? "#FFD6D8"
+                        : "#FDE68A"
+                      : colors.primary,
+                  },
                 ]}
               >
                 +
@@ -242,14 +244,14 @@ const styles = StyleSheet.create({
   infoPill: {
     width: 24,
     height: 24,
-    borderRadius: 12,
-    borderWidth: 1,
-    backgroundColor: "rgba(10, 8, 14, 0.82)",
+    borderRadius: 6,
+    borderWidth: 1.2,
+    backgroundColor: "rgba(11, 15, 28, 0.88)",
     alignItems: "center",
     justifyContent: "center",
   },
   infoPillText: {
-    color: "#E6C770",
+    color: "#FDE68A",
     fontSize: 12,
     fontWeight: "900",
     fontStyle: "italic",
@@ -276,13 +278,14 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 10,
     fontWeight: "800",
+    letterSpacing: 0.6,
     textTransform: "uppercase",
   },
   stepBtn: {
     width: 34,
-    height: 32,
+    height: 31,
     borderRadius: 6,
-    borderWidth: 1,
+    borderWidth: 1.2,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -298,17 +301,18 @@ const styles = StyleSheet.create({
     paddingHorizontal: 4,
   },
   countBadge: {
-    minWidth: 34,
+    minWidth: 40,
     height: 28,
-    borderRadius: 14,
-    borderWidth: 1,
+    borderRadius: 7,
+    borderWidth: 1.2,
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: 8,
   },
   countText: {
-    fontSize: 14,
+    fontSize: 13.5,
     fontWeight: "900",
     textAlign: "center",
+    letterSpacing: 0.4,
   },
 });
