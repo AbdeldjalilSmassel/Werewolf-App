@@ -60,8 +60,8 @@ ROLE_CARD_ASSETS.protector = ROLE_CARD_ASSETS.doctor;
  */
 export const ROLE_CARD_META = {
   werewolf: { backgroundColor: "#1B1F30", resizeMode: "contain", imageScale: 1 },
-  fatherWolf: { backgroundColor: "#0D0D0F", resizeMode: "contain", imageScale: 1 },
-  blackWolf: { backgroundColor: "#050203", resizeMode: "contain", imageScale: 1 },
+  fatherWolf: { backgroundColor: "#0E111A", resizeMode: "contain", imageScale: 1 },
+  blackWolf: { backgroundColor: "#0B0812", resizeMode: "contain", imageScale: 1 },
   mysticWolf: { backgroundColor: "#0B151E", resizeMode: "contain", imageScale: 1 },
   seer: { backgroundColor: "#222227", resizeMode: "contain", imageScale: 1 },
   doctor: { backgroundColor: "#DCE4E2", resizeMode: "contain", imageScale: 1 },
@@ -82,7 +82,7 @@ export const ROLE_CARD_META = {
 ROLE_CARD_META.protector = ROLE_CARD_META.doctor;
 
 const DEFAULT_CARD_META = {
-  backgroundColor: "#0D0B10",
+  backgroundColor: "#0E1323",
   resizeMode: "contain",
   imageScale: 1,
 };
