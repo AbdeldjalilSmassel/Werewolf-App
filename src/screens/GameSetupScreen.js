@@ -132,45 +132,7 @@ export default function GameSetupScreen({ navigation }) {
     [setup.selectedPresetId],
   );
 
-  const validation = useMemo(() => {
-    if (!isManualMode) {
-      return validateSetup(setup);
-    }
-    const errors = [];
-    const count = Number(setup.playerCount) || 0;
-    if (count < MIN_PLAYERS) {
-      errors.push({ code: "MIN_PLAYERS", params: { min: MIN_PLAYERS } });
-    }
-    if (count > MAX_PLAYERS) {
-      errors.push({ code: "MAX_PLAYERS", params: { max: MAX_PLAYERS } });
-    }
-    const trimmed = Array.from({ length: count }, (_, i) =>
-      ((setup.playerNames || [])[i] || "").trim(),
-    );
-    if (trimmed.some((n) => n.length === 0)) {
-      errors.push({ code: "PLAYER_NAMES_REQUIRED" });
-    } else {
-      const seen = new Set();
-      let hasDup = false;
-      for (const n of trimmed) {
-        const key = n.toLowerCase();
-        if (seen.has(key)) {
-          hasDup = true;
-          break;
-        }
-        seen.add(key);
-      }
-      if (hasDup) {
-        errors.push({ code: "PLAYER_NAMES_DUPLICATE" });
-      }
-    }
-    return {
-      valid: errors.length === 0,
-      errors,
-      assigned: 0,
-      remainingVillagers: 0,
-    };
-  }, [setup, isManualMode]);
+  const validation = useMemo(() => validateSetup(setup), [setup]);
 
   const handlePlayerCountChange = useCallback(
     (text) => {
@@ -221,15 +183,11 @@ export default function GameSetupScreen({ navigation }) {
     if (!validation.valid || navLockRef.current) return;
     navLockRef.current = true;
     Keyboard.dismiss();
-    if (isManualMode) {
-      navigation.navigate("ManualRoleAssignment");
-    } else {
-      navigation.navigate("DistributionConfirmation");
-    }
+    navigation.navigate("DistributionConfirmation");
     setTimeout(() => {
       navLockRef.current = false;
     }, 350);
-  }, [validation.valid, isManualMode, navigation]);
+  }, [validation.valid, navigation]);
 
   return (
     <ScreenContainer>
@@ -501,9 +459,7 @@ export default function GameSetupScreen({ navigation }) {
           </Pressable>
         </View>
 
-        {!isManualMode && (
-          <>
-            {/* Game Presets Selector */}
+        {/* Game Presets Selector */}
             <Text
               style={[
                 styles.label,
@@ -650,10 +606,9 @@ export default function GameSetupScreen({ navigation }) {
           />
         </View>
 
-        {!isManualMode && (
-          <View
-            style={[
-              styles.nameOption,
+        <View
+          style={[
+            styles.nameOption,
               {
                 backgroundColor: colors.surface,
                 borderColor: colors.border,
@@ -717,10 +672,9 @@ export default function GameSetupScreen({ navigation }) {
                 ]}
               />
             </Pressable>
-          </View>
-        )}
+        </View>
 
-        {(setup.collectPlayerNames || isManualMode) && (
+        {setup.collectPlayerNames && (
           <View style={styles.namesBlock}>
             <Text
               style={[
@@ -757,9 +711,7 @@ export default function GameSetupScreen({ navigation }) {
           </View>
         )}
 
-        {!isManualMode && (
-          <>
-            {CATEGORY_ORDER.map((category) => {
+        {CATEGORY_ORDER.map((category) => {
               const rolesInCategory = getRolesByCategory(category).filter(
                 (role) => CONFIGURABLE_ROLES.includes(role),
               );
@@ -905,8 +857,6 @@ export default function GameSetupScreen({ navigation }) {
                 isRTL={isRTL}
               />
             </GothicCard>
-          </>
-        )}
 
         {validation.errors.length > 0 && (
           <GothicCard variant="crimson" style={styles.validationCard}>
@@ -940,10 +890,10 @@ export default function GameSetupScreen({ navigation }) {
 
         {validation.valid && (
           <ParchmentBanner
-            title={isManualMode ? t("assignRolesManually") : t("configReady")}
+            title={t("configReady")}
             subtitle={
               isManualMode
-                ? t("manualRoleAssignmentSubtitle")
+                ? t("manualAssignmentDesc")
                 : "The village census is verified. The fateful night may begin."
             }
           />
@@ -953,11 +903,7 @@ export default function GameSetupScreen({ navigation }) {
       <View style={styles.footer}>
         <GameButton
           label={
-            isManualMode
-              ? validation.valid
-                ? `⚔️  ${t("assignRolesManually").toUpperCase()}`
-                : t("assignRolesManually").toUpperCase()
-              : validation.valid
+            validation.valid
               ? `⚔️  ${t("continue").toUpperCase()}`
               : t("continue").toUpperCase()
           }

@@ -1,5 +1,5 @@
 import { countAssignedRoles } from "./distribution.js";
-import { CATEGORIES, CONFIGURABLE_ROLES, getRoleById } from "../data/roles.js";
+import { CATEGORIES, CONFIGURABLE_ROLES, FALLBACK_ROLE, getRoleById } from "../data/roles.js";
 import { checkInitialComposition } from "./engine/WinCondition.js";
 
 export const MIN_PLAYERS = 3;
@@ -183,4 +183,34 @@ export function validateManualAssignments({
     villagerCount,
     roleQuantities: deriveRoleQuantitiesFromManualIds(manualRoleIds, count),
   };
+}
+
+// Reconciles manual role assignments against a configured setup so that:
+// 1. Array length matches setup.playerCount.
+// 2. Roles assigned to players exist in the configured role pool (including fallback villagers).
+// 3. No role is assigned more times than its configured quantity in that setup session.
+// Any invalid or excess assignment is reset to null without losing valid assignments.
+export function reconcileManualAssignments(manualRoleIds, setup) {
+  if (!setup) return [];
+  const count = Number(setup.playerCount) || 0;
+  const configuredPool = { ...(setup.roleQuantities || {}) };
+  const assignedRolesCount = countAssignedRoles(configuredPool);
+  const remainingVillagers = Math.max(0, count - assignedRolesCount);
+  const fallbackId = FALLBACK_ROLE?.id || "villager";
+  if (remainingVillagers > 0) {
+    configuredPool[fallbackId] = (configuredPool[fallbackId] || 0) + remainingVillagers;
+  }
+
+  const used = {};
+  return Array.from({ length: count }, (_, idx) => {
+    const roleId = manualRoleIds?.[idx];
+    if (!roleId) return null;
+    const maxAllowed = configuredPool[roleId] || 0;
+    const currentUsed = used[roleId] || 0;
+    if (currentUsed < maxAllowed) {
+      used[roleId] = currentUsed + 1;
+      return roleId;
+    }
+    return null;
+  });
 }
