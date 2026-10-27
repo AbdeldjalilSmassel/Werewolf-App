@@ -6,7 +6,7 @@ import { useI18n } from "../i18n";
 export default function GothicCard({
   children,
   style,
-  variant = "iron", // "iron" | "gold" | "crimson" | "parchment"
+  variant = "iron", // "iron" | "dark" | "gold" | "crimson" | "parchment"
   headerTitle,
   headerKicker,
   elevated = true,
@@ -19,28 +19,39 @@ export default function GothicCard({
   let bg = colors.surface;
   let borderColor = colors.border;
   let cornerColor = colors.borderStrong;
+  let topHighlight = "rgba(212, 175, 55, 0.08)";
   let shadowStyle = elevated ? gothicElevation.low : gothicElevation.none;
 
   if (variant === "gold") {
-    bg = colors.surfaceElevated;
+    bg = "#151B2C";
     borderColor = "#D4AF37";
     cornerColor = "#FDE68A";
+    topHighlight = "rgba(212, 175, 55, 0.24)";
     shadowStyle = elevated ? gothicElevation.goldGlow : gothicElevation.none;
   } else if (variant === "crimson") {
-    bg = colors.surfaceElevated;
-    borderColor = colors.danger;
-    cornerColor = "#E63946";
+    bg = "#1B1218";
+    borderColor = "#9E2A2B";
+    cornerColor = "#E04F4B";
+    topHighlight = "rgba(224, 79, 75, 0.22)";
     shadowStyle = elevated ? gothicElevation.crimsonGlow : gothicElevation.none;
   } else if (variant === "parchment") {
-    bg = "#FAF2E1";
-    borderColor = "#D4AF37";
-    cornerColor = "#8C6D1F";
+    bg = "#EADBC0";
+    borderColor = "#967341";
+    cornerColor = "#694D25";
+    topHighlight = "rgba(255, 250, 240, 0.45)";
     shadowStyle = elevated ? gothicElevation.medium : gothicElevation.none;
+  } else if (variant === "dark") {
+    bg = "#0C111F";
+    borderColor = "#2A324B";
+    cornerColor = "#967341";
+    topHighlight = "rgba(150, 115, 65, 0.14)";
+    shadowStyle = elevated ? gothicElevation.ironDepth : gothicElevation.none;
   } else {
     // "iron" (default)
     bg = colors.surface;
     borderColor = colors.border;
     cornerColor = colors.borderStrong;
+    topHighlight = "rgba(150, 115, 65, 0.12)";
     shadowStyle = elevated ? gothicElevation.low : gothicElevation.none;
   }
 
@@ -56,6 +67,11 @@ export default function GothicCard({
         style,
       ]}
     >
+      <View
+        pointerEvents="none"
+        style={[styles.topBevel, { backgroundColor: topHighlight }]}
+      />
+
       {/* Decorative corner accents */}
       {hasCorners && (
         <>
@@ -74,7 +90,14 @@ export default function GothicCard({
               style={[
                 styles.headerKicker,
                 type.caption,
-                { color: variant === "gold" ? colors.primary : colors.textSecondary },
+                {
+                  color:
+                    variant === "gold"
+                      ? colors.primary
+                      : variant === "crimson"
+                      ? "#F08C89"
+                      : colors.textSecondary,
+                },
               ]}
             >
               {headerKicker}
@@ -85,7 +108,10 @@ export default function GothicCard({
               style={[
                 styles.headerTitle,
                 type.section,
-                { color: variant === "parchment" ? "#151003" : colors.textPrimary },
+                {
+                  color:
+                    variant === "parchment" ? "#1E160A" : colors.textPrimary,
+                },
               ]}
             >
               {headerTitle}
@@ -108,14 +134,21 @@ const styles = StyleSheet.create({
     position: "relative",
     overflow: "hidden",
   },
+  topBevel: {
+    position: "absolute",
+    top: 0,
+    left: 6,
+    right: 6,
+    height: 1,
+  },
   cornerTL: {
     position: "absolute",
     top: 3,
     left: 3,
     width: 8,
     height: 8,
-    borderTopWidth: 2,
-    borderLeftWidth: 2,
+    borderTopWidth: 1.5,
+    borderLeftWidth: 1.5,
   },
   cornerTR: {
     position: "absolute",
@@ -123,8 +156,8 @@ const styles = StyleSheet.create({
     right: 3,
     width: 8,
     height: 8,
-    borderTopWidth: 2,
-    borderRightWidth: 2,
+    borderTopWidth: 1.5,
+    borderRightWidth: 1.5,
   },
   cornerBL: {
     position: "absolute",
@@ -132,8 +165,8 @@ const styles = StyleSheet.create({
     left: 3,
     width: 8,
     height: 8,
-    borderBottomWidth: 2,
-    borderLeftWidth: 2,
+    borderBottomWidth: 1.5,
+    borderLeftWidth: 1.5,
   },
   cornerBR: {
     position: "absolute",
@@ -141,8 +174,8 @@ const styles = StyleSheet.create({
     right: 3,
     width: 8,
     height: 8,
-    borderBottomWidth: 2,
-    borderRightWidth: 2,
+    borderBottomWidth: 1.5,
+    borderRightWidth: 1.5,
   },
   header: {
     marginBottom: 12,
@@ -162,6 +195,6 @@ const styles = StyleSheet.create({
     width: "60%",
     height: 1,
     marginTop: 8,
-    opacity: 0.5,
+    opacity: 0.55,
   },
 });

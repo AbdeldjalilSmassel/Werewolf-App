@@ -18,6 +18,7 @@ export default function ProgressBadge({ label }) {
         gothicElevation.low,
       ]}
     >
+      <View style={[styles.pin, { backgroundColor: colors.primary }]} />
       <Text
         style={[
           styles.label,
@@ -25,8 +26,9 @@ export default function ProgressBadge({ label }) {
           { color: colors.primary },
         ]}
       >
-        ◈ {label.toUpperCase()} ◈
+        {label.toUpperCase()}
       </Text>
+      <View style={[styles.pin, { backgroundColor: colors.primary }]} />
     </View>
   );
 }
@@ -34,14 +36,22 @@ export default function ProgressBadge({ label }) {
 const styles = StyleSheet.create({
   badge: {
     alignSelf: "center",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
     borderWidth: gothicBorders.beveled,
     borderRadius: gothicBorders.radii.subtle,
     paddingHorizontal: spacing.md,
-    paddingVertical: spacing.xs,
+    paddingVertical: spacing.xs + 1,
     marginBottom: spacing.md,
   },
+  pin: {
+    width: 4.5,
+    height: 4.5,
+    transform: [{ rotate: "45deg" }],
+  },
   label: {
-    letterSpacing: 1.5,
+    letterSpacing: 1.6,
     fontWeight: "900",
     includeFontPadding: true,
   },
