@@ -27,6 +27,7 @@ import { validateManualAssignments } from "../game/validation";
 import ScreenContainer from "../components/ScreenContainer";
 import GameButton from "../components/GameButton";
 import GothicCard from "../components/GothicCard";
+import GothicIcon from "../components/GothicIcon";
 import ParchmentBanner from "../components/ParchmentBanner";
 import IconButton from "../components/IconButton";
 import RoleCard from "../components/RoleCard";
@@ -174,14 +175,15 @@ export default function ManualRoleAssignmentScreen({ navigation }) {
         </View>
 
         <GothicCard variant="gold" elevated style={styles.headerCard}>
+          <GothicIcon name="crown" size={38} medallion variant="gold" />
           <Text
             style={[
               styles.kicker,
               type.caption,
-              { color: colors.primary },
+              { color: colors.primary, marginTop: 4 },
             ]}
           >
-            ◈ {t("manualAssignmentKicker")} ◈
+            {t("manualAssignmentKicker")}
           </Text>
           <Text
             style={[styles.title, type.screen, { color: colors.textPrimary }]}
@@ -394,7 +396,7 @@ export default function ManualRoleAssignmentScreen({ navigation }) {
                         },
                       ]}
                     >
-                      ⚠ {t("unassignedRole")} — {t("tapToChooseRole")}
+                      {t("unassignedRole")} — {t("tapToChooseRole")}
                     </Text>
                   )}
 
@@ -504,18 +506,34 @@ export default function ManualRoleAssignmentScreen({ navigation }) {
 
         {validation.errors.length > 0 && (
           <GothicCard variant="crimson" style={styles.validationCard}>
-            <Text
-              style={[
-                styles.validationTitle,
-                type.section,
-                {
-                  color: colors.danger,
-                  textAlign: isRTL ? "right" : "left",
-                },
-              ]}
+            <View
+              style={{
+                flexDirection: isRTL ? "row-reverse" : "row",
+                alignItems: "center",
+                gap: 8,
+                marginBottom: 4,
+              }}
             >
-              ⚠ {t("covenantErrors") || "COVENANT IMPERFECTIONS"}
-            </Text>
+              <GothicIcon
+                name="warning"
+                size={22}
+                medallion
+                variant="crimson"
+              />
+              <Text
+                style={[
+                  styles.validationTitle,
+                  type.section,
+                  {
+                    color: "#F08C89",
+                    textAlign: isRTL ? "right" : "left",
+                    marginBottom: 0,
+                  },
+                ]}
+              >
+                {t("covenantErrors") || "COVENANT IMPERFECTIONS"}
+              </Text>
+            </View>
             {validation.errors.map((err) => (
               <Text
                 key={err.code}
@@ -523,13 +541,13 @@ export default function ManualRoleAssignmentScreen({ navigation }) {
                   styles.errorText,
                   type.helper,
                   {
-                    color: "#FF858D",
+                    color: "#FFD6D8",
                     textAlign: isRTL ? "right" : "left",
                     marginTop: 4,
                   },
                 ]}
               >
-                ◈ {t(errorKeyFor(err.code), err.params)}
+                • {t(errorKeyFor(err.code), err.params)}
               </Text>
             ))}
           </GothicCard>

@@ -3,7 +3,6 @@ import { View, Text, StyleSheet, ScrollView, Pressable } from "react-native";
 import {
   useTheme,
   spacing,
-  radii,
   getTypography,
   gothicBorders,
   gothicElevation,
@@ -13,6 +12,7 @@ import { GAME_MODES, TEAMS } from "../../game/engine/constants";
 import GameButton from "../../components/GameButton";
 import GothicCard from "../../components/GothicCard";
 import RoleCard from "../../components/RoleCard";
+import GothicIcon from "../../components/GothicIcon";
 
 export default function DaybreakView({ gameState, onProceedToDiscussion }) {
   const { colors } = useTheme();
@@ -38,7 +38,7 @@ export default function DaybreakView({ gameState, onProceedToDiscussion }) {
       >
         <GothicCard variant="dark" elevated style={styles.card}>
           <View style={styles.sunCrest}>
-            <Text style={styles.sunIcon}>☀️</Text>
+            <GothicIcon name="sun" size={34} color={colors.primary} />
           </View>
           <Text
             style={[
@@ -97,13 +97,18 @@ export default function DaybreakView({ gameState, onProceedToDiscussion }) {
                     styles.playerChip,
                     {
                       backgroundColor: isSelected
-                        ? (colors.selectedSurface || colors.surfaceElevated)
+                        ? colors.selectedSurface || colors.surfaceElevated
                         : colors.surface,
                       borderColor: isSelected ? colors.primary : colors.border,
+                      flexDirection: isRTL ? "row-reverse" : "row",
                     },
-                    
                   ]}
                 >
+                  <GothicIcon
+                    name="user"
+                    size={14}
+                    color={isSelected ? colors.primary : colors.textSecondary}
+                  />
                   <Text
                     style={[
                       type.body,
@@ -113,7 +118,7 @@ export default function DaybreakView({ gameState, onProceedToDiscussion }) {
                       },
                     ]}
                   >
-                    👤 {player.name}
+                    {player.name}
                   </Text>
                 </Pressable>
               );
@@ -145,7 +150,7 @@ export default function DaybreakView({ gameState, onProceedToDiscussion }) {
     >
       <GothicCard variant="gold" elevated style={styles.card}>
         <View style={styles.sunCrest}>
-          <Text style={styles.sunIcon}>🌅</Text>
+          <GothicIcon name="sun" size={34} color={colors.primary} />
         </View>
         <Text
           style={[
@@ -176,13 +181,14 @@ export default function DaybreakView({ gameState, onProceedToDiscussion }) {
         </Text>
         {presenter && (
           <View style={styles.presenterBadge}>
+            <GothicIcon name="bell" size={14} color={colors.primary} />
             <Text
               style={[
                 type.caption,
                 { color: colors.primary, fontWeight: "800", letterSpacing: 0.8 },
               ]}
             >
-              📢 {t("presenterLabel", { name: presenter.name }).toUpperCase()}
+              {t("presenterLabel", { name: presenter.name }).toUpperCase()}
             </Text>
           </View>
         )}
@@ -202,7 +208,13 @@ export default function DaybreakView({ gameState, onProceedToDiscussion }) {
             marginBottom: spacing.xs,
           }}
         >
-          <Text style={{ fontSize: 24 }}>{hasCasualties ? "⚰️" : "🕊️"}</Text>
+          <GothicIcon
+            name={hasCasualties ? "skull" : "village"}
+            size={20}
+            color={hasCasualties ? colors.danger : colors.primary}
+            medallion
+            variant={hasCasualties ? "crimson" : "gold"}
+          />
           <Text
             style={[
               styles.sectionTitle,
@@ -233,7 +245,7 @@ export default function DaybreakView({ gameState, onProceedToDiscussion }) {
                 ]}
               >
                 <View style={styles.tombstoneIconBox}>
-                  <Text style={{ fontSize: 22 }}>⚰️</Text>
+                  <GothicIcon name="skull" size={18} color={colors.danger} />
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text
@@ -357,7 +369,7 @@ export default function DaybreakView({ gameState, onProceedToDiscussion }) {
                 },
               ]}
             >
-              {silencedPlayer?.name || "A player"} was silenced and cannot speak during today's discussion!
+              {silencedPlayer?.name || "A player"} was silenced and cannot speak during today&apos;s discussion!
             </Text>
           </GothicCard>
         );
@@ -365,6 +377,7 @@ export default function DaybreakView({ gameState, onProceedToDiscussion }) {
 
       <GameButton
         label={t("beginDiscussion")}
+        icon="speech"
         onPress={onProceedToDiscussion}
         variant="gold"
         size="large"
@@ -400,7 +413,6 @@ const styles = StyleSheet.create({
     marginBottom: spacing.xs,
     ...gothicElevation.goldGlow,
   },
-  sunIcon: { fontSize: 38 },
   kicker: {
     letterSpacing: 2,
     fontWeight: "700",
@@ -414,6 +426,9 @@ const styles = StyleSheet.create({
     fontWeight: "600",
   },
   presenterBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
     marginTop: spacing.xs,
     paddingHorizontal: spacing.sm,
     paddingVertical: spacing.xs,
@@ -460,6 +475,8 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   playerChip: {
+    alignItems: "center",
+    gap: 6,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
     borderRadius: gothicBorders.radii.subtle,

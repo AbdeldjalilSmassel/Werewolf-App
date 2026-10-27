@@ -1,8 +1,17 @@
 import React, { useEffect, useRef, useState, useCallback, useMemo } from "react";
 import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
-import { useTheme, radii, spacing, getTypography, elevation, gothicBorders, gothicElevation } from "../theme";
+import {
+  useTheme,
+  radii,
+  spacing,
+  getTypography,
+  elevation,
+  gothicBorders,
+  gothicElevation,
+} from "../theme";
 import { useI18n } from "../i18n";
-import PrimaryButton from "./PrimaryButton";
+import GameButton from "./GameButton";
+import GothicIcon from "./GothicIcon";
 import WheelPicker from "./WheelPicker";
 
 const DEFAULT_MINUTES = 3;
@@ -16,7 +25,6 @@ function formatTime(totalSeconds) {
   return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
 }
 
-// Memoized header: does not re-render during active wheel scrolling
 const TimerHeader = React.memo(function TimerHeader({
   title,
   hint,
@@ -26,19 +34,18 @@ const TimerHeader = React.memo(function TimerHeader({
   helperStyle,
 }) {
   return (
-    <>
+    <View style={styles.headerWrap}>
+      <GothicIcon name="hourglass" size={34} medallion variant="gold" />
       <Text style={[styles.title, titleStyle, { color: textColor }]}>
-        ⏱ {title}
+        {title}
       </Text>
       <Text style={[styles.description, helperStyle, { color: secondaryColor }]}>
         {hint}
       </Text>
-    </>
+    </View>
   );
 });
 
-// Memoized clock display: isolated so that updating the large 48px timer text
-// updates only this single element without causing container or button re-layouts.
 const TimerClockDisplay = React.memo(function TimerClockDisplay({
   remaining,
   isZero,
@@ -59,7 +66,6 @@ const TimerClockDisplay = React.memo(function TimerClockDisplay({
   );
 });
 
-// Memoized action buttons: avoids re-rendering buttons on every step of wheel scrolling
 const TimerActions = React.memo(function TimerActions({
   startOrStopLabel,
   onStartOrStop,
@@ -80,26 +86,29 @@ const TimerActions = React.memo(function TimerActions({
           { flexDirection: isRTL ? "row-reverse" : "row" },
         ]}
       >
-        <PrimaryButton
+        <GameButton
           label={startOrStopLabel}
+          icon={running ? "pause" : "play"}
           onPress={onStartOrStop}
           disabled={isStartDisabled}
-          variant={running ? "danger" : "primary"}
+          variant={running ? "crimson" : "gold"}
           style={styles.action}
         />
-        <PrimaryButton
+        <GameButton
           label={resetLabel}
+          icon="reset"
           onPress={onReset}
           disabled={isResetDisabled}
-          variant="outline"
+          variant="iron"
           style={styles.action}
         />
       </View>
 
-      <PrimaryButton
+      <GameButton
         label={closeLabel}
         onPress={onClose}
-        variant="outline"
+        variant="iron"
+        hasOrnaments
       />
     </>
   );
@@ -124,9 +133,6 @@ export default function NarratorTimer({ variant = "pill" }) {
 
   const totalSelectedSeconds = selectedMinutes * 60 + selectedSeconds;
 
-  // Immediate duration update when scrolling wheels:
-  // Stable function references ensure that scrolling minutes NEVER re-renders
-  // the seconds wheel, and scrolling seconds NEVER re-renders the minutes wheel.
   const handleMinutesChange = useCallback(
     (newMinutes) => {
       selectedMinutesRef.current = newMinutes;
@@ -135,7 +141,7 @@ export default function NarratorTimer({ variant = "pill" }) {
         setRemaining(newMinutes * 60 + selectedSecondsRef.current);
       }
     },
-    [running]
+    [running],
   );
 
   const handleSecondsChange = useCallback(
@@ -146,10 +152,9 @@ export default function NarratorTimer({ variant = "pill" }) {
         setRemaining(selectedMinutesRef.current * 60 + newSeconds);
       }
     },
-    [running]
+    [running],
   );
 
-  // Drift-Free Countdown Engine
   useEffect(() => {
     if (!running) return undefined;
 
@@ -192,9 +197,14 @@ export default function NarratorTimer({ variant = "pill" }) {
     setVisible(false);
   }, []);
 
-  const stopLabel = isRTL ? "إيقاف" : t("startTimer") === "Démarrer" ? "Arrêter" : "Stop";
+  const stopLabel = isRTL
+    ? "إيقاف"
+    : t("startTimer") === "Démarrer"
+    ? "Arrêter"
+    : "Stop";
   const startOrStopLabel = running ? stopLabel : t("startTimer");
-  const isStartDisabled = !running && totalSelectedSeconds === 0 && remaining === 0;
+  const isStartDisabled =
+    !running && totalSelectedSeconds === 0 && remaining === 0;
   const isResetDisabled = running || remaining === totalSelectedSeconds;
 
   const isRadial = variant === "radial";
@@ -215,23 +225,42 @@ export default function NarratorTimer({ variant = "pill" }) {
               pressed && styles.pressed,
             ]}
           >
-            <View style={[styles.radialClockInner, { borderColor: colors.borderStrong }]}>
-              <Text style={styles.radialSunIcon}>☀️</Text>
+            <View
+              style={[
+                styles.radialClockInner,
+                { borderColor: colors.borderStrong },
+              ]}
+            >
+              <GothicIcon name="sun" size={22} color="#D4AF37" />
               <Text
                 style={[
                   styles.radialDigits,
-                  { color: remaining === 0 ? colors.danger : colors.textPrimary },
+                  {
+                    color:
+                      remaining === 0 ? colors.danger : colors.textPrimary,
+                  },
                 ]}
               >
                 {formatTime(remaining)}
               </Text>
-              <Text style={[styles.radialCaption, type.helper, { color: colors.primary }]}>
+              <Text
+                style={[
+                  styles.radialCaption,
+                  type.helper,
+                  { color: colors.primary },
+                ]}
+              >
                 {running ? "DELIBERATING" : "TAP TO ADJUST"}
               </Text>
             </View>
           </Pressable>
 
-          <View style={[styles.radialControlsRow, { flexDirection: isRTL ? "row-reverse" : "row" }]}>
+          <View
+            style={[
+              styles.radialControlsRow,
+              { flexDirection: isRTL ? "row-reverse" : "row" },
+            ]}
+          >
             <Pressable
               onPress={handleStartOrStop}
               style={[
@@ -243,13 +272,18 @@ export default function NarratorTimer({ variant = "pill" }) {
                 !running && gothicElevation.goldGlow,
               ]}
             >
+              <GothicIcon
+                name={running ? "pause" : "play"}
+                size={13}
+                color={running ? colors.textPrimary : colors.onPrimary}
+              />
               <Text
                 style={[
                   styles.radialBtnText,
                   { color: running ? colors.textPrimary : colors.onPrimary },
                 ]}
               >
-                {running ? "⏸ PAUSE" : "▶ START"}
+                {running ? "PAUSE" : "START"}
               </Text>
             </Pressable>
 
@@ -265,8 +299,11 @@ export default function NarratorTimer({ variant = "pill" }) {
                 },
               ]}
             >
-              <Text style={[styles.radialBtnText, { color: colors.textPrimary }]}>
-                ↺ RESET
+              <GothicIcon name="reset" size={13} color={colors.textPrimary} />
+              <Text
+                style={[styles.radialBtnText, { color: colors.textPrimary }]}
+              >
+                RESET
               </Text>
             </Pressable>
           </View>
@@ -279,12 +316,21 @@ export default function NarratorTimer({ variant = "pill" }) {
         onPress={() => setVisible(true)}
         style={({ pressed }) => [
           styles.trigger,
-          { backgroundColor: colors.surfaceElevated, borderColor: colors.border },
+          {
+            backgroundColor: colors.surfaceElevated,
+            borderColor: colors.borderStrong,
+          },
           pressed && styles.pressed,
         ]}
       >
-        <Text style={styles.watch}>⏱</Text>
-        <Text style={[styles.triggerText, type.caption, { color: colors.textPrimary }]}>
+        <GothicIcon name="hourglass" size={15} color={colors.primary} />
+        <Text
+          style={[
+            styles.triggerText,
+            type.caption,
+            { color: colors.textPrimary },
+          ]}
+        >
           {formatTime(remaining)}
         </Text>
       </Pressable>
@@ -319,7 +365,10 @@ export default function NarratorTimer({ variant = "pill" }) {
           <Pressable
             style={[
               styles.sheet,
-              { backgroundColor: colors.surfaceElevated, borderColor: colors.border },
+              {
+                backgroundColor: colors.surface,
+                borderColor: colors.borderStrong,
+              },
             ]}
             onPress={() => {}}
           >
@@ -332,11 +381,13 @@ export default function NarratorTimer({ variant = "pill" }) {
               helperStyle={type.helper}
             />
 
-            {/* iOS-Style Wheel Picker for Minutes & Seconds */}
             <View
               style={[
                 styles.pickerContainer,
-                { backgroundColor: colors.surface, borderColor: colors.border },
+                {
+                  backgroundColor: colors.surfaceElevated,
+                  borderColor: colors.border,
+                },
               ]}
             >
               <View
@@ -396,15 +447,13 @@ export default function NarratorTimer({ variant = "pill" }) {
               </View>
             </View>
 
-            {/* Isolated Countdown Display: updates instantaneously without re-rendering buttons */}
             <TimerClockDisplay
               remaining={remaining}
               isZero={remaining === 0}
-              primaryColor={colors.primary}
+              primaryColor="#FDE68A"
               dangerColor={colors.danger}
             />
 
-            {/* Memoized Controls */}
             <TimerActions
               startOrStopLabel={startOrStopLabel}
               onStartOrStop={handleStartOrStop}
@@ -429,15 +478,14 @@ const styles = StyleSheet.create({
     alignSelf: "center",
     flexDirection: "row",
     alignItems: "center",
-    gap: 6,
-    borderWidth: 1,
+    gap: 8,
+    borderWidth: 1.2,
     borderRadius: radii.pill,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
     ...elevation.low,
   },
-  watch: { fontSize: 16 },
-  triggerText: { fontWeight: "900", letterSpacing: 0.5 },
+  triggerText: { fontWeight: "900", letterSpacing: 0.6 },
   pressed: { opacity: 0.8 },
   overlay: {
     flex: 1,
@@ -448,13 +496,17 @@ const styles = StyleSheet.create({
   sheet: {
     width: "100%",
     maxWidth: 390,
-    borderWidth: 1,
+    borderWidth: 1.5,
     borderRadius: radii.lg,
     padding: spacing.xl,
     gap: spacing.md,
     ...elevation.medium,
   },
-  title: { textAlign: "center" },
+  headerWrap: {
+    alignItems: "center",
+    gap: 6,
+  },
+  title: { textAlign: "center", fontWeight: "900" },
   description: { textAlign: "center" },
   pickerContainer: {
     borderWidth: 1,
@@ -520,10 +572,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     alignItems: "center",
     justifyContent: "center",
-  },
-  radialSunIcon: {
-    fontSize: 22,
-    marginBottom: 2,
+    gap: 2,
   },
   radialDigits: {
     fontSize: 32,
@@ -543,12 +592,15 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
   radialBtn: {
+    flexDirection: "row",
+    gap: 6,
     paddingVertical: 10,
-    paddingHorizontal: 18,
+    paddingHorizontal: 16,
     borderRadius: gothicBorders.radii.subtle,
     borderWidth: 1.5,
-    minWidth: 100,
+    minWidth: 108,
     alignItems: "center",
+    justifyContent: "center",
   },
   radialBtnText: {
     fontSize: 12,

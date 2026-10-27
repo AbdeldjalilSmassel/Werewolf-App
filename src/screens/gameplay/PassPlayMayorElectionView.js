@@ -9,7 +9,6 @@ import {
 import {
   useTheme,
   spacing,
-  radii,
   getTypography,
   gothicBorders,
   gothicElevation,
@@ -18,6 +17,7 @@ import { useI18n } from "../../i18n";
 import { HANDOFF_STAGES } from "../../game/engine/constants";
 import GameButton from "../../components/GameButton";
 import GothicCard from "../../components/GothicCard";
+import GothicIcon from "../../components/GothicIcon";
 
 export default function PassPlayMayorElectionView({
   gameState,
@@ -56,7 +56,7 @@ export default function PassPlayMayorElectionView({
       >
         <GothicCard variant="gold" elevated style={styles.card}>
           <View style={styles.mayorCrest}>
-            <Text style={styles.mayorIcon}>🎖️</Text>
+            <GothicIcon name="crown" size={30} color={colors.primary} />
           </View>
           <Text
             style={[
@@ -89,6 +89,7 @@ export default function PassPlayMayorElectionView({
 
           <GameButton
             label={t("continue")}
+            icon="speech"
             onPress={onProceedToDiscussion}
             variant="gold"
             size="large"
@@ -120,7 +121,7 @@ export default function PassPlayMayorElectionView({
       >
         <GothicCard variant="dark" elevated style={styles.card}>
           <View style={styles.mayorCrest}>
-            <Text style={styles.mayorIcon}>🎖️</Text>
+            <GothicIcon name="crown" size={30} color={colors.primary} />
           </View>
           <Text
             style={[
@@ -176,7 +177,7 @@ export default function PassPlayMayorElectionView({
       >
         <GothicCard variant="gold" elevated style={styles.card}>
           <View style={styles.mayorCrest}>
-            <Text style={styles.mayorIcon}>🤫</Text>
+            <GothicIcon name="lock" size={30} color={colors.primary} />
           </View>
           <Text
             style={[
@@ -209,6 +210,7 @@ export default function PassPlayMayorElectionView({
 
           <GameButton
             label={t("voteForMayor")}
+            icon="crown"
             onPress={() => onSetStage(HANDOFF_STAGES.ACTIVE)}
             variant="gold"
             size="large"
@@ -280,14 +282,17 @@ export default function PassPlayMayorElectionView({
               { backgroundColor: "rgba(245, 158, 11, 0.15)", borderColor: "#f59e0b" },
             ]}
           >
-            <Text
-              style={[
-                type.caption,
-                { color: "#f59e0b", fontWeight: "800", textAlign: "center" },
-              ]}
-            >
-              ⚠️ {t("mayorRevoteTie")}
-            </Text>
+            <View style={styles.tieRow}>
+              <GothicIcon name="warning" size={14} color="#f59e0b" />
+              <Text
+                style={[
+                  type.caption,
+                  { color: "#f59e0b", fontWeight: "800", textAlign: "center" },
+                ]}
+              >
+                {t("mayorRevoteTie")}
+              </Text>
+            </View>
           </View>
         )}
       </GothicCard>
@@ -308,10 +313,11 @@ export default function PassPlayMayorElectionView({
               style={[
                 styles.candidateRow,
                 {
-                  backgroundColor: isSelected ? (colors.selectedSurface || colors.surfaceElevated) : colors.surface,
+                  backgroundColor: isSelected
+                    ? colors.selectedSurface || colors.surfaceElevated
+                    : colors.surface,
                   borderColor: isSelected ? colors.primary : colors.borderStrong,
                 },
-                
               ]}
             >
               <Text
@@ -326,26 +332,32 @@ export default function PassPlayMayorElectionView({
               >
                 {player.name} {isSelf ? `(${t("you") || "You"})` : ""}
               </Text>
-              {isSelected && <Text style={styles.checkIcon}>🎖️</Text>}
+              {isSelected && (
+                <GothicIcon name="crown" size={18} color={colors.primary} />
+              )}
             </Pressable>
           );
         })}
       </View>
 
       {errorMsg && (
-        <Text
-          style={[
-            styles.errorText,
-            type.caption,
-            { color: colors.danger, textAlign: "center", marginBottom: spacing.md },
-          ]}
-        >
-          ⚠ {errorMsg}
-        </Text>
+        <View style={styles.errorRow}>
+          <GothicIcon name="warning" size={16} color={colors.danger} />
+          <Text
+            style={[
+              styles.errorText,
+              type.caption,
+              { color: colors.danger, textAlign: "center" },
+            ]}
+          >
+            {errorMsg}
+          </Text>
+        </View>
       )}
 
       <GameButton
         label={t("confirmMayorVote")}
+        icon="crown"
         onPress={handleConfirmVote}
         disabled={!selectedCandidateId}
         variant="gold"
@@ -385,7 +397,6 @@ const styles = StyleSheet.create({
     marginBottom: spacing.xs,
     ...gothicElevation.goldGlow,
   },
-  mayorIcon: { fontSize: 32 },
   kicker: {
     letterSpacing: 2,
     fontWeight: "700",
@@ -407,6 +418,12 @@ const styles = StyleSheet.create({
     borderRadius: gothicBorders.radii.subtle,
     borderWidth: 1,
   },
+  tieRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+  },
   candidatesList: { gap: spacing.sm, marginBottom: spacing.lg },
   candidateRow: {
     flexDirection: "row",
@@ -418,7 +435,13 @@ const styles = StyleSheet.create({
     minHeight: 52,
   },
   candidateName: { fontSize: 16 },
-  checkIcon: { fontSize: 20 },
   submitBtn: { width: "100%" },
+  errorRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    marginBottom: spacing.md,
+  },
   errorText: { fontSize: 14, fontWeight: "700" },
 });

@@ -1,5 +1,5 @@
 import React from "react";
-import { Pressable, Text, StyleSheet } from "react-native";
+import { Pressable, Text, StyleSheet, View } from "react-native";
 import { useTheme, getTypography, gothicBorders, gothicElevation } from "../theme";
 import { useI18n } from "../i18n";
 
@@ -15,9 +15,9 @@ export default function IconButton({
   const type = getTypography(isRTL);
 
   const isGold = variant === "gold";
-  const bg = isGold ? colors.primaryContainer : colors.surfaceElevated;
+  const bg = isGold ? "#2A2110" : colors.surfaceElevated;
   const border = isGold ? colors.primary : colors.borderStrong;
-  const textColor = isGold ? colors.onPrimaryContainer : colors.textPrimary;
+  const textColor = isGold ? "#FDE68A" : colors.textPrimary;
 
   return (
     <Pressable
@@ -38,6 +38,7 @@ export default function IconButton({
         pressed && !disabled && styles.pressed,
       ]}
     >
+      <View pointerEvents="none" style={styles.topBevel} />
       <Text style={[styles.label, type.card, { color: textColor }]}>
         {label}
       </Text>
@@ -49,20 +50,30 @@ const styles = StyleSheet.create({
   base: {
     alignItems: "center",
     justifyContent: "center",
-    borderWidth: gothicBorders.hairline,
+    borderWidth: gothicBorders.beveled,
     minWidth: 40,
     minHeight: 40,
+    position: "relative",
+    overflow: "hidden",
+  },
+  topBevel: {
+    position: "absolute",
+    top: 0,
+    left: 2,
+    right: 2,
+    height: 1,
+    backgroundColor: "rgba(212, 175, 55, 0.22)",
   },
   label: {
     fontSize: 18,
-    fontWeight: "700",
+    fontWeight: "900",
     includeFontPadding: true,
   },
   disabled: {
     opacity: 0.35,
   },
   pressed: {
-    opacity: 0.75,
+    opacity: 0.8,
     transform: [{ scale: 0.96 }],
   },
 });

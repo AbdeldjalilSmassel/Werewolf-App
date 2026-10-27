@@ -9,7 +9,6 @@ import {
 import {
   useTheme,
   spacing,
-  radii,
   getTypography,
   gothicBorders,
   gothicElevation,
@@ -18,6 +17,7 @@ import { useI18n } from "../../i18n";
 import { HANDOFF_STAGES } from "../../game/engine/constants";
 import GameButton from "../../components/GameButton";
 import GothicCard from "../../components/GothicCard";
+import GothicIcon from "../../components/GothicIcon";
 
 export default function PassPlayVotingView({
   gameState,
@@ -60,7 +60,7 @@ export default function PassPlayVotingView({
       >
         <GothicCard variant="dark" elevated style={styles.card}>
           <View style={styles.ballotCrest}>
-            <Text style={styles.ballotIcon}>🗳️</Text>
+            <GothicIcon name="scales" size={30} color={colors.primary} />
           </View>
           <Text
             style={[
@@ -117,7 +117,7 @@ export default function PassPlayVotingView({
       >
         <GothicCard variant="gold" elevated style={styles.card}>
           <View style={styles.ballotCrest}>
-            <Text style={styles.ballotIcon}>🤫</Text>
+            <GothicIcon name="lock" size={30} color={colors.primary} />
           </View>
           <Text
             style={[
@@ -150,6 +150,7 @@ export default function PassPlayVotingView({
 
           <GameButton
             label={t("castVote")}
+            icon="scales"
             onPress={() => onSetStage(HANDOFF_STAGES.ACTIVE)}
             variant="gold"
             size="large"
@@ -233,11 +234,12 @@ export default function PassPlayVotingView({
               style={[
                 styles.candidateRow,
                 {
-                  backgroundColor: isSelected ? (colors.selectedCrimsonSurface || colors.surfaceElevated) : colors.surface,
+                  backgroundColor: isSelected
+                    ? colors.selectedCrimsonSurface || colors.surfaceElevated
+                    : colors.surface,
                   borderColor: isSelected ? colors.danger : colors.borderStrong,
                   flexDirection: isRTL ? "row-reverse" : "row",
                 },
-                
               ]}
             >
               <View
@@ -249,7 +251,11 @@ export default function PassPlayVotingView({
                   },
                 ]}
               >
-                <Text style={styles.avatarIcon}>👤</Text>
+                <GothicIcon
+                  name={isMayor ? "crown" : isSilenced ? "mute" : "user"}
+                  size={15}
+                  color={isSelected ? colors.danger : isMayor ? colors.primary : colors.textSecondary}
+                />
               </View>
 
               <View style={styles.candidateTextCol}>
@@ -274,8 +280,9 @@ export default function PassPlayVotingView({
                       { color: isMayor ? colors.primary : colors.danger, textAlign: isRTL ? "right" : "left" },
                     ]}
                   >
-                    {isMayor ? `🎖️ ${t("mayorBadge") || "Mayor"}` : ""}
-                    {isSilenced ? " • 🤐 Silenced" : ""}
+                    {isMayor ? `${t("mayorBadge") || "Mayor"}` : ""}
+                    {isMayor && isSilenced ? " • " : ""}
+                    {isSilenced ? "Silenced" : ""}
                   </Text>
                 )}
               </View>
@@ -304,13 +311,14 @@ export default function PassPlayVotingView({
             styles.candidateRow,
             {
               backgroundColor:
-                selectedCandidateId === "ABSTAIN" ? (colors.selectedSurface || colors.surfaceElevated) : colors.surface,
+                selectedCandidateId === "ABSTAIN"
+                  ? colors.selectedSurface || colors.surfaceElevated
+                  : colors.surface,
               borderColor:
                 selectedCandidateId === "ABSTAIN" ? colors.primary : colors.border,
               borderStyle: "dashed",
               flexDirection: isRTL ? "row-reverse" : "row",
             },
-            
           ]}
         >
           <View
@@ -322,7 +330,11 @@ export default function PassPlayVotingView({
               },
             ]}
           >
-            <Text style={styles.avatarIcon}>⚪</Text>
+            <GothicIcon
+              name="scales"
+              size={15}
+              color={selectedCandidateId === "ABSTAIN" ? colors.primary : colors.textSecondary}
+            />
           </View>
           <View style={styles.candidateTextCol}>
             <Text
@@ -357,9 +369,12 @@ export default function PassPlayVotingView({
       </View>
 
       {errorMsg && (
-        <Text style={[styles.errorText, type.caption, { color: colors.danger }]}>
-          ⚠ {errorMsg}
-        </Text>
+        <View style={styles.errorRow}>
+          <GothicIcon name="warning" size={16} color={colors.danger} />
+          <Text style={[styles.errorText, type.caption, { color: colors.danger }]}>
+            {errorMsg}
+          </Text>
+        </View>
       )}
 
       {/* Confirm & Hide Screen */}
@@ -404,7 +419,6 @@ const styles = StyleSheet.create({
     marginBottom: spacing.xs,
     ...gothicElevation.goldGlow,
   },
-  ballotIcon: { fontSize: 32 },
   kicker: {
     letterSpacing: 2,
     fontWeight: "700",
@@ -438,7 +452,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  avatarIcon: { fontSize: 18 },
   candidateTextCol: { flex: 1, minWidth: 0 },
   candidateName: { fontSize: 16 },
   candidateBadge: { fontSize: 11, fontWeight: "700", marginTop: 2 },
@@ -455,7 +468,13 @@ const styles = StyleSheet.create({
     height: 10,
     borderRadius: 5,
   },
-  checkIcon: { fontSize: 18 },
-  errorText: { textAlign: "center", marginBottom: spacing.sm, fontWeight: "700" },
+  errorRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    marginBottom: spacing.sm,
+  },
+  errorText: { textAlign: "center", fontWeight: "700" },
   doneBtn: { width: "100%" },
 });

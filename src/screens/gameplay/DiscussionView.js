@@ -3,7 +3,6 @@ import { View, Text, StyleSheet, ScrollView } from "react-native";
 import {
   useTheme,
   spacing,
-  radii,
   getTypography,
   gothicBorders,
   gothicElevation,
@@ -12,6 +11,7 @@ import { useI18n } from "../../i18n";
 import GameButton from "../../components/GameButton";
 import GothicCard from "../../components/GothicCard";
 import NarratorTimer from "../../components/NarratorTimer";
+import GothicIcon from "../../components/GothicIcon";
 
 export default function DiscussionView({ gameState, onProceedToVoting }) {
   const { colors } = useTheme();
@@ -29,7 +29,7 @@ export default function DiscussionView({ gameState, onProceedToVoting }) {
     >
       <GothicCard variant="gold" elevated style={styles.headerCard}>
         <View style={styles.bellCrest}>
-          <Text style={styles.bellIcon}>🔔</Text>
+          <GothicIcon name="bell" size={30} color={colors.primary} />
         </View>
 
         <Text
@@ -106,9 +106,9 @@ export default function DiscussionView({ gameState, onProceedToVoting }) {
                   styles.playerChip,
                   {
                     backgroundColor: isMayor
-                      ? (colors.selectedSurface || colors.surfaceElevated)
+                      ? colors.selectedSurface || colors.surfaceElevated
                       : isSilenced
-                      ? (colors.selectedCrimsonSurface || colors.surfaceElevated)
+                      ? colors.selectedCrimsonSurface || colors.surfaceElevated
                       : colors.surface,
                     borderColor: isMayor
                       ? colors.primary
@@ -117,12 +117,19 @@ export default function DiscussionView({ gameState, onProceedToVoting }) {
                       : colors.border,
                     flexDirection: isRTL ? "row-reverse" : "row",
                   },
-                  
                 ]}
               >
-                <Text style={{ fontSize: 16 }}>
-                  {isMayor ? "🎖️" : isSilenced ? "🤐" : "👤"}
-                </Text>
+                <GothicIcon
+                  name={isMayor ? "crown" : isSilenced ? "mute" : "user"}
+                  size={15}
+                  color={
+                    isMayor
+                      ? colors.primary
+                      : isSilenced
+                      ? colors.danger
+                      : colors.textSecondary
+                  }
+                />
                 <Text
                   style={[
                     styles.chipName,
@@ -147,7 +154,8 @@ export default function DiscussionView({ gameState, onProceedToVoting }) {
       </View>
 
       <GameButton
-        label={`⚔️  ${t("proceedToVoting").toUpperCase()}`}
+        label={t("proceedToVoting").toUpperCase()}
+        icon="scales"
         onPress={onProceedToVoting}
         variant="crimson"
         size="large"
@@ -182,7 +190,6 @@ const styles = StyleSheet.create({
     marginBottom: spacing.xs,
     ...gothicElevation.goldGlow,
   },
-  bellIcon: { fontSize: 32 },
   kicker: {
     letterSpacing: 2,
     fontWeight: "700",

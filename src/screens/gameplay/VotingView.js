@@ -10,7 +10,6 @@ import {
 import {
   useTheme,
   spacing,
-  radii,
   getTypography,
   gothicBorders,
   gothicElevation,
@@ -22,6 +21,7 @@ import {
 } from "../../game/engine/VotingSystem";
 import GameButton from "../../components/GameButton";
 import GothicCard from "../../components/GothicCard";
+import GothicIcon from "../../components/GothicIcon";
 
 export default function VotingView({ gameState, onSubmitVote, onResolveVoting }) {
   const { colors } = useTheme();
@@ -51,7 +51,7 @@ export default function VotingView({ gameState, onSubmitVote, onResolveVoting })
       {/* Header */}
       <GothicCard variant="dark" elevated style={styles.headerCard}>
         <View style={styles.scalesCrest}>
-          <Text style={styles.scalesIcon}>⚖️</Text>
+          <GothicIcon name="scales" size={30} color={colors.primary} />
         </View>
 
         <Text
@@ -117,18 +117,21 @@ export default function VotingView({ gameState, onSubmitVote, onResolveVoting })
                   styles.voterRow,
                   {
                     backgroundColor: currentTargetId
-                      ? (colors.selectedSurface || colors.surfaceElevated)
+                      ? colors.selectedSurface || colors.surfaceElevated
                       : colors.surface,
                     borderColor: currentTargetId
                       ? colors.primary
                       : colors.borderStrong,
                     flexDirection: isRTL ? "row-reverse" : "row",
                   },
-                  
                   pressed && { opacity: 0.8 },
                 ]}
               >
-                <Text style={{ fontSize: 20 }}>👤</Text>
+                <GothicIcon
+                  name={weight > 1 ? "crown" : "user"}
+                  size={16}
+                  color={currentTargetId ? colors.primary : colors.textSecondary}
+                />
                 <View style={{ flex: 1 }}>
                   <Text
                     style={[
@@ -149,7 +152,7 @@ export default function VotingView({ gameState, onSubmitVote, onResolveVoting })
                     styles.targetBadge,
                     {
                       backgroundColor: currentTargetId
-                        ? (colors.selectedSurface || colors.surfaceElevated)
+                        ? colors.selectedSurface || colors.surfaceElevated
                         : "transparent",
                       borderColor: currentTargetId
                         ? colors.primary
@@ -185,18 +188,21 @@ export default function VotingView({ gameState, onSubmitVote, onResolveVoting })
         elevated
         style={styles.tallyCard}
       >
-        <Text
-          style={[
-            styles.tallyTitle,
-            type.card,
-            {
-              color: colors.danger,
-              textAlign: isRTL ? "right" : "left",
-            },
-          ]}
-        >
-          ⚔ {t("voteTallyTitle").toUpperCase()}
-        </Text>
+        <View style={[styles.tallyHeaderRow, { flexDirection: isRTL ? "row-reverse" : "row" }]}>
+          <GothicIcon name="swords" size={16} color={colors.danger} />
+          <Text
+            style={[
+              styles.tallyTitle,
+              type.card,
+              {
+                color: colors.danger,
+                textAlign: isRTL ? "right" : "left",
+              },
+            ]}
+          >
+            {t("voteTallyTitle").toUpperCase()}
+          </Text>
+        </View>
         {Object.keys(tally).length === 0 ? (
           <Text style={[type.caption, { color: colors.textSecondary, textAlign: isRTL ? "right" : "left" }]}>
             No votes cast yet. The gallows await a verdict.
@@ -218,12 +224,11 @@ export default function VotingView({ gameState, onSubmitVote, onResolveVoting })
                       styles.tallyRow,
                       {
                         backgroundColor: isLeader
-                          ? (colors.selectedCrimsonSurface || colors.surfaceElevated)
+                          ? colors.selectedCrimsonSurface || colors.surfaceElevated
                           : colors.surface,
                         borderColor: isLeader ? colors.danger : colors.border,
                         flexDirection: isRTL ? "row-reverse" : "row",
                       },
-                      
                     ]}
                   >
                     <Text
@@ -254,6 +259,7 @@ export default function VotingView({ gameState, onSubmitVote, onResolveVoting })
 
       <GameButton
         label={t("resolveVote")}
+        icon="scales"
         onPress={onResolveVoting}
         variant="crimson"
         size="large"
@@ -298,7 +304,7 @@ export default function VotingView({ gameState, onSubmitVote, onResolveVoting })
                       },
                     ]}
                   >
-                    <Text style={{ fontSize: 18 }}>🎯</Text>
+                    <GothicIcon name="bow" size={16} color={colors.danger} />
                     <Text
                       style={[
                         styles.targetOptionText,
@@ -321,7 +327,7 @@ export default function VotingView({ gameState, onSubmitVote, onResolveVoting })
                   },
                 ]}
               >
-                <Text style={{ fontSize: 18 }}>⚪</Text>
+                <GothicIcon name="scales" size={16} color={colors.textSecondary} />
                 <Text
                   style={[
                     styles.targetOptionText,
@@ -371,7 +377,6 @@ const styles = StyleSheet.create({
     marginBottom: spacing.xs,
     ...gothicElevation.goldGlow,
   },
-  scalesIcon: { fontSize: 32 },
   kicker: {
     letterSpacing: 2,
     fontWeight: "700",
@@ -416,6 +421,10 @@ const styles = StyleSheet.create({
   tallyCard: {
     padding: spacing.md,
     gap: spacing.sm,
+  },
+  tallyHeaderRow: {
+    alignItems: "center",
+    gap: spacing.xs,
   },
   tallyTitle: { fontSize: 16, fontWeight: "900", letterSpacing: 1.2 },
   tallyList: { gap: spacing.xs },

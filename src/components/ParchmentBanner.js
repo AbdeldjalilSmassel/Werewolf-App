@@ -13,32 +13,42 @@ export default function ParchmentBanner({
   const { isRTL } = useI18n();
   const type = getTypography(isRTL);
 
-  const borderColor = accent === "crimson" ? "#9E2A2B" : "#D4AF37";
-  const titleColor = accent === "crimson" ? "#5A1215" : "#2B210D";
+  const borderColor = accent === "crimson" ? "#8B1E1E" : "#967341";
+  const ribbonColor = accent === "crimson" ? "#B92B27" : "#D4AF37";
+  const titleColor = accent === "crimson" ? "#5A1215" : "#241908";
 
   return (
     <View style={[styles.banner, { borderColor }, gothicElevation.low, style]}>
-      {/* Heraldic top ribbon indicator */}
-      <View style={[styles.ribbonBar, { backgroundColor: borderColor }]} />
+      <View style={[styles.ribbonBar, { backgroundColor: ribbonColor }]} />
 
-      <View style={styles.inner}>
+      <View style={styles.innerFrame}>
         {title && (
-          <Text
+          <View
             style={[
-              styles.title,
-              type.section,
-              { color: titleColor, textAlign: isRTL ? "right" : "left" },
+              styles.titleRow,
+              { flexDirection: isRTL ? "row-reverse" : "row" },
             ]}
           >
-            ◈ {title} ◈
-          </Text>
+            <View
+              style={[styles.diamond, { backgroundColor: ribbonColor }]}
+            />
+            <Text
+              style={[
+                styles.title,
+                type.section,
+                { color: titleColor, textAlign: isRTL ? "right" : "left" },
+              ]}
+            >
+              {title}
+            </Text>
+          </View>
         )}
         {subtitle && (
           <Text
             style={[
               styles.subtitle,
               type.helper,
-              { color: "#4A3B2C", textAlign: isRTL ? "right" : "left" },
+              { color: "#433422", textAlign: isRTL ? "right" : "left" },
             ]}
           >
             {subtitle}
@@ -52,25 +62,40 @@ export default function ParchmentBanner({
 
 const styles = StyleSheet.create({
   banner: {
-    backgroundColor: "#FAF2E1",
+    backgroundColor: "#EBDCC2",
     borderWidth: gothicBorders.beveled,
     borderRadius: gothicBorders.radii.subtle,
     overflow: "hidden",
     marginVertical: 6,
   },
   ribbonBar: {
-    height: 3,
+    height: 3.5,
     width: "100%",
   },
-  inner: {
-    padding: 12,
+  innerFrame: {
+    margin: 4,
+    padding: 10,
+    borderWidth: 1,
+    borderColor: "rgba(150, 115, 65, 0.35)",
+    borderRadius: 5,
+  },
+  titleRow: {
+    alignItems: "center",
+    gap: 8,
+    marginBottom: 4,
+  },
+  diamond: {
+    width: 6,
+    height: 6,
+    transform: [{ rotate: "45deg" }],
   },
   title: {
     fontWeight: "900",
     letterSpacing: 1,
-    marginBottom: 4,
+    flexShrink: 1,
   },
   subtitle: {
-    lineHeight: 19,
+    lineHeight: 20,
+    fontWeight: "600",
   },
 });

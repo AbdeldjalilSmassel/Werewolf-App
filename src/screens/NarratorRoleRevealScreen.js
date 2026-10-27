@@ -13,6 +13,7 @@ import { getRoleById } from "../data/roles";
 import ScreenContainer from "../components/ScreenContainer";
 import GameButton from "../components/GameButton";
 import GothicCard from "../components/GothicCard";
+import GothicIcon from "../components/GothicIcon";
 import RoleCard from "../components/RoleCard";
 
 export default function NarratorRoleRevealScreen({ navigation, route }) {
@@ -48,11 +49,19 @@ export default function NarratorRoleRevealScreen({ navigation, route }) {
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
       >
-        <Text
-          style={[styles.eyebrow, type.caption, { color: colors.textSecondary }]}
-        >
-          ◈ {t("rosterTitle").toUpperCase()} ◈
-        </Text>
+        <View style={styles.headerBadge}>
+          <GothicIcon
+            name={isWerewolf ? "wolf" : "scroll"}
+            size={28}
+            medallion
+            variant={isWerewolf ? "crimson" : "gold"}
+          />
+          <Text
+            style={[styles.eyebrow, type.caption, { color: colors.primary }]}
+          >
+            {t("rosterTitle").toUpperCase()}
+          </Text>
+        </View>
         <Text
           style={[styles.playerName, type.display, { color: colors.textPrimary }]}
         >
@@ -73,7 +82,7 @@ export default function NarratorRoleRevealScreen({ navigation, route }) {
           style={[
             styles.roleName,
             type.display,
-            { color: isWerewolf ? colors.danger : colors.primary },
+            { color: isWerewolf ? "#F08C89" : "#FDE68A" },
           ]}
         >
           {localize(role.names).toUpperCase()}
@@ -118,11 +127,16 @@ const styles = StyleSheet.create({
     padding: spacing.md,
     gap: spacing.sm,
   },
+  headerBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
   cardWrapper: {
     marginVertical: spacing.xs,
     alignItems: "center",
   },
-  eyebrow: { letterSpacing: 2, fontWeight: "700" },
+  eyebrow: { letterSpacing: 2, fontWeight: "800" },
   playerName: { textAlign: "center", fontWeight: "900", letterSpacing: 1 },
   roleName: {
     fontSize: 26,

@@ -9,6 +9,7 @@ import { countAssignedRoles, generateDistribution } from "../game/distribution";
 import {
   ASSIGNMENT_MODES,
   deriveRoleQuantitiesFromManualIds,
+  reconcileManualAssignments,
   MAX_PLAYERS,
   MIN_PLAYERS,
 } from "../game/validation";
@@ -304,21 +305,27 @@ export function GameProvider({ children }) {
       const next = applyPresetToSetup(prev, presetId);
       return {
         ...next,
-        manualRoleIds: (prev.manualRoleIds || []).slice(0, next.playerCount),
+        manualRoleIds: reconcileManualAssignments(prev.manualRoleIds, next),
       };
     });
   }, []);
 
   const setPlayerCount = useCallback((count) => {
     const nextPlayerCount = clampPlayerCount(count);
-    setSetup((prev) => ({
-      ...prev,
-      selectedPresetId: "custom",
-      playerCount: nextPlayerCount,
-      roleQuantities: limitRoleQuantities(prev.roleQuantities, nextPlayerCount),
-      playerNames: prev.playerNames.slice(0, nextPlayerCount),
-      manualRoleIds: (prev.manualRoleIds || []).slice(0, nextPlayerCount),
-    }));
+    setSetup((prev) => {
+      const nextRoles = limitRoleQuantities(prev.roleQuantities, nextPlayerCount);
+      const intermediate = {
+        ...prev,
+        playerCount: nextPlayerCount,
+        roleQuantities: nextRoles,
+      };
+      return {
+        ...intermediate,
+        selectedPresetId: "custom",
+        playerNames: prev.playerNames.slice(0, nextPlayerCount),
+        manualRoleIds: reconcileManualAssignments(prev.manualRoleIds, intermediate),
+      };
+    });
   }, []);
 
   const setGameMode = useCallback((gameMode) => {
@@ -350,13 +357,17 @@ export function GameProvider({ children }) {
         Math.max(0, Math.floor(Number(quantity) || 0)),
       );
 
-      return {
+      const nextSetup = {
         ...prev,
         selectedPresetId: "custom",
         roleQuantities: {
           ...prev.roleQuantities,
           [roleId]: nextQuantity,
         },
+      };
+      return {
+        ...nextSetup,
+        manualRoleIds: reconcileManualAssignments(prev.manualRoleIds, nextSetup),
       };
     });
   }, []);
@@ -377,13 +388,17 @@ export function GameProvider({ children }) {
 
       if (nextQuantity === currentQuantity) return prev;
 
-      return {
+      const nextSetup = {
         ...prev,
         selectedPresetId: "custom",
         roleQuantities: {
           ...prev.roleQuantities,
           [roleId]: nextQuantity,
         },
+      };
+      return {
+        ...nextSetup,
+        manualRoleIds: reconcileManualAssignments(prev.manualRoleIds, nextSetup),
       };
     });
   }, []);

@@ -1,9 +1,10 @@
 import React from "react";
 import { Modal, View, Text, StyleSheet, ScrollView } from "react-native";
-import { useTheme, spacing, getTypography, gothicBorders, gothicElevation } from "../theme";
+import { useTheme, spacing, getTypography } from "../theme";
 import { useI18n } from "../i18n";
 import GameButton from "./GameButton";
 import GothicCard from "./GothicCard";
+import GothicIcon from "./GothicIcon";
 
 export default function ConfirmDialog({
   visible,
@@ -26,7 +27,7 @@ export default function ConfirmDialog({
       animationType="fade"
       onRequestClose={onCancel}
     >
-      <View style={[styles.overlay, { backgroundColor: "rgba(0,0,0,0.78)" }]}>
+      <View style={[styles.overlay, { backgroundColor: "rgba(5, 7, 13, 0.86)" }]}>
         <GothicCard
           variant={destructive ? "crimson" : "gold"}
           elevated
@@ -40,30 +41,45 @@ export default function ConfirmDialog({
             contentContainerStyle={styles.copyContent}
             showsVerticalScrollIndicator={false}
           >
-            <Text
+            <View
               style={[
-                styles.kicker,
-                type.caption,
-                {
-                  color: destructive ? colors.danger : colors.primary,
-                  textAlign: isRTL ? "right" : "left",
-                },
+                styles.headerRow,
+                { flexDirection: isRTL ? "row-reverse" : "row" },
               ]}
             >
-              ◈ CONFIRMATION ◈
-            </Text>
-            <Text
-              style={[
-                styles.title,
-                type.card,
-                {
-                  color: colors.textPrimary,
-                  textAlign: isRTL ? "right" : "left",
-                },
-              ]}
-            >
-              {title}
-            </Text>
+              <GothicIcon
+                name={destructive ? "warning" : "scroll"}
+                size={34}
+                medallion
+                variant={destructive ? "crimson" : "gold"}
+              />
+              <View style={styles.headerTextCol}>
+                <Text
+                  style={[
+                    styles.kicker,
+                    type.caption,
+                    {
+                      color: destructive ? "#F08C89" : colors.primary,
+                      textAlign: isRTL ? "right" : "left",
+                    },
+                  ]}
+                >
+                  DECREE CONFIRMATION
+                </Text>
+                <Text
+                  style={[
+                    styles.title,
+                    type.card,
+                    {
+                      color: colors.textPrimary,
+                      textAlign: isRTL ? "right" : "left",
+                    },
+                  ]}
+                >
+                  {title}
+                </Text>
+              </View>
+            </View>
             <Text
               style={[
                 styles.body,
@@ -120,17 +136,24 @@ const styles = StyleSheet.create({
   },
   copy: { flexShrink: 1 },
   copyContent: { paddingBottom: spacing.xs },
+  headerRow: {
+    alignItems: "center",
+    gap: spacing.md,
+    marginBottom: spacing.md,
+  },
+  headerTextCol: {
+    flex: 1,
+  },
   kicker: {
-    letterSpacing: 2,
+    letterSpacing: 1.8,
     fontWeight: "800",
-    marginBottom: 4,
+    marginBottom: 2,
   },
   title: {
-    fontSize: 20,
-    lineHeight: 26,
+    fontSize: 19,
+    lineHeight: 24,
     fontWeight: "900",
-    letterSpacing: 1,
-    marginBottom: spacing.sm,
+    letterSpacing: 0.8,
   },
   body: {
     lineHeight: 22,
