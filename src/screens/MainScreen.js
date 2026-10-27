@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import {
   View,
   Text,
+  Image,
   StyleSheet,
   Modal,
   Pressable,
@@ -10,12 +11,9 @@ import {
 import RoleCard from "../components/RoleCard";
 import {
   useTheme,
-  elevation,
-  radii,
   spacing,
   themeMetadata,
   themePalettes,
-  typography,
   getTypography,
   gothicBorders,
   gothicElevation,
@@ -23,8 +21,11 @@ import {
 import { useI18n } from "../i18n";
 import { useGame } from "../context/GameContext";
 import ScreenContainer from "../components/ScreenContainer";
-import PrimaryButton from "../components/PrimaryButton";
 import GameButton from "../components/GameButton";
+import GothicIcon from "../components/GothicIcon";
+
+const WOLF_CLIFF_HERO = require("../../assets/cards/werewolf.jpg");
+const WEREWOLF_CREST = require("../../assets/werewolf-crest.png");
 
 function OptionChip({ label, active, onPress }) {
   const { colors } = useTheme();
@@ -36,25 +37,27 @@ function OptionChip({ label, active, onPress }) {
       style={[
         styles.chip,
         {
-          backgroundColor: active ? colors.primaryContainer : colors.surfaceElevated,
+          backgroundColor: active ? "#292011" : colors.surfaceElevated,
           borderColor: active ? colors.primary : colors.border,
         },
         active && gothicElevation.goldGlow,
       ]}
     >
-      <Text
-        style={{
-          color: active ? colors.onPrimaryContainer : colors.textPrimary,
-          fontWeight: "800",
-          letterSpacing: 0.8,
-          flexShrink: 1,
-          width: "100%",
-          textAlign: "center",
-          ...type.button,
-        }}
-      >
-        {active ? `◈ ${label}` : label}
-      </Text>
+      <View style={styles.chipInner}>
+        {active && <View style={styles.chipDot} />}
+        <Text
+          style={{
+            color: active ? "#FDE68A" : colors.textPrimary,
+            fontWeight: "800",
+            letterSpacing: 0.8,
+            flexShrink: 1,
+            textAlign: "center",
+            ...type.button,
+          }}
+        >
+          {label}
+        </Text>
+      </View>
     </Pressable>
   );
 }
@@ -77,12 +80,17 @@ export default function MainScreen({ navigation }) {
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
+        {/* Dramatic Wolf-on-Cliff & Full Moon Hero Composition */}
         <View style={styles.hero}>
-          <View style={styles.cardFanContainer}>
+          <View style={styles.heroShowcase}>
+            {/* Ambient lunar halo */}
+            <View pointerEvents="none" style={styles.lunarHalo} />
+
+            {/* Left & Right Fanned Collectible Role Cards */}
             <View style={styles.fanCardLeft}>
               <RoleCard
                 role="seer"
-                width={94}
+                width={92}
                 showName={false}
                 showFaction={false}
               />
@@ -90,103 +98,217 @@ export default function MainScreen({ navigation }) {
             <View style={styles.fanCardRight}>
               <RoleCard
                 role="witch"
-                width={94}
+                width={92}
                 showName={false}
                 showFaction={false}
               />
             </View>
-            <View style={styles.fanCardCenter}>
-              <RoleCard
-                role="werewolf"
-                width={118}
-                selected
-                showName={true}
-                showFaction={false}
-              />
+
+            {/* Centerpiece Wolf-on-Cliff Moonlit Portal */}
+            <View style={[styles.wolfPortalOuter, gothicElevation.crimsonGlow]}>
+              <View style={styles.wolfPortalInner}>
+                <Image
+                  source={WOLF_CLIFF_HERO}
+                  style={styles.wolfHeroImage}
+                  resizeMode="cover"
+                />
+                <View pointerEvents="none" style={styles.portalVignetteTop} />
+                <View pointerEvents="none" style={styles.portalVignetteBottom} />
+                <View pointerEvents="none" style={styles.portalCornerTL} />
+                <View pointerEvents="none" style={styles.portalCornerTR} />
+                <View pointerEvents="none" style={styles.portalCornerBL} />
+                <View pointerEvents="none" style={styles.portalCornerBR} />
+              </View>
+
+              {/* Overlapping Heraldic Wolf & Moon Crest Medallion */}
+              <View style={[styles.crestMedallion, gothicElevation.goldGlow]}>
+                <Image
+                  source={WEREWOLF_CREST}
+                  style={styles.crestImage}
+                  resizeMode="contain"
+                />
+              </View>
             </View>
           </View>
 
-          <Text
-            style={[
-              styles.kicker,
-              type.gothicKicker,
-              { color: colors.primary, textAlign: "center" },
-            ]}
-          >
-            ◈ NIGHTFALL OVER MILLERS HOLLOW ◈
-          </Text>
-          <Text
-            style={[
-              styles.title,
-              type.gothicDisplay,
-              { color: colors.textPrimary, textAlign: "center" },
-            ]}
-          >
-            {t("appName").toUpperCase()}
-          </Text>
+          {/* Integrated Game Title & Lore Block */}
+          <View style={styles.titleBlock}>
+            <View style={styles.kickerRow}>
+              <View style={styles.kickerDiamond} />
+              <Text
+                style={[
+                  styles.kicker,
+                  type.gothicKicker,
+                  { color: colors.primary, textAlign: "center" },
+                ]}
+              >
+                NIGHTFALL OVER MILLERS HOLLOW
+              </Text>
+              <View style={styles.kickerDiamond} />
+            </View>
 
-          <View style={styles.dividerRow}>
-            <View
+            <Text
               style={[
-                styles.dividerLine,
-                { backgroundColor: colors.borderStrong },
+                styles.title,
+                type.gothicDisplay,
+                { color: colors.textPrimary, textAlign: "center" },
               ]}
-            />
-            <Text style={[styles.dividerDiamond, { color: colors.primary }]}>
-              ◈
+            >
+              {t("appName").toUpperCase()}
             </Text>
-            <View
-              style={[
-                styles.dividerLine,
-                { backgroundColor: colors.borderStrong },
-              ]}
-            />
-          </View>
 
-          <Text
-            style={[
-              styles.tagline,
-              type.vellumBody,
-              { color: colors.textSecondary, textAlign: "center" },
-            ]}
-          >
-            {t("appTagline")}
-          </Text>
+            <View style={styles.dividerRow}>
+              <View
+                style={[
+                  styles.dividerLine,
+                  { backgroundColor: colors.borderStrong },
+                ]}
+              />
+              <View style={styles.dividerCenterGem} />
+              <View
+                style={[
+                  styles.dividerLine,
+                  { backgroundColor: colors.borderStrong },
+                ]}
+              />
+            </View>
+
+            <Text
+              style={[
+                styles.tagline,
+                type.vellumBody,
+                { color: colors.textSecondary, textAlign: "center" },
+              ]}
+            >
+              {t("appTagline")}
+            </Text>
+          </View>
         </View>
 
+        {/* Tactile Game Menu Options */}
         <View style={styles.actions}>
           <GameButton
-            label={`⚔️  ${t("newGame").toUpperCase()}`}
+            label={t("newGame").toUpperCase()}
+            icon="swords"
             onPress={handleNewGame}
             variant="crimson"
             size="large"
             hasOrnaments={true}
             style={styles.heroAction}
           />
+
           <View
             style={[
               styles.secondaryRow,
               { flexDirection: isRTL ? "row-reverse" : "row" },
             ]}
           >
-            <GameButton
-              label={`📜  ${t("roleInformation")}`}
+            <Pressable
               onPress={() => navigation.navigate("RoleInformation")}
-              variant="iron"
-              size="regular"
-              style={styles.secondaryButton}
-            />
-            <GameButton
-              label={`⚙️  ${t("language")} & ${t("theme")}`}
+              accessibilityRole="button"
+              accessibilityLabel={t("roleInformation")}
+              style={({ pressed }) => [
+                styles.menuPlaque,
+                {
+                  backgroundColor: colors.surface,
+                  borderColor: colors.borderStrong,
+                  flexDirection: isRTL ? "row-reverse" : "row",
+                },
+                gothicElevation.ironDepth,
+                pressed && styles.menuPlaquePressed,
+              ]}
+            >
+              <GothicIcon
+                name="scroll"
+                size={36}
+                medallion
+                variant="gold"
+              />
+              <View style={styles.menuPlaqueCopy}>
+                <Text
+                  style={[
+                    styles.menuPlaqueKicker,
+                    type.caption,
+                    {
+                      color: colors.primary,
+                      textAlign: isRTL ? "right" : "left",
+                    },
+                  ]}
+                  numberOfLines={1}
+                >
+                  GRIMOIRE
+                </Text>
+                <Text
+                  style={[
+                    styles.menuPlaqueTitle,
+                    type.button,
+                    {
+                      color: colors.textPrimary,
+                      textAlign: isRTL ? "right" : "left",
+                    },
+                  ]}
+                  numberOfLines={1}
+                >
+                  {t("roleInformation")}
+                </Text>
+              </View>
+            </Pressable>
+
+            <Pressable
               onPress={() => setSettingsVisible(true)}
-              variant="iron"
-              size="regular"
-              style={styles.secondaryButton}
-            />
+              accessibilityRole="button"
+              accessibilityLabel={`${t("language")} & ${t("theme")}`}
+              style={({ pressed }) => [
+                styles.menuPlaque,
+                {
+                  backgroundColor: colors.surface,
+                  borderColor: colors.borderStrong,
+                  flexDirection: isRTL ? "row-reverse" : "row",
+                },
+                gothicElevation.ironDepth,
+                pressed && styles.menuPlaquePressed,
+              ]}
+            >
+              <GothicIcon
+                name="cog"
+                size={36}
+                medallion
+                variant="brass"
+              />
+              <View style={styles.menuPlaqueCopy}>
+                <Text
+                  style={[
+                    styles.menuPlaqueKicker,
+                    type.caption,
+                    {
+                      color: colors.textSecondary,
+                      textAlign: isRTL ? "right" : "left",
+                    },
+                  ]}
+                  numberOfLines={1}
+                >
+                  {t("language").toUpperCase()}
+                </Text>
+                <Text
+                  style={[
+                    styles.menuPlaqueTitle,
+                    type.button,
+                    {
+                      color: colors.textPrimary,
+                      textAlign: isRTL ? "right" : "left",
+                    },
+                  ]}
+                  numberOfLines={1}
+                >
+                  {t("theme")}
+                </Text>
+              </View>
+            </Pressable>
           </View>
         </View>
       </ScrollView>
 
+      {/* Settings Modal Sheet */}
       <Modal
         visible={settingsVisible}
         transparent
@@ -198,7 +320,13 @@ export default function MainScreen({ navigation }) {
           onPress={() => setSettingsVisible(false)}
         >
           <Pressable
-            style={[styles.sheet, { backgroundColor: colors.surface }]}
+            style={[
+              styles.sheet,
+              {
+                backgroundColor: colors.surface,
+                borderColor: colors.borderStrong,
+              },
+            ]}
             onPress={() => {}}
           >
             <ScrollView
@@ -206,13 +334,24 @@ export default function MainScreen({ navigation }) {
               contentContainerStyle={styles.sheetContent}
             >
               <View style={styles.sheetHeaderRow}>
-                <Text style={[styles.modalTitle, type.section, { color: colors.primary }]}>
-                  ◈ {t("language")} & {t("theme")} ◈
+                <GothicIcon name="cog" size={32} medallion variant="gold" />
+                <Text
+                  style={[
+                    styles.modalTitle,
+                    type.section,
+                    { color: colors.primary },
+                  ]}
+                >
+                  {t("language").toUpperCase()} & {t("theme").toUpperCase()}
                 </Text>
               </View>
 
               <Text
-                style={[styles.sectionTitle, type.caption, { color: colors.textSecondary }]}
+                style={[
+                  styles.sectionTitle,
+                  type.caption,
+                  { color: colors.textSecondary },
+                ]}
               >
                 {t("language").toUpperCase()}
               </Text>
@@ -259,7 +398,7 @@ export default function MainScreen({ navigation }) {
                       styles.themeOption,
                       {
                         backgroundColor:
-                          theme === value ? colors.surfaceElevated : colors.surface,
+                          theme === value ? "#241D11" : colors.surfaceElevated,
                         borderColor:
                           theme === value ? colors.primary : colors.border,
                       },
@@ -281,7 +420,7 @@ export default function MainScreen({ navigation }) {
                         getTypography(isRTL).helper,
                         {
                           color:
-                            theme === value ? colors.primary : colors.textPrimary,
+                            theme === value ? "#FDE68A" : colors.textPrimary,
                           fontWeight: theme === value ? "800" : "600",
                         },
                       ]}
@@ -296,6 +435,7 @@ export default function MainScreen({ navigation }) {
                 label={t("close")}
                 onPress={() => setSettingsVisible(false)}
                 variant="iron"
+                hasOrnaments
                 style={styles.closeButton}
               />
             </ScrollView>
@@ -314,65 +454,189 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     justifyContent: "space-between",
     alignItems: "center",
-    paddingVertical: spacing.lg,
+    paddingVertical: spacing.md,
     paddingHorizontal: spacing.md,
   },
   hero: {
     alignItems: "center",
-    marginTop: spacing.md,
-    paddingBottom: spacing.sm,
     width: "100%",
     maxWidth: 420,
   },
-  cardFanContainer: {
-    width: 240,
-    height: 186,
+  heroShowcase: {
+    width: 290,
+    height: 248,
     alignItems: "center",
     justifyContent: "center",
     marginBottom: spacing.md,
     position: "relative",
   },
+  lunarHalo: {
+    position: "absolute",
+    width: 220,
+    height: 220,
+    borderRadius: 110,
+    backgroundColor: "rgba(212, 175, 55, 0.10)",
+    borderWidth: 1,
+    borderColor: "rgba(212, 175, 55, 0.18)",
+  },
   fanCardLeft: {
     position: "absolute",
-    left: 16,
-    top: 18,
-    transform: [{ rotate: "-12deg" }],
-    opacity: 0.9,
+    left: 10,
+    top: 44,
+    transform: [{ rotate: "-14deg" }],
+    opacity: 0.92,
   },
   fanCardRight: {
     position: "absolute",
-    right: 16,
-    top: 18,
-    transform: [{ rotate: "12deg" }],
-    opacity: 0.9,
+    right: 10,
+    top: 44,
+    transform: [{ rotate: "14deg" }],
+    opacity: 0.92,
   },
-  fanCardCenter: {
+  wolfPortalOuter: {
+    width: 158,
+    height: 218,
+    borderRadius: 16,
+    borderWidth: 2,
+    borderColor: "#D4AF37",
+    backgroundColor: "#0B0F1C",
+    padding: 3,
     zIndex: 5,
+    alignItems: "center",
+  },
+  wolfPortalInner: {
+    flex: 1,
+    width: "100%",
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: "rgba(224, 79, 75, 0.55)",
+    overflow: "hidden",
+    position: "relative",
+    backgroundColor: "#141A2C",
+  },
+  wolfHeroImage: {
+    width: "100%",
+    height: "100%",
+  },
+  portalVignetteTop: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    height: 24,
+    backgroundColor: "rgba(8, 11, 20, 0.25)",
+  },
+  portalVignetteBottom: {
+    position: "absolute",
+    bottom: 0,
+    left: 0,
+    right: 0,
+    height: 36,
+    backgroundColor: "rgba(8, 11, 20, 0.55)",
+  },
+  portalCornerTL: {
+    position: "absolute",
+    top: 4,
+    left: 4,
+    width: 8,
+    height: 8,
+    borderTopWidth: 1.5,
+    borderLeftWidth: 1.5,
+    borderColor: "#FDE68A",
+  },
+  portalCornerTR: {
+    position: "absolute",
+    top: 4,
+    right: 4,
+    width: 8,
+    height: 8,
+    borderTopWidth: 1.5,
+    borderRightWidth: 1.5,
+    borderColor: "#FDE68A",
+  },
+  portalCornerBL: {
+    position: "absolute",
+    bottom: 4,
+    left: 4,
+    width: 8,
+    height: 8,
+    borderBottomWidth: 1.5,
+    borderLeftWidth: 1.5,
+    borderColor: "#FDE68A",
+  },
+  portalCornerBR: {
+    position: "absolute",
+    bottom: 4,
+    right: 4,
+    width: 8,
+    height: 8,
+    borderBottomWidth: 1.5,
+    borderRightWidth: 1.5,
+    borderColor: "#FDE68A",
+  },
+  crestMedallion: {
+    position: "absolute",
+    bottom: -18,
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    borderWidth: 2,
+    borderColor: "#D4AF37",
+    backgroundColor: "#0E1323",
+    alignItems: "center",
+    justifyContent: "center",
+    padding: 3,
+    zIndex: 10,
+  },
+  crestImage: {
+    width: "90%",
+    height: "90%",
+  },
+  titleBlock: {
+    alignItems: "center",
+    marginTop: spacing.md,
+    width: "100%",
+  },
+  kickerRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    marginBottom: 4,
+  },
+  kickerDiamond: {
+    width: 5,
+    height: 5,
+    backgroundColor: "#D4AF37",
+    transform: [{ rotate: "45deg" }],
   },
   kicker: {
-    marginBottom: spacing.xs,
+    letterSpacing: 2.2,
   },
   title: {
-    marginBottom: spacing.xs,
+    marginBottom: 4,
   },
   dividerRow: {
     flexDirection: "row",
     alignItems: "center",
-    marginVertical: spacing.md,
-    width: "70%",
+    marginVertical: spacing.sm,
+    width: "68%",
     justifyContent: "center",
   },
   dividerLine: {
     flex: 1,
-    height: 1,
-    opacity: 0.6,
+    height: 1.5,
+    opacity: 0.7,
   },
-  dividerDiamond: {
-    fontSize: 12,
+  dividerCenterGem: {
+    width: 7,
+    height: 7,
+    backgroundColor: "#D4AF37",
+    transform: [{ rotate: "45deg" }],
     marginHorizontal: spacing.sm,
   },
   tagline: {
-    maxWidth: 300,
+    maxWidth: 310,
     lineHeight: 22,
   },
   actions: {
@@ -389,23 +653,49 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     width: "100%",
   },
-  secondaryButton: {
+  menuPlaque: {
     flex: 1,
+    borderRadius: gothicBorders.radii.card,
+    borderWidth: gothicBorders.beveled,
+    paddingVertical: 11,
+    paddingHorizontal: 12,
+    alignItems: "center",
+    gap: 10,
+  },
+  menuPlaquePressed: {
+    opacity: 0.88,
+    transform: [{ scale: 0.985 }],
+  },
+  menuPlaqueCopy: {
+    flex: 1,
+  },
+  menuPlaqueKicker: {
+    fontSize: 9.5,
+    letterSpacing: 1.4,
+    fontWeight: "800",
+    marginBottom: 1,
+  },
+  menuPlaqueTitle: {
+    fontSize: 13.5,
+    fontWeight: "900",
+    letterSpacing: 0.5,
   },
   overlay: { flex: 1, justifyContent: "flex-end" },
   sheet: {
     maxHeight: "90%",
     borderTopLeftRadius: gothicBorders.radii.crest,
     borderTopRightRadius: gothicBorders.radii.crest,
-    borderTopWidth: gothicBorders.beveled,
-    borderLeftWidth: gothicBorders.beveled,
-    borderRightWidth: gothicBorders.beveled,
-    borderColor: "#3A4D66",
+    borderTopWidth: 2,
+    borderLeftWidth: 1.5,
+    borderRightWidth: 1.5,
     padding: spacing.xl,
   },
   sheetHeaderRow: {
+    flexDirection: "row",
     alignItems: "center",
-    marginBottom: spacing.md,
+    justifyContent: "center",
+    gap: 10,
+    marginBottom: spacing.lg,
   },
   modalTitle: {
     fontWeight: "900",
@@ -425,6 +715,18 @@ const styles = StyleSheet.create({
     borderRadius: gothicBorders.radii.subtle,
     borderWidth: gothicBorders.beveled,
     flex: 1,
+  },
+  chipInner: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+  },
+  chipDot: {
+    width: 6,
+    height: 6,
+    backgroundColor: "#D4AF37",
+    transform: [{ rotate: "45deg" }],
   },
   themeGrid: {
     flexDirection: "row",
