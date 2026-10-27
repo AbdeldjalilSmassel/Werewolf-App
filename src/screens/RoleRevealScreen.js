@@ -7,6 +7,8 @@ import {
   BackHandler,
   ScrollView,
   Keyboard,
+  KeyboardAvoidingView,
+  Platform,
   useWindowDimensions,
 } from "react-native";
 import {
@@ -204,6 +206,10 @@ export default function RoleRevealScreen({ navigation }) {
       {/* Only the current player's own role is ever rendered. Once
           "Hide Role" is tapped, this component holds no visible trace
           of it, and the very next player starts from NAME_ENTRY again. */}
+      <KeyboardAvoidingView
+        style={styles.keyboardAvoid}
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
+      >
       <ScrollView
         contentContainerStyle={styles.center}
         showsVerticalScrollIndicator={false}
@@ -425,12 +431,17 @@ const styles = StyleSheet.create({
     marginBottom: spacing.sm,
   },
   topBtn: { flex: 1, minWidth: 0 },
+  keyboardAvoid: {
+    flex: 1,
+    width: "100%",
+  },
   center: {
     flexGrow: 1,
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: spacing.md,
-    paddingVertical: spacing.md,
+    paddingTop: spacing.xs,
+    paddingBottom: spacing.xxl + 32,
   },
   contentColumn: {
     width: "100%",

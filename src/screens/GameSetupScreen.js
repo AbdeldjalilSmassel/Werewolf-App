@@ -7,6 +7,8 @@ import {
   TextInput,
   Pressable,
   Keyboard,
+  KeyboardAvoidingView,
+  Platform,
   useWindowDimensions,
 } from "react-native";
 import {
@@ -231,6 +233,10 @@ export default function GameSetupScreen({ navigation }) {
 
   return (
     <ScreenContainer>
+      <KeyboardAvoidingView
+        style={styles.keyboardAvoid}
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
+      >
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scroll}
@@ -962,6 +968,7 @@ export default function GameSetupScreen({ navigation }) {
           hasOrnaments={true}
         />
       </View>
+      </KeyboardAvoidingView>
 
       <RoleInfoModal
         role={infoRole}
@@ -986,7 +993,8 @@ export default function GameSetupScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-  scroll: { paddingBottom: spacing.xxl, paddingTop: spacing.sm },
+  keyboardAvoid: { flex: 1, width: "100%" },
+  scroll: { paddingBottom: spacing.xxl + 48, paddingTop: spacing.sm },
   topBar: { alignItems: "flex-start", marginBottom: spacing.md },
   homeButton: { minWidth: 90 },
   headerBlock: { marginBottom: spacing.lg },
