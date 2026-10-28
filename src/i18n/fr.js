@@ -307,4 +307,7 @@ export default {
   unassignPlayer: "Retirer le rôle",
   noCopiesAvailable: "0 disponible",
   roleExhaustedNotice: "Toutes les copies de ce rôle sont déjà attribuées.",
+  tapCardToFlip: "Touchez la carte pour lire la description",
+  tapCardToFlipBack: "Toucher pour retourner",
+  roleDescriptionUnavailable: "Aucune description disponible.",
 };

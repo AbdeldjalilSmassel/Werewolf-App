@@ -314,4 +314,7 @@ export default {
   unassignPlayer: "إلغاء التعيين",
   noCopiesAvailable: "0 متبقي",
   roleExhaustedNotice: "تم تعيين جميع النسخ المتاحة من هذا الدور.",
+  tapCardToFlip: "اضغط على البطاقة لقراءة الوصف",
+  tapCardToFlipBack: "اضغط لقلب البطاقة",
+  roleDescriptionUnavailable: "لا يوجد وصف متاح.",
 };

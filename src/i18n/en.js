@@ -323,4 +323,7 @@ export default {
   unassignPlayer: "Unassign Role",
   noCopiesAvailable: "0 left",
   roleExhaustedNotice: "All copies of this role have been assigned.",
+  tapCardToFlip: "Tap card to read description",
+  tapCardToFlipBack: "Tap to flip back",
+  roleDescriptionUnavailable: "No description available.",
 };
