@@ -6,6 +6,7 @@ import GameSetupScreen from "../screens/GameSetupScreen";
 import DistributionConfirmationScreen from "../screens/DistributionConfirmationScreen";
 import ManualRoleAssignmentScreen from "../screens/ManualRoleAssignmentScreen";
 import RoleRevealScreen from "../screens/RoleRevealScreen";
+import NarratorHandoffScreen from "../screens/NarratorHandoffScreen";
 import CompletionScreen from "../screens/CompletionScreen";
 import RoleInformationScreen from "../screens/RoleInformationScreen";
 import SecretWordScreen from "../screens/SecretWordScreen";
@@ -41,6 +42,11 @@ export default function RootNavigator() {
       <Stack.Screen
         name="RoleReveal"
         component={RoleRevealScreen}
+        options={{ gestureEnabled: false }}
+      />
+      <Stack.Screen
+        name="NarratorHandoff"
+        component={NarratorHandoffScreen}
         options={{ gestureEnabled: false }}
       />
       <Stack.Screen
