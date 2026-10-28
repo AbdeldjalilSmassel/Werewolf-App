@@ -35,6 +35,7 @@ const PHASE = {
   NAME_ENTRY: "name-entry",
   READY_TO_REVEAL: "ready-to-reveal",
   REVEALED: "revealed",
+  HIDDEN: "hidden",
 };
 
 export default function RoleRevealScreen({ navigation }) {
@@ -68,7 +69,7 @@ export default function RoleRevealScreen({ navigation }) {
 
   useEffect(() => {
     if (isComplete) {
-      navigation.replace("Completion");
+      navigation.replace("NarratorHandoff");
     }
   }, [isComplete, navigation]);
 
@@ -94,7 +95,9 @@ export default function RoleRevealScreen({ navigation }) {
     return () => subscription.remove();
   }, []);
 
-  if (!currentAssignment) return null;
+  if (!currentAssignment || phase === PHASE.HIDDEN) {
+    return <ScreenContainer phase="night" />;
+  }
 
   const role = getRoleById(currentAssignment.roleId);
   const isWerewolfFaction =
@@ -133,7 +136,9 @@ export default function RoleRevealScreen({ navigation }) {
       setNameError(null);
       setPhase(nextHasPreassigned ? PHASE.READY_TO_REVEAL : PHASE.NAME_ENTRY);
     } else {
-      setPhase(PHASE.NAME_ENTRY);
+      setName("");
+      setNameError(null);
+      setPhase(PHASE.HIDDEN);
     }
     advanceToNextPlayer();
   };
