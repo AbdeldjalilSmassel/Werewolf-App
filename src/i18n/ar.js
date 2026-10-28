@@ -317,4 +317,11 @@ export default {
   tapCardToFlip: "اضغط على البطاقة لقراءة الوصف",
   tapCardToFlipBack: "اضغط لقلب البطاقة",
   roleDescriptionUnavailable: "لا يوجد وصف متاح.",
+  passPhoneToNarratorTitle: "مرّر الهاتف إلى الراوي",
+  passPhoneToNarratorBody:
+    "لقد شاهد جميع اللاعبين أدوارهم. أعطِ الهاتف إلى الراوي قبل المتابعة.",
+  narratorContinueButton: "أنا الراوي — متابعة",
+  narratorHandoffKicker: "ختم الراوي",
+  narratorHandoffPrivacyNotice:
+    "أدوار اللاعبين مختومة الآن. يحق للراوي فقط فتح قائمة القرية.",
 };
