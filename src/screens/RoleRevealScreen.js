@@ -441,6 +441,7 @@ export default function RoleRevealScreen({ navigation }) {
                   showName={true}
                   showFaction={true}
                   style={styles.revealedCard}
+                  flippable={true}
                 />
               </View>
 

@@ -12,7 +12,6 @@ import {
   spacing,
   getTypography,
   gothicBorders,
-  gothicElevation,
 } from "../theme";
 import { useI18n } from "../i18n";
 import { CATEGORY_ORDER, getRolesByCategory, ROLES } from "../data/roles";
@@ -21,15 +20,13 @@ import GameButton from "../components/GameButton";
 import GothicCard from "../components/GothicCard";
 import GothicIcon from "../components/GothicIcon";
 import RoleCard from "../components/RoleCard";
-import RoleInfoModal from "../components/RoleInfoModal";
 
 const COLUMN_GAP = 12;
 
 export default function RoleInformationScreen({ navigation }) {
   const { colors } = useTheme();
-  const { t, localize, isRTL } = useI18n();
+  const { t, isRTL } = useI18n();
   const type = getTypography(isRTL);
-  const [inspectedRole, setInspectedRole] = useState(null);
   const [activeFilter, setActiveFilter] = useState("all");
   const { width: screenWidth } = useWindowDimensions();
 
@@ -245,92 +242,24 @@ export default function RoleInformationScreen({ navigation }) {
                   { flexDirection: isRTL ? "row-reverse" : "row" },
                 ]}
               >
-                {rolesInCategory.map((role) => {
-                  const isWerewolf =
-                    role.category === "werewolf" ||
-                    role.category === "werewolves";
-
-                  return (
-                    <Pressable
-                      key={role.id}
-                      onPress={() => setInspectedRole(role)}
-                      style={({ pressed }) => [
-                        styles.gridItem,
-                        { width: cardColumnWidth },
-                        pressed && styles.pressed,
-                      ]}
-                    >
-                      <RoleCard
-                        role={role}
-                        width={cardColumnWidth}
-                        selected={true}
-                        onPress={() => setInspectedRole(role)}
-                      />
-                      <View
-                        style={[
-                          styles.codexCaptionBox,
-                          {
-                            backgroundColor: isWerewolf ? "#191118" : "#111626",
-                            borderColor: isWerewolf
-                              ? "rgba(185, 43, 39, 0.55)"
-                              : "rgba(150, 115, 65, 0.55)",
-                          },
-                          gothicElevation.low,
-                        ]}
-                      >
-                        <Text
-                          style={[
-                            styles.shortDesc,
-                            type.caption,
-                            {
-                              color: colors.textSecondary,
-                              textAlign: isRTL ? "right" : "left",
-                            },
-                          ]}
-                          numberOfLines={3}
-                        >
-                          {localize(role.descriptions)}
-                        </Text>
-                        <View
-                          style={[
-                            styles.inspectFooterRow,
-                            { flexDirection: isRTL ? "row-reverse" : "row" },
-                          ]}
-                        >
-                          <GothicIcon
-                            name="scroll"
-                            size={12}
-                            color={isWerewolf ? "#F08C89" : "#D4AF37"}
-                          />
-                          <Text
-                            style={[
-                              styles.inspectHint,
-                              type.caption,
-                              {
-                                color: isWerewolf ? "#F08C89" : "#E5C168",
-                                textAlign: isRTL ? "right" : "left",
-                              },
-                            ]}
-                            numberOfLines={1}
-                          >
-                            {t("detailedInformation")} →
-                          </Text>
-                        </View>
-                      </View>
-                    </Pressable>
-                  );
-                })}
+                {rolesInCategory.map((role) => (
+                  <View
+                    key={role.id}
+                    style={[styles.gridItem, { width: cardColumnWidth }]}
+                  >
+                    <RoleCard
+                      role={role}
+                      width={cardColumnWidth}
+                      flippable={true}
+                      selected={true}
+                    />
+                  </View>
+                ))}
               </View>
             </View>
           );
         })}
       </ScrollView>
-
-      <RoleInfoModal
-        role={inspectedRole}
-        visible={!!inspectedRole}
-        onClose={() => setInspectedRole(null)}
-      />
     </ScreenContainer>
   );
 }
@@ -417,33 +346,5 @@ const styles = StyleSheet.create({
   gridItem: {
     alignItems: "center",
     marginBottom: spacing.xs,
-  },
-  pressed: {
-    opacity: 0.92,
-  },
-  codexCaptionBox: {
-    width: "100%",
-    marginTop: 6,
-    borderRadius: gothicBorders.radii.subtle,
-    borderWidth: 1.2,
-    padding: 9,
-    gap: 6,
-    minHeight: 78,
-    justifyContent: "space-between",
-  },
-  shortDesc: {
-    lineHeight: 16,
-    fontSize: 11.5,
-  },
-  inspectFooterRow: {
-    alignItems: "center",
-    gap: 5,
-  },
-  inspectHint: {
-    fontSize: 10.5,
-    fontWeight: "900",
-    letterSpacing: 0.5,
-    textTransform: "uppercase",
-    flexShrink: 1,
   },
 });

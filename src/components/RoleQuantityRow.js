@@ -22,7 +22,6 @@ function RoleQuantityRow({
   onIncrementRole,
   onDecrementRole,
   incrementDisabled,
-  onInfoPress,
 }) {
   const { colors } = useTheme();
   const { t, localize, isRTL } = useI18n();
@@ -40,10 +39,6 @@ function RoleQuantityRow({
   const activeBg = isWolf ? "#261216" : "#221C12";
   const activeBadgeBg = isWolf ? "#7A181C" : "#33270F";
 
-  const handleInfo = useCallback(() => {
-    if (onInfoPress) onInfoPress(role);
-  }, [onInfoPress, role]);
-
   const handleInc = useCallback(() => {
     if (onIncrementRole) {
       onIncrementRole(role.id);
@@ -60,23 +55,6 @@ function RoleQuantityRow({
     }
   }, [onDecrementRole, onDecrement, role.id]);
 
-  const infoBadge = (
-    <Pressable
-      onPress={handleInfo}
-      hitSlop={8}
-      accessibilityRole="button"
-      accessibilityLabel={`${localize(role.names)} info`}
-      style={[
-        styles.infoPill,
-        {
-          borderColor: isSelected ? activeBorder : "#967341",
-        },
-      ]}
-    >
-      <Text style={styles.infoPillText}>i</Text>
-    </Pressable>
-  );
-
   return (
     <View
       style={[
@@ -89,11 +67,10 @@ function RoleQuantityRow({
       <RoleCard
         role={role}
         width={cardWidth}
+        flippable={true}
         selected={isSelected}
         disabled={false}
         badge={isSelected ? `×${quantity}` : null}
-        statusBadge={infoBadge}
-        onPress={handleInfo}
       />
 
       {/* Collectible card pedestal & deck quantity bar */}
@@ -108,8 +85,7 @@ function RoleQuantityRow({
         ]}
       >
         {isAutoFallback ? (
-          <Pressable
-            onPress={handleInfo}
+          <View
             style={[
               styles.autoFallbackBar,
               { flexDirection: isRTL ? "row-reverse" : "row" },
@@ -146,7 +122,7 @@ function RoleQuantityRow({
                 ×{quantity}
               </Text>
             </View>
-          </Pressable>
+          </View>
         ) : (
           <>
             <Pressable
@@ -169,7 +145,7 @@ function RoleQuantityRow({
               </Text>
             </Pressable>
 
-            <Pressable onPress={handleInfo} style={styles.countCenter}>
+            <View style={styles.countCenter}>
               <View
                 style={[
                   styles.countBadge,
@@ -195,7 +171,7 @@ function RoleQuantityRow({
                   {isSelected ? `×${quantity}` : "0"}
                 </Text>
               </View>
-            </Pressable>
+            </View>
 
             <Pressable
               onPress={handleInc}
@@ -240,21 +216,6 @@ const styles = StyleSheet.create({
   gridItem: {
     alignItems: "center",
     marginBottom: spacing.xs,
-  },
-  infoPill: {
-    width: 24,
-    height: 24,
-    borderRadius: 6,
-    borderWidth: 1.2,
-    backgroundColor: "rgba(11, 15, 28, 0.88)",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  infoPillText: {
-    color: "#FDE68A",
-    fontSize: 12,
-    fontWeight: "900",
-    fontStyle: "italic",
   },
   controlBar: {
     width: "100%",
@@ -301,18 +262,17 @@ const styles = StyleSheet.create({
     paddingHorizontal: 4,
   },
   countBadge: {
-    minWidth: 40,
-    height: 28,
-    borderRadius: 7,
-    borderWidth: 1.2,
+    minWidth: 38,
+    height: 26,
+    borderRadius: 6,
+    borderWidth: 1,
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: 8,
   },
   countText: {
-    fontSize: 13.5,
+    fontSize: 13,
     fontWeight: "900",
-    textAlign: "center",
-    letterSpacing: 0.4,
+    letterSpacing: 0.5,
   },
 });
