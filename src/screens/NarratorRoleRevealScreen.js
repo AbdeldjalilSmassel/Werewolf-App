@@ -23,12 +23,12 @@ export default function NarratorRoleRevealScreen({ navigation, route }) {
   const { width: screenWidth } = useWindowDimensions();
   const heroCardWidth = Math.min(276, Math.max(220, Math.round(screenWidth * 0.7)));
 
-  const { assignments } = useGame();
+  const { assignments, narratorHandoffConfirmed } = useGame();
   const playerId = route.params?.playerId;
   const assignment = assignments?.find((item) => item.playerId === playerId);
   const role = assignment ? getRoleById(assignment.roleId) : null;
 
-  if (!assignment || !role) {
+  if (!assignment || !role || !narratorHandoffConfirmed) {
     return (
       <ScreenContainer phase="night">
         <GameButton
