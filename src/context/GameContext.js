@@ -105,6 +105,7 @@ export function GameProvider({ children }) {
   const [abilityState, setAbilityState] = useState(null);
   const [secretWord, setSecretWordState] = useState("");
   const [gameState, setGameState] = useState(null);
+  const [narratorHandoffConfirmed, setNarratorHandoffConfirmed] = useState(false);
 
   const syncAssignmentsFromGameState = useCallback((nextState) => {
     if (!nextState || !nextState.players) return;
@@ -477,6 +478,7 @@ export function GameProvider({ children }) {
     );
     setAbilityState(pool.map((roleId) => createAbilityState(roleId, setup)));
     setCurrentPlayerIndex(0);
+    setNarratorHandoffConfirmed(false);
   }, [setup]);
 
   // Starts a game using exact narrator-assigned roles without shuffling.
@@ -514,6 +516,8 @@ export function GameProvider({ children }) {
         roleIds.map((roleId) => createAbilityState(roleId, updatedSetup)),
       );
       setCurrentPlayerIndex(0);
+      setNarratorHandoffConfirmed(false);
+    setNarratorHandoffConfirmed(false);
     },
     [setup],
   );
@@ -609,6 +613,10 @@ export function GameProvider({ children }) {
     });
   }, []);
 
+  const confirmNarratorHandoff = useCallback(() => {
+    setNarratorHandoffConfirmed(true);
+  }, []);
+
   const advanceToNextPlayer = useCallback(() => {
     setCurrentPlayerIndex((idx) => idx + 1);
   }, []);
@@ -620,6 +628,7 @@ export function GameProvider({ children }) {
     setAssignments(null);
     setAbilityState(null);
     setCurrentPlayerIndex(0);
+    setNarratorHandoffConfirmed(false);
     setSecretWordState("");
     setGameState(null);
   }, []);
@@ -630,6 +639,7 @@ export function GameProvider({ children }) {
     setAssignments(null);
     setAbilityState(null);
     setCurrentPlayerIndex(0);
+    setNarratorHandoffConfirmed(false);
     setSecretWordState("");
     setGameState(null);
   }, []);
@@ -688,10 +698,13 @@ export function GameProvider({ children }) {
       currentAssignment,
       totalPlayers,
       isComplete,
+      narratorHandoffConfirmed,
+      confirmNarratorHandoff,
       recordCurrentPlayerName,
       markCurrentPlayerRevealed,
       setPlayerAlive,
       advanceToNextPlayer,
+      confirmNarratorHandoff,
       resetGame,
       resetSetup,
     }),
@@ -724,6 +737,8 @@ export function GameProvider({ children }) {
       currentAssignment,
       totalPlayers,
       isComplete,
+      narratorHandoffConfirmed,
+      confirmNarratorHandoff,
       setGameMode,
       setAssignmentMode,
       applyPreset,
@@ -745,6 +760,7 @@ export function GameProvider({ children }) {
       markCurrentPlayerRevealed,
       setPlayerAlive,
       advanceToNextPlayer,
+      confirmNarratorHandoff,
       resetGame,
       resetSetup,
     ],
