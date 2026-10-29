@@ -670,7 +670,7 @@ function RoleCard({
     });
     const backRotateY = flipAnim.interpolate({
       inputRange: [0, 1],
-      outputRange: ["180deg", "0deg"],
+      outputRange: ["-180deg", "0deg"],
       extrapolate: "clamp",
     });
     const frontOpacity = flipAnim.interpolate({
@@ -684,10 +684,12 @@ function RoleCard({
       extrapolate: "clamp",
     });
 
-    const containerDimensions =
+    const faceDimensions =
       dim.width === "100%"
         ? { width: "100%", aspectRatio: dim.aspectRatio }
-        : { width: dim.width, height: dim.height };
+        : { width: dim.width, height: dim.height, aspectRatio: dim.aspectRatio };
+
+    const containerDimensions = faceDimensions;
 
     return (
       <Pressable
@@ -712,6 +714,7 @@ function RoleCard({
           pointerEvents={isFlipped ? "none" : "auto"}
           style={[
             styles.flipFaceContainer,
+            faceDimensions,
             {
               borderRadius: dim.radius,
               borderColor,
@@ -732,6 +735,7 @@ function RoleCard({
           style={[
             styles.flipFaceContainer,
             styles.flipFaceBack,
+            faceDimensions,
             {
               borderRadius: dim.radius,
               borderColor,
@@ -904,11 +908,12 @@ const styles = StyleSheet.create({
     height: "100%",
   },
   flipFaceContainer: {
-    ...StyleSheet.absoluteFillObject,
-    overflow: "hidden",
-    // Faces are hidden via interpolated opacity; native backface culling
-    // combined with perspective is unreliable and can hide the front face.
-    backfaceVisibility: "visible",
+    position: "absolute",
+    top: 0,
+    left: 0,
+    width: "100%",
+    height: "100%",
+    backfaceVisibility: "hidden",
   },
   flipFaceBack: {
 
@@ -1052,6 +1057,8 @@ const styles = StyleSheet.create({
   // Reverse Description Back styles
   loreBackOuter: {
     flex: 1,
+    width: "100%",
+    height: "100%",
     padding: 3.5,
   },
   loreBackChamber: {
