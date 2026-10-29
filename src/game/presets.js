@@ -83,16 +83,23 @@ export const GAME_PRESETS = [
   },
 ];
 
-export function getAllPresets() {
+export function getAllPresets(customPresets = []) {
+  if (Array.isArray(customPresets) && customPresets.length > 0) {
+    return [...GAME_PRESETS, ...customPresets];
+  }
   return GAME_PRESETS;
 }
 
-export function getPresetById(id) {
+export function getPresetById(id, customPresets = []) {
+  if (Array.isArray(customPresets) && customPresets.length > 0) {
+    const foundCustom = customPresets.find((preset) => preset.id === id);
+    if (foundCustom) return foundCustom;
+  }
   return GAME_PRESETS.find((preset) => preset.id === id) || null;
 }
 
-export function applyPresetToSetup(setup, presetId) {
-  const preset = getPresetById(presetId);
+export function applyPresetToSetup(setup, presetId, customPresets = []) {
+  const preset = getPresetById(presetId, customPresets);
   if (!preset) return setup;
 
   return {

@@ -40,6 +40,7 @@ import {
 import { GAME_MODES, GAME_PHASES } from "../game/engine/constants.js";
 import { checkWinCondition } from "../game/engine/WinCondition.js";
 import gameStorageService, { generateSessionId } from "../services/GameStorageService.js";
+import customPresetService from "../services/CustomPresetService.js";
 
 const DEFAULT_PLAYER_COUNT = 8;
 
@@ -109,6 +110,39 @@ export function GameProvider({ children }) {
   const [gameState, setGameState] = useState(null);
   const [narratorHandoffConfirmed, setNarratorHandoffConfirmed] = useState(false);
   const [sessionId, setSessionId] = useState(null);
+  const [customPresets, setCustomPresets] = useState([]);
+
+  const refreshCustomPresets = useCallback(async () => {
+    try {
+      const list = await customPresetService.getCustomPresets();
+      setCustomPresets(list || []);
+      return list || [];
+    } catch {
+      return [];
+    }
+  }, []);
+
+  useEffect(() => {
+    refreshCustomPresets();
+  }, [refreshCustomPresets]);
+
+  const saveCustomPreset = useCallback(
+    async (presetData) => {
+      const saved = await customPresetService.saveCustomPreset(presetData);
+      await refreshCustomPresets();
+      return saved;
+    },
+    [refreshCustomPresets]
+  );
+
+  const deleteCustomPreset = useCallback(
+    async (id) => {
+      const result = await customPresetService.deleteCustomPreset(id);
+      await refreshCustomPresets();
+      return result;
+    },
+    [refreshCustomPresets]
+  );
 
   const ensureSessionId = useCallback(() => {
     setSessionId((existing) => existing || generateSessionId());
@@ -373,7 +407,7 @@ export function GameProvider({ children }) {
       return;
     }
     setSetup((prev) => {
-      const next = applyPresetToSetup(prev, presetId);
+      const next = applyPresetToSetup(prev, presetId, customPresets);
       return {
         ...next,
         manualRoleIds: reconcileManualAssignments(prev.manualRoleIds, next),

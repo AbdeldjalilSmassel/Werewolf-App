@@ -225,3 +225,59 @@ test("CUSTOM PRESET: handles corrupted storage gracefully", async () => {
   const list = await service.getCustomPresets();
   assert.deepEqual(list, []);
 });
+
+import {
+  getAllPresets,
+  getPresetById,
+  applyPresetToSetup,
+} from "../src/game/presets.js";
+
+test("CUSTOM PRESET: presets.js integration with custom presets", () => {
+  const customPreset = {
+    id: "custom_123",
+    name: "Witches Sabbath",
+    names: { en: "Witches Sabbath", fr: "Sabbat des sorcières", ar: "سبت الساحرات" },
+    playerCount: 10,
+    roleQuantities: { werewolf: 2, witch: 1, doctor: 1, seer: 1 },
+    witchHealingPotions: 2,
+    witchPoisonPotions: 2,
+    descriptions: { en: "10 players custom", fr: "10 joueurs personnalisé", ar: "10 مخصص" },
+    isCustom: true,
+  };
+
+  const all = getAllPresets([customPreset]);
+  assert.equal(all.length, GAME_PRESETS.length + 1);
+  assert.equal(all[all.length - 1].id, "custom_123");
+
+  // Built-in presets are untouched
+  assert.equal(GAME_PRESETS.length, 3);
+  assert.equal(all[0].id, "preset-8-players");
+
+  // getPresetById works for both built-in and custom
+  const foundBuiltin = getPresetById("preset-10-players", [customPreset]);
+  assert.ok(foundBuiltin);
+  assert.equal(foundBuiltin.id, "preset-10-players");
+
+  const foundCustom = getPresetById("custom_123", [customPreset]);
+  assert.ok(foundCustom);
+  assert.equal(foundCustom.id, "custom_123");
+  assert.equal(foundCustom.name, "Witches Sabbath");
+
+  // applyPresetToSetup applies custom preset
+  const initialSetup = {
+    selectedPresetId: "custom",
+    playerCount: 8,
+    roleQuantities: { werewolf: 1 },
+    witchHealingPotions: 1,
+    witchPoisonPotions: 1,
+    playerNames: ["P1", "P2"],
+  };
+
+  const nextSetup = applyPresetToSetup(initialSetup, "custom_123", [customPreset]);
+  assert.equal(nextSetup.selectedPresetId, "custom_123");
+  assert.equal(nextSetup.playerCount, 10);
+  assert.equal(nextSetup.roleQuantities.werewolf, 2);
+  assert.equal(nextSetup.roleQuantities.witch, 1);
+  assert.equal(nextSetup.witchHealingPotions, 2);
+  assert.equal(nextSetup.witchPoisonPotions, 2);
+});
