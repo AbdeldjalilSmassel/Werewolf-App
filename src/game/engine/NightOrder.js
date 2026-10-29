@@ -1,28 +1,41 @@
 import { ACTION_TYPES, NIGHT_AVAILABILITY } from "./constants.js";
-import { getRoleDefinition } from "./roleRegistry.js";
+import { getRoleDefinition, isPlayerWolfTeam } from "./roleRegistry.js";
 
-export const DEFAULT_NIGHT_ORDER = [
-  "cupid",
-  "bear",
-  "wildChild",
+export const PHASE_1_NIGHT_ONE_ORDER = ["cupid", "wildChild", "bear"];
+
+export const PHASE_2_EVERY_NIGHT_ORDER = [
   "doctor",
-  "threeFaced",
+  "fox",
+  "seer",
   "werewolf",
   "blackWolf",
   "mysticWolf",
-  "seer",
-  "fox",
   "witch",
-  "raven",
+  "priest",
 ];
 
-export function getEligibleNightActions(gameState, nightOrder = DEFAULT_NIGHT_ORDER) {
-  const { nightNumber, players, roleState } = gameState;
+export const NIGHT_ONE_ORDER = [
+  ...PHASE_1_NIGHT_ONE_ORDER,
+  ...PHASE_2_EVERY_NIGHT_ORDER,
+];
+
+export const DEFAULT_NIGHT_ORDER = NIGHT_ONE_ORDER;
+
+export function getEligibleNightActions(gameState, customNightOrder = null) {
+  const { nightNumber = 1, players = [], roleState = {} } = gameState;
   const livingPlayers = players.filter((p) => p.alive);
+
+  const baseOrder =
+    customNightOrder ||
+    (nightNumber === 1 ? NIGHT_ONE_ORDER : PHASE_2_EVERY_NIGHT_ORDER);
 
   const eligibleActions = [];
 
-  for (const roleId of nightOrder) {
+  // Check if living Three-Faced exists
+  const livingThreeFaced = livingPlayers.filter((p) => p.roleId === "threeFaced");
+  const cycleIndex = (nightNumber - 1) % 3; // 0: Doctor, 1: Seer, 2: Witch
+
+  for (const roleId of baseOrder) {
     const roleDef = getRoleDefinition(roleId);
     const nightAction = roleDef.nightAction;
     if (!nightAction) continue;
@@ -41,52 +54,93 @@ export function getEligibleNightActions(gameState, nightOrder = DEFAULT_NIGHT_OR
       continue;
     }
 
-    // 2. Are there living players with this role?
-    const livingWithRole = livingPlayers.filter((p) => p.roleId === roleId);
-    if (livingWithRole.length === 0) {
-      continue;
+    // 2. Living players with this role (or for werewolf team, any living wolf)
+    let livingWithRole = livingPlayers.filter((p) => p.roleId === roleId);
+    if (roleId === "werewolf") {
+      livingWithRole = livingPlayers.filter((p) => isPlayerWolfTeam(p));
     }
 
-    // 3. Role-specific ability availability checks
-    if (roleId === "witch") {
-      const witchState = roleState?.witch;
-      const hasHealing = (witchState?.healingPotions ?? 1) > 0;
-      const hasPoison = (witchState?.poisonPotions ?? 1) > 0;
-      if (!hasHealing && !hasPoison) {
-        // No potions left, skip Witch
-        continue;
+    const isPhase1 = PHASE_1_NIGHT_ONE_ORDER.includes(roleId);
+    const phaseNumber = isPhase1 ? 1 : 2;
+    const phaseKey = isPhase1 ? "phase_1" : "phase_2";
+    const phaseName = isPhase1
+      ? "Phase I — First Night Only"
+      : "Phase II — Every Night";
+
+    // Three-Faced slot check:
+    const tfActiveHere =
+      livingThreeFaced.length > 0 &&
+      ((roleId === "doctor" && cycleIndex === 0) ||
+        (roleId === "seer" && cycleIndex === 1) ||
+        (roleId === "witch" && cycleIndex === 2));
+
+    // If role has living players, add primary action:
+    if (livingWithRole.length > 0) {
+      // Role-specific ability availability checks:
+      if (roleId === "witch") {
+        const witchState = roleState?.witch;
+        const hasHealing = (witchState?.healingPotions ?? 1) > 0;
+        const hasPoison = (witchState?.poisonPotions ?? 1) > 0;
+        if (!hasHealing && !hasPoison) {
+          livingWithRole = [];
+        }
+      }
+
+      if (roleId === "fox") {
+        const foxState = roleState?.fox;
+        const uses = foxState?.usesRemaining ?? 2;
+        if (uses <= 0 || foxState?.powerLost) {
+          livingWithRole = [];
+        }
+      }
+
+      if (roleId === "priest") {
+        const priestState = roleState?.priest;
+        if (priestState?.holyWaterUsed) {
+          livingWithRole = [];
+        }
+      }
+
+      if (livingWithRole.length > 0) {
+        eligibleActions.push({
+          roleId,
+          actionType: nightAction.actionType,
+          isTeamAction: Boolean(nightAction.isTeamAction),
+          playerIds: livingWithRole.map((p) => p.id),
+          order: nightAction.order ?? 99,
+          phase: phaseNumber,
+          phaseKey,
+          phaseName,
+        });
       }
     }
 
-    if (roleId === "fox") {
-      const foxState = roleState?.fox;
-      const uses = foxState?.usesRemaining ?? 2;
-      if (uses <= 0) {
-        // No uses left, skip Fox
-        continue;
-      }
-    }
-
-    if (roleId === "threeFaced") {
-      const cycleIndex = (nightNumber - 1) % 3;
+    // If Three-Faced is active in this slot (Doctor on N1, Seer on N2, Witch on N3):
+    if (tfActiveHere) {
+      let tfCanAct = true;
       if (cycleIndex === 2) {
-        // Witch night for Three-Faced
         const tfState = roleState?.threeFaced;
         const hasHealing = (tfState?.healingPotions ?? 1) > 0;
         const hasPoison = (tfState?.poisonPotions ?? 1) > 0;
         if (!hasHealing && !hasPoison) {
-          continue;
+          tfCanAct = false;
         }
       }
-    }
 
-    eligibleActions.push({
-      roleId,
-      actionType: nightAction.actionType,
-      isTeamAction: !!nightAction.isTeamAction,
-      playerIds: livingWithRole.map((p) => p.id),
-      order: nightAction.order ?? 99,
-    });
+      if (tfCanAct) {
+        eligibleActions.push({
+          roleId: "threeFaced",
+          actionType: ACTION_TYPES.THREE_FACED_CYCLE,
+          isTeamAction: false,
+          playerIds: livingThreeFaced.map((p) => p.id),
+          order: nightAction.order ?? 99,
+          phase: 2,
+          phaseKey: "phase_2",
+          phaseName: "Phase II — Every Night",
+          persona: cycleIndex === 0 ? "doctor" : cycleIndex === 1 ? "seer" : "witch",
+        });
+      }
+    }
   }
 
   return eligibleActions;

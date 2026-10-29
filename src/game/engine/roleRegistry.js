@@ -1,14 +1,57 @@
 import { TEAMS, ACTION_TYPES, NIGHT_AVAILABILITY } from "./constants.js";
 
 export const ROLE_DEFINITIONS = {
-  werewolf: {
-    id: "werewolf",
-    team: TEAMS.WEREWOLF,
+  // Phase 1 (Night 1 only)
+  cupid: {
+    id: "cupid",
+    team: TEAMS.VILLAGE,
     nightAction: {
-      actionType: ACTION_TYPES.WEREWOLF_KILL,
+      actionType: ACTION_TYPES.CUPID_LINK,
+      availability: NIGHT_AVAILABILITY.FIRST_NIGHT_ONLY,
+      order: 10,
+      isTeamAction: false,
+    },
+  },
+  wildChild: {
+    id: "wildChild",
+    team: TEAMS.VILLAGE,
+    nightAction: {
+      actionType: ACTION_TYPES.WILD_CHILD_CHOOSE,
+      availability: NIGHT_AVAILABILITY.FIRST_NIGHT_ONLY,
+      order: 15,
+      isTeamAction: false,
+    },
+  },
+  bear: {
+    id: "bear",
+    team: TEAMS.VILLAGE,
+    nightAction: {
+      actionType: ACTION_TYPES.BEAR_CHECK,
+      availability: NIGHT_AVAILABILITY.FIRST_NIGHT_ONLY,
+      order: 20,
+      isTeamAction: false,
+    },
+  },
+
+  // Phase 2 (Every night)
+  doctor: {
+    id: "doctor",
+    team: TEAMS.VILLAGE,
+    nightAction: {
+      actionType: ACTION_TYPES.DOCTOR_PROTECT,
       availability: NIGHT_AVAILABILITY.EVERY_NIGHT,
-      order: 30, // Wakes together
-      isTeamAction: true,
+      order: 30,
+      isTeamAction: false,
+    },
+  },
+  fox: {
+    id: "fox",
+    team: TEAMS.VILLAGE,
+    nightAction: {
+      actionType: ACTION_TYPES.FOX_INVESTIGATE,
+      availability: NIGHT_AVAILABILITY.EVERY_NIGHT,
+      order: 35,
+      isTeamAction: false,
     },
   },
   seer: {
@@ -21,13 +64,44 @@ export const ROLE_DEFINITIONS = {
       isTeamAction: false,
     },
   },
-  doctor: {
-    id: "doctor",
-    team: TEAMS.VILLAGE,
+  werewolf: {
+    id: "werewolf",
+    team: TEAMS.WEREWOLF,
     nightAction: {
-      actionType: ACTION_TYPES.DOCTOR_PROTECT,
+      actionType: ACTION_TYPES.WEREWOLF_KILL,
       availability: NIGHT_AVAILABILITY.EVERY_NIGHT,
-      order: 20,
+      order: 50,
+      isTeamAction: true,
+    },
+  },
+  fatherWolf: {
+    id: "fatherWolf",
+    team: TEAMS.WEREWOLF,
+    voteWeight: 2,
+    nightAction: {
+      actionType: ACTION_TYPES.WEREWOLF_KILL,
+      availability: NIGHT_AVAILABILITY.EVERY_NIGHT,
+      order: 50,
+      isTeamAction: true,
+    },
+  },
+  blackWolf: {
+    id: "blackWolf",
+    team: TEAMS.WEREWOLF,
+    nightAction: {
+      actionType: ACTION_TYPES.BLACK_WOLF_SILENCE,
+      availability: NIGHT_AVAILABILITY.EVERY_NIGHT,
+      order: 55,
+      isTeamAction: false,
+    },
+  },
+  mysticWolf: {
+    id: "mysticWolf",
+    team: TEAMS.WEREWOLF,
+    nightAction: {
+      actionType: ACTION_TYPES.MYSTIC_INVESTIGATE,
+      availability: NIGHT_AVAILABILITY.EVERY_NIGHT,
+      order: 60,
       isTeamAction: false,
     },
   },
@@ -37,17 +111,27 @@ export const ROLE_DEFINITIONS = {
     nightAction: {
       actionType: ACTION_TYPES.WITCH_ACT,
       availability: NIGHT_AVAILABILITY.EVERY_NIGHT,
-      order: 50, // Wakes after wolves to see victim
+      order: 70,
       isTeamAction: false,
     },
   },
-  cupid: {
-    id: "cupid",
+  priest: {
+    id: "priest",
     team: TEAMS.VILLAGE,
     nightAction: {
-      actionType: ACTION_TYPES.CUPID_LINK,
-      availability: NIGHT_AVAILABILITY.FIRST_NIGHT_ONLY,
-      order: 10, // First night only, before attacks
+      actionType: ACTION_TYPES.PRIEST_HOLY_WATER,
+      availability: NIGHT_AVAILABILITY.EVERY_NIGHT,
+      order: 80,
+      isTeamAction: false,
+    },
+  },
+  threeFaced: {
+    id: "threeFaced",
+    team: TEAMS.VILLAGE,
+    nightAction: {
+      actionType: "three_faced_cycle",
+      availability: NIGHT_AVAILABILITY.EVERY_NIGHT,
+      order: 30,
       isTeamAction: false,
     },
   },
@@ -63,88 +147,11 @@ export const ROLE_DEFINITIONS = {
   lycan: {
     id: "lycan",
     team: TEAMS.VILLAGE,
-    investigationTeam: TEAMS.WEREWOLF, // Lycan appears as werewolf
-  },
-  fatherWolf: {
-    id: "fatherWolf",
-    team: TEAMS.WEREWOLF,
-    voteWeight: 2,
-    nightAction: {
-      actionType: ACTION_TYPES.WEREWOLF_KILL,
-      availability: NIGHT_AVAILABILITY.EVERY_NIGHT,
-      order: 30,
-      isTeamAction: true,
-    },
-  },
-  blackWolf: {
-    id: "blackWolf",
-    team: TEAMS.WEREWOLF,
-    nightAction: {
-      actionType: ACTION_TYPES.WEREWOLF_KILL,
-      availability: NIGHT_AVAILABILITY.EVERY_NIGHT,
-      order: 30,
-      isTeamAction: true,
-    },
-  },
-  mysticWolf: {
-    id: "mysticWolf",
-    team: TEAMS.WEREWOLF,
-    nightAction: {
-      actionType: ACTION_TYPES.WEREWOLF_KILL,
-      availability: NIGHT_AVAILABILITY.EVERY_NIGHT,
-      order: 30,
-      isTeamAction: true,
-    },
-  },
-  bear: {
-    id: "bear",
-    team: TEAMS.VILLAGE,
-    nightAction: {
-      actionType: ACTION_TYPES.BEAR_CHECK,
-      availability: NIGHT_AVAILABILITY.FIRST_NIGHT_ONLY,
-      order: 12,
-      isTeamAction: false,
-    },
-  },
-  wildChild: {
-    id: "wildChild",
-    team: TEAMS.VILLAGE,
-    nightAction: {
-      actionType: ACTION_TYPES.WILD_CHILD_CHOOSE,
-      availability: NIGHT_AVAILABILITY.FIRST_NIGHT_ONLY,
-      order: 15,
-      isTeamAction: false,
-    },
-  },
-  fox: {
-    id: "fox",
-    team: TEAMS.VILLAGE,
-    nightAction: {
-      actionType: ACTION_TYPES.FOX_INVESTIGATE,
-      availability: NIGHT_AVAILABILITY.EVERY_NIGHT,
-      order: 45,
-      isTeamAction: false,
-    },
+    investigationTeam: TEAMS.WEREWOLF,
   },
   raven: {
     id: "raven",
     team: TEAMS.VILLAGE,
-    nightAction: {
-      actionType: ACTION_TYPES.RAVEN_CURSE,
-      availability: NIGHT_AVAILABILITY.EVERY_NIGHT,
-      order: 60,
-      isTeamAction: false,
-    },
-  },
-  threeFaced: {
-    id: "threeFaced",
-    team: TEAMS.VILLAGE,
-    nightAction: {
-      actionType: "three_faced_cycle",
-      availability: NIGHT_AVAILABILITY.EVERY_NIGHT,
-      order: 25,
-      isTeamAction: false,
-    },
   },
   littleGirl: {
     id: "littleGirl",

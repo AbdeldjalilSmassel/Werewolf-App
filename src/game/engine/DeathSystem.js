@@ -124,6 +124,16 @@ export function resolveNightDeaths(gameState) {
     initialKills.push({ playerId: witchPoisonTarget, reason: "witch_poison" });
   }
 
+  // Priest Holy Water / Backlash resolution
+  const originalDeaths = pendingNightActions?.originalDeaths || [];
+  for (const death of originalDeaths) {
+    if (death.reason === "priest_holy_water" || death.reason === "priest_backlash") {
+      if (!initialKills.some((k) => k.playerId === death.playerId)) {
+        initialKills.push(death);
+      }
+    }
+  }
+
   return processDeathCascade(initialKills, gameState);
 }
 

@@ -234,6 +234,23 @@ export function validateNightAction(gameState, currentActionDef, payload = {}) {
       return { valid: true };
     }
 
+    case ACTION_TYPES.PRIEST_HOLY_WATER: {
+      const priestState = gameState.roleState?.priest || {};
+      if (priestState.holyWaterUsed) {
+        return { valid: false, error: "Priest Holy Water has already been used." };
+      }
+      const { targetId } = payload;
+      if (targetId) {
+        if (!livingPlayersMap.has(targetId)) {
+          return { valid: false, error: "Priest can only use Holy Water on living players." };
+        }
+        if (currentActionDef?.playerIds?.includes(targetId)) {
+          return { valid: false, error: "Priest cannot use Holy Water on themselves." };
+        }
+      }
+      return { valid: true };
+    }
+
     case ACTION_TYPES.THREE_FACED_CYCLE: {
       const cycleIndex = (gameState.nightNumber - 1) % 3;
       if (cycleIndex === 0) {

@@ -5,6 +5,7 @@ import "./test-reveal-flow.mjs";
 import "./test-game-storage.mjs";
 import "./test-previous-games-flow.mjs";
 import "./test-custom-presets.mjs";
+import "./test-night-order.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
@@ -103,11 +104,11 @@ test("TEST 1: 3+ villagers + werewolf + seer + doctor initializes properly", () 
   const night1 = startNight(state);
   assert.equal(night1.phase, GAME_PHASES.NIGHT_INTRO);
   assert.equal(night1.nightNumber, 1);
-  // Default order: doctor, werewolf, seer
+  // Agreed night order: doctor, seer, werewolf
   assert.equal(night1.currentNightActions.length, 3);
   assert.equal(night1.currentNightActions[0].roleId, "doctor");
-  assert.equal(night1.currentNightActions[1].roleId, "werewolf");
-  assert.equal(night1.currentNightActions[2].roleId, "seer");
+  assert.equal(night1.currentNightActions[1].roleId, "seer");
+  assert.equal(night1.currentNightActions[2].roleId, "werewolf");
 });
 
 test("TEST 2: Werewolf attacks player, Doctor protects that player -> player survives", () => {
@@ -480,16 +481,7 @@ test("TEST 16: Complete End-to-End Playthrough Simulation (Night 1 to Village Vi
   assert.equal(res.success, true);
   state = res.state;
 
-  // 3. Werewolf attacks p4 (seer)
-  assert.equal(state.currentNightActions[state.currentNightActionIndex].roleId, "werewolf");
-  res = submitNightAction(state, {
-    actionType: ACTION_TYPES.WEREWOLF_KILL,
-    targetId: "p4",
-  });
-  assert.equal(res.success, true);
-  state = res.state;
-
-  // 4. Seer investigates p2 (werewolf)
+  // 3. Seer investigates p2 (werewolf)
   assert.equal(state.currentNightActions[state.currentNightActionIndex].roleId, "seer");
   res = submitNightAction(state, {
     actionType: ACTION_TYPES.SEER_INVESTIGATE,
@@ -498,6 +490,15 @@ test("TEST 16: Complete End-to-End Playthrough Simulation (Night 1 to Village Vi
   assert.equal(res.success, true);
   state = res.state;
   assert.equal(state.nightResults.investigation.resultTeam, TEAMS.WEREWOLF);
+
+  // 4. Werewolf attacks p4 (seer)
+  assert.equal(state.currentNightActions[state.currentNightActionIndex].roleId, "werewolf");
+  res = submitNightAction(state, {
+    actionType: ACTION_TYPES.WEREWOLF_KILL,
+    targetId: "p4",
+  });
+  assert.equal(res.success, true);
+  state = res.state;
 
   // 5. Witch heals p4
   assert.equal(state.currentNightActions[state.currentNightActionIndex].roleId, "witch");

@@ -25,6 +25,7 @@ import {
   getMysticVisibleRole,
   getInvestigativeTeam,
   getRoleDefinition,
+  isPlayerWolfTeam,
 } from "./roleRegistry.js";
 import { getEligibleNightActions } from "./NightOrder.js";
 import {
@@ -261,6 +262,7 @@ export function startNight(state, options = {}) {
   const eligibleActions = getEligibleNightActions(nextState);
   nextState.currentNightActions = eligibleActions;
   nextState.currentNightActionIndex = 0;
+  nextState.nightPhase = eligibleActions[0]?.phaseKey || (nextState.nightNumber === 1 ? "phase_1" : "phase_2");
 
   if (eligibleActions.length === 0) {
     return resolveNight(nextState);
@@ -304,6 +306,7 @@ export function submitNightAction(state, payload = {}) {
       wildChild: { ...state.roleState?.wildChild },
       raven: { ...state.roleState?.raven },
       threeFaced: { ...state.roleState?.threeFaced },
+      priest: { ...(state.roleState?.priest || { holyWaterUsed: false }) },
     },
     pendingNightActions: {
       ...state.pendingNightActions,
@@ -520,6 +523,36 @@ export function submitNightAction(state, payload = {}) {
         break;
       }
 
+      case ACTION_TYPES.PRIEST_HOLY_WATER: {
+        if (payload.targetId) {
+          nextState.pendingNightActions.priestTarget = payload.targetId;
+          nextState.roleState.priest.holyWaterUsed = true;
+          const targetPlayer = nextState.players.find((p) => p.id === payload.targetId);
+          const priestPlayer = nextState.players.find((p) => p.roleId === "priest" && p.alive);
+          if (targetPlayer) {
+            const isWolf = isPlayerWolfTeam(targetPlayer);
+            if (isWolf) {
+              if (!nextState.pendingNightActions.originalDeaths.some((d) => d.playerId === targetPlayer.id)) {
+                nextState.pendingNightActions.originalDeaths.push({
+                  playerId: targetPlayer.id,
+                  reason: "priest_holy_water",
+                });
+              }
+            } else {
+              if (priestPlayer) {
+                if (!nextState.pendingNightActions.originalDeaths.some((d) => d.playerId === priestPlayer.id)) {
+                  nextState.pendingNightActions.originalDeaths.push({
+                    playerId: priestPlayer.id,
+                    reason: "priest_backlash",
+                  });
+                }
+              }
+            }
+          }
+        }
+        break;
+      }
+
       case ACTION_TYPES.THREE_FACED_CYCLE: {
         const cycleIndex = (nextState.nightNumber - 1) % 3;
         if (cycleIndex === 0 && payload.targetId) {
@@ -594,6 +627,8 @@ export function submitNightAction(state, payload = {}) {
   }
 
   nextState.currentNightActionIndex = nextIndex;
+  const nextAction = nextState.currentNightActions[nextIndex];
+  nextState.nightPhase = nextAction?.phaseKey || (nextState.nightNumber === 1 ? "phase_1" : "phase_2");
   return { success: true, state: nextState };
 }
 
@@ -1360,6 +1395,31 @@ export function submitPassPlayNightAction(state, playerId, payload = {}, options
     nextState.ravenTargetId = payload.ravenTargetId;
     nextState.roleState.raven.targetId = payload.ravenTargetId;
     nextState.pendingNightActions.ravenTarget = payload.ravenTargetId;
+  } else if (player.roleId === "priest" && payload.targetId) {
+    const priestState = nextState.roleState.priest;
+    if (!priestState?.holyWaterUsed) {
+      nextState.roleState.priest.holyWaterUsed = true;
+      nextState.pendingNightActions.priestTarget = payload.targetId;
+      const targetPlayer = nextState.players.find((p) => p.id === payload.targetId);
+      if (targetPlayer) {
+        const isWolf = isPlayerWolfTeam(targetPlayer);
+        if (isWolf) {
+          if (!nextState.pendingNightActions.originalDeaths.some((d) => d.playerId === targetPlayer.id)) {
+            nextState.pendingNightActions.originalDeaths.push({
+              playerId: targetPlayer.id,
+              reason: "priest_holy_water",
+            });
+          }
+        } else {
+          if (!nextState.pendingNightActions.originalDeaths.some((d) => d.playerId === player.id)) {
+            nextState.pendingNightActions.originalDeaths.push({
+              playerId: player.id,
+              reason: "priest_backlash",
+            });
+          }
+        }
+      }
+    }
   } else if (player.roleId === "threeFaced") {
     const cycleIndex = (state.nightNumber - 1) % 3;
     if (cycleIndex === 0 && payload.targetId) {
