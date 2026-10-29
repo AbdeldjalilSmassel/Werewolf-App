@@ -931,6 +931,10 @@ const styles = StyleSheet.create({
   },
   artworkImage: {
     ...StyleSheet.absoluteFillObject,
+    // Explicit size is required: without it react-native(-web) Image falls
+    // back to the asset's intrinsic 720x1040 size, overflowing the viewport.
+    width: "100%",
+    height: "100%",
   },
   disabledOverlay: {
     ...StyleSheet.absoluteFillObject,
