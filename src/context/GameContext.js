@@ -110,6 +110,10 @@ export function GameProvider({ children }) {
   const [narratorHandoffConfirmed, setNarratorHandoffConfirmed] = useState(false);
   const [sessionId, setSessionId] = useState(null);
 
+  const ensureSessionId = useCallback(() => {
+    setSessionId((existing) => existing || generateSessionId());
+  }, []);
+
   // Automatically persist game state changes when an active session exists
   useEffect(() => {
     if (!assignments || !sessionId) return;
@@ -681,6 +685,7 @@ export function GameProvider({ children }) {
 
   const confirmNarratorHandoff = useCallback(() => {
     setNarratorHandoffConfirmed(true);
+    setSessionId((existing) => existing || generateSessionId());
   }, []);
 
   const advanceToNextPlayer = useCallback(() => {
@@ -691,6 +696,7 @@ export function GameProvider({ children }) {
   // keeps the setup configuration so the user lands back on
   // confirmation with the same role counts or manual assignments.
   const resetGame = useCallback(() => {
+    setSessionId(null);
     setAssignments(null);
     setAbilityState(null);
     setCurrentPlayerIndex(0);
@@ -701,6 +707,7 @@ export function GameProvider({ children }) {
 
   // Full reset back to defaults (used by "Return to Main Screen").
   const resetSetup = useCallback(() => {
+    setSessionId(null);
     setSetup(initialSetup);
     setAssignments(null);
     setAbilityState(null);
@@ -773,6 +780,11 @@ export function GameProvider({ children }) {
       confirmNarratorHandoff,
       resetGame,
       resetSetup,
+      sessionId,
+      ensureSessionId,
+      resumeGameSession,
+      deleteGameSession,
+      getRecentGameSessions,
     }),
     [
       setup,
@@ -829,6 +841,11 @@ export function GameProvider({ children }) {
       confirmNarratorHandoff,
       resetGame,
       resetSetup,
+      sessionId,
+      ensureSessionId,
+      resumeGameSession,
+      deleteGameSession,
+      getRecentGameSessions,
     ],
   );
 

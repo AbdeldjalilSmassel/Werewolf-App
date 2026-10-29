@@ -66,7 +66,13 @@ export class GameStorageService {
     return games.find((g) => g.id === id) || null;
   }
 
-  async saveGameSnapshot(snapshot) {
+  saveGameSnapshot(snapshot) {
+    this._savePromise = (this._savePromise || Promise.resolve())
+      .then(() => this._executeSaveSnapshot(snapshot));
+    return this._savePromise;
+  }
+
+  async _executeSaveSnapshot(snapshot) {
     if (!snapshot || typeof snapshot !== "object") {
       throw new Error("Invalid snapshot payload");
     }
@@ -153,7 +159,13 @@ export class GameStorageService {
     return normalizedSnapshot;
   }
 
-  async deleteGame(id) {
+  deleteGame(id) {
+    this._savePromise = (this._savePromise || Promise.resolve())
+      .then(() => this._executeDeleteGame(id));
+    return this._savePromise;
+  }
+
+  async _executeDeleteGame(id) {
     if (!id) return false;
     let games = await this.getRecentGames();
     const filtered = games.filter((g) => g.id !== id);

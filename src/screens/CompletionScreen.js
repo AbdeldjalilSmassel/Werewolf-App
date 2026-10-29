@@ -57,11 +57,13 @@ export default function CompletionScreen({ navigation }) {
     setPlayerAlive,
     resetSetup,
     resetGame,
+    gameState,
     initGameplay,
     engineStartNight,
     resumeGameSession,
     deleteGameSession,
     getRecentGameSessions,
+    ensureSessionId,
   } = useGame();
   const [recentGames, setRecentGames] = useState([]);
   const [gameToDelete, setGameToDelete] = useState(null);
@@ -71,6 +73,12 @@ export default function CompletionScreen({ navigation }) {
     currentPlayerIndex,
     narratorHandoffConfirmed,
   });
+
+  useEffect(() => {
+    if (canViewNarratorHall && typeof ensureSessionId === "function") {
+      ensureSessionId();
+    }
+  }, [canViewNarratorHall, ensureSessionId]);
 
   useEffect(() => {
     let mounted = true;
@@ -378,11 +386,13 @@ export default function CompletionScreen({ navigation }) {
             {t("gameReadyToBegin")}
           </Text>
           <GameButton
-            label={t("beginNightOne")}
+            label={gameState ? (t("resumeGame") || "Resume Game") : t("beginNightOne")}
             icon="moon"
             onPress={() => {
-              initGameplay();
-              engineStartNight();
+              if (!gameState) {
+                initGameplay();
+                engineStartNight();
+              }
               navigation.navigate("Gameplay");
             }}
             variant="gold"
