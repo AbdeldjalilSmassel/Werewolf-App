@@ -33,7 +33,7 @@ import {
   MIN_PLAYERS,
   validateSetup,
 } from "../game/validation";
-import { getAllPresets, getPresetById } from "../game/presets";
+import { getAllPresets, getPresetById, GAME_PRESETS, builtInPresets } from "../game/presets";
 import { GAME_MODES } from "../game/engine/constants";
 import ScreenContainer from "../components/ScreenContainer";
 import GameButton from "../components/GameButton";
@@ -45,7 +45,6 @@ import RoleQuantityRow from "../components/RoleQuantityRow";
 import RoleInfoModal from "../components/RoleInfoModal";
 import ConfirmDialog from "../components/ConfirmDialog";
 import CustomPresetModal from "../components/CustomPresetModal";
-import { GAME_PRESETS } from "../game/presets";
 
 function errorKeyFor(code) {
   switch (code) {
@@ -153,6 +152,9 @@ export default function GameSetupScreen({ navigation }) {
     setCollectPlayerNames,
     setPlayerNameAt,
     resetSetup,
+    customPresets = [],
+    saveCustomPreset,
+    deleteCustomPreset,
   } = useGame();
   const [infoRole, setInfoRole] = useState(null);
   const [leaveVisible, setLeaveVisible] = useState(false);
@@ -163,10 +165,13 @@ export default function GameSetupScreen({ navigation }) {
 
   const isManualMode = setup.assignmentMode === ASSIGNMENT_MODES.MANUAL;
 
-  const allPresets = useMemo(() => getAllPresets(), []);
+  const allPresets = useMemo(
+    () => getAllPresets(customPresets),
+    [customPresets],
+  );
   const activePreset = useMemo(
-    () => getPresetById(setup.selectedPresetId),
-    [setup.selectedPresetId],
+    () => getPresetById(setup.selectedPresetId, customPresets),
+    [setup.selectedPresetId, customPresets],
   );
 
   const validation = useMemo(() => validateSetup(setup), [setup]);
