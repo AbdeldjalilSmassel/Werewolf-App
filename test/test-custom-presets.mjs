@@ -1,0 +1,227 @@
+import "./setup-env.js";
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import {
+  CustomPresetService,
+  CUSTOM_PRESETS_STORAGE_KEY,
+  validateCustomPresetName,
+  validateCustomPresetComposition,
+  buildCustomPresetDescription,
+} from "../src/services/CustomPresetService.js";
+import { GAME_PRESETS } from "../src/game/presets.js";
+
+function createMemoryStorage(initialData = null) {
+  const map = new Map();
+  if (initialData) {
+    map.set(CUSTOM_PRESETS_STORAGE_KEY, JSON.stringify(initialData));
+  }
+  return {
+    async getItem(key) {
+      return map.has(key) ? map.get(key) : null;
+    },
+    async setItem(key, value) {
+      map.set(key, String(value));
+    },
+    async removeItem(key) {
+      map.delete(key);
+    },
+    _raw: map,
+  };
+}
+
+test("CUSTOM PRESET: creates and saves a valid custom preset", async () => {
+  const storage = createMemoryStorage();
+  const service = new CustomPresetService(storage);
+
+  const preset = await service.saveCustomPreset({
+    name: "Classic Wolves",
+    playerCount: 8,
+    roleQuantities: { werewolf: 2, seer: 1, doctor: 1 },
+    witchHealingPotions: 1,
+    witchPoisonPotions: 1,
+  });
+
+  assert.ok(preset.id.startsWith("custom_preset_"));
+  assert.equal(preset.name, "Classic Wolves");
+  assert.equal(preset.playerCount, 8);
+  assert.equal(preset.roleQuantities.werewolf, 2);
+  assert.equal(preset.roleQuantities.seer, 1);
+  assert.equal(preset.roleQuantities.doctor, 1);
+  assert.equal(preset.isCustom, true);
+  assert.ok(preset.createdAt > 0);
+  assert.ok(preset.updatedAt >= preset.createdAt);
+
+  const list = await service.getCustomPresets();
+  assert.equal(list.length, 1);
+  assert.equal(list[0].id, preset.id);
+  assert.equal(list[0].name, "Classic Wolves");
+});
+
+test("CUSTOM PRESET: rejects empty or whitespace-only name", async () => {
+  const storage = createMemoryStorage();
+  const service = new CustomPresetService(storage);
+
+  await assert.rejects(
+    async () => {
+      await service.saveCustomPreset({
+        name: "   ",
+        playerCount: 6,
+        roleQuantities: { werewolf: 1, doctor: 1 },
+      });
+    },
+    /Name validation failed: NAME_REQUIRED/,
+  );
+});
+
+test("CUSTOM PRESET: rejects duplicate names among custom presets and built-in presets", async () => {
+  const storage = createMemoryStorage();
+  const service = new CustomPresetService(storage);
+
+  // 1. Conflict with built-in preset
+  await assert.rejects(
+    async () => {
+      await service.saveCustomPreset({
+        name: "8 Players", // exists in built-in GAME_PRESETS
+        playerCount: 8,
+        roleQuantities: { werewolf: 1 },
+      });
+    },
+    /Name validation failed: NAME_CONFLICTS_BUILTIN/,
+  );
+
+  // 2. Save first custom preset
+  await service.saveCustomPreset({
+    name: "Night Owls",
+    playerCount: 6,
+    roleQuantities: { werewolf: 1, seer: 1 },
+  });
+
+  // 3. Reject duplicate with existing custom preset (case-insensitive)
+  await assert.rejects(
+    async () => {
+      await service.saveCustomPreset({
+        name: "  night owls  ",
+        playerCount: 6,
+        roleQuantities: { werewolf: 1, seer: 1 },
+      });
+    },
+    /Name validation failed: NAME_DUPLICATE/,
+  );
+});
+
+test("CUSTOM PRESET: rejects invalid role composition under game setup rules", async () => {
+  const storage = createMemoryStorage();
+  const service = new CustomPresetService(storage);
+
+  // A. No werewolves
+  await assert.rejects(
+    async () => {
+      await service.saveCustomPreset({
+        name: "Peaceful Village",
+        playerCount: 6,
+        roleQuantities: { seer: 1, doctor: 1 },
+      });
+    },
+    /Composition validation failed: NO_WEREWOLF/,
+  );
+
+  // B. Wolves already win (parity or exceeding village)
+  await assert.rejects(
+    async () => {
+      await service.saveCustomPreset({
+        name: "Overpowered Wolves",
+        playerCount: 4,
+        roleQuantities: { werewolf: 2, seer: 1 }, // 2 wolves, 2 villagers -> wolves already win!
+      });
+    },
+    /Composition validation failed: WOLVES_ALREADY_WIN/,
+  );
+
+  // C. Too many roles (> playerCount)
+  await assert.rejects(
+    async () => {
+      await service.saveCustomPreset({
+        name: "Too Many",
+        playerCount: 3,
+        roleQuantities: { werewolf: 1, seer: 1, doctor: 1, witch: 1 }, // 4 roles for 3 players
+      });
+    },
+    /Composition validation failed: TOO_MANY_ROLES/,
+  );
+});
+
+test("CUSTOM PRESET: edit updates existing record without duplicating", async () => {
+  const storage = createMemoryStorage();
+  const service = new CustomPresetService(storage);
+
+  const initial = await service.saveCustomPreset({
+    name: "Quick Game",
+    playerCount: 6,
+    roleQuantities: { werewolf: 1, seer: 1 },
+  });
+
+  const originalId = initial.id;
+  const originalCreated = initial.createdAt;
+
+  // Edit the preset (change name, player count and roles)
+  const updated = await service.saveCustomPreset({
+    id: originalId,
+    name: "Quick Game v2",
+    playerCount: 7,
+    roleQuantities: { werewolf: 1, seer: 1, doctor: 1 },
+  });
+
+  assert.equal(updated.id, originalId);
+  assert.equal(updated.name, "Quick Game v2");
+  assert.equal(updated.playerCount, 7);
+  assert.equal(updated.createdAt, originalCreated);
+  assert.ok(updated.updatedAt >= originalCreated);
+
+  const list = await service.getCustomPresets();
+  assert.equal(list.length, 1);
+  assert.equal(list[0].id, originalId);
+  assert.equal(list[0].name, "Quick Game v2");
+});
+
+test("CUSTOM PRESET: delete removes only the specified preset and protects built-in presets", async () => {
+  const storage = createMemoryStorage();
+  const service = new CustomPresetService(storage);
+
+  const p1 = await service.saveCustomPreset({
+    name: "Preset One",
+    playerCount: 6,
+    roleQuantities: { werewolf: 1 },
+  });
+
+  const p2 = await service.saveCustomPreset({
+    name: "Preset Two",
+    playerCount: 7,
+    roleQuantities: { werewolf: 1, doctor: 1 },
+  });
+
+  // Attempt to delete built-in preset is rejected
+  await assert.rejects(
+    async () => {
+      await service.deleteCustomPreset("preset-8-players");
+    },
+    /Cannot delete built-in preset/,
+  );
+
+  // Delete p1
+  await service.deleteCustomPreset(p1.id);
+
+  const remaining = await service.getCustomPresets();
+  assert.equal(remaining.length, 1);
+  assert.equal(remaining[0].id, p2.id);
+});
+
+test("CUSTOM PRESET: handles corrupted storage gracefully", async () => {
+  const storage = {
+    async getItem() {
+      return "{ corrupt json invalid }";
+    },
+  };
+  const service = new CustomPresetService(storage);
+  const list = await service.getCustomPresets();
+  assert.deepEqual(list, []);
+});
