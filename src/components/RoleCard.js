@@ -680,6 +680,7 @@ function RoleCard({
         style={[
           styles.pressable,
           dim.width === "100%" && { width: "100%" },
+          glowStyle,
           style,
         ]}
         testID={testID}
@@ -706,7 +707,6 @@ function RoleCard({
                 transform: [{ perspective: 1000 }, { rotateY: frontRotateY }],
                 zIndex: isFlipped ? 0 : 2,
               },
-              glowStyle,
             ]}
           >
             <Pressable
@@ -737,7 +737,6 @@ function RoleCard({
                 transform: [{ perspective: 1000 }, { rotateY: backRotateY }],
                 zIndex: isFlipped ? 2 : 0,
               },
-              glowStyle,
             ]}
           >
             {descriptionBackContent}
@@ -1098,6 +1097,8 @@ const styles = StyleSheet.create({
   loreBodyPressable: {
     flexGrow: 1,
     justifyContent: "center",
+    width: "100%",
+    alignSelf: "stretch",
   },
   loreDescriptionText: {
     fontWeight: "500",
