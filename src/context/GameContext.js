@@ -38,6 +38,7 @@ import {
 } from "../game/engine/GameEngine.js";
 import { GAME_MODES, GAME_PHASES } from "../game/engine/constants.js";
 import { checkWinCondition } from "../game/engine/WinCondition.js";
+import gameStorageService, { generateSessionId } from "../services/GameStorageService.js";
 
 const DEFAULT_PLAYER_COUNT = 8;
 
@@ -106,6 +107,70 @@ export function GameProvider({ children }) {
   const [secretWord, setSecretWordState] = useState("");
   const [gameState, setGameState] = useState(null);
   const [narratorHandoffConfirmed, setNarratorHandoffConfirmed] = useState(false);
+  const [sessionId, setSessionId] = useState(null);
+
+  // Automatically persist game state changes when an active session exists
+  useEffect(() => {
+    if (!assignments || !sessionId) return;
+    const isGameOver = Boolean(
+      gameState?.gameOver || gameState?.phase === "game-over",
+    );
+    const status = isGameOver ? "completed" : "in_progress";
+
+    const snapshot = {
+      id: sessionId,
+      status,
+      setup,
+      assignments,
+      abilityState,
+      secretWord,
+      currentPlayerIndex,
+      narratorHandoffConfirmed,
+      gameState,
+    };
+
+    gameStorageService.saveGameSnapshot(snapshot).catch(() => {});
+  }, [
+    sessionId,
+    setup,
+    assignments,
+    abilityState,
+    secretWord,
+    currentPlayerIndex,
+    narratorHandoffConfirmed,
+    gameState,
+  ]);
+
+  const resumeGameSession = useCallback((savedSession) => {
+    if (!savedSession || !savedSession.id) return false;
+    setSessionId(savedSession.id);
+    if (savedSession.setup) {
+      setSetup(savedSession.setup);
+    }
+    setAssignments(savedSession.assignments || null);
+    setAbilityState(savedSession.abilityState || null);
+    setSecretWordState(savedSession.secretWord || "");
+    setCurrentPlayerIndex(
+      typeof savedSession.currentPlayerIndex === "number"
+        ? savedSession.currentPlayerIndex
+        : 0,
+    );
+    setNarratorHandoffConfirmed(
+      savedSession.narratorHandoffConfirmed !== undefined
+        ? savedSession.narratorHandoffConfirmed
+        : true,
+    );
+    setGameState(savedSession.gameState || null);
+    return true;
+  }, []);
+
+  const deleteGameSession = useCallback(async (id) => {
+    return await gameStorageService.deleteGame(id);
+  }, []);
+
+  const getRecentGameSessions = useCallback(async () => {
+    return await gameStorageService.getRecentGames();
+  }, []);
 
   const syncAssignmentsFromGameState = useCallback((nextState) => {
     if (!nextState || !nextState.players) return;
