@@ -158,6 +158,9 @@ export default function GameSetupScreen({ navigation }) {
   } = useGame();
   const [infoRole, setInfoRole] = useState(null);
   const [leaveVisible, setLeaveVisible] = useState(false);
+  const [customModalVisible, setCustomModalVisible] = useState(false);
+  const [editingPreset, setEditingPreset] = useState(null);
+  const [presetToDelete, setPresetToDelete] = useState(null);
   const navLockRef = useRef(false);
   const { width: screenWidth } = useWindowDimensions();
   const availableWidth = Math.max(280, screenWidth - spacing.lg * 2);
