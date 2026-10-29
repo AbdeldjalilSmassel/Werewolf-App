@@ -216,6 +216,7 @@ export default function RoleRevealScreen({ navigation }) {
                 <View pointerEvents="none" style={styles.sealedAura} />
                 <RoleCard
                   faceDown
+                  neutralBack
                   width={faceDownWidth}
                   style={styles.faceDownCard}
                 />
@@ -315,6 +316,7 @@ export default function RoleRevealScreen({ navigation }) {
                 <View pointerEvents="none" style={styles.sealedAura} />
                 <RoleCard
                   faceDown
+                  neutralBack
                   selected
                   width={heroCardWidth}
                   onPress={handleReadyReveal}

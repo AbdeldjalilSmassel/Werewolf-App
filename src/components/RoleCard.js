@@ -11,6 +11,7 @@ import {
   AccessibilityInfo,
 } from "react-native";
 import { getTypography, gothicElevation } from "../theme";
+import GothicIcon from "./GothicIcon";
 import { useI18n } from "../i18n";
 import { getRoleById } from "../data/roles";
 import {
@@ -51,6 +52,7 @@ function RoleCard({
   size = "medium",
   width: customWidth,
   faceDown = false,
+  neutralBack = false,
   flippable = false,
   flipped: controlledFlipped,
   defaultFlipped = false,
@@ -809,12 +811,20 @@ function RoleCard({
                       numericWidth >= 200 && { borderRadius: 38 },
                     ]}
                   >
-                    <Image
-                      source={WEREWOLF_CREST}
-                      fadeDuration={0}
-                      style={styles.backCrestImage}
-                      resizeMode="contain"
-                    />
+                    {neutralBack ? (
+                      <GothicIcon
+                        name="lock"
+                        size={isSmallCard ? 16 : numericWidth >= 200 ? 38 : 26}
+                        color={selected ? "#FDE68A" : "#D4AF37"}
+                      />
+                    ) : (
+                      <Image
+                        source={WEREWOLF_CREST}
+                        fadeDuration={0}
+                        style={styles.backCrestImage}
+                        resizeMode="contain"
+                      />
+                    )}
                   </View>
                 </View>
                 {!isSmallCard && (
@@ -824,10 +834,13 @@ function RoleCard({
                         styles.backTitle,
                         type.caption,
                         numericWidth >= 200 && { fontSize: 11, letterSpacing: 2 },
+                        neutralBack && { color: selected ? "#FDE68A" : "#D4AF37" },
                       ]}
                       numberOfLines={1}
                     >
-                      THE WEREWOLF
+                      {neutralBack
+                        ? (t("secretRoleCard") || "SECRET ROLE").toUpperCase()
+                        : "THE WEREWOLF"}
                     </Text>
                     <View style={styles.backRule} />
                   </View>
