@@ -583,7 +583,7 @@ function RoleCard({
         {/* Scrollable authoritative role description */}
         <ScrollView
           style={styles.loreScroll}
-          contentContainerStyle={styles.loreScrollContent}
+          contentContainerStyle={[styles.loreScrollContent, { alignItems: isRTL ? "flex-end" : "flex-start" }]}
           nestedScrollEnabled={true}
           showsVerticalScrollIndicator={false}
           bounces={false}
@@ -612,6 +612,7 @@ function RoleCard({
                       : 14.5,
                   textAlign: isRTL ? "right" : "left",
                   writingDirection: isRTL ? "rtl" : "ltr",
+                  alignSelf: "stretch",
                 },
               ]}
             >
@@ -1082,8 +1083,10 @@ const styles = StyleSheet.create({
   },
   loreScrollContent: {
     flexGrow: 1,
-    justifyContent: "center",
-    paddingVertical: 4,
+    justifyContent: "flex-start",
+    paddingTop: 4,
+    paddingBottom: 8,
+    paddingHorizontal: 2,
   },
   loreBodyPressable: {
     flexGrow: 1,

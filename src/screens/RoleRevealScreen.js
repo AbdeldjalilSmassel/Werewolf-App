@@ -586,6 +586,20 @@ const styles = StyleSheet.create({
   faceDownCard: {
     marginVertical: spacing.xs,
   },
+  flipInstructionRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 7,
+    marginTop: 2,
+    marginBottom: spacing.xs,
+    paddingHorizontal: spacing.md,
+  },
+  flipInstructionText: {
+    fontSize: 12.5,
+    fontWeight: "700",
+    letterSpacing: 0.3,
+  },
   revealedCard: {
     marginVertical: spacing.xs,
   },

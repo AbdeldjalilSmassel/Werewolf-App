@@ -192,6 +192,28 @@ export default function RoleInformationScreen({ navigation }) {
           </View>
         </GothicCard>
 
+        <View
+          style={[
+            styles.flipHintBanner,
+            {
+              backgroundColor: colors.surface,
+              borderColor: colors.borderStrong,
+              flexDirection: isRTL ? "row-reverse" : "row",
+            },
+          ]}
+        >
+          <GothicIcon name="reset" size={15} color={colors.primary} />
+          <Text
+            style={[
+              styles.flipHintText,
+              type.caption,
+              { color: colors.textSecondary, textAlign: isRTL ? "right" : "left" },
+            ]}
+          >
+            {t("flipCardHint")}
+          </Text>
+        </View>
+
         {visibleCategories.map((category) => {
           const rolesInCategory = getRolesByCategory(category);
           if (!rolesInCategory.length) return null;
@@ -342,6 +364,20 @@ const styles = StyleSheet.create({
     flexWrap: "wrap",
     gap: COLUMN_GAP,
     justifyContent: "flex-start",
+  },
+  flipHintBanner: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    borderRadius: gothicBorders.radii.subtle,
+    borderWidth: 1,
+  },
+  flipHintText: {
+    flex: 1,
+    lineHeight: 18,
+    fontWeight: "700",
   },
   gridItem: {
     alignItems: "center",
