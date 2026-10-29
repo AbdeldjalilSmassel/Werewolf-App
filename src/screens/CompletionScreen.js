@@ -1,5 +1,5 @@
-import React, { useState } from "react";
-import { View, Text, StyleSheet, ScrollView, Pressable } from "react-native";
+import React, { useEffect, useState } from "react";
+import { View, Text, StyleSheet, ScrollView, Pressable, BackHandler } from "react-native";
 import {
   useTheme,
   spacing,
@@ -10,6 +10,11 @@ import {
 } from "../theme";
 import { useI18n } from "../i18n";
 import { useGame } from "../context/GameContext";
+import {
+  REVEAL_DESTINATIONS,
+  canAccessNarratorHall,
+  getRevealDestination,
+} from "../game/revealFlow";
 import { getRoleById } from "../data/roles";
 import AbilityCounter from "../components/AbilityCounter";
 import ScreenContainer from "../components/ScreenContainer";
@@ -30,6 +35,8 @@ export default function CompletionScreen({ navigation }) {
   const {
     totalPlayers,
     assignments,
+    currentPlayerIndex,
+    narratorHandoffConfirmed,
     abilityState,
     adjustAbilityRemaining,
     setPlayerAlive,
@@ -38,6 +45,32 @@ export default function CompletionScreen({ navigation }) {
     initGameplay,
     engineStartNight,
   } = useGame();
+
+  const canViewNarratorHall = canAccessNarratorHall({
+    assignments,
+    currentPlayerIndex,
+    narratorHandoffConfirmed,
+  });
+
+  useEffect(() => {
+    const dest = getRevealDestination({
+      assignments,
+      currentPlayerIndex,
+      narratorHandoffConfirmed,
+    });
+    if (dest !== REVEAL_DESTINATIONS.COMPLETION) {
+      navigation.replace(dest);
+    }
+  }, [assignments, currentPlayerIndex, narratorHandoffConfirmed, navigation]);
+
+  useEffect(() => {
+    const onBackPress = () => {
+      setMainMenuVisible(true);
+      return true;
+    };
+    const sub = BackHandler.addEventListener("hardwareBackPress", onBackPress);
+    return () => sub.remove();
+  }, []);
 
   const confirmMainMenu = () => {
     setMainMenuVisible(false);
@@ -232,8 +265,12 @@ export default function CompletionScreen({ navigation }) {
     );
   };
 
-  const aliveAssignments = assignments.filter((assignment) => assignment.alive);
-  const deadAssignments = assignments.filter((assignment) => !assignment.alive);
+  const aliveAssignments = (assignments || []).filter((assignment) => assignment.alive);
+  const deadAssignments = (assignments || []).filter((assignment) => !assignment.alive);
+
+  if (!canViewNarratorHall) {
+    return <ScreenContainer style={styles.container} phase="night" />;
+  }
 
   return (
     <ScreenContainer style={styles.container} phase="twilight">

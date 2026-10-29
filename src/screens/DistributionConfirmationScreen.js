@@ -315,7 +315,7 @@ export default function DistributionConfirmationScreen({ navigation }) {
                   selected={isManualMode ? remaining > 0 : true}
                   disabled={isManualMode && remaining === 0}
                   badge={badgeLabel}
-                  onPress={() => setInfoRole(role)}
+                  flippable={true}
                 />
                 {isManualMode && (
                   <View

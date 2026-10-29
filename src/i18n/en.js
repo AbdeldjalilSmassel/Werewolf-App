@@ -323,4 +323,14 @@ export default {
   unassignPlayer: "Unassign Role",
   noCopiesAvailable: "0 left",
   roleExhaustedNotice: "All copies of this role have been assigned.",
+  tapCardToFlip: "Tap card to read description",
+  tapCardToFlipBack: "Tap to flip back",
+  roleDescriptionUnavailable: "No description available.",
+  passPhoneToNarratorTitle: "Pass the Phone to the Narrator",
+  passPhoneToNarratorBody:
+    "All players have viewed their roles. Give the phone to the narrator before continuing.",
+  narratorContinueButton: "I'm the Narrator — Continue",
+  narratorHandoffKicker: "NARRATOR SEAL",
+  narratorHandoffPrivacyNotice:
+    "Player roles are now sealed. Only the narrator may open the village roster.",
 };

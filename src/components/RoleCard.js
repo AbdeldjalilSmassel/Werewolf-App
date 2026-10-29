@@ -1,5 +1,15 @@
-import React, { memo } from "react";
-import { View, Text, Image, StyleSheet, Pressable } from "react-native";
+import React, { memo, useCallback, useEffect, useRef, useState } from "react";
+import {
+  View,
+  Text,
+  Image,
+  StyleSheet,
+  Pressable,
+  ScrollView,
+  Animated,
+  Easing,
+  AccessibilityInfo,
+} from "react-native";
 import { getTypography, gothicElevation } from "../theme";
 import { useI18n } from "../i18n";
 import { getRoleById } from "../data/roles";
@@ -26,11 +36,26 @@ const SIZES = {
   },
 };
 
+export function resolveRoleDescription(role, localize, fallback = "") {
+  if (!role || typeof localize !== "function") return fallback;
+  const source = role.detailedDescriptions || role.descriptions;
+  const text = source ? localize(source) : "";
+  if (typeof text === "string" && text.trim().length > 0) {
+    return text;
+  }
+  return fallback;
+}
+
 function RoleCard({
   role: roleProp,
   size = "medium",
   width: customWidth,
   faceDown = false,
+  flippable = false,
+  flipped: controlledFlipped,
+  defaultFlipped = false,
+  onFlipChange,
+  showFlipBadge = true,
   selected = false,
   disabled = false,
   showName = true,
@@ -50,6 +75,91 @@ function RoleCard({
     role?.id || (typeof roleProp === "string" ? roleProp : null);
   const cardAsset = getRoleCardAsset(resolvedRoleId || roleProp);
   const cardMeta = getRoleCardMeta(resolvedRoleId);
+
+  const canFlip = Boolean(flippable && !faceDown && role);
+  const isControlled = typeof controlledFlipped === "boolean";
+  const [internalFlipped, setInternalFlipped] = useState(Boolean(defaultFlipped));
+  const isFlipped = canFlip
+    ? isControlled
+      ? controlledFlipped
+      : internalFlipped
+    : false;
+
+  const isFlippedRef = useRef(isFlipped);
+  isFlippedRef.current = isFlipped;
+
+  const flipAnim = useRef(new Animated.Value(isFlipped ? 1 : 0)).current;
+  const reduceMotionRef = useRef(false);
+  const lastTapTimeRef = useRef(0);
+
+  useEffect(() => {
+    let mounted = true;
+    if (AccessibilityInfo && typeof AccessibilityInfo.isReduceMotionEnabled === "function") {
+      AccessibilityInfo.isReduceMotionEnabled()
+        .then((enabled) => {
+          if (mounted) reduceMotionRef.current = Boolean(enabled);
+        })
+        .catch(() => {});
+    }
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  // Reset internal flip state if the underlying role changes
+  useEffect(() => {
+    if (!isControlled) {
+      setInternalFlipped(Boolean(defaultFlipped));
+      isFlippedRef.current = Boolean(defaultFlipped);
+      flipAnim.stopAnimation();
+      flipAnim.setValue(defaultFlipped ? 1 : 0);
+    }
+  }, [resolvedRoleId, defaultFlipped, isControlled, flipAnim]);
+
+  // Synchronize animation whenever controlled or internal flip state updates
+  useEffect(() => {
+    if (!canFlip) {
+      flipAnim.stopAnimation();
+      flipAnim.setValue(0);
+      return;
+    }
+    const targetValue = isFlipped ? 1 : 0;
+    flipAnim.stopAnimation();
+    if (reduceMotionRef.current) {
+      flipAnim.setValue(targetValue);
+    } else {
+      Animated.timing(flipAnim, {
+        toValue: targetValue,
+        duration: 340,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver: true,
+      }).start();
+    }
+  }, [isFlipped, canFlip, flipAnim]);
+
+  const handleToggleFlip = useCallback(() => {
+    if (!canFlip) {
+      if (onPress) onPress();
+      return;
+    }
+    const now = Date.now();
+    if (now - lastTapTimeRef.current < 80) {
+      return;
+    }
+    lastTapTimeRef.current = now;
+
+    const next = !isFlippedRef.current;
+    isFlippedRef.current = next;
+    if (!isControlled) {
+      setInternalFlipped(next);
+    }
+    if (onFlipChange) {
+      onFlipChange(next, role);
+    }
+    if (onPress) {
+      onPress(role, next);
+    }
+  }, [canFlip, isControlled, onFlipChange, onPress, role]);
 
   const isWerewolf =
     role?.category === "werewolf" || role?.category === "werewolves";
@@ -114,10 +224,20 @@ function RoleCard({
 
   const roleName = role ? localize(role.names) : "";
   const factionLabel = isWerewolf ? t("teamWerewolf") : t("teamVillage");
+  const roleDescription = resolveRoleDescription(
+    role,
+    localize,
+    t("roleDescriptionUnavailable"),
+  );
+
   const computedA11yLabel =
     accessibilityLabel ||
     (faceDown
       ? t("tapCardToReveal")
+      : canFlip
+      ? isFlipped
+        ? `${roleName}, ${factionLabel}. ${roleDescription}. ${t("tapCardToFlipBack")}`
+        : `${roleName}, ${factionLabel}${badge ? `, ${badge}` : ""}. ${t("tapCardToFlip")}`
       : [roleName, factionLabel, badge ? `${badge}` : null]
           .filter(Boolean)
           .join(", "));
@@ -129,6 +249,493 @@ function RoleCard({
     : isWerewolf
     ? "#1A1118"
     : "#121829";
+
+  const innerCornerColor = disabled
+    ? "#525866"
+    : isWerewolf
+    ? "#E04F4B"
+    : "#D4AF37";
+
+  const innerHairlineColor = disabled
+    ? "rgba(138, 130, 117, 0.25)"
+    : isWerewolf
+    ? selected
+      ? "rgba(224, 79, 75, 0.65)"
+      : "rgba(185, 43, 39, 0.42)"
+    : selected
+    ? "rgba(212, 175, 55, 0.65)"
+    : "rgba(150, 115, 65, 0.42)";
+
+  // Built-in subtle flip affordance badge when flippable and no custom statusBadge is provided
+  const resolvedStatusBadge =
+    statusBadge !== undefined && statusBadge !== null ? (
+      statusBadge
+    ) : canFlip && showFlipBadge && !isSmallCard ? (
+      <View
+        pointerEvents="none"
+        style={[
+          styles.flipHintPill,
+          {
+            borderColor: isWerewolf
+              ? selected
+                ? "#E04F4B"
+                : "#9E2A2B"
+              : selected
+              ? "#D4AF37"
+              : "#967341",
+          },
+        ]}
+      >
+        <Text
+          style={[
+            styles.flipHintPillText,
+            { color: isWerewolf ? "#F08C89" : "#FDE68A" },
+          ]}
+        >
+          i
+        </Text>
+      </View>
+    ) : null;
+
+  const frontFaceContent = (
+    <View
+      style={[
+        styles.cardFace,
+        { borderRadius: Math.max(2, dim.radius - 2) },
+      ]}
+    >
+      <View
+        style={[
+          styles.artworkViewport,
+          {
+            backgroundColor: cardMeta.backgroundColor || "#0E1323",
+          },
+        ]}
+      >
+        {cardAsset && (
+          <Image
+            source={cardAsset}
+            fadeDuration={0}
+            style={[
+              styles.artworkImage,
+              cardMeta.imageScale && cardMeta.imageScale !== 1
+                ? { transform: [{ scale: cardMeta.imageScale }] }
+                : null,
+            ]}
+            resizeMode="contain"
+          />
+        )}
+
+        {/* Subtle dim overlay when disabled or eliminated */}
+        {disabled && (
+          <View pointerEvents="none" style={styles.disabledOverlay} />
+        )}
+      </View>
+
+      {/* Non-overlapping integrated bottom nameplate plaque */}
+      {shouldShowFooter && (
+        <View
+          style={[
+            styles.plaque,
+            {
+              backgroundColor: plaqueBg,
+              borderTopColor: isWerewolf
+                ? selected
+                  ? "#E04F4B"
+                  : "rgba(185, 43, 39, 0.65)"
+                : selected
+                ? "#D4AF37"
+                : "rgba(150, 115, 65, 0.65)",
+            },
+          ]}
+        >
+          {showFaction && (
+            <View style={styles.factionRow}>
+              <View
+                style={[
+                  styles.factionDot,
+                  {
+                    backgroundColor: isWerewolf ? "#E04F4B" : "#D4AF37",
+                  },
+                ]}
+              />
+              <Text
+                style={[
+                  styles.factionText,
+                  type.caption,
+                  {
+                    color: isWerewolf ? "#F08C89" : "#E5C168",
+                    fontSize:
+                      numericWidth >= 220
+                        ? 9.5
+                        : numericWidth >= 150
+                        ? 8.5
+                        : 7.5,
+                  },
+                ]}
+                numberOfLines={1}
+              >
+                {factionLabel}
+              </Text>
+              <View
+                style={[
+                  styles.factionDot,
+                  {
+                    backgroundColor: isWerewolf ? "#E04F4B" : "#D4AF37",
+                  },
+                ]}
+              />
+            </View>
+          )}
+          <Text
+            style={[
+              styles.roleTitle,
+              type.card,
+              {
+                color: disabled ? "#8A8275" : "#F2E8D5",
+                fontSize:
+                  numericWidth >= 220
+                    ? 14
+                    : numericWidth >= 150
+                    ? 12
+                    : 10.5,
+                textAlign: "center",
+              },
+            ]}
+            numberOfLines={1}
+          >
+            {roleName.toUpperCase()}
+          </Text>
+        </View>
+      )}
+
+      {/* Inner beveled hairline border with gothic corner brackets */}
+      <View
+        pointerEvents="none"
+        style={[
+          styles.innerBorder,
+          {
+            top: isSmallCard ? 2.5 : 3.5,
+            left: isSmallCard ? 2.5 : 3.5,
+            right: isSmallCard ? 2.5 : 3.5,
+            bottom: isSmallCard ? 2.5 : 3.5,
+            borderColor: innerHairlineColor,
+            borderRadius: Math.max(2, dim.radius - 4),
+          },
+        ]}
+      >
+        <View style={[styles.cornerTL, { borderColor: innerCornerColor }]} />
+        <View style={[styles.cornerTR, { borderColor: innerCornerColor }]} />
+        <View style={[styles.cornerBL, { borderColor: innerCornerColor }]} />
+        <View style={[styles.cornerBR, { borderColor: innerCornerColor }]} />
+      </View>
+
+      {/* Top-left status badge if provided */}
+      {resolvedStatusBadge !== null && (
+        <View style={styles.statusBadge}>{resolvedStatusBadge}</View>
+      )}
+
+      {/* Top-right quantity/count badge overlay (e.g. x2) */}
+      {badge !== undefined && badge !== null && (
+        <View
+          style={[
+            styles.badge,
+            {
+              backgroundColor: isWerewolf ? "#6E1418" : "#2D2310",
+              borderColor: isWerewolf ? "#E04F4B" : "#D4AF37",
+            },
+          ]}
+        >
+          <Text
+            style={[
+              styles.badgeText,
+              { color: isWerewolf ? "#FFD6D8" : "#FDE68A" },
+            ]}
+          >
+            {badge}
+          </Text>
+        </View>
+      )}
+    </View>
+  );
+
+  // Reverse Lore/Description side for flippable role cards
+  const descriptionBackContent = canFlip ? (
+    <View
+      style={[
+        styles.loreBackOuter,
+        {
+          borderRadius: Math.max(2, dim.radius - 2),
+          backgroundColor: isWerewolf ? "#110B10" : "#0B0F1C",
+        },
+      ]}
+    >
+      <View
+        style={[
+          styles.loreBackChamber,
+          {
+            backgroundColor: isWerewolf ? "#1A1016" : "#111626",
+            borderColor: innerHairlineColor,
+            borderRadius: Math.max(2, dim.radius - 4),
+            paddingHorizontal: numericWidth >= 200 ? 12 : numericWidth >= 145 ? 9 : 7,
+            paddingTop: numericWidth >= 200 ? 11 : numericWidth >= 145 ? 8 : 6,
+            paddingBottom: numericWidth >= 200 ? 8 : 6,
+          },
+        ]}
+      >
+        {/* Gothic corner brackets matching front face */}
+        <View pointerEvents="none" style={[styles.cornerTL, { borderColor: innerCornerColor }]} />
+        <View pointerEvents="none" style={[styles.cornerTR, { borderColor: innerCornerColor }]} />
+        <View pointerEvents="none" style={[styles.cornerBL, { borderColor: innerCornerColor }]} />
+        <View pointerEvents="none" style={[styles.cornerBR, { borderColor: innerCornerColor }]} />
+
+        {/* Header: Faction & Role Title (tappable to flip back) */}
+        <Pressable
+          onPress={handleToggleFlip}
+          style={styles.loreHeaderPressable}
+          accessibilityRole="button"
+          accessibilityLabel={t("tapCardToFlipBack")}
+        >
+          <View
+            style={[
+              styles.factionRow,
+              { flexDirection: isRTL ? "row-reverse" : "row" },
+            ]}
+          >
+            <View
+              style={[
+                styles.factionDot,
+                { backgroundColor: isWerewolf ? "#E04F4B" : "#D4AF37" },
+              ]}
+            />
+            <Text
+              style={[
+                styles.factionText,
+                type.caption,
+                {
+                  color: isWerewolf ? "#F08C89" : "#E5C168",
+                  fontSize: numericWidth >= 200 ? 9.5 : numericWidth >= 145 ? 8 : 7,
+                },
+              ]}
+              numberOfLines={1}
+            >
+              {factionLabel}
+            </Text>
+            <View
+              style={[
+                styles.factionDot,
+                { backgroundColor: isWerewolf ? "#E04F4B" : "#D4AF37" },
+              ]}
+            />
+          </View>
+
+          <Text
+            style={[
+              styles.loreRoleTitle,
+              type.card,
+              {
+                color: isWerewolf ? "#FFD6D8" : "#FDE68A",
+                fontSize:
+                  numericWidth >= 200
+                    ? 14.5
+                    : numericWidth >= 145
+                    ? 12
+                    : 10.5,
+              },
+            ]}
+            numberOfLines={1}
+          >
+            {roleName.toUpperCase()}
+          </Text>
+
+          <View style={styles.loreDividerRow}>
+            <View
+              style={[
+                styles.loreDividerLine,
+                {
+                  backgroundColor: isWerewolf
+                    ? "rgba(224, 79, 75, 0.42)"
+                    : "rgba(212, 175, 55, 0.42)",
+                },
+              ]}
+            />
+            <View
+              style={[
+                styles.loreDividerGem,
+                { backgroundColor: isWerewolf ? "#E04F4B" : "#D4AF37" },
+              ]}
+            />
+            <View
+              style={[
+                styles.loreDividerLine,
+                {
+                  backgroundColor: isWerewolf
+                    ? "rgba(224, 79, 75, 0.42)"
+                    : "rgba(212, 175, 55, 0.42)",
+                },
+              ]}
+            />
+          </View>
+        </Pressable>
+
+        {/* Scrollable authoritative role description */}
+        <ScrollView
+          style={styles.loreScroll}
+          contentContainerStyle={styles.loreScrollContent}
+          nestedScrollEnabled={true}
+          showsVerticalScrollIndicator={false}
+          bounces={false}
+        >
+          <Pressable
+            onPress={handleToggleFlip}
+            style={styles.loreBodyPressable}
+          >
+            <Text
+              style={[
+                styles.loreDescriptionText,
+                type.body,
+                {
+                  color: "#F2E8D5",
+                  fontSize:
+                    numericWidth >= 200
+                      ? 13
+                      : numericWidth >= 145
+                      ? 11.2
+                      : 10.2,
+                  lineHeight:
+                    numericWidth >= 200
+                      ? 19
+                      : numericWidth >= 145
+                      ? 16
+                      : 14.5,
+                  textAlign: isRTL ? "right" : "left",
+                  writingDirection: isRTL ? "rtl" : "ltr",
+                },
+              ]}
+            >
+              {roleDescription}
+            </Text>
+          </Pressable>
+        </ScrollView>
+
+        {/* Subtle bottom flip-back footer */}
+        <Pressable
+          onPress={handleToggleFlip}
+          style={[
+            styles.loreFooterRow,
+            {
+              borderTopColor: isWerewolf
+                ? "rgba(224, 79, 75, 0.25)"
+                : "rgba(212, 175, 55, 0.25)",
+              flexDirection: isRTL ? "row-reverse" : "row",
+            },
+          ]}
+        >
+          <Text
+            style={[
+              styles.loreFlipBackHint,
+              type.caption,
+              {
+                color: isWerewolf ? "#F08C89" : "#D4AF37",
+                fontSize: numericWidth >= 200 ? 9.5 : 8,
+              },
+            ]}
+            numberOfLines={1}
+          >
+            ↻ {t("tapCardToFlipBack")}
+          </Text>
+        </Pressable>
+      </View>
+    </View>
+  ) : null;
+
+  if (canFlip) {
+    const frontRotateY = flipAnim.interpolate({
+      inputRange: [0, 1],
+      outputRange: ["0deg", "180deg"],
+    });
+    const backRotateY = flipAnim.interpolate({
+      inputRange: [0, 1],
+      outputRange: ["-180deg", "0deg"],
+    });
+    const frontOpacity = flipAnim.interpolate({
+      inputRange: [0, 0.49, 0.5, 1],
+      outputRange: [1, 1, 0, 0],
+    });
+    const backOpacity = flipAnim.interpolate({
+      inputRange: [0, 0.5, 0.51, 1],
+      outputRange: [0, 0, 1, 1],
+    });
+
+    return (
+      <View
+        style={[
+          styles.pressable,
+          dim.width === "100%" && { width: "100%" },
+          style,
+        ]}
+        testID={testID}
+      >
+        <View
+          style={{
+            width: dim.width,
+            height: dim.height,
+            aspectRatio: dim.aspectRatio,
+            position: "relative",
+          }}
+        >
+          {/* Front Face */}
+          <Animated.View
+            pointerEvents={isFlipped ? "none" : "auto"}
+            style={[
+              styles.flipFaceContainer,
+              {
+                borderRadius: dim.radius,
+                borderColor,
+                borderWidth: dim.borderWidth,
+                backgroundColor: "#0E1323",
+                opacity: frontOpacity,
+                transform: [{ perspective: 1000 }, { rotateY: frontRotateY }],
+              },
+              glowStyle,
+            ]}
+          >
+            <Pressable
+              onPress={handleToggleFlip}
+              accessibilityRole="button"
+              accessibilityLabel={computedA11yLabel}
+              style={({ pressed }) => [
+                styles.fullFillPressable,
+                pressed && styles.pressedFace,
+              ]}
+            >
+              {frontFaceContent}
+            </Pressable>
+          </Animated.View>
+
+          {/* Reverse Description Face */}
+          <Animated.View
+            pointerEvents={isFlipped ? "auto" : "none"}
+            style={[
+              styles.flipFaceContainer,
+              styles.flipFaceBack,
+              {
+                borderRadius: dim.radius,
+                borderColor,
+                borderWidth: dim.borderWidth,
+                backgroundColor: isWerewolf ? "#110B10" : "#0B0F1C",
+                opacity: backOpacity,
+                transform: [{ perspective: 1000 }, { rotateY: backRotateY }],
+              },
+              glowStyle,
+            ]}
+          >
+            {descriptionBackContent}
+          </Animated.View>
+        </View>
+      </View>
+    );
+  }
 
   const cardContent = (
     <View
@@ -230,218 +837,7 @@ function RoleCard({
           </View>
         </View>
       ) : (
-        // Face-up collectible role card with dedicated non-overlapping artwork viewport + footer
-        <View
-          style={[
-            styles.cardFace,
-            { borderRadius: Math.max(2, dim.radius - 2) },
-          ]}
-        >
-          <View
-            style={[
-              styles.artworkViewport,
-              {
-                backgroundColor: cardMeta.backgroundColor || "#0E1323",
-              },
-            ]}
-          >
-            {cardAsset && (
-              <Image
-                source={cardAsset}
-                fadeDuration={0}
-                style={[
-                  styles.artworkImage,
-                  cardMeta.imageScale && cardMeta.imageScale !== 1
-                    ? { transform: [{ scale: cardMeta.imageScale }] }
-                    : null,
-                ]}
-                resizeMode="contain"
-              />
-            )}
-
-            {/* Subtle dim overlay when disabled or eliminated */}
-            {disabled && (
-              <View pointerEvents="none" style={styles.disabledOverlay} />
-            )}
-          </View>
-
-          {/* Non-overlapping integrated bottom nameplate plaque */}
-          {shouldShowFooter && (
-            <View
-              style={[
-                styles.plaque,
-                {
-                  backgroundColor: plaqueBg,
-                  borderTopColor: isWerewolf
-                    ? selected
-                      ? "#E04F4B"
-                      : "rgba(185, 43, 39, 0.65)"
-                    : selected
-                    ? "#D4AF37"
-                    : "rgba(150, 115, 65, 0.65)",
-                },
-              ]}
-            >
-              {showFaction && (
-                <View style={styles.factionRow}>
-                  <View
-                    style={[
-                      styles.factionDot,
-                      {
-                        backgroundColor: isWerewolf ? "#E04F4B" : "#D4AF37",
-                      },
-                    ]}
-                  />
-                  <Text
-                    style={[
-                      styles.factionText,
-                      type.caption,
-                      {
-                        color: isWerewolf ? "#F08C89" : "#E5C168",
-                        fontSize:
-                          numericWidth >= 220
-                            ? 9.5
-                            : numericWidth >= 150
-                            ? 8.5
-                            : 7.5,
-                      },
-                    ]}
-                    numberOfLines={1}
-                  >
-                    {factionLabel}
-                  </Text>
-                  <View
-                    style={[
-                      styles.factionDot,
-                      {
-                        backgroundColor: isWerewolf ? "#E04F4B" : "#D4AF37",
-                      },
-                    ]}
-                  />
-                </View>
-              )}
-              <Text
-                style={[
-                  styles.roleTitle,
-                  type.card,
-                  {
-                    color: disabled ? "#8A8275" : "#F2E8D5",
-                    fontSize:
-                      numericWidth >= 220
-                        ? 14
-                        : numericWidth >= 150
-                        ? 12
-                        : 10.5,
-                    textAlign: "center",
-                  },
-                ]}
-                numberOfLines={1}
-              >
-                {roleName.toUpperCase()}
-              </Text>
-            </View>
-          )}
-
-          {/* Inner beveled hairline border with gothic corner brackets */}
-          <View
-            pointerEvents="none"
-            style={[
-              styles.innerBorder,
-              {
-                top: isSmallCard ? 2.5 : 3.5,
-                left: isSmallCard ? 2.5 : 3.5,
-                right: isSmallCard ? 2.5 : 3.5,
-                bottom: isSmallCard ? 2.5 : 3.5,
-                borderColor: disabled
-                  ? "rgba(138, 130, 117, 0.25)"
-                  : isWerewolf
-                  ? selected
-                    ? "rgba(224, 79, 75, 0.65)"
-                    : "rgba(185, 43, 39, 0.42)"
-                  : selected
-                  ? "rgba(212, 175, 55, 0.65)"
-                  : "rgba(150, 115, 65, 0.42)",
-                borderRadius: Math.max(2, dim.radius - 4),
-              },
-            ]}
-          >
-            <View
-              style={[
-                styles.cornerTL,
-                {
-                  borderColor: disabled
-                    ? "#525866"
-                    : isWerewolf
-                    ? "#E04F4B"
-                    : "#D4AF37",
-                },
-              ]}
-            />
-            <View
-              style={[
-                styles.cornerTR,
-                {
-                  borderColor: disabled
-                    ? "#525866"
-                    : isWerewolf
-                    ? "#E04F4B"
-                    : "#D4AF37",
-                },
-              ]}
-            />
-            <View
-              style={[
-                styles.cornerBL,
-                {
-                  borderColor: disabled
-                    ? "#525866"
-                    : isWerewolf
-                    ? "#E04F4B"
-                    : "#D4AF37",
-                },
-              ]}
-            />
-            <View
-              style={[
-                styles.cornerBR,
-                {
-                  borderColor: disabled
-                    ? "#525866"
-                    : isWerewolf
-                    ? "#E04F4B"
-                    : "#D4AF37",
-                },
-              ]}
-            />
-          </View>
-
-          {/* Top-left status badge if provided */}
-          {statusBadge !== undefined && statusBadge !== null && (
-            <View style={styles.statusBadge}>{statusBadge}</View>
-          )}
-
-          {/* Top-right quantity/count badge overlay (e.g. x2) */}
-          {badge !== undefined && badge !== null && (
-            <View
-              style={[
-                styles.badge,
-                {
-                  backgroundColor: isWerewolf ? "#6E1418" : "#2D2310",
-                  borderColor: isWerewolf ? "#E04F4B" : "#D4AF37",
-                },
-              ]}
-            >
-              <Text
-                style={[
-                  styles.badgeText,
-                  { color: isWerewolf ? "#FFD6D8" : "#FDE68A" },
-                ]}
-              >
-                {badge}
-              </Text>
-            </View>
-          )}
-        </View>
+        frontFaceContent
       )}
     </View>
   );
@@ -475,6 +871,22 @@ const styles = StyleSheet.create({
   pressed: {
     opacity: 0.92,
     transform: [{ scale: 0.985 }],
+  },
+  pressedFace: {
+    opacity: 0.94,
+  },
+  fullFillPressable: {
+    flex: 1,
+    width: "100%",
+    height: "100%",
+  },
+  flipFaceContainer: {
+    ...StyleSheet.absoluteFillObject,
+    overflow: "hidden",
+    backfaceVisibility: "hidden",
+  },
+  flipFaceBack: {
+    zIndex: 2,
   },
   cardContainer: {
     position: "relative",
@@ -598,7 +1010,89 @@ const styles = StyleSheet.create({
     left: 7,
     zIndex: 10,
   },
-  // Collectible Card Back styles
+  flipHintPill: {
+    width: 22,
+    height: 22,
+    borderRadius: 6,
+    borderWidth: 1.2,
+    backgroundColor: "rgba(11, 15, 28, 0.88)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  flipHintPillText: {
+    fontSize: 11.5,
+    fontWeight: "900",
+    fontStyle: "italic",
+  },
+  // Reverse Description Back styles
+  loreBackOuter: {
+    flex: 1,
+    padding: 3.5,
+  },
+  loreBackChamber: {
+    flex: 1,
+    borderWidth: 1,
+    position: "relative",
+    justifyContent: "space-between",
+    overflow: "hidden",
+  },
+  loreHeaderPressable: {
+    alignItems: "center",
+    paddingBottom: 4,
+  },
+  loreRoleTitle: {
+    fontWeight: "900",
+    letterSpacing: 0.9,
+    marginTop: 2,
+    textAlign: "center",
+  },
+  loreDividerRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    width: "88%",
+    marginTop: 5,
+    gap: 5,
+  },
+  loreDividerLine: {
+    flex: 1,
+    height: 1,
+  },
+  loreDividerGem: {
+    width: 4,
+    height: 4,
+    transform: [{ rotate: "45deg" }],
+  },
+  loreScroll: {
+    flex: 1,
+    width: "100%",
+  },
+  loreScrollContent: {
+    flexGrow: 1,
+    justifyContent: "center",
+    paddingVertical: 4,
+  },
+  loreBodyPressable: {
+    flexGrow: 1,
+    justifyContent: "center",
+  },
+  loreDescriptionText: {
+    fontWeight: "500",
+  },
+  loreFooterRow: {
+    borderTopWidth: 1,
+    paddingTop: 4,
+    marginTop: 2,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  loreFlipBackHint: {
+    fontWeight: "800",
+    letterSpacing: 0.6,
+    textTransform: "uppercase",
+    opacity: 0.9,
+  },
+  // Collectible Sealed Card Back styles
   cardBack: {
     flex: 1,
     backgroundColor: "#0B0F1C",

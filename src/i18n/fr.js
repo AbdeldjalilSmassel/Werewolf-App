@@ -307,4 +307,14 @@ export default {
   unassignPlayer: "Retirer le rôle",
   noCopiesAvailable: "0 disponible",
   roleExhaustedNotice: "Toutes les copies de ce rôle sont déjà attribuées.",
+  tapCardToFlip: "Touchez la carte pour lire la description",
+  tapCardToFlipBack: "Toucher pour retourner",
+  roleDescriptionUnavailable: "Aucune description disponible.",
+  passPhoneToNarratorTitle: "Passez le téléphone au narrateur",
+  passPhoneToNarratorBody:
+    "Tous les joueurs ont découvert leur rôle. Donnez le téléphone au narrateur avant de continuer.",
+  narratorContinueButton: "Je suis le narrateur — Continuer",
+  narratorHandoffKicker: "SCEAU DU NARRATEUR",
+  narratorHandoffPrivacyNotice:
+    "Les rôles des joueurs sont désormais scellés. Seul le narrateur peut ouvrir la liste du village.",
 };
