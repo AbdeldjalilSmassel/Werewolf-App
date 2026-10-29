@@ -325,52 +325,90 @@ export default function RoleRevealScreen({ navigation }) {
               </View>
 
               <GothicCard variant="gold" style={styles.handoffPanel}>
-                <View style={styles.handoffHeaderRow}>
-                  <GothicIcon name="user" size={32} medallion variant="gold" />
-                  <Text
+                {/* Commanding Next-Player Heraldic Seal */}
+                <View style={styles.handoffBadgeContainer}>
+                  <View
                     style={[
-                      styles.mysteryTitle,
-                      type.card,
-                      { color: "#FDE68A" },
+                      styles.handoffKickerRow,
+                      { flexDirection: isRTL ? "row-reverse" : "row" },
                     ]}
                   >
-                    {currentAssignment.playerName}
-                  </Text>
+                    <GothicIcon name="crown" size={14} color="#D4AF37" />
+                    <Text
+                      style={[
+                        styles.handoffKickerText,
+                        type.caption,
+                        { color: "#D4AF37" },
+                      ]}
+                    >
+                      {t("nextPlayer").toUpperCase()}
+                    </Text>
+                    <GothicIcon name="crown" size={14} color="#D4AF37" />
+                  </View>
+
+                  <View style={styles.handoffNameplate}>
+                    <Text
+                      style={[
+                        styles.handoffPlayerName,
+                        type.display,
+                        { color: "#FDE68A" },
+                      ]}
+                      numberOfLines={1}
+                      adjustsFontSizeToFit
+                    >
+                      {currentAssignment.playerName}
+                    </Text>
+                  </View>
                 </View>
 
+                {/* High-visibility phone passing banner */}
                 <View
                   style={[
                     styles.instructionBanner,
                     {
-                      backgroundColor: "#231C11",
+                      backgroundColor: "#1F1610",
                       borderColor: "#967341",
                     },
                   ]}
                 >
-                  <Text
+                  <View
                     style={[
-                      styles.instructionText,
-                      type.card,
-                      { color: colors.textPrimary, textAlign: "center" },
+                      styles.instructionTitleRow,
+                      { flexDirection: isRTL ? "row-reverse" : "row" },
                     ]}
                   >
-                    {t("passPhoneToPlayer", {
+                    <GothicIcon name="user" size={24} medallion variant="gold" />
+                    <Text
+                      style={[
+                        styles.instructionText,
+                        type.card,
+                        {
+                          color: "#FFF4DA",
+                          textAlign: isRTL ? "right" : "left",
+                          flex: 1,
+                        },
+                      ]}
+                    >
+                      {t("passPhoneToPlayer", {
+                        name: currentAssignment.playerName,
+                      })}
+                    </Text>
+                  </View>
+                  <Text
+                    style={[
+                      styles.instructionSubtitle,
+                      type.caption,
+                      {
+                        color: "#C4A062",
+                        textAlign: isRTL ? "right" : "left",
+                      },
+                    ]}
+                  >
+                    {t("passPhoneToPlayerPrompt", {
                       name: currentAssignment.playerName,
                     })}
                   </Text>
                 </View>
-
-                <Text
-                  style={[
-                    styles.mysteryHint,
-                    type.helper,
-                    { color: colors.textSecondary },
-                  ]}
-                >
-                  {t("passPhoneToPlayerPrompt", {
-                    name: currentAssignment.playerName,
-                  })}
-                </Text>
 
                 <GameButton
                   label={t("revealMyRole")}
@@ -379,7 +417,7 @@ export default function RoleRevealScreen({ navigation }) {
                   variant="gold"
                   size="large"
                   hasOrnaments
-                  style={{ marginTop: spacing.md, width: "100%" }}
+                  style={{ marginTop: spacing.xs, width: "100%" }}
                 />
               </GothicCard>
             </View>
@@ -558,30 +596,66 @@ const styles = StyleSheet.create({
   handoffPanel: {
     width: "100%",
     alignItems: "center",
-    gap: spacing.xs,
+    gap: spacing.sm,
+    paddingVertical: spacing.md,
   },
-  handoffHeaderRow: {
+  handoffBadgeContainer: {
+    width: "100%",
+    alignItems: "center",
+    marginBottom: 2,
+  },
+  handoffKickerRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: 10,
+    gap: 8,
     marginBottom: 4,
   },
-  instructionBanner: {
+  handoffKickerText: {
+    letterSpacing: 2,
+    fontWeight: "900",
+    fontSize: 11,
+  },
+  handoffNameplate: {
     width: "100%",
-    paddingVertical: spacing.sm + 2,
-    paddingHorizontal: spacing.md,
+    paddingVertical: 6,
+    paddingHorizontal: 12,
+    backgroundColor: "rgba(35, 28, 17, 0.7)",
     borderRadius: gothicBorders.radii.subtle,
-    borderWidth: 1,
-    marginTop: spacing.xs,
-    marginBottom: spacing.xs,
+    borderWidth: 1.5,
+    borderColor: "rgba(212, 175, 55, 0.55)",
     alignItems: "center",
     justifyContent: "center",
   },
-  instructionText: {
-    fontSize: 15,
+  handoffPlayerName: {
+    fontSize: 28,
+    lineHeight: 34,
     fontWeight: "900",
-    lineHeight: 21,
+    letterSpacing: 1.2,
+    textAlign: "center",
+  },
+  instructionBanner: {
+    width: "100%",
+    paddingVertical: spacing.sm + 4,
+    paddingHorizontal: spacing.md,
+    borderRadius: gothicBorders.radii.subtle,
+    borderWidth: 1.5,
+    gap: 6,
+  },
+  instructionTitleRow: {
+    alignItems: "center",
+    gap: 10,
+  },
+  instructionText: {
+    fontSize: 16,
+    lineHeight: 22,
+    fontWeight: "900",
+  },
+  instructionSubtitle: {
+    fontSize: 12.5,
+    lineHeight: 18,
+    fontWeight: "600",
+    paddingHorizontal: 2,
   },
   faceDownCard: {
     marginVertical: spacing.xs,
