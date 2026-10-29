@@ -350,4 +350,38 @@ export default {
   setupPhaseLabel: "Role Reveal",
   narratorHandoffPrivacyNotice:
     "Player roles are now sealed. Only the narrator may open the village roster.",
+
+  // Custom Presets
+  createYourOwnPreset: "Create Your Own Preset",
+  editPreset: "Edit Preset",
+  deletePreset: "Delete Preset",
+  presetName: "Preset Name",
+  presetNamePlaceholder: "Enter a unique preset name...",
+  savePreset: "Save Preset",
+  customPresets: "Custom Presets",
+  builtInPresets: "Built-in Presets",
+  deletePresetConfirmTitle: "Delete Custom Preset",
+  deletePresetConfirmBody: "Are you sure you want to delete this custom preset? This action cannot be undone.",
+  errorPresetNameRequired: "Preset name is required",
+  errorPresetNameDuplicate: "A custom preset with this name already exists",
+  errorPresetNameBuiltin: "This name conflicts with a built-in preset",
+  errorPresetInvalid: "Role composition is invalid",
+  presetSaved: "Preset saved successfully",
+  presetDeleted: "Preset deleted",
+  noCustomPresets: "No custom presets created yet",
+
+  // Night Order & Phases
+  phaseOneFirstNight: "Phase I — First Night Only",
+  phaseTwoEveryNight: "Phase II — Every Night",
+  currentAction: "Current Action",
+  nextAction: "Next Action",
+  completedActions: "Completed Actions",
+  nightSequenceComplete: "Night Sequence Complete",
+  priestWakePrompt: "Priest, wake up and choose whether to cast Holy Water.",
+  priestAction: "Holy Water",
+  priestUsed: "Holy Water already used",
+  priestTarget: "Target for Holy Water",
+  priestSurvives: "Werewolf purged by holy water!",
+  priestPerishes: "Priest perishes from holy backlash!",
+
 };

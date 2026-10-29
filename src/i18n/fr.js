@@ -334,4 +334,38 @@ export default {
   setupPhaseLabel: "Révélation des rôles",
   narratorHandoffPrivacyNotice:
     "Les rôles des joueurs sont désormais scellés. Seul le narrateur peut ouvrir la liste du village.",
+
+  // Custom Presets
+  createYourOwnPreset: "Créer un préréglage",
+  editPreset: "Modifier le préréglage",
+  deletePreset: "Supprimer le préréglage",
+  presetName: "Nom du préréglage",
+  presetNamePlaceholder: "Entrez un nom de préréglage...",
+  savePreset: "Enregistrer le préréglage",
+  customPresets: "Préréglages personnalisés",
+  builtInPresets: "Préréglages par défaut",
+  deletePresetConfirmTitle: "Supprimer le préréglage",
+  deletePresetConfirmBody: "Voulez-vous vraiment supprimer ce préréglage personnalisé ? Cette action est irréversible.",
+  errorPresetNameRequired: "Le nom du préréglage est obligatoire",
+  errorPresetNameDuplicate: "Un préréglage personnalisé portant ce nom existe déjà",
+  errorPresetNameBuiltin: "Ce nom entre en conflit avec un préréglage par défaut",
+  errorPresetInvalid: "La composition des rôles est invalide",
+  presetSaved: "Préréglage enregistré avec succès",
+  presetDeleted: "Préréglage supprimé",
+  noCustomPresets: "Aucun préréglage personnalisé créé",
+
+  // Night Order & Phases
+  phaseOneFirstNight: "Phase I — Première nuit seulement",
+  phaseTwoEveryNight: "Phase II — Chaque nuit",
+  currentAction: "Action actuelle",
+  nextAction: "Action suivante",
+  completedActions: "Actions terminées",
+  nightSequenceComplete: "Séquence de la nuit terminée",
+  priestWakePrompt: "Prêtre, réveillez-vous et choisissez si vous lancez l’eau bénite.",
+  priestAction: "Eau bénite",
+  priestUsed: "Eau bénite déjà utilisée",
+  priestTarget: "Cible pour l’eau bénite",
+  priestSurvives: "Loup-garou éliminé par l'eau bénite !",
+  priestPerishes: "Le Prêtre périt du contrecoup sacré !",
+
 };

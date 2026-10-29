@@ -341,4 +341,38 @@ export default {
   setupPhaseLabel: "كشف الأدوار",
   narratorHandoffPrivacyNotice:
     "أدوار اللاعبين مختومة الآن. يحق للراوي فقط فتح قائمة القرية.",
+
+  // Custom Presets
+  createYourOwnPreset: "إنشاء إعداد مخصص",
+  editPreset: "تعديل الإعداد",
+  deletePreset: "حذف الإعداد",
+  presetName: "اسم الإعداد",
+  presetNamePlaceholder: "أدخل اسم الإعداد...",
+  savePreset: "حفظ الإعداد",
+  customPresets: "الإعدادات المخصصة",
+  builtInPresets: "الإعدادات الافتراضية",
+  deletePresetConfirmTitle: "حذف الإعداد المخصص",
+  deletePresetConfirmBody: "هل أنت متأكد من رغبتك في حذف هذا الإعداد المخصص؟ لا يمكن التراجع عن هذا الإجراء.",
+  errorPresetNameRequired: "اسم الإعداد مطلوب",
+  errorPresetNameDuplicate: "يوجد إعداد مخصص بهذا الاسم مسبقاً",
+  errorPresetNameBuiltin: "هذا الاسم يتعارض مع إعداد افتراضي",
+  errorPresetInvalid: "تكوين الأدوار غير صالح",
+  presetSaved: "تم حفظ الإعداد بنجاح",
+  presetDeleted: "تم حذف الإعداد",
+  noCustomPresets: "لم يتم إنشاء إعدادات مخصصة بعد",
+
+  // Night Order & Phases
+  phaseOneFirstNight: "المرحلة الأولى — الليلة الأولى فقط",
+  phaseTwoEveryNight: "المرحلة الثانية — كل ليلة",
+  currentAction: "الإجراء الحالي",
+  nextAction: "الإجراء التالي",
+  completedActions: "الإجراءات المكتملة",
+  nightSequenceComplete: "اكتمل تسلسل الليلة",
+  priestWakePrompt: "أيها الكاهن، استيقظ واختر ما إذا كنت ستلقي الماء المقدس.",
+  priestAction: "الماء المقدس",
+  priestUsed: "تم استخدام الماء المقدس بالفعل",
+  priestTarget: "هدف الماء المقدس",
+  priestSurvives: "تم القضاء على المستذئب بالماء المقدس!",
+  priestPerishes: "مات الكاهن بسبب الارتداد المقدس!",
+
 };
