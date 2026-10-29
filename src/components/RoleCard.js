@@ -9,6 +9,7 @@ import {
   Animated,
   Easing,
   AccessibilityInfo,
+  Platform,
 } from "react-native";
 import { getTypography, gothicElevation } from "../theme";
 import GothicIcon from "./GothicIcon";
@@ -19,6 +20,13 @@ import {
   getRoleCardMeta,
   ARTWORK_ASPECT_RATIO,
 } from "../data/roleCards";
+
+export const CARD_LORE_FONT_FAMILY = Platform.select({
+  ios: "Georgia",
+  android: "serif",
+  web: "Georgia, 'Times New Roman', serif",
+  default: "serif",
+});
 
 const WEREWOLF_CREST = require("../../assets/werewolf-crest.png");
 
@@ -607,6 +615,7 @@ function RoleCard({
                 styles.loreDescriptionText,
                 type.body,
                 {
+                  fontFamily: isRTL ? undefined : CARD_LORE_FONT_FAMILY,
                   color: "#F2E8D5",
                   fontSize:
                     numericWidth >= 200
@@ -616,13 +625,14 @@ function RoleCard({
                       : 10.2,
                   lineHeight:
                     numericWidth >= 200
-                      ? 19
+                      ? 19.5
                       : numericWidth >= 145
-                      ? 16
-                      : 14.5,
+                      ? 16.5
+                      : 15,
                   textAlign: isRTL ? "right" : "left",
                   writingDirection: isRTL ? "rtl" : "ltr",
                   alignSelf: "stretch",
+                  letterSpacing: isRTL ? 0 : 0.2,
                 },
               ]}
             >
@@ -1102,13 +1112,13 @@ const styles = StyleSheet.create({
   loreScrollContent: {
     flexGrow: 1,
     justifyContent: "flex-start",
-    paddingTop: 4,
+    paddingTop: 6,
     paddingBottom: 8,
-    paddingHorizontal: 2,
+    paddingHorizontal: 4,
   },
   loreBodyPressable: {
     flexGrow: 1,
-    justifyContent: "center",
+    justifyContent: "flex-start",
     width: "100%",
     alignSelf: "stretch",
   },
