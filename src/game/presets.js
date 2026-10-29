@@ -83,6 +83,8 @@ export const GAME_PRESETS = [
   },
 ];
 
+export const builtInPresets = GAME_PRESETS;
+
 export function getAllPresets(customPresets = []) {
   if (Array.isArray(customPresets) && customPresets.length > 0) {
     return [...GAME_PRESETS, ...customPresets];
