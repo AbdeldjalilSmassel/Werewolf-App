@@ -1,0 +1,174 @@
+import AsyncStorage from "@react-native-async-storage/async-storage";
+
+export const STORAGE_KEY = "@werewolf_app/recent_games_v1";
+export const MAX_RECENT_GAMES = 3;
+
+export function generateSessionId() {
+  return `session_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
+}
+
+export function buildGameSummary({ setup, assignments, gameState, status }) {
+  const playerCount =
+    setup?.playerCount || (assignments ? assignments.length : 0);
+  const livingCount = gameState?.players
+    ? gameState.players.filter((p) => p.alive).length
+    : assignments
+    ? assignments.filter((a) => a.alive).length
+    : playerCount;
+
+  const isGameOver = Boolean(
+    gameState?.gameOver || gameState?.phase === "game-over",
+  );
+  const resolvedStatus = isGameOver ? "completed" : status || "in_progress";
+
+  return {
+    playerCount,
+    livingCount,
+    deadCount: Math.max(0, playerCount - livingCount),
+    phase: gameState?.phase || (assignments ? "reveal" : "setup"),
+    nightNumber: gameState?.nightNumber || 1,
+    dayNumber: gameState?.dayNumber || 0,
+    winner: gameState?.winner || null,
+    winReason: gameState?.winReason || null,
+    gameMode: setup?.gameMode || gameState?.gameMode || "pass-and-play",
+    status: resolvedStatus,
+  };
+}
+
+export class GameStorageService {
+  constructor(storageAdapter = null) {
+    this.storage = storageAdapter || AsyncStorage;
+  }
+
+  async getRecentGames() {
+    try {
+      if (!this.storage || typeof this.storage.getItem !== "function") {
+        return [];
+      }
+      const raw = await this.storage.getItem(STORAGE_KEY);
+      if (!raw) return [];
+      const parsed = JSON.parse(raw);
+      if (!Array.isArray(parsed)) return [];
+
+      // Sort by updatedAt descending (newest first)
+      return parsed
+        .filter((g) => g && typeof g === "object" && g.id)
+        .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))
+        .slice(0, MAX_RECENT_GAMES);
+    } catch {
+      return [];
+    }
+  }
+
+  async getGameById(id) {
+    if (!id) return null;
+    const games = await this.getRecentGames();
+    return games.find((g) => g.id === id) || null;
+  }
+
+  async saveGameSnapshot(snapshot) {
+    if (!snapshot || typeof snapshot !== "object") {
+      throw new Error("Invalid snapshot payload");
+    }
+
+    const now = Date.now();
+    const id = snapshot.id || generateSessionId();
+    const createdAt = snapshot.createdAt || now;
+    const updatedAt = now;
+
+    const isGameOver = Boolean(
+      snapshot.gameState?.gameOver || snapshot.gameState?.phase === "game-over",
+    );
+    const status = isGameOver ? "completed" : snapshot.status || "in_progress";
+
+    const summary =
+      snapshot.summary ||
+      buildGameSummary({
+        setup: snapshot.setup,
+        assignments: snapshot.assignments,
+        gameState: snapshot.gameState,
+        status,
+      });
+
+    const normalizedSnapshot = {
+      version: 1,
+      id,
+      createdAt,
+      updatedAt,
+      status,
+      setup: snapshot.setup || null,
+      assignments: snapshot.assignments || null,
+      abilityState: snapshot.abilityState || null,
+      secretWord: snapshot.secretWord || "",
+      currentPlayerIndex:
+        typeof snapshot.currentPlayerIndex === "number"
+          ? snapshot.currentPlayerIndex
+          : 0,
+      narratorHandoffConfirmed: Boolean(snapshot.narratorHandoffConfirmed),
+      gameState: snapshot.gameState || null,
+      summary,
+    };
+
+    let games = await this.getRecentGames();
+    const existingIndex = games.findIndex((g) => g.id === id);
+
+    if (existingIndex >= 0) {
+      // Preserve original createdAt
+      normalizedSnapshot.createdAt = games[existingIndex].createdAt || createdAt;
+      games[existingIndex] = normalizedSnapshot;
+    } else {
+      // New game entry: enforce MAX_RECENT_GAMES limit (3)
+      if (games.length >= MAX_RECENT_GAMES) {
+        // Evict oldest completed game first; if none completed, evict oldest in_progress game
+        const completedGames = games.filter((g) => g.status === "completed");
+        let toRemoveId = null;
+
+        if (completedGames.length > 0) {
+          // Oldest completed (smallest updatedAt)
+          const oldestCompleted = completedGames.reduce((prev, curr) =>
+            (curr.updatedAt || 0) < (prev.updatedAt || 0) ? curr : prev,
+          );
+          toRemoveId = oldestCompleted.id;
+        } else {
+          // All games are in progress: evict oldest updated game
+          const oldestGame = games.reduce((prev, curr) =>
+            (curr.updatedAt || 0) < (prev.updatedAt || 0) ? curr : prev,
+          );
+          toRemoveId = oldestGame.id;
+        }
+
+        games = games.filter((g) => g.id !== toRemoveId);
+      }
+      games.push(normalizedSnapshot);
+    }
+
+    // Sort by updatedAt descending and clamp to MAX_RECENT_GAMES
+    games.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+    games = games.slice(0, MAX_RECENT_GAMES);
+
+    if (this.storage && typeof this.storage.setItem === "function") {
+      await this.storage.setItem(STORAGE_KEY, JSON.stringify(games));
+    }
+
+    return normalizedSnapshot;
+  }
+
+  async deleteGame(id) {
+    if (!id) return false;
+    let games = await this.getRecentGames();
+    const filtered = games.filter((g) => g.id !== id);
+    if (this.storage && typeof this.storage.setItem === "function") {
+      await this.storage.setItem(STORAGE_KEY, JSON.stringify(filtered));
+    }
+    return true;
+  }
+
+  async clearAllGames() {
+    if (this.storage && typeof this.storage.removeItem === "function") {
+      await this.storage.removeItem(STORAGE_KEY);
+    }
+  }
+}
+
+export const gameStorageService = new GameStorageService();
+export default gameStorageService;
