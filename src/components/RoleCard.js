@@ -9,7 +9,6 @@ import {
   Animated,
   Easing,
   AccessibilityInfo,
-  Platform,
 } from "react-native";
 import { getTypography, gothicElevation } from "../theme";
 import GothicIcon from "./GothicIcon";
@@ -903,7 +902,9 @@ const styles = StyleSheet.create({
   flipFaceContainer: {
     ...StyleSheet.absoluteFillObject,
     overflow: "hidden",
-    backfaceVisibility: Platform.OS === "ios" ? "hidden" : "visible",
+    // Faces are hidden via interpolated opacity; native backface culling
+    // combined with perspective is unreliable and can hide the front face.
+    backfaceVisibility: "visible",
   },
   flipFaceBack: {
 
