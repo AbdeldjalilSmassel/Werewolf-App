@@ -58,6 +58,7 @@ export default function NightActionView({
   else if (roleId === "doctor") promptText = t("doctorWakePrompt");
   else if (roleId === "witch") promptText = t("witchWakePrompt");
   else if (roleId === "cupid") promptText = t("cupidWakePrompt");
+  else if (roleId === "priest") promptText = t("priestWakePrompt");
   else promptText = t("wakeRole", { role: role ? localize(role.names) : roleId });
 
   // Handle Cupid multi-selection
@@ -103,6 +104,18 @@ export default function NightActionView({
     setErrorMsg(null);
 
     switch (actionType) {
+      case ACTION_TYPES.PRIEST_HOLY_WATER: {
+        if (!selectedTargetId) {
+          setErrorMsg(t("priestTarget"));
+          return;
+        }
+        const res = onSubmitAction({
+          actionType: ACTION_TYPES.PRIEST_HOLY_WATER,
+          targetId: selectedTargetId,
+        });
+        if (res && !res.success) setErrorMsg(res.error);
+        break;
+      }
       case ACTION_TYPES.WEREWOLF_KILL: {
         if (!selectedTargetId) {
           setErrorMsg(t("chooseVictim"));
@@ -207,6 +220,19 @@ export default function NightActionView({
                 total: gameState.currentNightActions.length,
               }).replace(/Player/, "Role").toUpperCase()} ◈
             </Text>
+            {currentActionDef.phase && (
+              <Text
+                style={[
+                  styles.phaseIndicator,
+                  type.caption,
+                  { color: colors.primary, textAlign: isRTL ? "right" : "left" },
+                ]}
+              >
+                {currentActionDef.phase === 1
+                  ? t("phaseOneFirstNight")
+                  : t("phaseTwoEveryNight")}
+              </Text>
+            )}
           </View>
         </View>
       </GothicCard>
@@ -659,6 +685,71 @@ export default function NightActionView({
         </View>
       )}
 
+      
+      {/* PRIEST HOLY WATER VIEW */}
+      {actionType === ACTION_TYPES.PRIEST_HOLY_WATER && (
+        <View style={styles.section}>
+          <View style={[styles.sectionHeaderRow, { flexDirection: isRTL ? "row-reverse" : "row" }]}>
+            <GothicIcon name="sparkles" size={16} color={colors.primary} />
+            <Text style={[styles.sectionTitle, { color: colors.primary }]}>
+              {t("priestAction").toUpperCase()}
+            </Text>
+          </View>
+          <Text
+            style={[
+              type.caption,
+              { color: colors.textSecondary, marginBottom: spacing.xs, textAlign: isRTL ? "right" : "left" },
+            ]}
+          >
+            {t("priestTarget")}
+          </Text>
+          <View style={styles.playerList}>
+            {livingPlayers.map((player) => {
+              const isSelected = selectedTargetId === player.id;
+              return (
+                <Pressable
+                  key={player.id}
+                  onPress={() => setSelectedTargetId(player.id)}
+                  style={[
+                    styles.playerCard,
+                    {
+                      backgroundColor: isSelected
+                        ? colors.selectedSurface || colors.surfaceElevated
+                        : colors.surface,
+                      borderColor: isSelected ? colors.primary : colors.border,
+                      flexDirection: isRTL ? "row-reverse" : "row",
+                    },
+                  ]}
+                >
+                  <GothicIcon
+                    name="sparkles"
+                    size={16}
+                    color={isSelected ? colors.primary : colors.textSecondary}
+                  />
+                  <Text
+                    style={[
+                      styles.playerName,
+                      type.body,
+                      { color: colors.textPrimary, textAlign: isRTL ? "right" : "left" },
+                    ]}
+                  >
+                    {player.name}
+                  </Text>
+                  {isSelected && (
+                    <View style={styles.selectedIndicatorRow}>
+                      <GothicIcon name="sparkles" size={14} color={colors.primary} />
+                      <Text style={{ color: colors.primary, fontWeight: "800", fontSize: 12 }}>
+                        TARGET
+                      </Text>
+                    </View>
+                  )}
+                </Pressable>
+              );
+            })}
+          </View>
+        </View>
+      )}
+
       {/* Action Buttons */}
       <View style={styles.footerButtons}>
         {actionType === ACTION_TYPES.SEER_INVESTIGATE ? (
@@ -680,7 +771,7 @@ export default function NightActionView({
           />
         )}
         {(actionType === ACTION_TYPES.WITCH_ACT ||
-          actionType === ACTION_TYPES.DOCTOR_PROTECT) && (
+          actionType === ACTION_TYPES.DOCTOR_PROTECT || actionType === ACTION_TYPES.PRIEST_HOLY_WATER) && (
           <GameButton
             label={t("passAction")}
             variant="iron"
@@ -741,6 +832,12 @@ export default function NightActionView({
 }
 
 const styles = StyleSheet.create({
+  phaseIndicator: {
+    fontSize: 11,
+    fontWeight: "800",
+    letterSpacing: 0.8,
+    marginTop: 2,
+  },
   scrollView: { flex: 1 },
   scrollContent: { padding: spacing.md, gap: spacing.md, paddingBottom: spacing.xxl },
   roleBanner: {

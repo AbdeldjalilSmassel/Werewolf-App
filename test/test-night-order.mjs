@@ -326,3 +326,20 @@ test("NIGHT ORDER: custom preset game executes the agreed two-phase night order"
   assert.equal(state.nightPhase, "phase_2");
   assert.equal(state.currentNightActions[state.currentNightActionIndex].roleId, "doctor");
 });
+
+test("NIGHT ORDER UI: NightOrderTimeline and NightActionView integrate two-phase progression", async () => {
+  const fs = await import("fs");
+
+  const actionViewCode = fs.readFileSync("src/screens/gameplay/NightActionView.js", "utf8");
+  assert.ok(actionViewCode.includes("ACTION_TYPES.PRIEST_HOLY_WATER"), "NightActionView handles priest holy water");
+  assert.ok(actionViewCode.includes("phaseOneFirstNight"), "NightActionView displays phase badge");
+  assert.ok(actionViewCode.includes("priestWakePrompt"), "NightActionView includes priest wake prompt");
+
+  const timelineCode = fs.readFileSync("src/components/NightOrderTimeline.js", "utf8");
+  assert.ok(timelineCode.includes("PHASE_1_NIGHT_ONE_ORDER"), "NightOrderTimeline uses PHASE_1_NIGHT_ONE_ORDER");
+  assert.ok(timelineCode.includes("PHASE_2_EVERY_NIGHT_ORDER"), "NightOrderTimeline uses PHASE_2_EVERY_NIGHT_ORDER");
+  assert.ok(timelineCode.includes("littleGirlNote"), "NightOrderTimeline shows Little Girl peeking note");
+  assert.ok(timelineCode.includes("hunterNote"), "NightOrderTimeline shows Hunter passive note");
+  assert.ok(timelineCode.includes("threeFacedCycleNote"), "NightOrderTimeline shows Three-Faced cycle note");
+  assert.ok(timelineCode.includes("nightSequenceComplete"), "NightOrderTimeline shows night sequence complete");
+});

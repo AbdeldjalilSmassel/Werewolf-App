@@ -384,4 +384,12 @@ export default {
   priestSurvives: "Werewolf purged by holy water!",
   priestPerishes: "Priest perishes from holy backlash!",
 
+  night: "Night",
+  active: "Active",
+  completed: "Completed",
+  skipped: "Skipped",
+  littleGirlNote: "Little Girl may secretly peek during the Werewolf phase.",
+  hunterNote: "Hunter acts reactively upon death, not during the night.",
+  ravenNote: "Raven acts during the daytime phase.",
+  threeFacedCycleNote: "Three-Faced acts as: Night 1 Doctor, Night 2 Seer, Night 3 Witch (repeats).",
 };

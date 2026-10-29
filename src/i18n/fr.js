@@ -368,4 +368,12 @@ export default {
   priestSurvives: "Loup-garou éliminé par l'eau bénite !",
   priestPerishes: "Le Prêtre périt du contrecoup sacré !",
 
+  night: "Nuit",
+  active: "Actif",
+  completed: "Terminé",
+  skipped: "Passé",
+  littleGirlNote: "La Petite Fille peut discrètement espionner pendant la phase des Loups-Garous.",
+  hunterNote: "Le Chasseur agit par réaction à sa mort, pas pendant la nuit.",
+  ravenNote: "Le Corbeau agit pendant la phase de jour.",
+  threeFacedCycleNote: "L'Homme aux Trois Visages agit ainsi : Nuit 1 Docteur, Nuit 2 Voyante, Nuit 3 Sorcière (cycle répété).",
 };

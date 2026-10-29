@@ -407,7 +407,7 @@ export default function CompletionScreen({ navigation }) {
           <NarratorTimer />
         </GothicCard>
 
-        <NightOrderTimeline assignments={assignments} />
+        <NightOrderTimeline assignments={assignments} gameState={gameState} />
 
         <View
           style={[
