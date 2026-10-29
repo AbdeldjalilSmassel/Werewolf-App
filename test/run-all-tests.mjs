@@ -3,6 +3,7 @@ import "./test-card-assets.mjs";
 import "./test-manual-assignment.mjs";
 import "./test-reveal-flow.mjs";
 import "./test-game-storage.mjs";
+import "./test-previous-games-flow.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {

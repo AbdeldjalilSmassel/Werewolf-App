@@ -80,7 +80,7 @@ export class GameStorageService {
     const now = Date.now();
     const id = snapshot.id || generateSessionId();
     const createdAt = snapshot.createdAt || now;
-    const updatedAt = now;
+    const updatedAt = snapshot.updatedAt || now;
 
     const isGameOver = Boolean(
       snapshot.gameState?.gameOver || snapshot.gameState?.phase === "game-over",
