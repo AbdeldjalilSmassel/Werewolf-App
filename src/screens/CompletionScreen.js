@@ -26,6 +26,21 @@ import NarratorTimer from "../components/NarratorTimer";
 import NightOrderTimeline from "../components/NightOrderTimeline";
 import RoleCard from "../components/RoleCard";
 
+function formatGameTimestamp(timestamp) {
+  if (!timestamp) return "";
+  try {
+    const d = new Date(timestamp);
+    return d.toLocaleDateString([], {
+      month: "short",
+      day: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+  } catch {
+    return "";
+  }
+}
+
 export default function CompletionScreen({ navigation }) {
   const { colors } = useTheme();
   const { t, localize, isRTL } = useI18n();
@@ -44,13 +59,70 @@ export default function CompletionScreen({ navigation }) {
     resetGame,
     initGameplay,
     engineStartNight,
+    resumeGameSession,
+    deleteGameSession,
+    getRecentGameSessions,
   } = useGame();
+  const [recentGames, setRecentGames] = useState([]);
+  const [gameToDelete, setGameToDelete] = useState(null);
 
   const canViewNarratorHall = canAccessNarratorHall({
     assignments,
     currentPlayerIndex,
     narratorHandoffConfirmed,
   });
+
+  useEffect(() => {
+    let mounted = true;
+    if (typeof getRecentGameSessions === "function") {
+      getRecentGameSessions()
+        .then((games) => {
+          if (mounted) setRecentGames(games || []);
+        })
+        .catch(() => {});
+    }
+    return () => {
+      mounted = false;
+    };
+  }, [getRecentGameSessions]);
+
+  const handleResumeGame = (game) => {
+    if (!game) return;
+    resumeGameSession(game);
+    if (game.gameState) {
+      navigation.navigate("Gameplay");
+    } else if (game.narratorHandoffConfirmed) {
+      navigation.navigate("Completion");
+    } else {
+      const isComplete =
+        game.assignments &&
+        typeof game.currentPlayerIndex === "number" &&
+        game.currentPlayerIndex >= game.assignments.length;
+      if (isComplete) {
+        navigation.navigate("NarratorHandoff");
+      } else {
+        navigation.navigate("RoleReveal");
+      }
+    }
+  };
+
+  const handleReviewGame = (game) => {
+    if (!game) return;
+    resumeGameSession(game);
+    if (game.gameState) {
+      navigation.navigate("Gameplay");
+    } else {
+      navigation.navigate("Completion");
+    }
+  };
+
+  const handleConfirmDeleteGame = async () => {
+    if (!gameToDelete) return;
+    await deleteGameSession(gameToDelete);
+    setGameToDelete(null);
+    const updated = await getRecentGameSessions();
+    setRecentGames(updated || []);
+  };
 
   useEffect(() => {
     const dest = getRevealDestination({
@@ -376,6 +448,162 @@ export default function CompletionScreen({ navigation }) {
             )}
           </>
         )}
+        {/* Recent Games / Village Archives Section */}
+        <View
+          style={[
+            styles.sectionHeaderRow,
+            {
+              flexDirection: isRTL ? "row-reverse" : "row",
+              marginTop: spacing.xl,
+            },
+          ]}
+        >
+          <GothicIcon name="scroll" size={22} medallion variant="gold" />
+          <Text style={[styles.sectionTitle, { color: colors.primary }]}>
+            {t("recentGamesTitle").toUpperCase()}
+          </Text>
+          <View style={styles.sectionLine} />
+        </View>
+
+        <Text
+          style={[
+            styles.recentSubtitle,
+            type.caption,
+            { color: colors.textSecondary, textAlign: isRTL ? "right" : "left" },
+          ]}
+        >
+          {t("recentGamesSubtitle")}
+        </Text>
+
+        {recentGames && recentGames.length > 0 ? (
+          recentGames.map((game) => {
+            const isCompleted = game.status === "completed";
+            const summary = game.summary || {};
+            const phaseLabel = isCompleted
+              ? summary.winner === "village"
+                ? `🕊️ ${t("villageWins")}`
+                : summary.winner === "werewolf"
+                ? `🐺 ${t("werewolvesWin")}`
+                : t("statusCompleted")
+              : summary.phase === "night-actions" || summary.phase === "night-intro"
+              ? t("nightPhaseLabel", { number: summary.nightNumber || 1 })
+              : summary.phase === "discussion" || summary.phase === "voting"
+              ? t("dayPhaseLabel", { number: summary.dayNumber || 1 })
+              : t("setupPhaseLabel");
+
+            return (
+              <GothicCard
+                key={game.id}
+                variant="iron"
+                style={styles.recentGameCard}
+              >
+                <View
+                  style={[
+                    styles.recentTopRow,
+                    { flexDirection: isRTL ? "row-reverse" : "row" },
+                  ]}
+                >
+                  <View
+                    style={[
+                      styles.statusPill,
+                      {
+                        backgroundColor: isCompleted
+                          ? "rgba(64, 145, 108, 0.22)"
+                          : "rgba(212, 175, 55, 0.22)",
+                        borderColor: isCompleted
+                          ? colors.success
+                          : colors.primary,
+                      },
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.statusText,
+                        type.caption,
+                        { color: isCompleted ? "#52B788" : "#FDE68A" },
+                      ]}
+                    >
+                      {isCompleted
+                        ? t("statusCompleted").toUpperCase()
+                        : t("statusInProgress").toUpperCase()}
+                    </Text>
+                  </View>
+
+                  <Text
+                    style={[
+                      styles.recentTimestamp,
+                      type.caption,
+                      { color: colors.textTertiary },
+                    ]}
+                  >
+                    {formatGameTimestamp(game.updatedAt || game.createdAt)}
+                  </Text>
+
+                  <Pressable
+                    onPress={() => setGameToDelete(game.id)}
+                    accessibilityRole="button"
+                    accessibilityLabel={t("deleteGameSession")}
+                    style={styles.deleteIconButton}
+                    hitSlop={8}
+                  >
+                    <GothicIcon name="skull" size={14} color="#F08C89" />
+                  </Pressable>
+                </View>
+
+                <View
+                  style={[
+                    styles.recentBodyRow,
+                    { flexDirection: isRTL ? "row-reverse" : "row" },
+                  ]}
+                >
+                  <View style={styles.recentInfoColumn}>
+                    <Text
+                      style={[
+                        styles.recentMetaText,
+                        type.card,
+                        {
+                          color: colors.textPrimary,
+                          textAlign: isRTL ? "right" : "left",
+                        },
+                      ]}
+                    >
+                      {summary.playerCount || 8} {t("players")} • {summary.gameMode === "narrator" ? t("modeNarrator") : t("modePassAndPlay")}
+                    </Text>
+                    <Text
+                      style={[
+                        styles.recentPhaseText,
+                        type.caption,
+                        {
+                          color: isCompleted ? "#52B788" : "#D4AF37",
+                          textAlign: isRTL ? "right" : "left",
+                        },
+                      ]}
+                    >
+                      {phaseLabel}
+                    </Text>
+                  </View>
+
+                  <GameButton
+                    label={isCompleted ? t("reviewGame") : t("resumeGame")}
+                    icon={isCompleted ? "scroll" : "play"}
+                    onPress={() =>
+                      isCompleted
+                        ? handleReviewGame(game)
+                        : handleResumeGame(game)
+                    }
+                    variant={isCompleted ? "iron" : "gold"}
+                    size="compact"
+                    style={styles.recentActionButton}
+                  />
+                </View>
+              </GothicCard>
+            );
+          })
+        ) : (
+          <Text style={[styles.emptySection, { color: colors.textSecondary }]}>
+            {t("noRecentGames")}
+          </Text>
+        )}
       </ScrollView>
 
       <View style={[styles.footer, { backgroundColor: "transparent" }]}>
@@ -420,12 +648,67 @@ export default function CompletionScreen({ navigation }) {
         onConfirm={confirmMainMenu}
         onCancel={() => setMainMenuVisible(false)}
       />
+
+      <ConfirmDialog
+        visible={Boolean(gameToDelete)}
+        title={t("deleteGameConfirmTitle")}
+        body={t("deleteGameConfirmBody")}
+        confirmLabel={t("deleteGameSession")}
+        cancelLabel={t("cancel")}
+        onConfirm={handleConfirmDeleteGame}
+        onCancel={() => setGameToDelete(null)}
+      />
     </ScreenContainer>
   );
 }
 
 const styles = StyleSheet.create({
   container: { paddingVertical: spacing.sm },
+  recentSubtitle: {
+    marginBottom: spacing.sm,
+    paddingHorizontal: 2,
+    lineHeight: 18,
+  },
+  recentGameCard: {
+    marginBottom: spacing.sm,
+    padding: spacing.md,
+    gap: spacing.xs,
+  },
+  recentTopRow: {
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 8,
+    marginBottom: 4,
+  },
+  recentTimestamp: {
+    flex: 1,
+    textAlign: "center",
+    fontSize: 11.5,
+  },
+  deleteIconButton: {
+    padding: 4,
+    borderRadius: 4,
+  },
+  recentBodyRow: {
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 12,
+  },
+  recentInfoColumn: {
+    flex: 1,
+    gap: 2,
+  },
+  recentMetaText: {
+    fontSize: 14,
+    fontWeight: "800",
+  },
+  recentPhaseText: {
+    fontSize: 12,
+    fontWeight: "700",
+  },
+  recentActionButton: {
+    minWidth: 110,
+  },
   headerCard: {
     padding: spacing.xl,
     alignItems: "center",
