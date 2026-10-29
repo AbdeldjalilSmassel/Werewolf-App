@@ -115,3 +115,40 @@ test("CARD ASSETS: Every normalized card file exists in assets/cards with valid 
     );
   }
 });
+
+test("ROLE CARD: Flip animation and artwork sizing verify JS driver, outer press target, and web containment", () => {
+  const roleCardSource = fs.readFileSync("src/components/RoleCard.js", "utf8");
+
+  // 1. Verify JS animation driver is used to prevent React Native Fabric 3D transform node blanking
+  assert.match(
+    roleCardSource,
+    /useNativeDriver:\s*false/,
+    "RoleCard flip animation must use useNativeDriver: false to avoid Fabric 3D transform blanking"
+  );
+  assert.doesNotMatch(
+    roleCardSource,
+    /useNativeDriver:\s*true/,
+    "RoleCard must not use useNativeDriver: true for 3D flip animation"
+  );
+
+  // 2. Verify artwork image sizing avoids absoluteFillObject so PC/Web Image does not crop/zoom
+  assert.match(
+    roleCardSource,
+    /artworkImage:\s*\{\s*width:\s*"100%",\s*height:\s*"100%",\s*\}/,
+    "artworkImage must specify explicit width and height 100% without absoluteFillObject"
+  );
+
+  // 3. Verify outer container handles press on flippable cards for 100% reliable 2D hit testing
+  assert.match(
+    roleCardSource,
+    /<Pressable[\s\S]*?onPress=\{handleToggleFlip\}[\s\S]*?styles\.pressable/,
+    "Outer container on flippable cards must be a Pressable wired to handleToggleFlip"
+  );
+
+  // 4. Verify mount animation guard
+  assert.match(
+    roleCardSource,
+    /currentFlippedTargetRef/,
+    "RoleCard must guard against redundant on-mount animations using target ref"
+  );
+});

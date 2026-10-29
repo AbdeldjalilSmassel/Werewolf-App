@@ -90,7 +90,10 @@ function RoleCard({
   const isFlippedRef = useRef(isFlipped);
   isFlippedRef.current = isFlipped;
 
-  const flipAnim = useRef(new Animated.Value(isFlipped ? 1 : 0)).current;
+  const targetValue = isFlipped ? 1 : 0;
+  const currentFlippedTargetRef = useRef(targetValue);
+
+  const flipAnim = useRef(new Animated.Value(targetValue)).current;
   const reduceMotionRef = useRef(false);
   const lastTapTimeRef = useRef(0);
 
@@ -111,10 +114,12 @@ function RoleCard({
   // Reset internal flip state if the underlying role changes
   useEffect(() => {
     if (!isControlled) {
+      const resetValue = defaultFlipped ? 1 : 0;
       setInternalFlipped(Boolean(defaultFlipped));
       isFlippedRef.current = Boolean(defaultFlipped);
+      currentFlippedTargetRef.current = resetValue;
       flipAnim.stopAnimation();
-      flipAnim.setValue(defaultFlipped ? 1 : 0);
+      flipAnim.setValue(resetValue);
     }
   }, [resolvedRoleId, defaultFlipped, isControlled, flipAnim]);
 
@@ -123,18 +128,23 @@ function RoleCard({
     if (!canFlip) {
       flipAnim.stopAnimation();
       flipAnim.setValue(0);
+      currentFlippedTargetRef.current = 0;
       return;
     }
-    const targetValue = isFlipped ? 1 : 0;
+    const nextTarget = isFlipped ? 1 : 0;
+    if (currentFlippedTargetRef.current === nextTarget) {
+      return;
+    }
+    currentFlippedTargetRef.current = nextTarget;
     flipAnim.stopAnimation();
     if (reduceMotionRef.current) {
-      flipAnim.setValue(targetValue);
+      flipAnim.setValue(nextTarget);
     } else {
       Animated.timing(flipAnim, {
-        toValue: targetValue,
+        toValue: nextTarget,
         duration: 340,
         easing: Easing.out(Easing.cubic),
-        useNativeDriver: true,
+        useNativeDriver: false,
       }).start();
     }
   }, [isFlipped, canFlip, flipAnim]);
@@ -680,8 +690,11 @@ function RoleCard({
         : { width: dim.width, height: dim.height };
 
     return (
-      <View
-        style={[
+      <Pressable
+        onPress={handleToggleFlip}
+        accessibilityRole="button"
+        accessibilityLabel={computedA11yLabel}
+        style={({ pressed }) => [
           styles.pressable,
           containerDimensions,
           {
@@ -689,59 +702,50 @@ function RoleCard({
             position: "relative",
           },
           glowStyle,
+          pressed && styles.pressed,
           style,
         ]}
         testID={testID}
       >
-          {/* Front Face */}
-          <Animated.View
-            pointerEvents={isFlipped ? "none" : "auto"}
-            style={[
-              styles.flipFaceContainer,
-              {
-                borderRadius: dim.radius,
-                borderColor,
-                borderWidth: dim.borderWidth,
-                backgroundColor: "#0E1323",
-                opacity: frontOpacity,
-                transform: [{ perspective: 1000 }, { rotateY: frontRotateY }],
-                zIndex: isFlipped ? 0 : 2,
-              },
-            ]}
-          >
-            <Pressable
-              onPress={handleToggleFlip}
-              accessibilityRole="button"
-              accessibilityLabel={computedA11yLabel}
-              style={({ pressed }) => [
-                styles.fullFillPressable,
-                pressed && styles.pressedFace,
-              ]}
-            >
-              {frontFaceContent}
-            </Pressable>
-          </Animated.View>
+        {/* Front Face */}
+        <Animated.View
+          pointerEvents={isFlipped ? "none" : "auto"}
+          style={[
+            styles.flipFaceContainer,
+            {
+              borderRadius: dim.radius,
+              borderColor,
+              borderWidth: dim.borderWidth,
+              backgroundColor: "#0E1323",
+              opacity: frontOpacity,
+              transform: [{ perspective: 1000 }, { rotateY: frontRotateY }],
+              zIndex: isFlipped ? 0 : 2,
+            },
+          ]}
+        >
+          {frontFaceContent}
+        </Animated.View>
 
-          {/* Reverse Description Face */}
-          <Animated.View
-            pointerEvents={isFlipped ? "auto" : "none"}
-            style={[
-              styles.flipFaceContainer,
-              styles.flipFaceBack,
-              {
-                borderRadius: dim.radius,
-                borderColor,
-                borderWidth: dim.borderWidth,
-                backgroundColor: isWerewolf ? "#110B10" : "#0B0F1C",
-                opacity: backOpacity,
-                transform: [{ perspective: 1000 }, { rotateY: backRotateY }],
-                zIndex: isFlipped ? 2 : 0,
-              },
-            ]}
-          >
-            {descriptionBackContent}
-          </Animated.View>
-      </View>
+        {/* Reverse Description Face */}
+        <Animated.View
+          pointerEvents={isFlipped ? "auto" : "none"}
+          style={[
+            styles.flipFaceContainer,
+            styles.flipFaceBack,
+            {
+              borderRadius: dim.radius,
+              borderColor,
+              borderWidth: dim.borderWidth,
+              backgroundColor: isWerewolf ? "#110B10" : "#0B0F1C",
+              opacity: backOpacity,
+              transform: [{ perspective: 1000 }, { rotateY: backRotateY }],
+              zIndex: isFlipped ? 2 : 0,
+            },
+          ]}
+        >
+          {descriptionBackContent}
+        </Animated.View>
+      </Pressable>
     );
   }
 
@@ -931,9 +935,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   artworkImage: {
-    ...StyleSheet.absoluteFillObject,
-    // Explicit size is required: without it react-native(-web) Image falls
-    // back to the asset's intrinsic 720x1040 size, overflowing the viewport.
     width: "100%",
     height: "100%",
   },
