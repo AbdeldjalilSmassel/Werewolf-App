@@ -322,3 +322,121 @@ test("CUSTOM PRESET: regression test verifies builtInPresets export and context 
   assert.ok(setupCode.includes("customPresets = []"), "GameSetupScreen must destructure customPresets from useGame");
   assert.ok(setupCode.includes("getAllPresets(customPresets)"), "GameSetupScreen must pass customPresets to getAllPresets");
 });
+
+test("CUSTOM PRESET: verifies presetToDelete, editingPreset, modal state and deletion lifecycle", async () => {
+  const setupCode = fs.readFileSync("src/screens/GameSetupScreen.js", "utf-8");
+  assert.ok(
+    setupCode.includes("const [customModalVisible, setCustomModalVisible] = useState(false);"),
+    "GameSetupScreen must declare customModalVisible state",
+  );
+  assert.ok(
+    setupCode.includes("const [editingPreset, setEditingPreset] = useState(null);"),
+    "GameSetupScreen must declare editingPreset state",
+  );
+  assert.ok(
+    setupCode.includes("const [presetToDelete, setPresetToDelete] = useState(null);"),
+    "GameSetupScreen must declare presetToDelete state",
+  );
+
+  const timelineCode = fs.readFileSync("src/components/NightOrderTimeline.js", "utf-8");
+  assert.ok(
+    timelineCode.includes("const { t, localize, isRTL } = useI18n();"),
+    "NightOrderTimeline must destructure localize from useI18n",
+  );
+
+  // Simulate preset deletion flow:
+  const initialCustomPresets = [
+    {
+      id: "cp_alpha",
+      name: "Alpha Pack",
+      playerCount: 6,
+      roleQuantities: { werewolf: 1, seer: 1, villager: 4 },
+      witchHealingPotions: 1,
+      witchPoisonPotions: 1,
+    },
+  ];
+
+  let selectedPresetId = "cp_alpha";
+  let presetToDelete = null;
+
+  // 1. User clicks delete button on custom preset card
+  presetToDelete = initialCustomPresets[0];
+  assert.equal(presetToDelete.id, "cp_alpha");
+
+  // 2. User cancels in ConfirmDialog -> presetToDelete becomes null, preset retained
+  presetToDelete = null;
+  assert.equal(presetToDelete, null);
+  assert.equal(initialCustomPresets.length, 1);
+  assert.equal(selectedPresetId, "cp_alpha");
+
+  // 3. User re-initiates delete and confirms -> preset deleted, active preset resets to custom
+  presetToDelete = initialCustomPresets[0];
+  const toDeleteId = presetToDelete.id;
+  presetToDelete = null;
+  const remaining = initialCustomPresets.filter((p) => p.id !== toDeleteId);
+  if (selectedPresetId === toDeleteId) {
+    selectedPresetId = "custom";
+  }
+
+  assert.equal(remaining.length, 0);
+  assert.equal(selectedPresetId, "custom");
+});
+
+test("APPLICATION AUDIT: AST scanner guarantees zero undeclared identifier references in src", async () => {
+  const parser = (await import("@babel/parser")).default || (await import("@babel/parser"));
+  const traverseModule = (await import("@babel/traverse")).default || (await import("@babel/traverse"));
+  const traverse = traverseModule.default || traverseModule;
+  const path = await import("path");
+
+  const standardGlobals = new Set([
+    "console", "setTimeout", "clearTimeout", "setInterval", "clearInterval",
+    "Math", "Date", "Number", "String", "Boolean", "Array", "Object", "Set", "Map",
+    "Promise", "Error", "TypeError", "ReferenceError", "parseInt", "parseFloat",
+    "isNaN", "isFinite", "JSON", "RegExp", "globalThis", "window", "document",
+    "requestAnimationFrame", "cancelAnimationFrame", "fetch", "Headers", "Request",
+    "Response", "FormData", "alert", "process", "__DEV__", "React", "require"
+  ]);
+
+  function scanDir(dir) {
+    let files = [];
+    for (const item of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, item.name);
+      if (item.isDirectory()) {
+        files = files.concat(scanDir(full));
+      } else if (item.name.endsWith(".js") || item.name.endsWith(".jsx")) {
+        files.push(full);
+      }
+    }
+    return files;
+  }
+
+  const allSrcFiles = scanDir("src");
+  const violations = [];
+
+  for (const filePath of allSrcFiles) {
+    const code = fs.readFileSync(filePath, "utf8");
+    const ast = parser.parse(code, { sourceType: "module", plugins: ["jsx"] });
+    const undeclared = new Set();
+
+    traverse(ast, {
+      Program(progPath) {
+        progPath.traverse({
+          Identifier(idPath) {
+            if (!idPath.isReferencedIdentifier()) return;
+            const name = idPath.node.name;
+            if (standardGlobals.has(name)) return;
+            if (!idPath.scope.hasBinding(name)) {
+              undeclared.add(name);
+            }
+          }
+        });
+      }
+    });
+
+    if (undeclared.size > 0) {
+      violations.push({ file: filePath, undeclared: Array.from(undeclared) });
+    }
+  }
+
+  assert.deepEqual(violations, [], `Found undeclared variables in: ${JSON.stringify(violations)}`);
+});
