@@ -304,3 +304,21 @@ test("CUSTOM PRESET: UI integration inspects GameSetupScreen and CustomPresetMod
   assert.ok(modalCode.includes("handleAdjustRole"), "Modal must allow role adjustment");
   assert.ok(modalCode.includes("handleAdjustPlayerCount"), "Modal must allow player count adjustment");
 });
+
+test("CUSTOM PRESET: regression test verifies builtInPresets export and context integration", async () => {
+  const presetsModule = await import("../src/game/presets.js");
+  assert.ok(presetsModule.builtInPresets, "builtInPresets must be exported from presets.js");
+  assert.ok(Array.isArray(presetsModule.builtInPresets), "builtInPresets must be an array");
+  assert.equal(presetsModule.builtInPresets, presetsModule.GAME_PRESETS, "builtInPresets must reference GAME_PRESETS");
+  assert.equal(presetsModule.builtInPresets.length, 3, "builtInPresets must contain the 3 default presets (8, 10, 15)");
+
+  const contextCode = fs.readFileSync("src/context/GameContext.js", "utf-8");
+  assert.ok(contextCode.includes("customPresets,"), "GameContext value must expose customPresets");
+  assert.ok(contextCode.includes("saveCustomPreset,"), "GameContext value must expose saveCustomPreset");
+  assert.ok(contextCode.includes("deleteCustomPreset,"), "GameContext value must expose deleteCustomPreset");
+
+  const setupCode = fs.readFileSync("src/screens/GameSetupScreen.js", "utf-8");
+  assert.ok(setupCode.includes("builtInPresets"), "GameSetupScreen must import/reference builtInPresets");
+  assert.ok(setupCode.includes("customPresets = []"), "GameSetupScreen must destructure customPresets from useGame");
+  assert.ok(setupCode.includes("getAllPresets(customPresets)"), "GameSetupScreen must pass customPresets to getAllPresets");
+});
