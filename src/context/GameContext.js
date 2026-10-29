@@ -413,7 +413,7 @@ export function GameProvider({ children }) {
         manualRoleIds: reconcileManualAssignments(prev.manualRoleIds, next),
       };
     });
-  }, []);
+  }, [customPresets]);
 
   const setPlayerCount = useCallback((count) => {
     const nextPlayerCount = clampPlayerCount(count);
@@ -819,6 +819,10 @@ export function GameProvider({ children }) {
       resumeGameSession,
       deleteGameSession,
       getRecentGameSessions,
+      customPresets,
+      refreshCustomPresets,
+      saveCustomPreset,
+      deleteCustomPreset,
     }),
     [
       setup,
@@ -880,6 +884,10 @@ export function GameProvider({ children }) {
       resumeGameSession,
       deleteGameSession,
       getRecentGameSessions,
+      customPresets,
+      refreshCustomPresets,
+      saveCustomPreset,
+      deleteCustomPreset,
     ],
   );
 
