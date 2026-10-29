@@ -675,24 +675,25 @@ function RoleCard({
       extrapolate: "clamp",
     });
 
+    const containerDimensions =
+      dim.width === "100%"
+        ? { width: "100%", aspectRatio: dim.aspectRatio }
+        : { width: dim.width, height: dim.height };
+
     return (
       <View
         style={[
           styles.pressable,
-          dim.width === "100%" && { width: "100%" },
+          containerDimensions,
+          {
+            borderRadius: dim.radius,
+            position: "relative",
+          },
           glowStyle,
           style,
         ]}
         testID={testID}
       >
-        <View
-          style={{
-            width: dim.width,
-            height: dim.height,
-            aspectRatio: dim.aspectRatio,
-            position: "relative",
-          }}
-        >
           {/* Front Face */}
           <Animated.View
             pointerEvents={isFlipped ? "none" : "auto"}
@@ -741,7 +742,6 @@ function RoleCard({
           >
             {descriptionBackContent}
           </Animated.View>
-        </View>
       </View>
     );
   }
