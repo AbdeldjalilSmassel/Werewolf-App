@@ -333,6 +333,8 @@ export default {
   narratorHandoffKicker: "NARRATOR SEAL",
   secretRoleCard: "Secret Role",
   flipCardHint: "You can flip a card to learn what your role does.",
+  previousGames: "Previous Games",
+  backToMain: "Return to Main Menu",
   recentGamesTitle: "Recent Games",
   recentGamesSubtitle: "Resume active sessions or review completed village archives.",
   noRecentGames: "No recent games recorded.",

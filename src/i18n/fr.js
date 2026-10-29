@@ -317,6 +317,8 @@ export default {
   narratorHandoffKicker: "SCEAU DU NARRATEUR",
   secretRoleCard: "Rôle Secret",
   flipCardHint: "Vous pouvez retourner une carte pour découvrir les pouvoirs de votre rôle.",
+  previousGames: "Parties Précédentes",
+  backToMain: "Retour au menu principal",
   recentGamesTitle: "Parties Récentes",
   recentGamesSubtitle: "Reprenez les parties en cours ou consultez les archives.",
   noRecentGames: "Aucune partie récente enregistrée.",

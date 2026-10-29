@@ -324,6 +324,8 @@ export default {
   narratorHandoffKicker: "ختم الراوي",
   secretRoleCard: "دور سري",
   flipCardHint: "يمكنك قلب البطاقة لمعرفة قدرات دورك.",
+  previousGames: "الألعاب السابقة",
+  backToMain: "العودة إلى القائمة الرئيسية",
   recentGamesTitle: "الألعاب الأخيرة",
   recentGamesSubtitle: "استأنف الألعاب الجارية أو راجع سجلات القرية.",
   noRecentGames: "لا توجد ألعاب حديثة مسجلة.",
