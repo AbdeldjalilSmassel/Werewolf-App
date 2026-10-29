@@ -248,7 +248,7 @@ export default function NightOrderTimeline({
   nightNumber = null,
 }) {
   const { colors } = useTheme();
-  const { t, isRTL } = useI18n();
+  const { t, localize, isRTL } = useI18n();
   const type = getTypography(isRTL);
 
   // 1. Determine current night number
