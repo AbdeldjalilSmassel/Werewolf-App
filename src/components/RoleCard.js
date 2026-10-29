@@ -9,6 +9,7 @@ import {
   Animated,
   Easing,
   AccessibilityInfo,
+  Platform,
 } from "react-native";
 import { getTypography, gothicElevation } from "../theme";
 import GothicIcon from "./GothicIcon";
@@ -656,18 +657,22 @@ function RoleCard({
     const frontRotateY = flipAnim.interpolate({
       inputRange: [0, 1],
       outputRange: ["0deg", "180deg"],
+      extrapolate: "clamp",
     });
     const backRotateY = flipAnim.interpolate({
       inputRange: [0, 1],
-      outputRange: ["-180deg", "0deg"],
+      outputRange: ["180deg", "0deg"],
+      extrapolate: "clamp",
     });
     const frontOpacity = flipAnim.interpolate({
       inputRange: [0, 0.49, 0.5, 1],
       outputRange: [1, 1, 0, 0],
+      extrapolate: "clamp",
     });
     const backOpacity = flipAnim.interpolate({
       inputRange: [0, 0.5, 0.51, 1],
       outputRange: [0, 0, 1, 1],
+      extrapolate: "clamp",
     });
 
     return (
@@ -699,6 +704,7 @@ function RoleCard({
                 backgroundColor: "#0E1323",
                 opacity: frontOpacity,
                 transform: [{ perspective: 1000 }, { rotateY: frontRotateY }],
+                zIndex: isFlipped ? 0 : 2,
               },
               glowStyle,
             ]}
@@ -729,6 +735,7 @@ function RoleCard({
                 backgroundColor: isWerewolf ? "#110B10" : "#0B0F1C",
                 opacity: backOpacity,
                 transform: [{ perspective: 1000 }, { rotateY: backRotateY }],
+                zIndex: isFlipped ? 2 : 0,
               },
               glowStyle,
             ]}
@@ -897,10 +904,10 @@ const styles = StyleSheet.create({
   flipFaceContainer: {
     ...StyleSheet.absoluteFillObject,
     overflow: "hidden",
-    backfaceVisibility: "hidden",
+    backfaceVisibility: Platform.OS === "ios" ? "hidden" : "visible",
   },
   flipFaceBack: {
-    zIndex: 2,
+
   },
   cardContainer: {
     position: "relative",
