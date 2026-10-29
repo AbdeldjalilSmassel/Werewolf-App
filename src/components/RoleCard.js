@@ -930,8 +930,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   artworkImage: {
-    width: "100%",
-    height: "100%",
+    ...StyleSheet.absoluteFillObject,
   },
   disabledOverlay: {
     ...StyleSheet.absoluteFillObject,
