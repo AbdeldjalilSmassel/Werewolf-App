@@ -197,6 +197,17 @@ export default function MainScreen({ navigation }) {
             style={styles.heroAction}
           />
 
+          <GameButton
+            label={(t("previousGames") || "Previous Games").toUpperCase()}
+            icon="scroll"
+            onPress={() => navigation.navigate("PreviousGames")}
+            variant="gold"
+            size="medium"
+            hasOrnaments={false}
+            style={styles.previousGamesAction}
+            testID="main-previous-games-button"
+          />
+
           <View
             style={[
               styles.secondaryRow,
@@ -646,6 +657,9 @@ const styles = StyleSheet.create({
     marginTop: spacing.lg,
   },
   heroAction: {
+    width: "100%",
+  },
+  previousGamesAction: {
     width: "100%",
   },
   secondaryRow: {
