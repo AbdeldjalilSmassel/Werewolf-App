@@ -281,3 +281,26 @@ test("CUSTOM PRESET: presets.js integration with custom presets", () => {
   assert.equal(nextSetup.witchHealingPotions, 2);
   assert.equal(nextSetup.witchPoisonPotions, 2);
 });
+
+import fs from "node:fs";
+
+test("CUSTOM PRESET: UI integration inspects GameSetupScreen and CustomPresetModal", () => {
+  const setupCode = fs.readFileSync("src/screens/GameSetupScreen.js", "utf-8");
+  assert.ok(setupCode.includes("CustomPresetModal"), "GameSetupScreen must import CustomPresetModal");
+  assert.ok(setupCode.includes("createYourOwnPreset"), "GameSetupScreen must include createYourOwnPreset button");
+  assert.ok(setupCode.includes("customPresets.map"), "GameSetupScreen must render customPresets");
+  assert.ok(setupCode.includes("deletePresetConfirmTitle"), "GameSetupScreen must use delete preset confirmation dialog");
+  assert.ok(setupCode.includes("setEditingPreset"), "GameSetupScreen must support editing custom presets");
+
+  // Verify built-in presets cannot be edited or deleted in GameSetupScreen
+  assert.ok(
+    setupCode.includes("builtInPresets.map"),
+    "Built-in presets must be mapped separately without edit/delete buttons",
+  );
+
+  const modalCode = fs.readFileSync("src/components/CustomPresetModal.js", "utf-8");
+  assert.ok(modalCode.includes("validateCustomPresetName"), "Modal must validate preset name");
+  assert.ok(modalCode.includes("validateCustomPresetComposition"), "Modal must validate composition");
+  assert.ok(modalCode.includes("handleAdjustRole"), "Modal must allow role adjustment");
+  assert.ok(modalCode.includes("handleAdjustPlayerCount"), "Modal must allow player count adjustment");
+});

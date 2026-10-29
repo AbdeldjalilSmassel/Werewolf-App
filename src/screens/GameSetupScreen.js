@@ -44,6 +44,8 @@ import IconButton from "../components/IconButton";
 import RoleQuantityRow from "../components/RoleQuantityRow";
 import RoleInfoModal from "../components/RoleInfoModal";
 import ConfirmDialog from "../components/ConfirmDialog";
+import CustomPresetModal from "../components/CustomPresetModal";
+import { GAME_PRESETS } from "../game/presets";
 
 function errorKeyFor(code) {
   switch (code) {
@@ -406,6 +408,25 @@ export default function GameSetupScreen({ navigation }) {
             accent="gold"
             isRTL={isRTL}
           />
+
+          {/* Create Preset Button */}
+          <View
+            style={[
+              styles.presetHeaderRow,
+              { flexDirection: isRTL ? "row-reverse" : "row" },
+            ]}
+          >
+            <GameButton
+              label={`+ ${t("createYourOwnPreset")}`}
+              onPress={() => {
+                setEditingPreset(null);
+                setCustomModalVisible(true);
+              }}
+              variant="secondary"
+              size="compact"
+            />
+          </View>
+
           <View
             style={[
               styles.presetContainer,
@@ -448,7 +469,8 @@ export default function GameSetupScreen({ navigation }) {
               </Text>
             </Pressable>
 
-            {allPresets.map((preset) => {
+            {/* Built-in Presets (Protected from edit and delete) */}
+            {builtInPresets.map((preset) => {
               const isSelected = setup.selectedPresetId === preset.id;
               return (
                 <Pressable
@@ -475,6 +497,73 @@ export default function GameSetupScreen({ navigation }) {
                     {preset.playerCount} {t("players")}
                   </Text>
                 </Pressable>
+              );
+            })}
+
+            {/* User Custom Presets (With Edit & Delete options) */}
+            {customPresets.map((preset) => {
+              const isSelected = setup.selectedPresetId === preset.id;
+              return (
+                <View
+                  key={preset.id}
+                  style={[
+                    styles.customPresetCard,
+                    {
+                      backgroundColor: isSelected ? "#231C11" : colors.surface,
+                      borderColor: isSelected ? colors.primary : colors.border,
+                      flexDirection: isRTL ? "row-reverse" : "row",
+                    },
+                  ]}
+                >
+                  <Pressable
+                    onPress={() => applyPreset(preset.id)}
+                    style={styles.customPresetTouch}
+                  >
+                    <Text
+                      style={[
+                        styles.presetTitle,
+                        type.body,
+                        {
+                          color: isSelected ? "#FDE68A" : colors.textPrimary,
+                          fontWeight: "800",
+                          textAlign: isRTL ? "right" : "left",
+                        },
+                      ]}
+                      numberOfLines={1}
+                    >
+                      {preset.name} ({preset.playerCount}p)
+                    </Text>
+                  </Pressable>
+                  <View
+                    style={[
+                      styles.presetActionButtons,
+                      { flexDirection: isRTL ? "row-reverse" : "row" },
+                    ]}
+                  >
+                    <Pressable
+                      onPress={() => {
+                        setEditingPreset(preset);
+                        setCustomModalVisible(true);
+                      }}
+                      hitSlop={8}
+                      style={styles.presetMiniBtn}
+                    >
+                      <Text style={styles.presetMiniBtnText}>✎</Text>
+                    </Pressable>
+                    <Pressable
+                      onPress={() => setPresetToDelete(preset)}
+                      hitSlop={8}
+                      style={[
+                        styles.presetMiniBtn,
+                        { borderColor: "rgba(224, 79, 75, 0.45)" },
+                      ]}
+                    >
+                      <Text style={[styles.presetMiniBtnText, { color: "#F08C89" }]}>
+                        ✕
+                      </Text>
+                    </Pressable>
+                  </View>
+                </View>
               );
             })}
           </View>
@@ -969,6 +1058,40 @@ export default function GameSetupScreen({ navigation }) {
         }}
         onCancel={() => setLeaveVisible(false)}
       />
+      <ConfirmDialog
+        visible={Boolean(presetToDelete)}
+        title={t("deletePresetConfirmTitle")}
+        body={t("deletePresetConfirmBody")}
+        confirmLabel={t("deletePreset")}
+        cancelLabel={t("cancel")}
+        destructive={true}
+        onConfirm={async () => {
+          if (presetToDelete) {
+            const toDeleteId = presetToDelete.id;
+            setPresetToDelete(null);
+            await deleteCustomPreset(toDeleteId);
+            if (setup.selectedPresetId === toDeleteId) {
+              applyPreset("custom");
+            }
+          }
+        }}
+        onCancel={() => setPresetToDelete(null)}
+      />
+      <CustomPresetModal
+        visible={customModalVisible}
+        preset={editingPreset}
+        existingPresets={customPresets}
+        onSave={async (presetData) => {
+          const saved = await saveCustomPreset(presetData);
+          if (saved?.id) {
+            applyPreset(saved.id);
+          }
+        }}
+        onClose={() => {
+          setCustomModalVisible(false);
+          setEditingPreset(null);
+        }}
+      />
     </ScreenContainer>
   );
 }
@@ -1044,6 +1167,41 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     alignItems: "center",
     justifyContent: "center",
+  },
+  presetHeaderRow: {
+    marginBottom: spacing.xs + 2,
+  },
+  customPresetCard: {
+    borderRadius: radii.md,
+    borderWidth: 1.5,
+    minHeight: 44,
+    alignItems: "center",
+    paddingLeft: spacing.sm + 4,
+    paddingRight: spacing.xs,
+    paddingVertical: 4,
+    gap: 8,
+  },
+  customPresetTouch: {
+    justifyContent: "center",
+  },
+  presetActionButtons: {
+    alignItems: "center",
+    gap: 4,
+  },
+  presetMiniBtn: {
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    borderWidth: 1,
+    borderColor: "#967341",
+    backgroundColor: "#1B1710",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  presetMiniBtnText: {
+    color: "#FDE68A",
+    fontSize: 12,
+    fontWeight: "700",
   },
   presetContainer: {
     flexDirection: "row",
