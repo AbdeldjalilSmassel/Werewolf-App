@@ -54,11 +54,14 @@ export function createInitialGameState({ assignments = [], setup = {} }) {
     id: a.playerId || `player-${idx + 1}`,
     name: a.playerName || `Player ${idx + 1}`,
     roleId: a.roleId,
-    team: getPlayerTeam(a),
+    team: a.team || getPlayerTeam(a),
     alive: a.alive !== false,
-    deathReason: null,
-    deathPhase: null,
-    deathRound: null,
+    deathReason: a.deathReason || null,
+    deathPhase: a.deathPhase || null,
+    deathRound: a.deathRound || null,
+    infected: Boolean(a.infected),
+    secondaryRoleId: a.secondaryRoleId || (a.infected ? "werewolf" : null),
+    roles: a.roles || (a.infected ? [a.roleId, "werewolf"] : [a.roleId]),
   }));
 
   return {
@@ -472,6 +475,8 @@ export function submitNightAction(state, payload = {}) {
         if (targetPlayer) {
           targetPlayer.infected = true;
           targetPlayer.team = TEAMS.WEREWOLF;
+          targetPlayer.secondaryRoleId = "werewolf";
+          targetPlayer.roles = Array.from(new Set([targetPlayer.roleId, "werewolf"]));
           nextState.roleState.fatherWolf.infectionUsed = true;
           nextState.roleState.fatherWolf.infectedPlayerId = payload.targetId;
           nextState.pendingNightActions.fatherWolfChoice = "infect";
@@ -1248,6 +1253,8 @@ export function submitPassPlayNightAction(state, playerId, payload = {}, options
       if (targetPlayer && getActualTeam(targetPlayer) !== TEAMS.WEREWOLF) {
         targetPlayer.infected = true;
         targetPlayer.team = TEAMS.WEREWOLF;
+        targetPlayer.secondaryRoleId = "werewolf";
+        targetPlayer.roles = Array.from(new Set([targetPlayer.roleId, "werewolf"]));
         nextState.roleState.fatherWolf.infectionUsed = true;
         nextState.roleState.fatherWolf.infectedPlayerId = targetPlayer.id;
         nextState.pendingNightActions.fatherWolfChoice = "infect";

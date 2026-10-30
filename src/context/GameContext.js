@@ -39,7 +39,8 @@ import {
   resolveMayorElection,
   proceedFromMayorElection,
 } from "../game/engine/GameEngine.js";
-import { GAME_MODES, GAME_PHASES } from "../game/engine/constants.js";
+import { GAME_MODES, GAME_PHASES, TEAMS } from "../game/engine/constants.js";
+import { getPlayerTeam } from "../game/engine/roleRegistry.js";
 import { checkWinCondition } from "../game/engine/WinCondition.js";
 import gameStorageService, { generateSessionId } from "../services/GameStorageService.js";
 import customPresetService from "../services/CustomPresetService.js";
@@ -240,13 +241,22 @@ export function GameProvider({ children }) {
     if (!nextState || !nextState.players) return;
     setAssignments((prev) => {
       if (!prev) return prev;
-      const deadSet = new Set(
-        nextState.players.filter((p) => !p.alive).map((p) => p.id),
-      );
-      return prev.map((a) => ({
-        ...a,
-        alive: !deadSet.has(a.playerId),
-      }));
+      const playerMap = new Map(nextState.players.map((p) => [p.id, p]));
+      return prev.map((a) => {
+        const p = playerMap.get(a.playerId);
+        if (!p) return a;
+        return {
+          ...a,
+          alive: p.alive !== false,
+          infected: Boolean(p.infected),
+          team: p.team || a.team,
+          secondaryRoleId: p.secondaryRoleId || (p.infected ? "werewolf" : null),
+          roles: p.roles || (p.infected ? [a.roleId, "werewolf"] : [a.roleId]),
+          deathReason: p.deathReason || null,
+          deathPhase: p.deathPhase || null,
+          deathRound: p.deathRound || null,
+        };
+      });
     });
   }, []);
 
@@ -610,6 +620,11 @@ export function GameProvider({ children }) {
           : "",
         revealed: false,
         alive: true,
+        infected: false,
+        team: getPlayerTeam({ roleId }),
+        secondaryRoleId: null,
+        roles: [roleId],
+        deathReason: null,
       })),
     );
     setAbilityState(pool.map((roleId) => createAbilityState(roleId, setup)));
@@ -646,6 +661,11 @@ export function GameProvider({ children }) {
           playerName: (setup.playerNames[index] || `Player ${index + 1}`).trim(),
           revealed: false,
           alive: true,
+          infected: false,
+          team: getPlayerTeam({ roleId }),
+          secondaryRoleId: null,
+          roles: [roleId],
+          deathReason: null,
         })),
       );
       setAbilityState(
@@ -723,7 +743,13 @@ export function GameProvider({ children }) {
       if (!prev) return prev;
       return prev.map((assignment) =>
         assignment.playerId === playerId
-          ? { ...assignment, alive }
+          ? {
+              ...assignment,
+              alive,
+              deathReason: alive ? null : (assignment.deathReason || "narrator_mark"),
+              deathPhase: alive ? null : assignment.deathPhase,
+              deathRound: alive ? null : assignment.deathRound,
+            }
           : assignment,
       );
     });
@@ -732,7 +758,15 @@ export function GameProvider({ children }) {
       const next = {
         ...prev,
         players: prev.players.map((p) =>
-          p.id === playerId ? { ...p, alive } : p,
+          p.id === playerId
+            ? {
+                ...p,
+                alive,
+                deathReason: alive ? null : (p.deathReason || "narrator_mark"),
+                deathPhase: alive ? null : p.deathPhase,
+                deathRound: alive ? null : p.deathRound,
+              }
+            : p,
         ),
       };
       const win = checkWinCondition(next);
@@ -743,6 +777,14 @@ export function GameProvider({ children }) {
           gameOver: true,
           winner: win.winner,
           winReason: win.reason,
+        };
+      } else if (prev.gameOver) {
+        return {
+          ...next,
+          phase: prev.nightNumber > 0 ? GAME_PHASES.DAYBREAK : GAME_PHASES.SETUP,
+          gameOver: false,
+          winner: null,
+          winReason: null,
         };
       }
       return next;
