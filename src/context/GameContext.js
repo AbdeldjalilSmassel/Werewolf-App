@@ -212,7 +212,23 @@ export function GameProvider({ children }) {
     if (savedSession.setup) {
       setSetup(savedSession.setup);
     }
-    setAssignments(savedSession.assignments || null);
+    const normalizedAssignments = savedSession.assignments
+      ? savedSession.assignments.map((a) => {
+          const infected = Boolean(a.infected || a.secondaryRoleId === "werewolf");
+          return {
+            ...a,
+            alive: a.alive !== false,
+            infected,
+            team: a.team || (infected ? TEAMS.WEREWOLF : getPlayerTeam({ roleId: a.roleId })),
+            secondaryRoleId: a.secondaryRoleId || (infected ? "werewolf" : null),
+            roles: a.roles || (infected ? [a.roleId, "werewolf"] : [a.roleId]),
+            deathReason: a.deathReason || null,
+            deathPhase: a.deathPhase || null,
+            deathRound: a.deathRound || null,
+          };
+        })
+      : null;
+    setAssignments(normalizedAssignments);
     setAbilityState(savedSession.abilityState || null);
     setSecretWordState(savedSession.secretWord || "");
     setCurrentPlayerIndex(
@@ -225,7 +241,28 @@ export function GameProvider({ children }) {
         ? savedSession.narratorHandoffConfirmed
         : true,
     );
-    setGameState(savedSession.gameState || null);
+    if (savedSession.gameState) {
+      const normalizedGameState = {
+        ...savedSession.gameState,
+        players: (savedSession.gameState.players || []).map((p) => {
+          const infected = Boolean(p.infected || p.secondaryRoleId === "werewolf");
+          return {
+            ...p,
+            alive: p.alive !== false,
+            infected,
+            team: p.team || (infected ? TEAMS.WEREWOLF : getPlayerTeam(p)),
+            secondaryRoleId: p.secondaryRoleId || (infected ? "werewolf" : null),
+            roles: p.roles || (infected ? [p.roleId, "werewolf"] : [p.roleId]),
+            deathReason: p.deathReason || null,
+            deathPhase: p.deathPhase || null,
+            deathRound: p.deathRound || null,
+          };
+        }),
+      };
+      setGameState(normalizedGameState);
+    } else {
+      setGameState(null);
+    }
     return true;
   }, []);
 

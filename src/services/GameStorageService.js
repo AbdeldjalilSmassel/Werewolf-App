@@ -103,7 +103,19 @@ export class GameStorageService {
       updatedAt,
       status,
       setup: snapshot.setup || null,
-      assignments: snapshot.assignments || null,
+      assignments: snapshot.assignments
+        ? snapshot.assignments.map((a) => ({
+            ...a,
+            alive: a.alive !== false,
+            infected: Boolean(a.infected || a.secondaryRoleId === "werewolf"),
+            team: a.team || (a.infected ? "werewolf" : a.team),
+            secondaryRoleId: a.secondaryRoleId || (a.infected ? "werewolf" : null),
+            roles: a.roles || (a.infected ? [a.roleId, "werewolf"] : [a.roleId]),
+            deathReason: a.deathReason || null,
+            deathPhase: a.deathPhase || null,
+            deathRound: a.deathRound || null,
+          }))
+        : null,
       abilityState: snapshot.abilityState || null,
       secretWord: snapshot.secretWord || "",
       currentPlayerIndex:
@@ -111,7 +123,22 @@ export class GameStorageService {
           ? snapshot.currentPlayerIndex
           : 0,
       narratorHandoffConfirmed: Boolean(snapshot.narratorHandoffConfirmed),
-      gameState: snapshot.gameState || null,
+      gameState: snapshot.gameState
+        ? {
+            ...snapshot.gameState,
+            players: (snapshot.gameState.players || []).map((p) => ({
+              ...p,
+              alive: p.alive !== false,
+              infected: Boolean(p.infected || p.secondaryRoleId === "werewolf"),
+              team: p.team || (p.infected ? "werewolf" : p.team),
+              secondaryRoleId: p.secondaryRoleId || (p.infected ? "werewolf" : null),
+              roles: p.roles || (p.infected ? [p.roleId, "werewolf"] : [p.roleId]),
+              deathReason: p.deathReason || null,
+              deathPhase: p.deathPhase || null,
+              deathRound: p.deathRound || null,
+            })),
+          }
+        : null,
       summary,
     };
 
