@@ -7,6 +7,7 @@ import "./test-previous-games-flow.mjs";
 import "./test-custom-presets.mjs";
 import "./test-night-order.mjs";
 import "./test-narrator-flow.mjs";
+import "./test-narrator-roster-sync.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
