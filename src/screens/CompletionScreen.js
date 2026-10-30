@@ -10,6 +10,7 @@ import {
 } from "../theme";
 import { useI18n } from "../i18n";
 import { useGame } from "../context/GameContext";
+import { isNightInProgress, isNightResolved } from "../game/engine/GameEngine.js";
 import {
   REVEAL_DESTINATIONS,
   canAccessNarratorHall,
@@ -89,7 +90,42 @@ export default function CompletionScreen({ navigation }) {
         })
         .catch(() => {});
     }
-    return () => {
+    // Determine Night state for Narrator Hall primary action
+  const nightStarted = Boolean(gameState && gameState.nightNumber > 0);
+  const nightInProgress = isNightInProgress(gameState);
+  const nightResolved = isNightResolved(gameState);
+
+  let nightButtonLabel = t("beginNightOne") || "Begin Night 1";
+  let nightButtonIcon = "moon";
+  let handleNightAction = () => {
+    if (!gameState) {
+      initGameplay();
+    }
+    engineStartNight();
+    navigation.navigate("Gameplay");
+  };
+
+  if (gameState?.gameOver) {
+    nightButtonLabel = t("viewGameOver") || "View Game Over";
+    handleNightAction = () => navigation.navigate("Gameplay");
+  } else if (nightInProgress) {
+    nightButtonLabel =
+      t("resumeNightN", { night: gameState.nightNumber }) ||
+      `Resume Night ${gameState.nightNumber}`;
+    nightButtonIcon = "play";
+    handleNightAction = () => navigation.navigate("Gameplay");
+  } else if (nightResolved) {
+    nightButtonLabel =
+      t("startNightN", { night: gameState.nightNumber + 1 }) ||
+      `Start Night ${gameState.nightNumber + 1}`;
+    nightButtonIcon = "moon";
+    handleNightAction = () => {
+      engineStartNight();
+      navigation.navigate("Gameplay");
+    };
+  }
+
+  return () => {
       mounted = false;
     };
   }, [getRecentGameSessions]);
@@ -347,6 +383,41 @@ export default function CompletionScreen({ navigation }) {
 
   const aliveAssignments = (assignments || []).filter((assignment) => assignment.alive);
   const deadAssignments = (assignments || []).filter((assignment) => !assignment.alive);
+
+  // Determine Night state for Narrator Hall primary action
+  const nightStarted = Boolean(gameState && gameState.nightNumber > 0);
+  const nightInProgress = isNightInProgress(gameState);
+  const nightResolved = isNightResolved(gameState);
+
+  let nightButtonLabel = t("beginNightOne") || "Begin Night 1";
+  let nightButtonIcon = "moon";
+  let handleNightAction = () => {
+    if (!gameState) {
+      initGameplay();
+    }
+    engineStartNight();
+    navigation.navigate("Gameplay");
+  };
+
+  if (gameState?.gameOver) {
+    nightButtonLabel = t("viewGameOver") || "View Game Over";
+    handleNightAction = () => navigation.navigate("Gameplay");
+  } else if (nightInProgress) {
+    nightButtonLabel =
+      t("resumeNightN", { night: gameState.nightNumber }) ||
+      `Resume Night ${gameState.nightNumber}`;
+    nightButtonIcon = "play";
+    handleNightAction = () => navigation.navigate("Gameplay");
+  } else if (nightResolved) {
+    nightButtonLabel =
+      t("startNightN", { night: gameState.nightNumber + 1 }) ||
+      `Start Night ${gameState.nightNumber + 1}`;
+    nightButtonIcon = "moon";
+    handleNightAction = () => {
+      engineStartNight();
+      navigation.navigate("Gameplay");
+    };
+  }
 
   if (!canViewNarratorHall) {
     return <ScreenContainer style={styles.container} phase="night" />;
@@ -718,6 +789,33 @@ const styles = StyleSheet.create({
   },
   recentActionButton: {
     minWidth: 110,
+  },
+  nightResultsBox: {
+    width: "100%",
+    borderWidth: gothicBorders.beveled,
+    borderRadius: gothicBorders.radii.subtle,
+    padding: spacing.md,
+    marginTop: spacing.md,
+    marginBottom: spacing.xs,
+    gap: spacing.xs,
+  },
+  nightResultsHeader: {
+    alignItems: "center",
+    gap: spacing.xs,
+    marginBottom: 4,
+  },
+  nightResultsTitle: {
+    fontSize: 15,
+    fontWeight: "900",
+    letterSpacing: 1.2,
+  },
+  deathsList: {
+    gap: 4,
+    marginTop: 2,
+  },
+  deathItemText: {
+    fontSize: 14,
+    lineHeight: 20,
   },
   headerCard: {
     padding: spacing.xl,
