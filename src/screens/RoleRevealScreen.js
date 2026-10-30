@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   View,
   Text,
@@ -103,7 +103,7 @@ export default function RoleRevealScreen({ navigation }) {
   const isWerewolfFaction =
     role?.category === "werewolf" || role?.category === "werewolves";
 
-  const handleReveal = () => {
+  const handleReveal = useCallback(() => {
     if (phase !== PHASE.NAME_ENTRY || actionLockRef.current) return;
     const trimmed = name.trim();
     if (!trimmed) {
@@ -121,9 +121,9 @@ export default function RoleRevealScreen({ navigation }) {
     markCurrentPlayerRevealed();
     setPhase(PHASE.REVEALED);
     actionLockRef.current = false;
-  };
+  }, [phase, name, isPlayerNameTaken, recordCurrentPlayerName, markCurrentPlayerRevealed]);
 
-  const handleHide = () => {
+  const handleHide = useCallback(() => {
     if (phase !== PHASE.REVEALED || actionLockRef.current) return;
     actionLockRef.current = true;
     const nextIndex = currentPlayerIndex + 1;
@@ -141,27 +141,27 @@ export default function RoleRevealScreen({ navigation }) {
       setPhase(PHASE.HIDDEN);
     }
     advanceToNextPlayer();
-  };
+  }, [phase, currentPlayerIndex, assignments, advanceToNextPlayer]);
 
-  const handleReadyReveal = () => {
+  const handleReadyReveal = useCallback(() => {
     if (phase !== PHASE.READY_TO_REVEAL || actionLockRef.current) return;
     actionLockRef.current = true;
     markCurrentPlayerRevealed();
     setPhase(PHASE.REVEALED);
     actionLockRef.current = false;
-  };
+  }, [phase, markCurrentPlayerRevealed]);
 
-  const handleRestart = () => {
+  const handleRestart = useCallback(() => {
     setRestartVisible(false);
     resetGame();
     navigation.replace("DistributionConfirmation");
-  };
+  }, [resetGame, navigation]);
 
-  const handleLeave = () => {
+  const handleLeave = useCallback(() => {
     setLeaveVisible(false);
     resetSetup();
     navigation.reset({ index: 0, routes: [{ name: "Main" }] });
-  };
+  }, [resetSetup, navigation]);
 
   const backdropPhase =
     phase === PHASE.REVEALED

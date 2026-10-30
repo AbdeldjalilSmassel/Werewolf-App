@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { memo, useCallback, useState } from "react";
 import {
   View,
   Text,
@@ -27,7 +27,7 @@ import GothicIcon from "../components/GothicIcon";
 const WOLF_CLIFF_HERO = require("../../assets/cards/werewolf.jpg");
 const WEREWOLF_CREST = require("../../assets/werewolf-crest.png");
 
-function OptionChip({ label, active, onPress }) {
+const OptionChip = memo(function OptionChip({ label, active, onPress }) {
   const { colors } = useTheme();
   const { isRTL } = useI18n();
   const type = getTypography(isRTL);
@@ -60,7 +60,7 @@ function OptionChip({ label, active, onPress }) {
       </View>
     </Pressable>
   );
-}
+});
 
 export default function MainScreen({ navigation }) {
   const { colors, theme, setTheme } = useTheme();
@@ -69,10 +69,10 @@ export default function MainScreen({ navigation }) {
   const { resetSetup } = useGame();
   const [settingsVisible, setSettingsVisible] = useState(false);
 
-  const handleNewGame = () => {
+  const handleNewGame = useCallback(() => {
     resetSetup();
     navigation.navigate("GameSetup");
-  };
+  }, [resetSetup, navigation]);
 
   return (
     <ScreenContainer style={styles.container}>
