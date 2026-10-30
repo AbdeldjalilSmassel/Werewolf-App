@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { memo, useCallback, useRef, useState } from "react";
 import {
   View,
   Text,
@@ -25,6 +25,81 @@ import GameButton from "../../components/GameButton";
 import GothicCard from "../../components/GothicCard";
 import RoleCard from "../../components/RoleCard";
 import GothicIcon from "../../components/GothicIcon";
+
+const SelectablePlayerRow = memo(function SelectablePlayerRow({
+  id,
+  name,
+  subtitle,
+  iconName = "villager",
+  selected = false,
+  disabled = false,
+  badgeText,
+  badgeIcon,
+  variant = "crimson",
+  colors,
+  type,
+  isRTL,
+  onPress,
+}) {
+  const isCrimson = variant === "crimson";
+  const activeColor = isCrimson ? colors.danger : colors.primary;
+  const activeBg = isCrimson
+    ? (colors.selectedCrimsonSurface || colors.surfaceElevated)
+    : (colors.selectedSurface || colors.surfaceElevated);
+
+  const handlePress = useCallback(() => {
+    if (!disabled && onPress) {
+      onPress(id);
+    }
+  }, [disabled, onPress, id]);
+
+  return (
+    <Pressable
+      key={id}
+      disabled={disabled}
+      onPress={handlePress}
+      style={[
+        styles.playerCard,
+        {
+          backgroundColor: selected ? activeBg : colors.surfaceVariant,
+          borderColor: selected ? activeColor : colors.border,
+          opacity: disabled ? 0.4 : 1,
+          flexDirection: isRTL ? "row-reverse" : "row",
+        },
+      ]}
+    >
+      <GothicIcon
+        name={iconName}
+        size={20}
+        color={selected ? activeColor : colors.textSecondary}
+      />
+      <Text
+        style={[
+          styles.playerName,
+          type.body,
+          {
+            color: selected ? activeColor : colors.textPrimary,
+            textAlign: isRTL ? "right" : "left",
+          },
+        ]}
+      >
+        {name} {subtitle ? subtitle : ""}
+      </Text>
+      {selected && (
+        <View style={styles.selectedIndicatorRow}>
+          {badgeIcon && (
+            <GothicIcon name={badgeIcon} size={16} color={activeColor} />
+          )}
+          {badgeText && (
+            <Text style={[type.caption, { color: activeColor, fontWeight: "900" }]}>
+              {badgeText}
+            </Text>
+          )}
+        </View>
+      )}
+    </Pressable>
+  );
+});
 
 export default function NightActionView({
   gameState,
@@ -84,96 +159,124 @@ export default function NightActionView({
   const [foxModalResult, setFoxModalResult] = useState(null);
   const [errorMsg, setErrorMsg] = useState(null);
 
-  // Notify parent of draft updates
-  const notifyDraft = (patch) => {
+  const draftStateRef = useRef({
+    selectedTargetId,
+    cupidSelection,
+    foxSelection,
+    wolfActionChoice,
+    witchHeal,
+    witchPoisonId,
+  });
+
+  draftStateRef.current = {
+    selectedTargetId,
+    cupidSelection,
+    foxSelection,
+    wolfActionChoice,
+    witchHeal,
+    witchPoisonId,
+  };
+
+  // Notify parent of draft updates (decoupled onto microtask for instant touch feedback)
+  const notifyDraft = useCallback((patch) => {
     if (!onDraftChange) return;
     const nextDraft = {
-      selectedTargetId,
-      cupidSelection,
-      foxSelection,
-      wolfActionChoice,
-      witchHeal,
-      witchPoisonId,
+      ...draftStateRef.current,
       ...patch,
     };
-    onDraftChange(nextDraft);
-  };
+    draftStateRef.current = nextDraft;
+    Promise.resolve().then(() => {
+      onDraftChange(nextDraft);
+    });
+  }, [onDraftChange]);
 
   // Helper for single player selection
-  const handleSelectTarget = (targetId) => {
+  const handleSelectTarget = useCallback((targetId) => {
     setErrorMsg(null);
-    const nextId = selectedTargetId === targetId ? null : targetId;
-    setSelectedTargetId(nextId);
-    notifyDraft({ selectedTargetId: nextId });
-  };
+    setSelectedTargetId((prev) => {
+      const nextId = prev === targetId ? null : targetId;
+      notifyDraft({ selectedTargetId: nextId });
+      return nextId;
+    });
+  }, [notifyDraft]);
 
   // Switch between Kill and Infect for Werewolves
-  const handleToggleWolfChoice = (choice) => {
-    if (choice === wolfActionChoice) return;
-    setErrorMsg(null);
-    setWolfActionChoice(choice);
-    setSelectedTargetId(null);
-    notifyDraft({ wolfActionChoice: choice, selectedTargetId: null });
-  };
+  const handleToggleWolfChoice = useCallback((choice) => {
+    setWolfActionChoice((prevChoice) => {
+      if (choice === prevChoice) return prevChoice;
+      setErrorMsg(null);
+      setSelectedTargetId(null);
+      notifyDraft({ wolfActionChoice: choice, selectedTargetId: null });
+      return choice;
+    });
+  }, [notifyDraft]);
 
   // Mutually exclusive Witch actions: activating heal clears poison, selecting poison clears heal
-  const handleToggleWitchHeal = () => {
+  const handleToggleWitchHeal = useCallback(() => {
     setErrorMsg(null);
-    const nextHeal = !witchHeal;
-    setWitchHeal(nextHeal);
-    if (nextHeal) {
-      setWitchPoisonId(null);
-      notifyDraft({ witchHeal: true, witchPoisonId: null });
-    } else {
-      notifyDraft({ witchHeal: false });
-    }
-  };
+    setWitchHeal((prevHeal) => {
+      const nextHeal = !prevHeal;
+      if (nextHeal) {
+        setWitchPoisonId(null);
+        notifyDraft({ witchHeal: true, witchPoisonId: null });
+      } else {
+        notifyDraft({ witchHeal: false });
+      }
+      return nextHeal;
+    });
+  }, [notifyDraft]);
 
-  const handleSelectWitchPoison = (targetId) => {
+  const handleSelectWitchPoison = useCallback((targetId) => {
     setErrorMsg(null);
-    const nextPoisonId = witchPoisonId === targetId ? null : targetId;
-    setWitchPoisonId(nextPoisonId);
-    if (nextPoisonId) {
-      setWitchHeal(false);
-      notifyDraft({ witchPoisonId: nextPoisonId, witchHeal: false });
-    } else {
-      notifyDraft({ witchPoisonId: null });
-    }
-  };
+    setWitchPoisonId((prevPoisonId) => {
+      const nextPoisonId = prevPoisonId === targetId ? null : targetId;
+      if (nextPoisonId) {
+        setWitchHeal(false);
+        notifyDraft({ witchPoisonId: nextPoisonId, witchHeal: false });
+      } else {
+        notifyDraft({ witchPoisonId: null });
+      }
+      return nextPoisonId;
+    });
+  }, [notifyDraft]);
 
   // Cupid multi-selection (exactly 2)
-  const toggleCupidPlayer = (playerId) => {
+  const toggleCupidPlayer = useCallback((playerId) => {
     setErrorMsg(null);
-    let next;
-    if (cupidSelection.includes(playerId)) {
-      next = cupidSelection.filter((id) => id !== playerId);
-    } else {
-      if (cupidSelection.length < 2) {
-        next = [...cupidSelection, playerId];
+    setCupidSelection((prev) => {
+      let next;
+      if (prev.includes(playerId)) {
+        next = prev.filter((id) => id !== playerId);
       } else {
-        next = [cupidSelection[1], playerId];
+        if (prev.length < 2) {
+          next = [...prev, playerId];
+        } else {
+          next = [prev[1], playerId];
+        }
       }
-    }
-    setCupidSelection(next);
-    notifyDraft({ cupidSelection: next });
-  };
+      notifyDraft({ cupidSelection: next });
+      return next;
+    });
+  }, [notifyDraft]);
 
   // Fox multi-selection (3 players)
-  const toggleFoxPlayer = (playerId) => {
+  const toggleFoxPlayer = useCallback((playerId) => {
     setErrorMsg(null);
-    let next;
-    if (foxSelection.includes(playerId)) {
-      next = foxSelection.filter((id) => id !== playerId);
-    } else {
-      if (foxSelection.length < 3) {
-        next = [...foxSelection, playerId];
+    setFoxSelection((prev) => {
+      let next;
+      if (prev.includes(playerId)) {
+        next = prev.filter((id) => id !== playerId);
       } else {
-        next = [foxSelection[1], foxSelection[2], playerId];
+        if (prev.length < 3) {
+          next = [...prev, playerId];
+        } else {
+          next = [prev[1], prev[2], playerId];
+        }
       }
-    }
-    setFoxSelection(next);
-    notifyDraft({ foxSelection: next });
-  };
+      notifyDraft({ foxSelection: next });
+      return next;
+    });
+  }, [notifyDraft]);
 
   // Seer investigation submit & reveal modal
   const handleSeerInvestigate = () => {
@@ -682,49 +785,23 @@ export default function NightActionView({
             {livingPlayers
               .filter((p) => (wolfActionChoice === "infect" ? !isPlayerWolfTeam(p) : true))
               .map((p) => {
-                const isSelected = selectedTargetId === p.id;
                 const isWolf = isPlayerWolfTeam(p);
                 return (
-                  <Pressable
+                  <SelectablePlayerRow
                     key={p.id}
-                    onPress={() => handleSelectTarget(p.id)}
-                    style={[
-                      styles.playerCard,
-                      {
-                        backgroundColor: isSelected
-                          ? colors.selectedCrimsonSurface || colors.surfaceElevated
-                          : colors.surfaceVariant,
-                        borderColor: isSelected ? colors.danger : colors.border,
-                        flexDirection: isRTL ? "row-reverse" : "row",
-                      },
-                    ]}
-                  >
-                    <GothicIcon
-                      name={isWolf ? "wolf" : "villager"}
-                      size={20}
-                      color={isSelected ? colors.danger : colors.textSecondary}
-                    />
-                    <Text
-                      style={[
-                        styles.playerName,
-                        type.body,
-                        {
-                          color: isSelected ? colors.danger : colors.textPrimary,
-                          textAlign: isRTL ? "right" : "left",
-                        },
-                      ]}
-                    >
-                      {p.name} {isWolf ? `(${t("werewolf") || "Wolf"})` : ""}
-                    </Text>
-                    {isSelected && (
-                      <View style={styles.selectedIndicatorRow}>
-                        <GothicIcon name="skull" size={16} color={colors.danger} />
-                        <Text style={[type.caption, { color: colors.danger, fontWeight: "900" }]}>
-                          {wolfActionChoice === "infect" ? t("infect") || "INFECT" : t("target") || "TARGET"}
-                        </Text>
-                      </View>
-                    )}
-                  </Pressable>
+                    id={p.id}
+                    name={p.name}
+                    subtitle={isWolf ? `(${t("werewolf") || "Wolf"})` : ""}
+                    iconName={isWolf ? "wolf" : "villager"}
+                    selected={selectedTargetId === p.id}
+                    badgeText={wolfActionChoice === "infect" ? t("infect") || "INFECT" : t("target") || "TARGET"}
+                    badgeIcon="skull"
+                    variant="crimson"
+                    colors={colors}
+                    type={type}
+                    isRTL={isRTL}
+                    onPress={handleSelectTarget}
+                  />
                 );
               })}
           </View>
@@ -896,41 +973,21 @@ export default function NightActionView({
           <View style={styles.playerList}>
             {livingPlayers
               .filter((p) => !currentActionDef.playerIds?.includes(p.id) && getActualTeam(p) !== TEAMS.WEREWOLF)
-              .map((p) => {
-                const isSelected = selectedTargetId === p.id;
-                return (
-                  <Pressable
-                    key={p.id}
-                    onPress={() => handleSelectTarget(p.id)}
-                    style={[
-                      styles.playerCard,
-                      {
-                        backgroundColor: isSelected
-                          ? colors.selectedSurface || colors.surfaceElevated
-                          : colors.surfaceVariant,
-                        borderColor: isSelected ? colors.primary : colors.border,
-                        flexDirection: isRTL ? "row-reverse" : "row",
-                      },
-                    ]}
-                  >
-                    <GothicIcon name="villager" size={20} color={isSelected ? colors.primary : colors.textSecondary} />
-                    <Text
-                      style={[
-                        styles.playerName,
-                        type.body,
-                        { color: isSelected ? colors.primary : colors.textPrimary, textAlign: isRTL ? "right" : "left" },
-                      ]}
-                    >
-                      {p.name}
-                    </Text>
-                    {isSelected && (
-                      <Text style={[type.caption, { color: colors.primary, fontWeight: "900" }]}>
-                        ◈ {t("roleModel") || "ROLE MODEL"}
-                      </Text>
-                    )}
-                  </Pressable>
-                );
-              })}
+              .map((p) => (
+                <SelectablePlayerRow
+                  key={p.id}
+                  id={p.id}
+                  name={p.name}
+                  iconName="villager"
+                  selected={selectedTargetId === p.id}
+                  badgeText={`◈ ${t("roleModel") || "ROLE MODEL"}`}
+                  variant="gold"
+                  colors={colors}
+                  type={type}
+                  isRTL={isRTL}
+                  onPress={handleSelectTarget}
+                />
+              ))}
           </View>
         </View>
       )}
@@ -952,41 +1009,21 @@ export default function NightActionView({
             </Text>
           </View>
           <View style={styles.playerList}>
-            {livingPlayers.map((p) => {
-              const isSelected = foxSelection.includes(p.id);
-              return (
-                <Pressable
-                  key={p.id}
-                  onPress={() => toggleFoxPlayer(p.id)}
-                  style={[
-                    styles.playerCard,
-                    {
-                      backgroundColor: isSelected
-                        ? colors.selectedSurface || colors.surfaceElevated
-                        : colors.surfaceVariant,
-                      borderColor: isSelected ? colors.primary : colors.border,
-                      flexDirection: isRTL ? "row-reverse" : "row",
-                    },
-                  ]}
-                >
-                  <GothicIcon name="villager" size={20} color={isSelected ? colors.primary : colors.textSecondary} />
-                  <Text
-                    style={[
-                      styles.playerName,
-                      type.body,
-                      { color: isSelected ? colors.primary : colors.textPrimary, textAlign: isRTL ? "right" : "left" },
-                    ]}
-                  >
-                    {p.name}
-                  </Text>
-                  {isSelected && (
-                    <Text style={[type.caption, { color: colors.primary, fontWeight: "900" }]}>
-                      ◈ {t("selected") || "SELECTED"}
-                    </Text>
-                  )}
-                </Pressable>
-              );
-            })}
+            {livingPlayers.map((p) => (
+              <SelectablePlayerRow
+                key={p.id}
+                id={p.id}
+                name={p.name}
+                iconName="villager"
+                selected={foxSelection.includes(p.id)}
+                badgeText={`◈ ${t("selected") || "SELECTED"}`}
+                variant="gold"
+                colors={colors}
+                type={type}
+                isRTL={isRTL}
+                onPress={toggleFoxPlayer}
+              />
+            ))}
           </View>
         </View>
       )}
@@ -1004,41 +1041,23 @@ export default function NightActionView({
           </View>
           <View style={styles.playerList}>
             {livingPlayers.map((p) => {
-              const isSelected = selectedTargetId === p.id;
               const isBlocked = lastSilencedId === p.id;
               return (
-                <Pressable
+                <SelectablePlayerRow
                   key={p.id}
+                  id={p.id}
+                  name={p.name}
+                  subtitle={isBlocked ? `(${t("silencedLastNight") || "Silenced Last Night"})` : ""}
+                  iconName="silence"
+                  selected={selectedTargetId === p.id}
                   disabled={isBlocked}
-                  onPress={() => handleSelectTarget(p.id)}
-                  style={[
-                    styles.playerCard,
-                    {
-                      backgroundColor: isSelected
-                        ? colors.selectedCrimsonSurface || colors.surfaceElevated
-                        : colors.surfaceVariant,
-                      borderColor: isSelected ? colors.danger : colors.border,
-                      opacity: isBlocked ? 0.4 : 1,
-                      flexDirection: isRTL ? "row-reverse" : "row",
-                    },
-                  ]}
-                >
-                  <GothicIcon name="silence" size={20} color={isSelected ? colors.danger : colors.textSecondary} />
-                  <Text
-                    style={[
-                      styles.playerName,
-                      type.body,
-                      { color: isSelected ? colors.danger : colors.textPrimary, textAlign: isRTL ? "right" : "left" },
-                    ]}
-                  >
-                    {p.name} {isBlocked ? `(${t("silencedLastNight") || "Silenced Last Night"})` : ""}
-                  </Text>
-                  {isSelected && (
-                    <Text style={[type.caption, { color: colors.danger, fontWeight: "900" }]}>
-                      ◈ {t("silence") || "SILENCE"}
-                    </Text>
-                  )}
-                </Pressable>
+                  badgeText={`◈ ${t("silence") || "SILENCE"}`}
+                  variant="crimson"
+                  colors={colors}
+                  type={type}
+                  isRTL={isRTL}
+                  onPress={handleSelectTarget}
+                />
               );
             })}
           </View>
@@ -1057,41 +1076,21 @@ export default function NightActionView({
             </Text>
           </View>
           <View style={styles.playerList}>
-            {livingPlayers.map((p) => {
-              const isSelected = selectedTargetId === p.id;
-              return (
-                <Pressable
-                  key={p.id}
-                  onPress={() => handleSelectTarget(p.id)}
-                  style={[
-                    styles.playerCard,
-                    {
-                      backgroundColor: isSelected
-                        ? colors.selectedCrimsonSurface || colors.surfaceElevated
-                        : colors.surfaceVariant,
-                      borderColor: isSelected ? colors.danger : colors.border,
-                      flexDirection: isRTL ? "row-reverse" : "row",
-                    },
-                  ]}
-                >
-                  <GothicIcon name="eye" size={20} color={isSelected ? colors.danger : colors.textSecondary} />
-                  <Text
-                    style={[
-                      styles.playerName,
-                      type.body,
-                      { color: isSelected ? colors.danger : colors.textPrimary, textAlign: isRTL ? "right" : "left" },
-                    ]}
-                  >
-                    {p.name}
-                  </Text>
-                  {isSelected && (
-                    <Text style={[type.caption, { color: colors.danger, fontWeight: "900" }]}>
-                      ◈ {t("inspect") || "INSPECT"}
-                    </Text>
-                  )}
-                </Pressable>
-              );
-            })}
+            {livingPlayers.map((p) => (
+              <SelectablePlayerRow
+                key={p.id}
+                id={p.id}
+                name={p.name}
+                iconName="eye"
+                selected={selectedTargetId === p.id}
+                badgeText={`◈ ${t("inspect") || "INSPECT"}`}
+                variant="crimson"
+                colors={colors}
+                type={type}
+                isRTL={isRTL}
+                onPress={handleSelectTarget}
+              />
+            ))}
           </View>
         </View>
       )}
@@ -1109,41 +1108,23 @@ export default function NightActionView({
           </View>
           <View style={styles.playerList}>
             {livingPlayers.map((p) => {
-              const isSelected = selectedTargetId === p.id;
               const isBlocked = lastProtectedId === p.id;
               return (
-                <Pressable
+                <SelectablePlayerRow
                   key={p.id}
+                  id={p.id}
+                  name={p.name}
+                  subtitle={isBlocked ? `(${t("protectedLastNight") || "Protected Last Night"})` : ""}
+                  iconName="shield"
+                  selected={selectedTargetId === p.id}
                   disabled={isBlocked}
-                  onPress={() => handleSelectTarget(p.id)}
-                  style={[
-                    styles.playerCard,
-                    {
-                      backgroundColor: isSelected
-                        ? colors.selectedSurface || colors.surfaceElevated
-                        : colors.surfaceVariant,
-                      borderColor: isSelected ? colors.primary : colors.border,
-                      opacity: isBlocked ? 0.4 : 1,
-                      flexDirection: isRTL ? "row-reverse" : "row",
-                    },
-                  ]}
-                >
-                  <GothicIcon name="shield" size={20} color={isSelected ? colors.primary : colors.textSecondary} />
-                  <Text
-                    style={[
-                      styles.playerName,
-                      type.body,
-                      { color: isSelected ? colors.primary : colors.textPrimary, textAlign: isRTL ? "right" : "left" },
-                    ]}
-                  >
-                    {p.name} {isBlocked ? `(${t("protectedLastNight") || "Protected Last Night"})` : ""}
-                  </Text>
-                  {isSelected && (
-                    <Text style={[type.caption, { color: colors.primary, fontWeight: "900" }]}>
-                      🛡️ {t("protected") || "PROTECTED"}
-                    </Text>
-                  )}
-                </Pressable>
+                  badgeText={`🛡️ ${t("protected") || "PROTECTED"}`}
+                  variant="gold"
+                  colors={colors}
+                  type={type}
+                  isRTL={isRTL}
+                  onPress={handleSelectTarget}
+                />
               );
             })}
           </View>
@@ -1162,41 +1143,21 @@ export default function NightActionView({
             </Text>
           </View>
           <View style={styles.playerList}>
-            {livingPlayers.map((p) => {
-              const isSelected = selectedTargetId === p.id;
-              return (
-                <Pressable
-                  key={p.id}
-                  onPress={() => handleSelectTarget(p.id)}
-                  style={[
-                    styles.playerCard,
-                    {
-                      backgroundColor: isSelected
-                        ? colors.selectedSurface || colors.surfaceElevated
-                        : colors.surfaceVariant,
-                      borderColor: isSelected ? colors.primary : colors.border,
-                      flexDirection: isRTL ? "row-reverse" : "row",
-                    },
-                  ]}
-                >
-                  <GothicIcon name="eye" size={20} color={isSelected ? colors.primary : colors.textSecondary} />
-                  <Text
-                    style={[
-                      styles.playerName,
-                      type.body,
-                      { color: isSelected ? colors.primary : colors.textPrimary, textAlign: isRTL ? "right" : "left" },
-                    ]}
-                  >
-                    {p.name}
-                  </Text>
-                  {isSelected && (
-                    <Text style={[type.caption, { color: colors.primary, fontWeight: "900" }]}>
-                      ◈ {t("investigate") || "INVESTIGATE"}
-                    </Text>
-                  )}
-                </Pressable>
-              );
-            })}
+            {livingPlayers.map((p) => (
+              <SelectablePlayerRow
+                key={p.id}
+                id={p.id}
+                name={p.name}
+                iconName="eye"
+                selected={selectedTargetId === p.id}
+                badgeText={`◈ ${t("investigate") || "INVESTIGATE"}`}
+                variant="gold"
+                colors={colors}
+                type={type}
+                isRTL={isRTL}
+                onPress={handleSelectTarget}
+              />
+            ))}
           </View>
         </View>
       )}
@@ -1213,41 +1174,21 @@ export default function NightActionView({
             </Text>
           </View>
           <View style={styles.playerList}>
-            {livingPlayers.map((p) => {
-              const isSelected = cupidSelection.includes(p.id);
-              return (
-                <Pressable
-                  key={p.id}
-                  onPress={() => toggleCupidPlayer(p.id)}
-                  style={[
-                    styles.playerCard,
-                    {
-                      backgroundColor: isSelected
-                        ? colors.selectedSurface || colors.surfaceElevated
-                        : colors.surfaceVariant,
-                      borderColor: isSelected ? colors.primary : colors.border,
-                      flexDirection: isRTL ? "row-reverse" : "row",
-                    },
-                  ]}
-                >
-                  <GothicIcon name="heart" size={20} color={isSelected ? colors.primary : colors.textSecondary} />
-                  <Text
-                    style={[
-                      styles.playerName,
-                      type.body,
-                      { color: isSelected ? colors.primary : colors.textPrimary, textAlign: isRTL ? "right" : "left" },
-                    ]}
-                  >
-                    {p.name}
-                  </Text>
-                  {isSelected && (
-                    <Text style={[type.caption, { color: colors.primary, fontWeight: "900" }]}>
-                      ❤️ {t("lover") || "LOVER"}
-                    </Text>
-                  )}
-                </Pressable>
-              );
-            })}
+            {livingPlayers.map((p) => (
+              <SelectablePlayerRow
+                key={p.id}
+                id={p.id}
+                name={p.name}
+                iconName="heart"
+                selected={cupidSelection.includes(p.id)}
+                badgeText={`❤️ ${t("lover") || "LOVER"}`}
+                variant="gold"
+                colors={colors}
+                type={type}
+                isRTL={isRTL}
+                onPress={toggleCupidPlayer}
+              />
+            ))}
           </View>
         </View>
       )}
@@ -1264,41 +1205,21 @@ export default function NightActionView({
             </Text>
           </View>
           <View style={styles.playerList}>
-            {livingPlayers.map((p) => {
-              const isSelected = selectedTargetId === p.id;
-              return (
-                <Pressable
-                  key={p.id}
-                  onPress={() => handleSelectTarget(p.id)}
-                  style={[
-                    styles.playerCard,
-                    {
-                      backgroundColor: isSelected
-                        ? colors.selectedSurface || colors.surfaceElevated
-                        : colors.surfaceVariant,
-                      borderColor: isSelected ? colors.primary : colors.border,
-                      flexDirection: isRTL ? "row-reverse" : "row",
-                    },
-                  ]}
-                >
-                  <GothicIcon name="cross" size={20} color={isSelected ? colors.primary : colors.textSecondary} />
-                  <Text
-                    style={[
-                      styles.playerName,
-                      type.body,
-                      { color: isSelected ? colors.primary : colors.textPrimary, textAlign: isRTL ? "right" : "left" },
-                    ]}
-                  >
-                    {p.name}
-                  </Text>
-                  {isSelected && (
-                    <Text style={[type.caption, { color: colors.primary, fontWeight: "900" }]}>
-                      ◈ {t("target") || "TARGET"}
-                    </Text>
-                  )}
-                </Pressable>
-              );
-            })}
+            {livingPlayers.map((p) => (
+              <SelectablePlayerRow
+                key={p.id}
+                id={p.id}
+                name={p.name}
+                iconName="cross"
+                selected={selectedTargetId === p.id}
+                badgeText={`◈ ${t("target") || "TARGET"}`}
+                variant="gold"
+                colors={colors}
+                type={type}
+                isRTL={isRTL}
+                onPress={handleSelectTarget}
+              />
+            ))}
           </View>
         </View>
       )}
@@ -1316,41 +1237,21 @@ export default function NightActionView({
             </Text>
           </View>
           <View style={styles.playerList}>
-            {livingPlayers.map((p) => {
-              const isSelected = selectedTargetId === p.id;
-              return (
-                <Pressable
-                  key={p.id}
-                  onPress={() => handleSelectTarget(p.id)}
-                  style={[
-                    styles.playerCard,
-                    {
-                      backgroundColor: isSelected
-                        ? colors.selectedSurface || colors.surfaceElevated
-                        : colors.surfaceVariant,
-                      borderColor: isSelected ? colors.primary : colors.border,
-                      flexDirection: isRTL ? "row-reverse" : "row",
-                    },
-                  ]}
-                >
-                  <GothicIcon name="target" size={20} color={isSelected ? colors.primary : colors.textSecondary} />
-                  <Text
-                    style={[
-                      styles.playerName,
-                      type.body,
-                      { color: isSelected ? colors.primary : colors.textPrimary, textAlign: isRTL ? "right" : "left" },
-                    ]}
-                  >
-                    {p.name}
-                  </Text>
-                  {isSelected && (
-                    <Text style={[type.caption, { color: colors.primary, fontWeight: "900" }]}>
-                      ◈ {t("target") || "TARGET"}
-                    </Text>
-                  )}
-                </Pressable>
-              );
-            })}
+            {livingPlayers.map((p) => (
+              <SelectablePlayerRow
+                key={p.id}
+                id={p.id}
+                name={p.name}
+                iconName="target"
+                selected={selectedTargetId === p.id}
+                badgeText={`◈ ${t("target") || "TARGET"}`}
+                variant="gold"
+                colors={colors}
+                type={type}
+                isRTL={isRTL}
+                onPress={handleSelectTarget}
+              />
+            ))}
           </View>
         </View>
       )}
