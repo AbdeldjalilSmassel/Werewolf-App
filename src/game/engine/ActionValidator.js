@@ -41,6 +41,12 @@ export function validateNightAction(gameState, currentActionDef, payload = {}) {
   switch (actionType) {
     case ACTION_TYPES.WEREWOLF_KILL: {
       const { targetId } = payload;
+      if (
+        gameState.pendingNightActions?.fatherWolfChoice === "infect" ||
+        gameState.pendingNightActions?.fatherWolfInfectionTarget
+      ) {
+        return { valid: false, error: "Werewolves cannot kill and infect in the same night." };
+      }
       if (!targetId) {
         return { valid: false, error: "Werewolves must choose a target or pass." };
       }
@@ -82,6 +88,9 @@ export function validateNightAction(gameState, currentActionDef, payload = {}) {
 
     case ACTION_TYPES.WITCH_ACT: {
       const { heal, poisonTargetId } = payload;
+      if (heal && poisonTargetId) {
+        return { valid: false, error: "Witch cannot heal and poison in the same night." };
+      }
       const witchState = gameState.roleState?.witch || {};
       const healingRemaining = witchState.healingPotions ?? 1;
       const poisonRemaining = witchState.poisonPotions ?? 1;
@@ -131,6 +140,12 @@ export function validateNightAction(gameState, currentActionDef, payload = {}) {
 
     case ACTION_TYPES.FATHER_WOLF_INFECT: {
       const { targetId } = payload;
+      if (
+        gameState.pendingNightActions?.werewolfTarget &&
+        gameState.pendingNightActions?.fatherWolfChoice !== "infect"
+      ) {
+        return { valid: false, error: "Werewolves cannot kill and infect in the same night." };
+      }
       if (gameState.nightNumber > 2) {
         return { valid: false, error: "Father Wolf can only infect on Night 1 or Night 2." };
       }
@@ -271,6 +286,9 @@ export function validateNightAction(gameState, currentActionDef, payload = {}) {
       } else if (cycleIndex === 2) {
         // Witch
         const { heal, poisonTargetId } = payload;
+        if (heal && poisonTargetId) {
+          return { valid: false, error: "Cannot heal and poison in the same night." };
+        }
         const tfState = gameState.roleState?.threeFaced || {};
         if (heal) {
           if ((tfState.healingPotions ?? 1) <= 0) {

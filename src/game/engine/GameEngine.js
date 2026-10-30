@@ -323,6 +323,8 @@ export function submitNightAction(state, payload = {}) {
     switch (currentAction.actionType) {
       case ACTION_TYPES.WEREWOLF_KILL: {
         nextState.pendingNightActions.werewolfTarget = payload.targetId;
+        nextState.pendingNightActions.fatherWolfChoice = "kill";
+        nextState.pendingNightActions.fatherWolfInfectionTarget = null;
         if (payload.wolfVotes) {
           nextState.pendingNightActions.wolfVotes = [...payload.wolfVotes];
         } else if (payload.targetId) {
@@ -385,7 +387,11 @@ export function submitNightAction(state, payload = {}) {
       }
 
       case ACTION_TYPES.WITCH_ACT: {
+        if (payload.heal && payload.poisonTargetId) {
+          return { success: false, error: "Witch cannot heal and poison in the same night.", state };
+        }
         if (payload.heal) {
+          nextState.pendingNightActions.witchPoisonTarget = null;
           const targetId = nextState.pendingNightActions.werewolfTarget;
           nextState.pendingNightActions.witchHeal = true;
           if (!nextState.pendingNightActions.witchRevivals.some((r) => r.targetId === targetId)) {
@@ -404,7 +410,8 @@ export function submitNightAction(state, payload = {}) {
             };
           }
         }
-        if (payload.poisonTargetId) {
+        else if (payload.poisonTargetId) {
+          nextState.pendingNightActions.witchHeal = false;
           nextState.pendingNightActions.witchPoisonTarget = payload.poisonTargetId;
           nextState.roleState.witch.poisonPotions = Math.max(
             0,
@@ -433,6 +440,7 @@ export function submitNightAction(state, payload = {}) {
           nextState.roleState.fatherWolf.infectionUsed = true;
           nextState.roleState.fatherWolf.infectedPlayerId = payload.targetId;
           nextState.pendingNightActions.fatherWolfChoice = "infect";
+          nextState.pendingNightActions.fatherWolfInfectionTarget = payload.targetId;
           nextState.pendingNightActions.werewolfTarget = null;
           nextState.pendingNightActions.wolfVotes = [];
           nextState.pendingNightActions.originalDeaths = nextState.pendingNightActions.originalDeaths.filter((d) => d.reason !== "werewolf");
@@ -582,7 +590,11 @@ export function submitNightAction(state, payload = {}) {
           nextState.pendingNightActions.seerTarget = payload.targetId;
         } else if (cycleIndex === 2) {
           // Witch
+          if (payload.heal && payload.poisonTargetId) {
+            return { success: false, error: "Cannot heal and poison in the same night.", state };
+          }
           if (payload.heal && (nextState.roleState.threeFaced.healingPotions ?? 1) > 0) {
+            nextState.pendingNightActions.witchPoisonTarget = null;
             const targetId = nextState.pendingNightActions.werewolfTarget;
             nextState.pendingNightActions.witchHeal = true;
             if (!nextState.pendingNightActions.witchRevivals.some((r) => r.targetId === targetId)) {
@@ -601,7 +613,8 @@ export function submitNightAction(state, payload = {}) {
               };
             }
           }
-          if (payload.poisonTargetId && (nextState.roleState.threeFaced.poisonPotions ?? 1) > 0) {
+          else if (payload.poisonTargetId && (nextState.roleState.threeFaced.poisonPotions ?? 1) > 0) {
+            nextState.pendingNightActions.witchHeal = false;
             nextState.pendingNightActions.witchPoisonTarget = payload.poisonTargetId;
             nextState.roleState.threeFaced.poisonPotions = Math.max(
               0,

@@ -102,8 +102,8 @@ export function resolveNightDeaths(gameState) {
   const witchRevivals = pendingNightActions?.witchRevivals || [];
   const playerNightStatus = pendingNightActions?.playerNightStatus || {};
 
-  // Werewolf attack resolution
-  if (wolfTarget) {
+  // Werewolf attack resolution (skip if wolves chose infection)
+  if (wolfTarget && pendingNightActions?.fatherWolfChoice !== "infect" && !pendingNightActions?.fatherWolfInfectionTarget) {
     const isProtected =
       (doctorTarget && doctorTarget === wolfTarget) ||
       doctorProtections.some((p) => p.targetId === wolfTarget) ||

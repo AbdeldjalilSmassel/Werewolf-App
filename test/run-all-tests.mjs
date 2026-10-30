@@ -229,22 +229,32 @@ test("TEST 6: Witch poisons player -> player dies -> poison becomes unavailable"
   });
   state = res.state;
 
-  // Witch heals p3 and poisons p4
-  res = submitNightAction(state, {
+  // Verify attempting to heal AND poison in the same night is rejected
+  const invalidRes = submitNightAction(state, {
     actionType: ACTION_TYPES.WITCH_ACT,
     heal: true,
+    poisonTargetId: "p4",
+  });
+  assert.equal(invalidRes.success, false);
+  assert.ok(invalidRes.error.includes("Witch cannot heal and poison"));
+
+  // Witch poisons p4 (healing remains available for next nights)
+  res = submitNightAction(state, {
+    actionType: ACTION_TYPES.WITCH_ACT,
     poisonTargetId: "p4",
   });
   state = res.state;
 
   assert.equal(state.phase, GAME_PHASES.DAYBREAK);
-  // p3 survived (healed), p4 died (poisoned)
-  assert.equal(state.nightResults.deaths.length, 1);
-  assert.equal(state.nightResults.deaths[0].playerId, "p4");
+  // p3 died (wolf), p4 died (poisoned)
+  assert.equal(state.nightResults.deaths.length, 2);
+  const deadIds = state.nightResults.deaths.map((d) => d.playerId);
+  assert.ok(deadIds.includes("p3"));
+  assert.ok(deadIds.includes("p4"));
   assert.equal(state.players.find((p) => p.id === "p4").alive, false);
-  assert.equal(state.players.find((p) => p.id === "p3").alive, true);
+  assert.equal(state.players.find((p) => p.id === "p3").alive, false);
   assert.equal(state.roleState.witch.poisonPotions, 0);
-  assert.equal(state.roleState.witch.healingPotions, 0);
+  assert.equal(state.roleState.witch.healingPotions, 1);
 });
 
 test("TEST 7: Hunter dies -> Hunter gets death-triggered action", () => {
