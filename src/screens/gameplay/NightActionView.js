@@ -1,4 +1,4 @@
-import React, { memo, useCallback, useRef, useState } from "react";
+import React, { memo, useCallback, useEffect, useRef, useState } from "react";
 import {
   View,
   Text,
@@ -177,17 +177,46 @@ export default function NightActionView({
     witchPoisonId,
   };
 
-  // Notify parent of draft updates (decoupled onto microtask for instant touch feedback)
+  const draftTimerRef = useRef(null);
+
+  // Notify parent of draft updates (debounced to avoid mid-interaction context re-render thrashing)
   const notifyDraft = useCallback((patch) => {
-    if (!onDraftChange) return;
     const nextDraft = {
       ...draftStateRef.current,
       ...patch,
     };
     draftStateRef.current = nextDraft;
-    Promise.resolve().then(() => {
-      onDraftChange(nextDraft);
-    });
+    if (onDraftChange) {
+      if (draftTimerRef.current) {
+        clearTimeout(draftTimerRef.current);
+      }
+      draftTimerRef.current = setTimeout(() => {
+        onDraftChange(draftStateRef.current);
+      }, 400);
+    }
+  }, [onDraftChange]);
+
+  const handleReturnToHall = useCallback(() => {
+    if (draftTimerRef.current) {
+      clearTimeout(draftTimerRef.current);
+    }
+    if (onDraftChange && draftStateRef.current) {
+      onDraftChange(draftStateRef.current);
+    }
+    if (onReturnToHall) {
+      onReturnToHall();
+    }
+  }, [onDraftChange, onReturnToHall]);
+
+  useEffect(() => {
+    return () => {
+      if (draftTimerRef.current) {
+        clearTimeout(draftTimerRef.current);
+      }
+      if (onDraftChange && draftStateRef.current) {
+        onDraftChange(draftStateRef.current);
+      }
+    };
   }, [onDraftChange]);
 
   // Helper for single player selection
@@ -279,7 +308,7 @@ export default function NightActionView({
   }, [notifyDraft]);
 
   // Seer investigation submit & reveal modal
-  const handleSeerInvestigate = () => {
+  const handleSeerInvestigate = useCallback(() => {
     if (!selectedTargetId) {
       setErrorMsg(t("investigatePlayer") || "Choose a player to investigate.");
       return;
@@ -292,18 +321,18 @@ export default function NightActionView({
       name: targetPlayer.name,
       team: team === TEAMS.WEREWOLF ? t("teamWerewolf") : t("teamVillage"),
     });
-  };
+  }, [selectedTargetId, gameState.players, t]);
 
-  const handleSeerFinish = () => {
+  const handleSeerFinish = useCallback(() => {
     setSeerPrivateResult(null);
     onSubmitAction({
       actionType: ACTION_TYPES.SEER_INVESTIGATE,
       targetId: selectedTargetId,
     });
-  };
+  }, [onSubmitAction, selectedTargetId]);
 
   // Mystic Wolf inspection submit & reveal modal
-  const handleMysticInspect = () => {
+  const handleMysticInspect = useCallback(() => {
     if (!selectedTargetId) {
       setErrorMsg(t("choosePlayer") || "Choose a player to inspect.");
       return;
@@ -315,18 +344,18 @@ export default function NightActionView({
       name: targetPlayer.name,
       roleId: targetPlayer.roleId,
     });
-  };
+  }, [selectedTargetId, gameState.players, t]);
 
-  const handleMysticFinish = () => {
+  const handleMysticFinish = useCallback(() => {
     setMysticPrivateResult(null);
     onSubmitAction({
       actionType: ACTION_TYPES.MYSTIC_INVESTIGATE,
       targetId: selectedTargetId,
     });
-  };
+  }, [onSubmitAction, selectedTargetId]);
 
   // Fox investigation submit & modal
-  const handleFoxInvestigate = () => {
+  const handleFoxInvestigate = useCallback(() => {
     if (foxSelection.length !== 3) {
       setErrorMsg(t("foxSelectThree") || "Select three players to investigate.");
       return;
@@ -342,18 +371,18 @@ export default function NightActionView({
         ? t("foxScentDetected") || "A scent was detected! At least one target is a Werewolf. Fox keeps its powers."
         : t("foxNoScent") || "No scent detected. None of these players is a Werewolf. Fox loses its powers!",
     });
-  };
+  }, [foxSelection, gameState.players, t]);
 
-  const handleFoxFinish = () => {
+  const handleFoxFinish = useCallback(() => {
     setFoxModalResult(null);
     onSubmitAction({
       actionType: ACTION_TYPES.FOX_INVESTIGATE,
       targets: foxSelection,
     });
-  };
+  }, [onSubmitAction, foxSelection]);
 
   // General Action Confirmation
-  const handleConfirm = () => {
+  const handleConfirm = useCallback(() => {
     setErrorMsg(null);
 
     switch (actionType) {
@@ -501,9 +530,21 @@ export default function NightActionView({
         break;
       }
     }
-  };
+  }, [
+    actionType,
+    selectedTargetId,
+    wolfActionChoice,
+    witchHeal,
+    witchPoisonId,
+    cupidSelection,
+    persona,
+    gameState.nightNumber,
+    onSubmitAction,
+    handleSeerInvestigate,
+    t,
+  ]);
 
-  const handlePass = () => {
+  const handlePass = useCallback(() => {
     if (actionType === ACTION_TYPES.BLACK_WOLF_SILENCE) {
       onSubmitAction({ actionType: ACTION_TYPES.BLACK_WOLF_SILENCE, targetId: null });
     } else if (actionType === ACTION_TYPES.WITCH_ACT) {
@@ -511,7 +552,7 @@ export default function NightActionView({
     } else {
       onSubmitAction({ actionType: ACTION_TYPES.PASS });
     }
-  };
+  }, [actionType, onSubmitAction]);
 
   // Bear neighbor danger calculation for display
   const renderBearStatus = () => {
@@ -1314,7 +1355,7 @@ export default function NightActionView({
             variant="parchment"
             size="regular"
             icon="castle"
-            onPress={onReturnToHall}
+            onPress={handleReturnToHall}
           />
         )}
       </View>
