@@ -38,6 +38,8 @@ export function buildGameSummary({ setup, assignments, gameState, status }) {
 export class GameStorageService {
   constructor(storageAdapter = null) {
     this.storage = storageAdapter || AsyncStorage;
+    this._isSaving = false;
+    this._pendingSnapshots = new Map();
   }
 
   async getRecentGames() {
@@ -67,9 +69,67 @@ export class GameStorageService {
   }
 
   saveGameSnapshot(snapshot) {
-    this._savePromise = (this._savePromise || Promise.resolve())
-      .then(() => this._executeSaveSnapshot(snapshot));
-    return this._savePromise;
+    if (!snapshot || typeof snapshot !== "object") {
+      return Promise.reject(new Error("Invalid snapshot payload"));
+    }
+
+    const id = snapshot.id || generateSessionId();
+    const payload = { ...snapshot, id };
+
+    if (this._isSaving) {
+      return new Promise((resolve, reject) => {
+        const existing = this._pendingSnapshots.get(id);
+        const resolvers = existing?.resolvers || [];
+        resolvers.push({ resolve, reject });
+        this._pendingSnapshots.set(id, { snapshot: payload, resolvers });
+      });
+    }
+
+    this._isSaving = true;
+    const savePromise = this._processSaveQueue(payload);
+    this._savePromise = savePromise;
+    return savePromise;
+  }
+
+  async _processSaveQueue(initialPayload) {
+    let result = null;
+
+    try {
+      result = await this._executeSaveSnapshot(initialPayload);
+    } catch (err) {
+      this._isSaving = false;
+      this._drainPendingErrors(err);
+      throw err;
+    }
+
+    while (this._pendingSnapshots.size > 0) {
+      const nextId = this._pendingSnapshots.keys().next().value;
+      const { snapshot, resolvers } = this._pendingSnapshots.get(nextId);
+      this._pendingSnapshots.delete(nextId);
+
+      try {
+        result = await this._executeSaveSnapshot(snapshot);
+        for (const r of resolvers) {
+          r.resolve(result);
+        }
+      } catch (err) {
+        for (const r of resolvers) {
+          r.reject(err);
+        }
+      }
+    }
+
+    this._isSaving = false;
+    return result;
+  }
+
+  _drainPendingErrors(err) {
+    for (const [, entry] of this._pendingSnapshots) {
+      for (const r of entry.resolvers) {
+        r.reject(err);
+      }
+    }
+    this._pendingSnapshots.clear();
   }
 
   async _executeSaveSnapshot(snapshot) {
@@ -187,9 +247,20 @@ export class GameStorageService {
   }
 
   deleteGame(id) {
-    this._savePromise = (this._savePromise || Promise.resolve())
-      .then(() => this._executeDeleteGame(id));
-    return this._savePromise;
+    if (!id) return Promise.resolve(false);
+    if (this._pendingSnapshots && this._pendingSnapshots.has(id)) {
+      const { resolvers } = this._pendingSnapshots.get(id);
+      this._pendingSnapshots.delete(id);
+      for (const r of resolvers) {
+        r.resolve(null);
+      }
+    }
+    const runDelete = () => this._executeDeleteGame(id);
+    if (this._isSaving) {
+      this._savePromise = (this._savePromise || Promise.resolve()).then(runDelete);
+      return this._savePromise;
+    }
+    return runDelete();
   }
 
   async _executeDeleteGame(id) {
