@@ -9,6 +9,7 @@ import "./test-night-order.mjs";
 import "./test-narrator-flow.mjs";
 import "./test-narrator-roster-sync.mjs";
 import "./test-performance.mjs";
+import "./test-stability-fixes.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
