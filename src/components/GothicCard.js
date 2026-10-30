@@ -1,9 +1,9 @@
-import React from "react";
+import React, { memo } from "react";
 import { View, StyleSheet, Text } from "react-native";
 import { useTheme, gothicBorders, gothicElevation, getTypography } from "../theme";
 import { useI18n } from "../i18n";
 
-export default function GothicCard({
+function GothicCard({
   children,
   style,
   variant = "iron", // "iron" | "dark" | "gold" | "crimson" | "parchment"
@@ -198,3 +198,5 @@ const styles = StyleSheet.create({
     opacity: 0.55,
   },
 });
+
+export default memo(GothicCard);

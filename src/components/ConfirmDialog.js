@@ -1,4 +1,4 @@
-import React from "react";
+import React, { memo } from "react";
 import { Modal, View, Text, StyleSheet, ScrollView } from "react-native";
 import { useTheme, spacing, getTypography } from "../theme";
 import { useI18n } from "../i18n";
@@ -6,7 +6,7 @@ import GameButton from "./GameButton";
 import GothicCard from "./GothicCard";
 import GothicIcon from "./GothicIcon";
 
-export default function ConfirmDialog({
+function ConfirmDialog({
   visible,
   title,
   body,
@@ -162,3 +162,5 @@ const styles = StyleSheet.create({
   actions: { gap: spacing.sm },
   actionBtn: { flex: 1, minWidth: 120 },
 });
+
+export default memo(ConfirmDialog);

@@ -1,11 +1,11 @@
-import React from "react";
+import React, { memo } from "react";
 import { View, StyleSheet } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useTheme, spacing } from "../theme";
 import { useI18n } from "../i18n";
 import AtmosphericBackdrop from "./AtmosphericBackdrop";
 
-export default function ScreenContainer({
+function ScreenContainer({
   children,
   style,
   phase = "twilight",
@@ -30,3 +30,5 @@ const styles = StyleSheet.create({
   safe: { flex: 1 },
   container: { flex: 1, paddingHorizontal: spacing.lg },
 });
+
+export default memo(ScreenContainer);

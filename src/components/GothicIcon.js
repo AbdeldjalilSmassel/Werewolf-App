@@ -1,4 +1,4 @@
-import React from "react";
+import React, { memo } from "react";
 import { Image, StyleSheet, View } from "react-native";
 
 const WEREWOLF_CREST = require("../../assets/werewolf-crest.png");
@@ -96,7 +96,7 @@ export function normalizeIconName(name) {
   return String(name).trim();
 }
 
-export default function GothicIcon({
+function GothicIcon({
   name,
   size = 20,
   color,
@@ -952,3 +952,5 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
 });
+
+export default memo(GothicIcon);
