@@ -109,10 +109,9 @@ const PlayerRosterCard = memo(function PlayerRosterCard({
   }
 
   return (
-    <Pressable
+    <View
       key={assignment.playerId}
-      onPress={handleOpenReveal}
-      style={({ pressed }) => [
+      style={[
         styles.playerCard,
         {
           backgroundColor: assignment.alive
@@ -124,7 +123,6 @@ const PlayerRosterCard = memo(function PlayerRosterCard({
               : colors.borderStrong
             : "rgba(185, 43, 39, 0.35)",
         },
-        pressed && styles.playerRowPressed,
         !assignment.alive && styles.deadPlayerRow,
       ]}
     >
@@ -134,7 +132,15 @@ const PlayerRosterCard = memo(function PlayerRosterCard({
           { flexDirection: isRTL ? "row-reverse" : "row" },
         ]}
       >
-        <View style={styles.cardContainer}>
+        <Pressable
+          onPress={handleOpenReveal}
+          accessibilityRole="button"
+          accessibilityLabel={`${assignment.playerName} ${roleTitle}`}
+          style={({ pressed }) => [
+            styles.cardContainer,
+            pressed && styles.playerRowPressed,
+          ]}
+        >
           <RoleCard
             role={originalRole}
             size="roster"
@@ -158,175 +164,181 @@ const PlayerRosterCard = memo(function PlayerRosterCard({
               />
             </View>
           )}
-        </View>
+        </Pressable>
 
         <View style={styles.playerInfoColumn}>
-          <View
-            style={[
-              styles.nameStatusRow,
-              { flexDirection: isRTL ? "row-reverse" : "row" },
-            ]}
-          >
-            <Text
-              style={[
-                styles.playerName,
-                type.card,
-                {
-                  color: colors.textPrimary,
-                  textAlign: isRTL ? "right" : "left",
-                },
-              ]}
-              numberOfLines={1}
-            >
-              {assignment.playerName}
-            </Text>
-            <View
-              style={[
-                styles.statusPill,
-                {
-                  backgroundColor: assignment.alive
-                    ? "rgba(64, 145, 108, 0.22)"
-                    : "rgba(185, 43, 39, 0.24)",
-                  borderColor: assignment.alive
-                    ? colors.success
-                    : colors.danger,
-                },
-              ]}
-            >
-              <Text
-                style={[
-                  styles.statusText,
-                  type.caption,
-                  {
-                    color: assignment.alive ? "#52B788" : "#F08C89",
-                  },
-                ]}
-              >
-                {assignment.alive
-                  ? t("statusAlive").toUpperCase()
-                  : t("statusDead").toUpperCase()}
-              </Text>
-            </View>
-          </View>
-
-          <View
-            style={[
-              styles.badgeGroupRow,
-              { flexDirection: isRTL ? "row-reverse" : "row" },
-            ]}
+          <Pressable
+            onPress={handleOpenReveal}
+            accessibilityRole="button"
+            accessibilityLabel={`${assignment.playerName} ${roleTitle}`}
+            style={({ pressed }) => pressed && styles.playerRowPressed}
           >
             <View
               style={[
-                styles.factionPill,
-                {
-                  backgroundColor: isWolfTeam
-                    ? "rgba(224, 79, 75, 0.18)"
-                    : "rgba(212, 175, 55, 0.16)",
-                  borderColor: isWolfTeam
-                    ? "rgba(224, 79, 75, 0.55)"
-                    : "rgba(212, 175, 55, 0.45)",
-                },
-              ]}
-            >
-              <Text
-                style={[
-                  styles.factionPillText,
-                  { color: isWolfTeam ? "#F08C89" : "#FDE68A" },
-                ]}
-              >
-                {isWolfTeam ? `🐺 ${t("factionWerewolf")}` : `🕊️ ${t("factionVillage")}`}
-              </Text>
-            </View>
-
-            {assignment.infected && (
-              <View style={styles.infectedPill}>
-                <Text style={styles.infectedPillText}>
-                  🐺 {t("badgeInfected").toUpperCase()}
-                </Text>
-              </View>
-            )}
-
-            {isMayor && (
-              <View style={styles.mayorPill}>
-                <Text style={styles.mayorPillText}>
-                  👑 {t("mayorBadge")}
-                </Text>
-              </View>
-            )}
-
-            {isLover && (
-              <View style={styles.loverPill}>
-                <Text style={styles.loverPillText}>
-                  ❤️ {t("statusLover")}
-                </Text>
-              </View>
-            )}
-
-            {isSilenced && (
-              <View style={styles.silencedPill}>
-                <Text style={styles.silencedPillText}>
-                  🤐 {t("silence")}
-                </Text>
-              </View>
-            )}
-          </View>
-
-          <Text
-            style={[
-              styles.assignedRole,
-              type.card,
-              {
-                color: isWolfTeam ? "#F08C89" : "#FDE68A",
-                textAlign: isRTL ? "right" : "left",
-              },
-            ]}
-          >
-            {roleTitle}
-          </Text>
-
-          {!assignment.alive && deathReasonLabel ? (
-            <View
-              style={[
-                styles.deathReasonBox,
+                styles.nameStatusRow,
                 { flexDirection: isRTL ? "row-reverse" : "row" },
               ]}
             >
-              <GothicIcon name="skull" size={13} color="#F08C89" />
               <Text
                 style={[
-                  styles.deathReasonText,
-                  type.caption,
+                  styles.playerName,
+                  type.card,
                   {
-                    color: "#F08C89",
+                    color: colors.textPrimary,
                     textAlign: isRTL ? "right" : "left",
                   },
                 ]}
+                numberOfLines={1}
               >
-                {deathReasonLabel}
+                {assignment.playerName}
               </Text>
+              <View
+                style={[
+                  styles.statusPill,
+                  {
+                    backgroundColor: assignment.alive
+                      ? "rgba(64, 145, 108, 0.22)"
+                      : "rgba(185, 43, 39, 0.24)",
+                    borderColor: assignment.alive
+                      ? colors.success
+                      : colors.danger,
+                  },
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.statusText,
+                    type.caption,
+                    {
+                      color: assignment.alive ? "#52B788" : "#F08C89",
+                    },
+                  ]}
+                >
+                  {assignment.alive
+                    ? t("statusAlive").toUpperCase()
+                    : t("statusDead").toUpperCase()}
+                </Text>
+              </View>
             </View>
-          ) : originalRole?.descriptions ? (
+
+            <View
+              style={[
+                styles.badgeGroupRow,
+                { flexDirection: isRTL ? "row-reverse" : "row" },
+              ]}
+            >
+              <View
+                style={[
+                  styles.factionPill,
+                  {
+                    backgroundColor: isWolfTeam
+                      ? "rgba(224, 79, 75, 0.18)"
+                      : "rgba(212, 175, 55, 0.16)",
+                    borderColor: isWolfTeam
+                      ? "rgba(224, 79, 75, 0.55)"
+                      : "rgba(212, 175, 55, 0.45)",
+                  },
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.factionPillText,
+                    { color: isWolfTeam ? "#F08C89" : "#FDE68A" },
+                  ]}
+                >
+                  {isWolfTeam ? `🐺 ${t("factionWerewolf")}` : `🕊️ ${t("factionVillage")}`}
+                </Text>
+              </View>
+
+              {assignment.infected && (
+                <View style={styles.infectedPill}>
+                  <Text style={styles.infectedPillText}>
+                    🐺 {t("badgeInfected").toUpperCase()}
+                  </Text>
+                </View>
+              )}
+
+              {isMayor && (
+                <View style={styles.mayorPill}>
+                  <Text style={styles.mayorPillText}>
+                    👑 {t("mayorBadge")}
+                  </Text>
+                </View>
+              )}
+
+              {isLover && (
+                <View style={styles.loverPill}>
+                  <Text style={styles.loverPillText}>
+                    ❤️ {t("statusLover")}
+                  </Text>
+                </View>
+              )}
+
+              {isSilenced && (
+                <View style={styles.silencedPill}>
+                  <Text style={styles.silencedPillText}>
+                    🤐 {t("silence")}
+                  </Text>
+                </View>
+              )}
+            </View>
+
             <Text
               style={[
-                styles.roleBrief,
-                type.caption,
+                styles.assignedRole,
+                type.card,
                 {
-                  color: colors.textSecondary,
+                  color: isWolfTeam ? "#F08C89" : "#FDE68A",
                   textAlign: isRTL ? "right" : "left",
                 },
               ]}
-              numberOfLines={2}
             >
-              {localize(originalRole.descriptions)}
+              {roleTitle}
             </Text>
-          ) : null}
+
+            {!assignment.alive && deathReasonLabel ? (
+              <View
+                style={[
+                  styles.deathReasonBox,
+                  { flexDirection: isRTL ? "row-reverse" : "row" },
+                ]}
+              >
+                <GothicIcon name="skull" size={13} color="#F08C89" />
+                <Text
+                  style={[
+                    styles.deathReasonText,
+                    type.caption,
+                    {
+                      color: "#F08C89",
+                      textAlign: isRTL ? "right" : "left",
+                    },
+                  ]}
+                >
+                  {deathReasonLabel}
+                </Text>
+              </View>
+            ) : originalRole?.descriptions ? (
+              <Text
+                style={[
+                  styles.roleBrief,
+                  type.caption,
+                  {
+                    color: colors.textSecondary,
+                    textAlign: isRTL ? "right" : "left",
+                  },
+                ]}
+                numberOfLines={2}
+              >
+                {localize(originalRole.descriptions)}
+              </Text>
+            ) : null}
+          </Pressable>
 
           <View
             style={[
               styles.playerActions,
               { alignItems: isRTL ? "flex-end" : "flex-start" },
             ]}
-            onStartShouldSetResponder={() => true}
           >
             <GameButton
               label={assignment.alive ? t("markDead") : t("markAlive")}
@@ -341,10 +353,7 @@ const PlayerRosterCard = memo(function PlayerRosterCard({
       </View>
 
       {limitedAbilities.length > 0 && (
-        <View
-          style={[styles.abilities, { borderTopColor: colors.border }]}
-          onStartShouldSetResponder={() => true}
-        >
+        <View style={[styles.abilities, { borderTopColor: colors.border }]}>
           <Text
             style={[
               styles.abilityTitle,
@@ -371,7 +380,7 @@ const PlayerRosterCard = memo(function PlayerRosterCard({
           })}
         </View>
       )}
-    </Pressable>
+    </View>
   );
 });
 
@@ -428,7 +437,7 @@ export default function CompletionScreen({ navigation }) {
     };
   }, [getRecentGameSessions]);
 
-  const handleResumeGame = (game) => {
+  const handleResumeGame = useCallback((game) => {
     if (!game) return;
     resumeGameSession(game);
     if (game.gameState) {
@@ -446,9 +455,9 @@ export default function CompletionScreen({ navigation }) {
         navigation.navigate("RoleReveal");
       }
     }
-  };
+  }, [resumeGameSession, navigation]);
 
-  const handleReviewGame = (game) => {
+  const handleReviewGame = useCallback((game) => {
     if (!game) return;
     resumeGameSession(game);
     if (game.gameState) {
@@ -456,15 +465,15 @@ export default function CompletionScreen({ navigation }) {
     } else {
       navigation.navigate("Completion");
     }
-  };
+  }, [resumeGameSession, navigation]);
 
-  const handleConfirmDeleteGame = async () => {
+  const handleConfirmDeleteGame = useCallback(async () => {
     if (!gameToDelete) return;
     await deleteGameSession(gameToDelete);
     setGameToDelete(null);
     const updated = await getRecentGameSessions();
     setRecentGames(updated || []);
-  };
+  }, [gameToDelete, deleteGameSession, getRecentGameSessions]);
 
   useEffect(() => {
     const dest = getRevealDestination({
@@ -486,17 +495,17 @@ export default function CompletionScreen({ navigation }) {
     return () => sub.remove();
   }, []);
 
-  const confirmMainMenu = () => {
+  const confirmMainMenu = useCallback(() => {
     setMainMenuVisible(false);
     resetSetup();
     navigation.reset({ index: 0, routes: [{ name: "Main" }] });
-  };
+  }, [resetSetup, navigation]);
 
-  const confirmNewDistribution = () => {
+  const confirmNewDistribution = useCallback(() => {
     setNewDistributionVisible(false);
     resetGame();
     navigation.reset({ index: 0, routes: [{ name: "GameSetup" }] });
-  };
+  }, [resetGame, navigation]);
 
   const handleOpenPlayerReveal = useCallback((playerId) => {
     navigation.navigate("NarratorRoleReveal", { playerId });
@@ -518,34 +527,37 @@ export default function CompletionScreen({ navigation }) {
   const nightInProgress = isNightInProgress(gameState);
   const nightResolved = isNightResolved(gameState);
 
+  const handleNightAction = useCallback(() => {
+    if (gameState?.gameOver) {
+      navigation.navigate("Gameplay");
+    } else if (nightInProgress) {
+      navigation.navigate("Gameplay");
+    } else if (nightResolved) {
+      engineStartNight();
+      navigation.navigate("Gameplay");
+    } else {
+      if (!gameState) {
+        initGameplay();
+      }
+      engineStartNight();
+      navigation.navigate("Gameplay");
+    }
+  }, [gameState, nightInProgress, nightResolved, initGameplay, engineStartNight, navigation]);
+
   let nightButtonLabel = t("beginNightOne") || "Begin Night 1";
   let nightButtonIcon = "moon";
-  let handleNightAction = () => {
-    if (!gameState) {
-      initGameplay();
-    }
-    engineStartNight();
-    navigation.navigate("Gameplay");
-  };
-
   if (gameState?.gameOver) {
     nightButtonLabel = t("viewGameOver") || "View Game Over";
-    handleNightAction = () => navigation.navigate("Gameplay");
   } else if (nightInProgress) {
     nightButtonLabel =
       t("resumeNightN", { night: gameState.nightNumber }) ||
       `Resume Night ${gameState.nightNumber}`;
     nightButtonIcon = "play";
-    handleNightAction = () => navigation.navigate("Gameplay");
   } else if (nightResolved) {
     nightButtonLabel =
       t("startNightN", { night: gameState.nightNumber + 1 }) ||
       `Start Night ${gameState.nightNumber + 1}`;
     nightButtonIcon = "moon";
-    handleNightAction = () => {
-      engineStartNight();
-      navigation.navigate("Gameplay");
-    };
   }
 
   if (!canViewNarratorHall) {
