@@ -56,6 +56,9 @@ export default function GameplayScreen({ navigation }) {
     engineSubmitPassPlayMayorVote,
     engineResolveMayorElection,
     engineProceedFromMayorElection,
+    draftSelections,
+    updateDraftSelection,
+    clearDraftSelection,
     resetSetup,
   } = useGame();
 
@@ -68,6 +71,13 @@ export default function GameplayScreen({ navigation }) {
       engineStartNight();
     }
   }, [gameState, initGameplay, engineStartNight]);
+
+  // Auto-return to Narrator Hall when night is resolved in Narrator Mode
+  useEffect(() => {
+    if (!isPassPlay && gameState?.nightResolved && phase !== GAME_PHASES.GAME_OVER) {
+      navigation.navigate("Completion");
+    }
+  }, [isPassPlay, gameState?.nightResolved, phase, navigation]);
 
   // Intercept back button
   useEffect(() => {
@@ -94,6 +104,9 @@ export default function GameplayScreen({ navigation }) {
   const isPassPlay = gameState.gameMode === GAME_MODES.PASS_AND_PLAY;
   const currentActionDef =
     gameState.currentNightActions?.[gameState.currentNightActionIndex];
+  const actionKey = currentActionDef
+    ? `${gameState.nightNumber}_${gameState.currentNightActionIndex}_${currentActionDef.roleId}_${currentActionDef.actionType}`
+    : "";
 
   const handleConfirmLeave = () => {
     setLeaveModalVisible(false);
@@ -363,6 +376,8 @@ const styles = StyleSheet.create({
   phaseInfo: { flex: 1 },
   phaseTitle: { fontSize: 17, fontWeight: "900", letterSpacing: 1.2 },
   livingCount: { fontWeight: "700", letterSpacing: 0.8, marginTop: 1 },
+  topBarRight: { flexDirection: "row", alignItems: "center" },
+  hallBtn: { minWidth: 70 },
   exitBtn: { minWidth: 70 },
   viewContainer: { flex: 1 },
 });
