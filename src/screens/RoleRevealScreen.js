@@ -95,13 +95,10 @@ export default function RoleRevealScreen({ navigation }) {
     return () => subscription.remove();
   }, []);
 
-  if (!currentAssignment || phase === PHASE.HIDDEN) {
-    return <ScreenContainer phase="night" />;
-  }
-
-  const role = getRoleById(currentAssignment.roleId);
-  const isWerewolfFaction =
-    role?.category === "werewolf" || role?.category === "werewolves";
+  const role = currentAssignment ? getRoleById(currentAssignment.roleId) : null;
+  const isWerewolfFaction = Boolean(
+    role && (role.category === "werewolf" || role.category === "werewolves"),
+  );
 
   const handleReveal = useCallback(() => {
     if (phase !== PHASE.NAME_ENTRY || actionLockRef.current) return;
@@ -141,6 +138,8 @@ export default function RoleRevealScreen({ navigation }) {
       setPhase(PHASE.HIDDEN);
     }
     advanceToNextPlayer();
+    // Reset actionLockRef so the next player's first tap on "Reveal Role" is never blocked
+    actionLockRef.current = false;
   }, [phase, currentPlayerIndex, assignments, advanceToNextPlayer]);
 
   const handleReadyReveal = useCallback(() => {
@@ -162,6 +161,10 @@ export default function RoleRevealScreen({ navigation }) {
     resetSetup();
     navigation.reset({ index: 0, routes: [{ name: "Main" }] });
   }, [resetSetup, navigation]);
+
+  if (!currentAssignment || phase === PHASE.HIDDEN) {
+    return <ScreenContainer phase="night" />;
+  }
 
   const backdropPhase =
     phase === PHASE.REVEALED
