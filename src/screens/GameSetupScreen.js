@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useRef, useState } from "react";
+import React, { memo, useCallback, useMemo, useRef, useState } from "react";
 import {
   View,
   Text,
@@ -67,7 +67,7 @@ function errorKeyFor(code) {
   }
 }
 
-function SummaryLine({ label, value, colors, isRTL, highlight }) {
+const SummaryLine = memo(function SummaryLine({ label, value, colors, isRTL, highlight }) {
   const type = getTypography(isRTL);
   return (
     <View
@@ -100,9 +100,9 @@ function SummaryLine({ label, value, colors, isRTL, highlight }) {
       </Text>
     </View>
   );
-}
+});
 
-function StageDivider({ icon, title, accent = "gold", isRTL }) {
+const StageDivider = memo(function StageDivider({ icon, title, accent = "gold", isRTL }) {
   const type = getTypography(isRTL);
   const isCrimson = accent === "crimson";
   const color = isCrimson ? "#F08C89" : "#D4AF37";
@@ -134,7 +134,7 @@ function StageDivider({ icon, title, accent = "gold", isRTL }) {
       <View style={[styles.stageDividerLine, { backgroundColor: lineColor }]} />
     </View>
   );
-}
+});
 
 export default function GameSetupScreen({ navigation }) {
   const { colors } = useTheme();
@@ -203,25 +203,18 @@ export default function GameSetupScreen({ navigation }) {
     (roleId) => {
       if (adjustRoleQuantity) {
         adjustRoleQuantity(roleId, 1);
-      } else {
-        setRoleQuantity(roleId, (setup.roleQuantities[roleId] || 0) + 1);
       }
     },
-    [adjustRoleQuantity, setRoleQuantity, setup.roleQuantities],
+    [adjustRoleQuantity],
   );
 
   const handleDecrementRole = useCallback(
     (roleId) => {
       if (adjustRoleQuantity) {
         adjustRoleQuantity(roleId, -1);
-      } else {
-        setRoleQuantity(
-          roleId,
-          Math.max(0, (setup.roleQuantities[roleId] || 0) - 1),
-        );
       }
     },
-    [adjustRoleQuantity, setRoleQuantity, setup.roleQuantities],
+    [adjustRoleQuantity],
   );
 
   const handleContinue = useCallback(() => {
