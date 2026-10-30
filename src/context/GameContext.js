@@ -19,6 +19,8 @@ import { applyPresetToSetup } from "../game/presets";
 import {
   createInitialGameState,
   startNight,
+  isNightInProgress,
+  isNightResolved,
   proceedFromNightIntro,
   submitNightAction,
   proceedToDiscussion,
@@ -111,6 +113,29 @@ export function GameProvider({ children }) {
   const [narratorHandoffConfirmed, setNarratorHandoffConfirmed] = useState(false);
   const [sessionId, setSessionId] = useState(null);
   const [customPresets, setCustomPresets] = useState([]);
+  const [draftSelections, setDraftSelections] = useState({});
+
+  const updateDraftSelection = useCallback((actionKey, draft) => {
+    if (!actionKey) return;
+    setDraftSelections((prev) => ({
+      ...prev,
+      [actionKey]: draft,
+    }));
+  }, []);
+
+  const clearDraftSelection = useCallback((actionKey) => {
+    if (!actionKey) return;
+    setDraftSelections((prev) => {
+      if (!prev[actionKey]) return prev;
+      const next = { ...prev };
+      delete next[actionKey];
+      return next;
+    });
+  }, []);
+
+  const clearAllDraftSelections = useCallback(() => {
+    setDraftSelections({});
+  }, []);
 
   const refreshCustomPresets = useCallback(async () => {
     try {
@@ -235,6 +260,13 @@ export function GameProvider({ children }) {
   const engineStartNight = useCallback(() => {
     setGameState((prev) => {
       const current = prev || createInitialGameState({ assignments, setup });
+      if (
+        (current.phase === GAME_PHASES.NIGHT_INTRO || current.phase === GAME_PHASES.NIGHT_ACTION) &&
+        !current.nightResolved &&
+        current.nightNumber > 0
+      ) {
+        return current;
+      }
       const next = startNight(current);
       syncAssignmentsFromGameState(next);
       return next;
@@ -737,6 +769,7 @@ export function GameProvider({ children }) {
     setNarratorHandoffConfirmed(false);
     setSecretWordState("");
     setGameState(null);
+    setDraftSelections({});
   }, []);
 
   // Full reset back to defaults (used by "Return to Main Screen").
@@ -823,6 +856,10 @@ export function GameProvider({ children }) {
       refreshCustomPresets,
       saveCustomPreset,
       deleteCustomPreset,
+      draftSelections,
+      updateDraftSelection,
+      clearDraftSelection,
+      clearAllDraftSelections,
     }),
     [
       setup,
@@ -888,6 +925,10 @@ export function GameProvider({ children }) {
       refreshCustomPresets,
       saveCustomPreset,
       deleteCustomPreset,
+      draftSelections,
+      updateDraftSelection,
+      clearDraftSelection,
+      clearAllDraftSelections,
     ],
   );
 

@@ -65,6 +65,8 @@ export function createInitialGameState({ assignments = [], setup = {} }) {
     phase: GAME_PHASES.SETUP,
     nightNumber: 0,
     dayNumber: 0,
+    nightResolved: false,
+    nightCompleted: false,
     players,
     lovers: null,
     mayorPlayerId: null,
@@ -214,11 +216,40 @@ export function generateMayorHandoffQueue(gameState, shuffleFn = shuffle) {
   return shuffleFn(livingPlayers.map((p) => p.id));
 }
 
+export function isNightInProgress(state) {
+  if (!state) return false;
+  return (
+    (state.phase === GAME_PHASES.NIGHT_INTRO || state.phase === GAME_PHASES.NIGHT_ACTION) &&
+    !state.nightResolved &&
+    !state.gameOver
+  );
+}
+
+export function isNightResolved(state) {
+  if (!state) return false;
+  return Boolean(
+    state.nightResolved ||
+    state.nightCompleted ||
+    state.phase === GAME_PHASES.DAYBREAK
+  );
+}
+
 export function startNight(state, options = {}) {
+  // If the current night is already in progress and not resolved, do NOT increment nightNumber
+  if (
+    (state.phase === GAME_PHASES.NIGHT_ACTION || state.phase === GAME_PHASES.NIGHT_INTRO) &&
+    !state.nightResolved &&
+    state.nightNumber > 0
+  ) {
+    return state;
+  }
+
   const nextNightNumber = state.nightNumber + 1;
   const nextState = {
     ...state,
     nightNumber: nextNightNumber,
+    nightResolved: false,
+    nightCompleted: false,
     silencedPlayerId: null,
     votes: {},
     dayResults: { eliminatedPlayerId: null, tally: {}, deaths: [], message: null },
@@ -657,6 +688,8 @@ export function resolveNight(state) {
     },
     pendingDeathTriggers: resolution.pendingDeathTriggers,
     dayNumber: state.nightNumber,
+    nightResolved: true,
+    nightCompleted: true,
   };
 
   if (nextState.pendingDeathTriggers.length > 0) {
