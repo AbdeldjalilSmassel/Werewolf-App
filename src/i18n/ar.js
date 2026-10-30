@@ -430,4 +430,12 @@ export default {
   mysticVision: "رؤية الذئب العرّاف",
   returnToHall: "العودة إلى قاعة الراوي",
   viewGameOver: "عرض نهاية اللعبة",
+  factionWerewolf: "حلف المستذئبين",
+  factionVillage: "أهل القرية",
+  badgeInfected: "مصاب بالعدوى",
+  deathReasonLynch: "أُعدم بتصويت أهل القرية",
+  deathReasonPriest: "طُهر بالماء المقدس",
+  deathReasonBacklash: "هلك بالارتداد المقدس",
+  deathReasonManual: "عُيّن متوفياً بواسطة الراوي",
+  statusLover: "عاشق",
 };

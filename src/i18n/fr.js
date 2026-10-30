@@ -423,4 +423,12 @@ export default {
   mysticVision: "Vision du Loup Mystique",
   returnToHall: "Retourner à la Salle du Narrateur",
   viewGameOver: "Voir Fin de Partie",
+  factionWerewolf: "Meute des Loups",
+  factionVillage: "Village",
+  badgeInfected: "Infecté",
+  deathReasonLynch: "Exécuté par le vote du village",
+  deathReasonPriest: "Purifié par l'Eau Bénite",
+  deathReasonBacklash: "Foudroyé par le choc sacré",
+  deathReasonManual: "Marqué décédé par le Narrateur",
+  statusLover: "Amoureux",
 };

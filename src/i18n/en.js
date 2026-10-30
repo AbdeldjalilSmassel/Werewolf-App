@@ -439,4 +439,12 @@ export default {
   mysticVision: "Mystic Wolf Vision",
   returnToHall: "Return to Narrator Hall",
   viewGameOver: "View Game Over",
+  factionWerewolf: "Werewolf Pack",
+  factionVillage: "Village",
+  badgeInfected: "Infected",
+  deathReasonLynch: "Executed by Village Vote",
+  deathReasonPriest: "Purged by Holy Water",
+  deathReasonBacklash: "Struck by Holy Backlash",
+  deathReasonManual: "Marked Deceased by Narrator",
+  statusLover: "Lover",
 };
