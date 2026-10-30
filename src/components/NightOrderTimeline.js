@@ -279,6 +279,16 @@ export default function NightOrderTimeline({
       if (isAlive) {
         livingRoleIds.add(roleId);
       }
+      if (p.secondaryRoleId) {
+        activeRoleIds.add(p.secondaryRoleId);
+        if (isAlive) livingRoleIds.add(p.secondaryRoleId);
+      }
+      if (Array.isArray(p.roles)) {
+        p.roles.forEach((r) => {
+          activeRoleIds.add(r);
+          if (isAlive) livingRoleIds.add(r);
+        });
+      }
       if (roleId === "werewolf" || isPlayerWolfTeam(p)) {
         hasWolfTeam = true;
       }

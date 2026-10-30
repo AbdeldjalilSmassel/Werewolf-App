@@ -55,7 +55,9 @@ export function getEligibleNightActions(gameState, customNightOrder = null) {
     }
 
     // 2. Living players with this role (or for werewolf team, any living wolf)
-    let livingWithRole = livingPlayers.filter((p) => p.roleId === roleId);
+    let livingWithRole = livingPlayers.filter(
+      (p) => p.roleId === roleId || (Array.isArray(p.roles) && p.roles.includes(roleId)),
+    );
     if (roleId === "werewolf") {
       livingWithRole = livingPlayers.filter((p) => isPlayerWolfTeam(p));
     }
