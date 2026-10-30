@@ -350,8 +350,9 @@ export function submitNightAction(state, payload = {}) {
     nightResults: { ...state.nightResults },
   };
 
+  const effectiveActionType = payload.actionType || currentAction.actionType;
   if (payload.actionType !== ACTION_TYPES.PASS) {
-    switch (currentAction.actionType) {
+    switch (effectiveActionType) {
       case ACTION_TYPES.WEREWOLF_KILL: {
         nextState.pendingNightActions.werewolfTarget = payload.targetId;
         nextState.pendingNightActions.fatherWolfChoice = "kill";
@@ -458,10 +459,13 @@ export function submitNightAction(state, payload = {}) {
         break;
       }
 
-      case ACTION_TYPES.CUPID_LINK:
-        nextState.lovers = [payload.targetA, payload.targetB];
-        nextState.pendingNightActions.cupidTargets = [payload.targetA, payload.targetB];
+      case ACTION_TYPES.CUPID_LINK: {
+        const targetA = payload.targetA || payload.targets?.[0];
+        const targetB = payload.targetB || payload.targets?.[1];
+        nextState.lovers = [targetA, targetB];
+        nextState.pendingNightActions.cupidTargets = [targetA, targetB];
         break;
+      }
 
       case ACTION_TYPES.FATHER_WOLF_INFECT: {
         const targetPlayer = nextState.players.find((p) => p.id === payload.targetId);

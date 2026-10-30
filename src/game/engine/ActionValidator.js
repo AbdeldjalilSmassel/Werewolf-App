@@ -21,11 +21,15 @@ export function validateNightAction(gameState, currentActionDef, payload = {}) {
     return { valid: false, error: `Action rejected: All players for role ${roleId} are dead.` };
   }
 
+  const isFatherWolfInfectionTurn =
+    roleId === "werewolf" && payload.actionType === ACTION_TYPES.FATHER_WOLF_INFECT;
+
   // Ensure actionType matches current active action
   if (
     payload.actionType &&
     payload.actionType !== ACTION_TYPES.PASS &&
-    payload.actionType !== actionType
+    payload.actionType !== actionType &&
+    !isFatherWolfInfectionTurn
   ) {
     return {
       valid: false,
@@ -38,7 +42,9 @@ export function validateNightAction(gameState, currentActionDef, payload = {}) {
     return { valid: true };
   }
 
-  switch (actionType) {
+  const effectiveActionType = payload.actionType || actionType;
+
+  switch (effectiveActionType) {
     case ACTION_TYPES.WEREWOLF_KILL: {
       const { targetId } = payload;
       if (
@@ -125,7 +131,8 @@ export function validateNightAction(gameState, currentActionDef, payload = {}) {
     }
 
     case ACTION_TYPES.CUPID_LINK: {
-      const { targetA, targetB } = payload;
+      const targetA = payload.targetA || payload.targets?.[0];
+      const targetB = payload.targetB || payload.targets?.[1];
       if (gameState.nightNumber !== 1) {
         return { valid: false, error: "Cupid can only act on Night 1." };
       }

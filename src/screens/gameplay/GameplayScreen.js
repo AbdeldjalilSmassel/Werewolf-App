@@ -243,9 +243,17 @@ export default function GameplayScreen({ navigation }) {
             />
           ) : currentActionDef ? (
             <NightActionView
+              key={actionKey}
+              actionKey={actionKey}
               gameState={gameState}
               currentActionDef={currentActionDef}
-              onSubmitAction={engineSubmitNightAction}
+              initialDraft={draftSelections?.[actionKey]}
+              onDraftChange={(draft) => updateDraftSelection(actionKey, draft)}
+              onSubmitAction={(payload) => {
+                clearDraftSelection(actionKey);
+                return engineSubmitNightAction(payload);
+              }}
+              onReturnToHall={() => navigation.navigate("Completion")}
             />
           ) : null
         )}
