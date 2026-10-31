@@ -510,12 +510,7 @@ function RoleCard({
         <View pointerEvents="none" style={[styles.cornerBR, { borderColor: innerCornerColor }]} />
 
         {/* Header: Faction & Role Title (tappable to flip back) */}
-        <Pressable
-          onPress={handleToggleFlip}
-          style={styles.loreHeaderPressable}
-          accessibilityRole="button"
-          accessibilityLabel={t("tapCardToFlipBack")}
-        >
+        <View style={styles.loreHeaderPressable}>
           <View
             style={[
               styles.factionRow,
@@ -596,7 +591,7 @@ function RoleCard({
               ]}
             />
           </View>
-        </Pressable>
+        </View>
 
         {/* Scrollable authoritative role description */}
         <ScrollView
@@ -606,10 +601,7 @@ function RoleCard({
           showsVerticalScrollIndicator={false}
           bounces={false}
         >
-          <Pressable
-            onPress={handleToggleFlip}
-            style={styles.loreBodyPressable}
-          >
+          <View style={styles.loreBodyPressable}>
             <Text
               style={[
                 styles.loreDescriptionText,
@@ -638,12 +630,11 @@ function RoleCard({
             >
               {roleDescription}
             </Text>
-          </Pressable>
+          </View>
         </ScrollView>
 
         {/* Subtle bottom flip-back footer */}
-        <Pressable
-          onPress={handleToggleFlip}
+        <View
           style={[
             styles.loreFooterRow,
             {
@@ -667,7 +658,7 @@ function RoleCard({
           >
             ↻ {t("tapCardToFlipBack")}
           </Text>
-        </Pressable>
+        </View>
       </View>
     </View>
   ) : null;
