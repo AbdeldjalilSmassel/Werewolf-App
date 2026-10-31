@@ -191,3 +191,36 @@ test("STABILITY: GameButton pointerEvents ensures responsive touch handling", ()
     "GameButton contentRow includes pointerEvents='none' for immediate native touch recognition",
   );
 });
+
+test("STABILITY: RoleCard flippable backface avoids nested Pressable and button elements", () => {
+  const code = fs.readFileSync("src/components/RoleCard.js", "utf8");
+
+  // The outer flippable wrapper is Pressable with accessibilityRole="button"
+  assert.ok(
+    code.includes('accessibilityRole="button"'),
+    "RoleCard includes outer button accessibility role for flippable card",
+  );
+
+  // In descriptionBackContent, header, body, and footer use View rather than nested Pressable / buttons
+  assert.ok(
+    code.includes("<View style={styles.loreHeaderPressable}>"),
+    "RoleCard lore header uses View instead of nested Pressable",
+  );
+  assert.ok(
+    code.includes("<View style={styles.loreBodyPressable}>"),
+    "RoleCard lore body uses View instead of nested Pressable",
+  );
+  assert.ok(
+    code.includes("styles.loreFooterRow"),
+    "RoleCard lore footer row present",
+  );
+
+  // Verify that descriptionBackContent contains zero nested Pressable tags
+  const backfaceMatch = code.match(/const descriptionBackContent = canFlip \? \([\s\S]*?\n  \) : null;/);
+  assert.ok(backfaceMatch, "descriptionBackContent found");
+  assert.strictEqual(
+    backfaceMatch[0].includes("<Pressable"),
+    false,
+    "descriptionBackContent must not contain any nested <Pressable> elements",
+  );
+});
