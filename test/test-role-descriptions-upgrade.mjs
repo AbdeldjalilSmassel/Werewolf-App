@@ -278,3 +278,44 @@ test("ROLE REVEAL SCREEN: Source verification for flip instruction banner and fr
   assert.strictEqual(ar.tapCardToReadDetails, "المس البطاقة لقراءة الوصف المفصل.");
   assert.strictEqual(ar.tapCardToReturnFront, "المس البطاقة للعودة إلى واجهة البطاقة.");
 });
+
+test("LOCALIZATION INTEGRITY: All static t() keys used across src exist in en, fr, and ar", () => {
+  const enKeys = new Set(Object.keys(en));
+  const frKeys = new Set(Object.keys(fr));
+  const arKeys = new Set(Object.keys(ar));
+
+  function scanDir(dir) {
+    let files = [];
+    for (const item of fs.readdirSync(dir)) {
+      const full = dir + "/" + item;
+      if (fs.statSync(full).isDirectory()) {
+        files = files.concat(scanDir(full));
+      } else if (full.endsWith(".js")) {
+        files.push(full);
+      }
+    }
+    return files;
+  }
+
+  const allFiles = scanDir("src");
+  const missingEn = [];
+  const missingFr = [];
+  const missingAr = [];
+
+  for (const f of allFiles) {
+    if (f.includes("/i18n/")) continue;
+    const content = fs.readFileSync(f, "utf8");
+    const regex = /\bt\(\s*["']([a-zA-Z0-9_-]+)["']/g;
+    let m;
+    while ((m = regex.exec(content)) !== null) {
+      const key = m[1];
+      if (!enKeys.has(key) && !missingEn.includes(key)) missingEn.push(key);
+      if (!frKeys.has(key) && !missingFr.includes(key)) missingFr.push(key);
+      if (!arKeys.has(key) && !missingAr.includes(key)) missingAr.push(key);
+    }
+  }
+
+  assert.deepStrictEqual(missingEn, [], "Missing keys in EN: " + missingEn.join(", "));
+  assert.deepStrictEqual(missingFr, [], "Missing keys in FR: " + missingFr.join(", "));
+  assert.deepStrictEqual(missingAr, [], "Missing keys in AR: " + missingAr.join(", "));
+});
