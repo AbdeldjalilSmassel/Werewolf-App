@@ -28,6 +28,7 @@ export default function RoleInformationScreen({ navigation }) {
   const { t, isRTL } = useI18n();
   const type = getTypography(isRTL);
   const [activeFilter, setActiveFilter] = useState("all");
+  const [screenScrollEnabled, setScreenScrollEnabled] = useState(true);
   const { width: screenWidth } = useWindowDimensions();
 
   const availableWidth = Math.max(280, screenWidth - spacing.lg * 2);
@@ -67,6 +68,8 @@ export default function RoleInformationScreen({ navigation }) {
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.list}
+        scrollEnabled={screenScrollEnabled}
+        nestedScrollEnabled={true}
       >
         {/* Grimoire Header Card */}
         <GothicCard variant="gold" style={styles.heroCard}>
@@ -274,6 +277,8 @@ export default function RoleInformationScreen({ navigation }) {
                       width={cardColumnWidth}
                       flippable={true}
                       selected={true}
+                      onScrollBeginDrag={() => setScreenScrollEnabled(false)}
+                      onScrollEndDrag={() => setScreenScrollEnabled(true)}
                     />
                   </View>
                 ))}
