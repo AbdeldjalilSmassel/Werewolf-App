@@ -277,26 +277,43 @@ export const ROLES = [
     "seer",
     CATEGORIES.VILLAGE,
     SEER_ICON,
-    text("Seer", "Voyant", "العرافة"),
+    text("Seer", "Voyante", "العرافة"),
     text(
-      "Each night, learn whether one player is Village or Werewolf. Infected Wolves appear as Village; Lycans appear as Werewolf.",
-      "Chaque nuit, découvrez si un joueur est Village ou Loup-garou. Un Loup infecté apparaît Village ; le Lycan apparaît Loup-garou.",
-      "كل ليلة، اعرف هل اللاعب من القرية أو المستذئبين. يظهر المستذئب المصاب كقروي، ويظهر الليكان كمستذئب.",
+      "The Seer sees what others only suspect. Each night, one soul is weighed, and the verdict is spoken aloud at dawn.",
+      "La Voyante voit ce que les autres ne font que soupçonner. Chaque nuit, une âme est pesée, et le verdict retentit à l'aube.",
+      "ترى العرافة ما لا يشك فيه الآخرون إلا ظنًا. كل ليلة، يُوزن مصير روح واحدة، ويُصدع بالحكم مع بزوغ الفجر."
+    ),
+    text(
+      "You are a member of the Village.\n- Each night: Investigate one living player to learn whether they belong to the Village or the Werewolves. You can investigate yourself, or the same player on consecutive nights. There is no limit on uses.\n- Result: Announced to the Village the following day, or known only to you, depending on the setting.\n- Appearances: Werewolves, infected players and the Lycan appear as Werewolf. Neutral players appear as Village.\n- Protection: The Doctor and the Witch cannot prevent the investigation.\n- Death: The investigation succeeds even if the target dies that night. If you die that night, your result is not announced.\n- If infected: You keep your ability and serve the Werewolf team.",
+      "Vous êtes un membre du Village.\n- Chaque nuit : Sondez un joueur vivant pour savoir s'il appartient au Village ou aux Loups-garous. Vous pouvez vous sonder vous-même, ou la même personne plusieurs nuits de suite. Aucune limite d'utilisation.\n- Résultat : Annoncé au Village le lendemain, ou connu de vous seul, selon le paramètre choisi.\n- Apparences : Les Loups-garous, les joueurs infectés et le Lycan apparaissent comme Loups-garous. Les Neutres apparaissent comme Village.\n- Protection : Le Docteur et la Sorcière ne peuvent empêcher l'enquête.\n- Mort : L'enquête réussit même si la cible meurt cette nuit-là. Si vous mourez cette nuit-là, votre résultat n'est pas annoncé.\n- Si infectée : Vous conservez votre pouvoir au service des Loups-garous.",
+      "أنت فرد من القرية.\n- كل ليلة: استطلع لاعبًا حيًا لتعلم ما إذا كان ينتمي إلى القرية أم إلى المستذئبين. يمكنك استطلاع نفسك، أو نفس اللاعب في ليالٍ متتالية. لا يوجد حد للاستخدامات.\n- النتيجة: يُعلن للقرية في اليوم التالي، أو يُعرف لك وحدك، حسب الإعدادات.\n- المظاهر: يظهر المستذئبون والمصابون والليكان كمستذئبين. بينما يظهر اللاعبون المحايدون كقرويين.\n- الحماية: لا يستطيع الطبيب والساحرة منع الاستطلاع.\n- الموت: ينجح الاستطلاع حتى لو مات الهدف في تلك الليلة. إذا مت أنت في تلك الليلة، فلن تُعلن نتيجتك.\n- إذا أصبت: تحتفظ بقدرتك وتخدم فريق المستذئبين."
     ),
     [ABILITIES.SEER_INVESTIGATION],
+    {
+      classification: text("The Watcher", "L'Observatrice", "المراقب"),
+      aliases: ["Seer", "seer"],
+    }
   ),
   role(
     "doctor",
     CATEGORIES.VILLAGE,
     PROTECTOR_ICON,
-    text("Protector", "Protecteur", "الحامي"),
+    text("Doctor", "Docteur", "الطبيب"),
     text(
-      "Protect one living player from Werewolf attacks each night. You may protect yourself, but not the same player on consecutive nights.",
-      "Protégez un joueur vivant des attaques des loups chaque nuit. Vous pouvez vous protéger, mais pas le même joueur deux nuits de suite.",
-      "احمِ لاعبًا حيًا من هجمات المستذئبين كل ليلة. يمكنك حماية نفسك، لكن لا تحمِ اللاعب نفسه ليلتين متتاليتين.",
+      "Each night, the Doctor keeps watch over a single soul, shielding them from attacks aimed at the Doctor's own team.",
+      "Chaque nuit, le Docteur veille sur une âme unique, la protégeant des assauts dirigés contre sa propre équipe.",
+      "كل ليلة، يسهر الطبيب على حراسة روح واحدة، ليحميها من الهجمات الموجهة إلى فريقه."
+    ),
+    text(
+      "You are a member of the Village.\n- Each night: Protect one living player. You can protect yourself, Werewolves and infected players. You cannot protect the same player on two consecutive nights.\n- Protects against: Werewolf kills and Alpha Wolf infections.\n- Does not protect against: The Witch's poison, the Priest's Holy Water, or the Black Wolf's silence.\n- Duration: Your protection lasts one night. You receive no notification that it worked. A night without deaths may mean a successful protection or a Witch's revival.\n- Death: If you die during the night, your protection still takes effect.\n- If infected: You keep your ability, but it works for the Werewolf team. It protects against attacks aimed at the Werewolf team, including the Witch and the Priest. It can even protect Werewolves from attacks coming from their own team.",
+      "Vous êtes un membre du Village.\n- Chaque nuit : Protégez un joueur vivant. Vous pouvez vous protéger vous-même, des loups et des joueurs infectés. Vous ne pouvez pas protéger la même personne deux nuits consécutives.\n- Protège contre : Les attaques des loups et les infections du Loup Alpha.\n- Ne protège pas contre : Le poison de la Sorcière, l'Eau bénite du Prêtre ou le silence du Loup Noir.\n- Durée : Votre protection dure une nuit. Vous ne recevez aucune notification de succès. Une nuit sans mort peut être due à une protection réussie ou à la potion de guérison de la Sorcière.\n- Mort : Si vous mourez durant la nuit, votre protection prend effet malgré tout.\n- Si infecté : Vous conservez votre pouvoir, mais il sert l'équipe des Loups-garous. Il protège contre les attaques visant les loups, y compris la Sorcière et le Prêtre. Il peut même protéger un loup contre une attaque issue de sa propre équipe.",
+      "أنت فرد من القرية.\n- كل ليلة: احمِ لاعبًا حيًا واحدًا. يمكنك حماية نفسك والمستذئبين والمصابين. لا يمكنك حماية نفس اللاعب ليلتين متتاليتين.\n- يحمي ضد: قتل المستذئبين وعدوى ذئب ألفا.\n- لا يحمي ضد: سم الساحرة، أو الماء المقدس للكاهن، أو إسكات المستذئب الأسود.\n- المدة: تدوم حمايتك ليلة واحدة. ولا تتلقى أي إشعار بنجاحها. قد تعني الليلة الخالية من الوفيات حماية ناجحة أو إحياءً من الساحرة.\n- الموت: إذا مت خلال الليل، تظل حمايتك نافذة المفعول.\n- إذا أصبت: تحتفظ بقدرتك، لكنها تعمل لصالح فريق المستذئبين. تحمي من الهجمات الموجهة ضد فريق المستذئبين، بما في ذلك الساحرة والكاهن. ويمكنها حتى حماية المستذئبين من هجمات فصيلهم."
     ),
     [ABILITIES.PROTECT],
-    { aliases: ["Doctor", "Salvator"] },
+    {
+      classification: text("The Guardian", "Le Gardien", "الحارس"),
+      aliases: ["Doctor", "doctor", "Protector", "protector", "Salvator"],
+    }
   ),
   role(
     "witch",
@@ -304,11 +321,20 @@ export const ROLES = [
     WITCH_ICON,
     text("Witch", "Sorcière", "الساحرة"),
     text(
-      "Use healing and poison potions independently. Healing saves the Werewolves’ victim; poison kills one player. Both may be used in one night, but only one poison per night.",
-      "Utilisez séparément les potions de soin et de poison. Le soin sauve la victime des loups ; le poison tue un joueur. Les deux peuvent être utilisés la même nuit, mais un seul poison par nuit.",
-      "استخدمي جرعات الشفاء والسم بشكل مستقل. الشفاء ينقذ ضحية المستذئبين والسم يقتل لاعبًا. يمكن استخدامهما في الليلة نفسها، لكن سم واحد فقط كل ليلة.",
+      "Two vials, two fates. The Witch can call back the fallen, or send the living to their grave.",
+      "Deux fioles, deux destins. La Sorcière peut rappeler les défunts ou précipiter les vivants vers leur tombe.",
+      "قارورتان ومصيران. تستطيع الساحرة إعادة الراحلين، أو إرسال الأحياء إلى قبورهم."
+    ),
+    text(
+      "You are a member of the Village with two potions. You wake last each night.\n- Healing potion: Revive a player killed by the Werewolves. You can use it on yourself. If the Doctor already prevented the kill, there is nothing to revive. It cannot revive someone killed by Holy Water or by your own poison.\n- Poison potion: Kill any living player, including yourself, Werewolves and infected players. You learn nothing about your target beforehand.\n- Information: What you learn about the Werewolves' victim depends on the rules selected before the game.\n- Limits: You cannot use both potions on the same night, and you may use neither. The number of uses for each potion is set before the game.\n- Death: If you die after choosing a potion, it still takes effect.\n- If infected: You keep both potions and their effects, but serve the Werewolf team.",
+      "Vous êtes un membre du Village doté de deux potions. Vous vous réveillez en dernier chaque nuit.\n- Potion de guérison : Réanimez un joueur tué par les Loups-garous. Vous pouvez l'utiliser sur vous-même. Si le Docteur a déjà empêché la mort, il n'y a rien à soigner. Elle ne peut pas ranimer une victime de l'Eau bénite ou de votre propre poison.\n- Potion d'empoisonnement : Tuez n'importe quel joueur vivant, y compris vous-même, des loups et des infectés. Vous ne découvrez rien sur votre cible au préalable.\n- Information : Ce que vous apprenez sur la victime des loups dépend des règles choisies avant la partie.\n- Limites : Vous ne pouvez pas utiliser les deux potions la même nuit, et vous pouvez n'en utiliser aucune. Le nombre d'utilisations de chaque potion est défini avant la partie.\n- Mort : Si vous mourez après avoir choisi une potion, elle prend quand même effet.\n- Si infectée : Vous conservez les deux potions et leurs effets, mais au service des Loups-garous.",
+      "أنتِ فرد من القرية تملكين جرعتين. تستيقظين في آخر كل ليلة.\n- جرعة الشفاء: إحياء لاعب قتله المستذئبون. يمكنك استخدامها على نفسك. إذا كان الطبيب قد منع القتل بالفعل، فلا يوجد أحد لإحيائه. ولا يمكنها إحياء من قُتل بالماء المقدس أو بسمك الخاص.\n- جرعة السم: قتل أي لاعب حي، بما في ذلك نفسك والمستذئبين والمصابين. لا تعرفين أي شيء عن هدفك مسبقًا.\n- المعلومات: يعتمد ما تعرفينه عن ضحية المستذئبين على القواعد المختارة قبل اللعبة.\n- الحدود: لا يمكنك استخدام كلتا الجرعتين في نفس الليلة، ويمكنك عدم استخدام أي منهما. يُحدد عدد مرات استخدام كل جرعة قبل اللعبة.\n- الموت: إذا مت بعد اختيار الجرعة، تظل نافذة المفعول.\n- إذا أصبت: تحتفظين بكلتا الجرعتين وتأثيراتهما، لكنك تخدمين فريق المستذئبين."
     ),
     [ABILITIES.WITCH_HEAL, ABILITIES.WITCH_POISON],
+    {
+      classification: text("Keeper of Two Vials", "Gardienne des Deux Fioles", "حارسة القارورتين"),
+      aliases: ["Witch", "witch"],
+    }
   ),
   role(
     "priest",
@@ -436,12 +462,21 @@ export const ROLES = [
     "👨‍🌾",
     text("Villager", "Villageois", "قروي"),
     text(
-      "A simple Villager with no special ability.",
-      "Un Villageois simple sans pouvoir spécial.",
-      "قروي بسيط بلا قدرة خاصة.",
+      "No gift, no secret, only a voice and a vote. The Villager's greatest weapon is a sharp eye for lies.",
+      "Aucun don, aucun secret, seulement une voix et un vote. La meilleure arme du Villageois est un œil acéré contre le mensonge.",
+      "لا هبة، لا سر، فقط صوت وتصويت. أمضى سلاح لدى القروي هو عين فاحصة تكشف الأكاذيب."
+    ),
+    text(
+      "You are a member of the Village with no special abilities.\n- Night: You sleep through the entire night.\n- Day: Discuss, share your suspicions and vote to eliminate suspected Werewolves.\n- Voting: On the first day, voting can be skipped. From the second day on, every living player is expected to vote.\n- If infected: You become a regular member of the Werewolf team.",
+      "Vous êtes un membre du Village sans pouvoir particulier.\n- Nuit : Vous dormez tout au long de la nuit.\n- Jour : Débattez, partagez vos soupçons et votez pour éliminer les loups-garous présumés.\n- Vote : Le premier jour, le vote peut être passé. Dès le deuxième jour, chaque joueur vivant doit voter.\n- Si infecté : Vous devenez un membre ordinaire de l'équipe des Loups-garous.",
+      "أنت فرد من القرية لا تملك قدرات خاصة.\n- الليل: تنام طوال الليل.\n- النهار: تناقش وشارك شكوكك وصوت لإقصاء المشتبه بأنهم مستذئبون.\n- التصويت: في اليوم الأول، يمكن تخطي التصويت. بدءًا من اليوم الثاني، يُتوقع من كل لاعب حي أن يصوت.\n- إذا أصبت: تصبح عضوًا عاديًا في فريق المستذئبين."
     ),
     [],
-    { isFallback: true },
+    {
+      isFallback: true,
+      classification: text("The Common Folk", "Le Peuple", "عامة الشعب"),
+      aliases: ["Villager", "villager"],
+    }
   ),
 ];
 
