@@ -154,10 +154,10 @@ export function validateNightAction(gameState, currentActionDef, payload = {}) {
         return { valid: false, error: "Werewolves cannot kill and infect in the same night." };
       }
       if (gameState.nightNumber > 2) {
-        return { valid: false, error: "Father Wolf can only infect on Night 1 or Night 2." };
+        return { valid: false, error: "Alpha Wolf can only infect on Night 1 or Night 2." };
       }
       if (gameState.roleState?.fatherWolf?.infectionUsed) {
-        return { valid: false, error: "Father Wolf infection has already been used." };
+        return { valid: false, error: "Alpha Wolf infection has already been used." };
       }
       if (!targetId || !livingPlayersMap.has(targetId)) {
         return { valid: false, error: "Infection target must be a living player." };

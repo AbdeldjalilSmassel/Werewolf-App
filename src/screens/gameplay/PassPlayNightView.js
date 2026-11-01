@@ -441,7 +441,7 @@ export default function PassPlayNightView({
           {scopedView.isFatherWolf && scopedView.canInfect && (
             <View style={{ marginBottom: spacing.md }}>
               <Text style={[type.card, { color: colors.error, marginBottom: spacing.xs }]}>
-                Father Wolf Choice:
+                Alpha Wolf Choice:
               </Text>
               <View style={{ flexDirection: "row", gap: spacing.sm }}>
                 <Pressable
@@ -555,7 +555,7 @@ export default function PassPlayNightView({
               <View style={styles.inlineIconRow}>
                 <GothicIcon name="blood" size={16} color={colors.accent} />
                 <Text style={[type.body, { color: colors.accent, fontWeight: "700" }]}>
-                  Father Wolf chose to infect tonight!
+                  Alpha Wolf chose to infect tonight!
                 </Text>
               </View>
               <Text style={[type.caption, { color: colors.textSecondary, marginTop: 2 }]}>

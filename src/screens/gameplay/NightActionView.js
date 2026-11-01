@@ -803,7 +803,7 @@ export default function NightActionView({
                       { color: wolfActionChoice === "infect" ? "#FFFFFF" : colors.textSecondary },
                     ]}
                   >
-                    🐺 {t("infectTarget") || "Father Wolf Infect"}
+                    🐺 {t("infectTarget") || "Alpha Wolf Infect"}
                   </Text>
                 </Pressable>
               </View>
