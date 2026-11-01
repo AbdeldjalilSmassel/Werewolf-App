@@ -166,13 +166,24 @@ const role = (
     : abilities;
   const resolvedDetailed = missingDetailedDescription ? short : detailed;
 
+  const resolvedClassification = resolvedOptions.classification || null;
+  const resolvedTeam =
+    resolvedOptions.team ||
+    (category === CATEGORIES.WEREWOLF
+      ? "werewolf"
+      : category === CATEGORIES.NEUTRAL
+      ? "neutral"
+      : "village");
+
   return {
     id,
     category,
+    team: resolvedTeam,
+    roleClassification: resolvedClassification,
     icon: ROLE_CARD_ASSETS[id] || icon,
     card: ROLE_CARD_ASSETS[id] || null,
     names,
-    classification: resolvedOptions.classification || null,
+    classification: resolvedClassification,
     descriptions: short,
     detailedDescriptions: resolvedDetailed,
     abilities: resolvedAbilities,
