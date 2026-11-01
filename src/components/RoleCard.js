@@ -102,7 +102,11 @@ export function renderFormattedRoleMechanics(text, isRTL, isWerewolf, numericWid
           <Text
             style={[
               styles.bulletGem,
-              { color: isWerewolf ? "#E04F4B" : "#D4AF37" },
+              {
+                color: isWerewolf ? "#E04F4B" : "#D4AF37",
+                marginRight: isRTL ? 0 : 2,
+                marginLeft: isRTL ? 2 : 0,
+              },
             ]}
           >
             ◈{" "}
