@@ -797,6 +797,33 @@ function RoleCard({
     }
   }, []);
 
+  const handleTouchEndBack = useCallback(
+    (e) => {
+      const pageY = e.nativeEvent?.pageY ?? touchStartYRef.current;
+      const pageX = e.nativeEvent?.pageX ?? touchStartXRef.current;
+      const dy = Math.abs(pageY - touchStartYRef.current);
+      const dx = Math.abs(pageX - touchStartXRef.current);
+      const now = Date.now();
+      const timeSinceScroll = now - lastScrollActivityRef.current;
+      const touchDuration =
+        touchStartTimeRef.current > 0 ? now - touchStartTimeRef.current : 0;
+
+      if (
+        hasMovedRef.current ||
+        isDraggingRef.current ||
+        dy > 6 ||
+        dx > 6 ||
+        timeSinceScroll < 600 ||
+        (touchStartTimeRef.current > 0 && touchDuration > 350)
+      ) {
+        hasMovedRef.current = false;
+        return;
+      }
+      handleToggleFlip();
+    },
+    [handleToggleFlip]
+  );
+
   // Reverse Lore/Description side for flippable role cards
   const descriptionBackContent = canFlip ? (
     <View
@@ -807,6 +834,9 @@ function RoleCard({
           backgroundColor: isWerewolf ? "#110B10" : "#0B0F1C",
         },
       ]}
+      onTouchStart={handleTouchStart}
+      onTouchMove={handleTouchMove}
+      onTouchEnd={handleTouchEndBack}
     >
       <View
         style={[
@@ -1031,6 +1061,7 @@ function RoleCard({
 
     return (
       <Pressable
+        disabled={isFlipped}
         onPress={handleToggleFlip}
         onTouchStart={handleTouchStart}
         onTouchMove={handleTouchMove}
