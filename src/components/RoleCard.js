@@ -195,6 +195,8 @@ function RoleCard({
   onFlipChange,
   showFlipBadge = true,
   showShortDescription = false,
+  playerId,
+  resetKey,
   selected = false,
   disabled = false,
   showName = true,
@@ -233,6 +235,35 @@ function RoleCard({
   const flipAnim = useRef(new Animated.Value(targetValue)).current;
   const reduceMotionRef = useRef(false);
   const lastTapTimeRef = useRef(0);
+
+  const scrollRef = useRef(null);
+  const [contentHeight, setContentHeight] = useState(0);
+  const [visibleHeight, setVisibleHeight] = useState(0);
+  const [scrollY, setScrollY] = useState(0);
+  const [isAtBottom, setIsAtBottom] = useState(false);
+
+  // Gesture discrimination refs
+  const touchStartYRef = useRef(0);
+  const touchStartXRef = useRef(0);
+  const hasMovedRef = useRef(false);
+  const isDraggingRef = useRef(false);
+  const lastScrollActivityRef = useRef(0);
+
+  // Reset scroll position to top when role or player changes
+  useEffect(() => {
+    scrollRef.current?.scrollTo({ y: 0, animated: false });
+    setScrollY(0);
+    setIsAtBottom(false);
+  }, [resolvedRoleId, playerId, resetKey]);
+
+  // Reset scroll position when card is placed face down
+  useEffect(() => {
+    if (faceDown) {
+      scrollRef.current?.scrollTo({ y: 0, animated: false });
+      setScrollY(0);
+      setIsAtBottom(false);
+    }
+  }, [faceDown]);
 
   useEffect(() => {
     let mounted = true;
@@ -291,6 +322,17 @@ function RoleCard({
       if (onPress) onPress();
       return;
     }
+
+    // If currently flipped to the back, prevent flip if user was scrolling or dragging
+    if (isFlippedRef.current) {
+      const now = Date.now();
+      const timeSinceScroll = now - lastScrollActivityRef.current;
+      if (hasMovedRef.current || isDraggingRef.current || timeSinceScroll < 280) {
+        hasMovedRef.current = false;
+        return;
+      }
+    }
+
     const now = Date.now();
     if (now - lastTapTimeRef.current < 80) {
       return;
@@ -662,6 +704,72 @@ function RoleCard({
     </View>
   );
 
+  const canScroll = Boolean(visibleHeight > 0 && contentHeight > visibleHeight + 12);
+
+  const handleScroll = useCallback((e) => {
+    const y = e.nativeEvent?.contentOffset?.y ?? 0;
+    setScrollY(y);
+    if (isDraggingRef.current) {
+      lastScrollActivityRef.current = Date.now();
+    }
+    const layoutH = e.nativeEvent?.layoutMeasurement?.height ?? visibleHeight;
+    const contentH = e.nativeEvent?.contentSize?.height ?? contentHeight;
+    const atBottom = y >= contentH - layoutH - 8;
+    setIsAtBottom(atBottom);
+  }, [visibleHeight, contentHeight]);
+
+  const handleContentSizeChange = useCallback((_w, h) => {
+    setContentHeight(h);
+  }, []);
+
+  const handleScrollViewLayout = useCallback((e) => {
+    setVisibleHeight(e.nativeEvent.layout.height);
+  }, []);
+
+  const handleScrollBeginDrag = useCallback(() => {
+    isDraggingRef.current = true;
+    hasMovedRef.current = true;
+    lastScrollActivityRef.current = Date.now();
+  }, []);
+
+  const handleScrollEndDrag = useCallback(() => {
+    isDraggingRef.current = false;
+    lastScrollActivityRef.current = Date.now();
+  }, []);
+
+  const handleMomentumScrollBegin = useCallback(() => {
+    isDraggingRef.current = true;
+    lastScrollActivityRef.current = Date.now();
+  }, []);
+
+  const handleMomentumScrollEnd = useCallback(() => {
+    isDraggingRef.current = false;
+    lastScrollActivityRef.current = Date.now();
+  }, []);
+
+  const handleTouchStart = useCallback((e) => {
+    touchStartYRef.current = e.nativeEvent?.pageY ?? 0;
+    touchStartXRef.current = e.nativeEvent?.pageX ?? 0;
+    hasMovedRef.current = false;
+  }, []);
+
+  const handleTouchMove = useCallback((e) => {
+    const pageY = e.nativeEvent?.pageY ?? 0;
+    const pageX = e.nativeEvent?.pageX ?? 0;
+    const dy = Math.abs(pageY - touchStartYRef.current);
+    const dx = Math.abs(pageX - touchStartXRef.current);
+    if (dy > 6 || dx > 6) {
+      hasMovedRef.current = true;
+      lastScrollActivityRef.current = Date.now();
+    }
+  }, []);
+
+  const handleTouchEnd = useCallback(() => {
+    if (hasMovedRef.current) {
+      lastScrollActivityRef.current = Date.now();
+    }
+  }, []);
+
   // Reverse Lore/Description side for flippable role cards
   const descriptionBackContent = canFlip ? (
     <View
@@ -778,11 +886,23 @@ function RoleCard({
 
         {/* Scrollable authoritative role description */}
         <ScrollView
+          ref={scrollRef}
           style={styles.loreScroll}
           contentContainerStyle={[styles.loreScrollContent, { alignItems: isRTL ? "flex-end" : "flex-start" }]}
           nestedScrollEnabled={true}
-          showsVerticalScrollIndicator={false}
+          showsVerticalScrollIndicator={canScroll}
           bounces={false}
+          scrollEventThrottle={16}
+          onScroll={handleScroll}
+          onContentSizeChange={handleContentSizeChange}
+          onLayout={handleScrollViewLayout}
+          onScrollBeginDrag={handleScrollBeginDrag}
+          onScrollEndDrag={handleScrollEndDrag}
+          onMomentumScrollBegin={handleMomentumScrollBegin}
+          onMomentumScrollEnd={handleMomentumScrollEnd}
+          onTouchStart={handleTouchStart}
+          onTouchMove={handleTouchMove}
+          onTouchEnd={handleTouchEnd}
         >
           <View style={styles.loreBodyPressable}>
             {renderFormattedRoleMechanics(
@@ -794,6 +914,34 @@ function RoleCard({
             )}
           </View>
         </ScrollView>
+
+        {/* Subtle scroll indication when content exceeds visible viewport */}
+        {canScroll && !isAtBottom && (
+          <View pointerEvents="none" style={styles.scrollHintContainer}>
+            <View
+              style={[
+                styles.scrollHintBadge,
+                {
+                  borderColor: isWerewolf
+                    ? "rgba(224, 79, 75, 0.45)"
+                    : "rgba(212, 175, 55, 0.45)",
+                  backgroundColor: isWerewolf
+                    ? "rgba(35, 17, 21, 0.92)"
+                    : "rgba(27, 24, 18, 0.92)",
+                },
+              ]}
+            >
+              <Text
+                style={[
+                  styles.scrollHintGlyph,
+                  { color: isWerewolf ? "#F08C89" : "#D4AF37" },
+                ]}
+              >
+                ▾
+              </Text>
+            </View>
+          </View>
+        )}
 
         {/* Subtle bottom flip-back footer */}
         <View
@@ -1261,13 +1409,36 @@ const styles = StyleSheet.create({
   loreScroll: {
     flex: 1,
     width: "100%",
+    minHeight: 0,
   },
   loreScrollContent: {
     flexGrow: 1,
     justifyContent: "flex-start",
     paddingTop: 6,
-    paddingBottom: 8,
+    paddingBottom: 16,
     paddingHorizontal: 4,
+  },
+  scrollHintContainer: {
+    position: "absolute",
+    bottom: 24,
+    left: 0,
+    right: 0,
+    alignItems: "center",
+    justifyContent: "center",
+    zIndex: 5,
+  },
+  scrollHintBadge: {
+    width: 20,
+    height: 14,
+    borderRadius: 4,
+    borderWidth: 1,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  scrollHintGlyph: {
+    fontSize: 9,
+    lineHeight: 11,
+    fontWeight: "900",
   },
   loreBodyPressable: {
     flexGrow: 1,
