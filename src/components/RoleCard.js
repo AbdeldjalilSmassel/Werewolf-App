@@ -199,6 +199,8 @@ function RoleCard({
   onFlipChange,
   showFlipBadge = true,
   showShortDescription = false,
+  onScrollBeginDrag: externalOnScrollBeginDrag,
+  onScrollEndDrag: externalOnScrollEndDrag,
   playerId,
   resetKey,
   selected = false,
@@ -249,6 +251,7 @@ function RoleCard({
   // Gesture discrimination refs
   const touchStartYRef = useRef(0);
   const touchStartXRef = useRef(0);
+  const touchStartTimeRef = useRef(0);
   const hasMovedRef = useRef(false);
   const isDraggingRef = useRef(false);
   const lastScrollActivityRef = useRef(0);
@@ -708,7 +711,7 @@ function RoleCard({
     </View>
   );
 
-  const canScroll = Boolean(visibleHeight > 0 && contentHeight > visibleHeight + 12);
+  const canScroll = Boolean(visibleHeight > 0 && contentHeight > visibleHeight + 4);
 
   const handleScroll = useCallback((e) => {
     const y = e.nativeEvent?.contentOffset?.y ?? 0;
