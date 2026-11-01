@@ -195,23 +195,41 @@ export const ROLES = [
     WEREWOLF_ICON,
     text("Werewolf", "Loup-garou", "مستذئب"),
     text(
-      "The Werewolves collectively choose one player to kill each night.",
-      "Chaque nuit, les loups-garous choisissent ensemble un joueur à tuer.",
-      "كل ليلة، يختار المستذئبون لاعبًا واحدًا لقتله.",
+      "When night falls, the pack gathers to hunt. Together, the Werewolves choose one player to kill.",
+      "À la nuit tombée, la meute se rassemble pour chasser. Ensemble, les loups-garous choisissent un joueur à dévorer.",
+      "عندما يحل الليل، يجتمع القطيع للصيد. معًا، يختار المستذئبون لاعبًا واحدًا لقتله."
+    ),
+    text(
+      "You are on the Werewolf team.\n- Each night: The Werewolves secretly choose one player to kill.\n- Goal: Eliminate the Village and any opposing roles before they eliminate your team.",
+      "Vous faites partie du camp des Loups-garous.\n- Chaque nuit : Les loups-garous choisissent secrètement un joueur à tuer.\n- Objectif : Éliminer le Village et les rôles adverses avant qu'ils n'éliminent votre équipe.",
+      "أنت في فريق المستذئبين.\n- كل ليلة: يختار المستذئبون سرًا لاعبًا واحدًا لقتله.\n- الهدف: القضاء على القرية وأي أدوار معارضة قبل أن يقضوا على فريقك."
     ),
     [ABILITIES.WOLF_KILL],
+    {
+      classification: text("The Hunting Pack", "La Meute de Chasse", "قطيع الصيد"),
+      aliases: ["Werewolf", "werewolf"],
+    }
   ),
   role(
     "fatherWolf",
     CATEGORIES.WEREWOLF,
     "🐺🧬",
-    text("Father Wolf", "Père des loups", "أبو المستذئبين"),
+    text("Alpha Wolf", "Loup Alpha", "ذئب ألفا"),
     text(
-      "During Night 1 and Night 2, infect one Village or Neutral player per night. The infected player joins the Werewolf team but appears as Village to the Seer and Fox.",
-      "Pendant les nuits 1 et 2, infectez un joueur Village ou Neutre par nuit. Le joueur infecté rejoint les loups mais apparaît Village au Voyant et au Renard.",
-      "في الليلة الأولى والثانية، أصب لاعبًا من القرية أو المحايدين كل ليلة. ينضم المصاب إلى فريق المستذئبين لكنه يظهر كقروي للعرافة والثعلب.",
+      "The pack's leader holds one dark gift. Within the first two nights, the Alpha Wolf can bring a stranger into the pack.",
+      "Le chef de la meute possède un sombre don. Au cours des deux premières nuits, le Loup Alpha peut rallier un étranger à la meute.",
+      "يحمل قائد القطيع هبة مظلمة واحدة. خلال أول ليلتين، يستطيع ذئب ألفا ضم غريب إلى القطيع."
+    ),
+    text(
+      "You lead the Werewolf team.\n- Infection: Once, on Night 1 or Night 2, infect one Village or Neutral player. Infecting replaces the Werewolves' kill that night.\n- Infected player: Keeps their role and abilities, but joins the Werewolf team. They learn the Werewolves, wake with them, and take part in their decisions. They count as a Werewolf for victory. They cannot be infected again.\n- Protection: If the Doctor protects the target, the infection fails and the ability is still used.\n- Your death: The infection remains active even if you die.\n- Detection: The Seer and Fox see infected players as Werewolves. The Mystic Wolf still discovers their original role.\n- Announcement: When an infection succeeds, the Village is told right away that someone was infected, but not who.",
+      "Vous dirigez l'équipe des Loups-garous.\n- Infection : Une fois, la Nuit 1 ou 2, infectez un joueur du Village ou Neutre. L'infection remplace l'attaque des loups cette nuit-là.\n- Joueur infecté : Conserve son rôle et ses pouvoirs, mais rejoint les Loups-garous. Il découvre les loups, s'éveille avec eux et participe à leurs décisions. Il compte comme loup pour la victoire. Il ne peut être infecté à nouveau.\n- Protection : Si le Docteur protège la cible, l'infection échoue et le pouvoir est quand même consommé.\n- Votre mort : L'infection reste active même si vous mourez.\n- Détection : La Voyante et le Renard voient les joueurs infectés comme des Loups-garous. Le Loup Mystique découvre toujours leur rôle d'origine.\n- Annonce : Lorsqu'une infection réussit, le Village apprend immédiatement qu'une personne a été infectée, sans révéler son identité.",
+      "أنت تقود فريق المستذئبين.\n- العدوى: مرة واحدة، في الليلة الأولى أو الثانية، تصيب لاعبًا من القرية أو المحايدين. تحل العدوى محل قتل المستذئبين في تلك الليلة.\n- اللاعب المصاب: يحتفظ بدوره وقدراته، لكنه ينضم إلى فريق المستذئبين. يتعرف على المستذئبين، ويستيقظ معهم، ويشارك في قراراتهم. ويُحسب كمستذئب لتحقيق النصر. لا يمكن أن يصاب مرة أخرى.\n- الحماية: إذا حمى الطبيب الهدف، تفشل العدوى وتُستهلك القدرة رغم ذلك.\n- موتك: تبقى العدوى نشطة حتى لو مت.\n- الكشف: ترى العرافة والثعلب اللاعبين المصابين كمستذئبين. بينما يكتشف المستذئب الغامض دورهم الأصلي.\n- الإعلان: عند نجاح العدوى، يُخطر أهل القرية على الفور بإصابة أحد اللاعبين، دون الكشف عن هويته."
     ),
     [ABILITIES.FATHER_WOLF_INFECTION],
+    {
+      classification: text("Leader of the Pack", "Chef de Meute", "قائد القطيع"),
+      aliases: ["Alpha Wolf", "alphaWolf", "Father Wolf", "fatherWolf"],
+    }
   ),
   role(
     "blackWolf",
@@ -219,11 +237,20 @@ export const ROLES = [
     "🐺🖤",
     text("Black Wolf", "Loup noir", "المستذئب الأسود"),
     text(
-      "Each night, optionally silence one player for the following day.",
-      "Chaque nuit, réduisez éventuellement un joueur au silence pour le jour suivant.",
-      "كل ليلة، يمكنك إسكات لاعب واحد لليوم التالي.",
+      "Some voices are deadlier than claws. Each night, the Black Wolf steals one player's voice until the next nightfall.",
+      "Certaines voix sont plus redoutables que des griffes. Chaque nuit, le Loup Noir vole la voix d'un joueur jusqu'au crépuscule suivant.",
+      "بعض الأصوات أشد فتكًا من المخالب. كل ليلة، يسلب المستذئب الأسود صوت لاعب واحد حتى حلول الليل التالي."
+    ),
+    text(
+      "You are on the Werewolf team.\n- Each night: Choose one living player to silence. You can target yourself, other Werewolves and infected players, but not the same player two nights in a row.\n- Effect: The narrator announces the silenced player when the Village wakes. For that day, they cannot speak, defend themselves, gesture or give hints. They can still vote and use their abilities. They speak normally again when the next night begins.\n- Protection: The Doctor and the Witch cannot prevent the silence.\n- Death: If the target dies during the night, the silence is irrelevant. If you die, your silence still takes effect, and an existing silence lasts even after your death.",
+      "Vous faites partie de l'équipe des Loups-garous.\n- Chaque nuit : Choisissez un joueur vivant à réduire au silence. Vous pouvez vous cibler vous-même, d'autres loups et les infectés, mais pas le même joueur deux nuits d'affilée.\n- Effet : Le narrateur annonce le joueur réduit au silence au réveil du Village. Pour cette journée, il ne peut ni parler, ni se défendre, ni faire de gestes ou d'indices. Il peut toujours voter et utiliser ses pouvoirs. Il reparle normalement à la nuit suivante.\n- Protection : Le Docteur et la Sorcière ne peuvent empêcher le silence.\n- Mort : Si la cible meurt pendant la nuit, le silence devient sans objet. Si vous mourez, votre silence prend effet quand même, et un silence existant perdure après votre mort.",
+      "أنت في فريق المستذئبين.\n- كل ليلة: اختر لاعبًا حيًا لإسكاته. يمكنك استهداف نفسك والمستذئبين الآخرين والمصابين، ولكن ليس نفس اللاعب ليلتين متتاليتين.\n- التأثير: يعلن الراوي عن اللاعب المسكَت عند استيقاظ القرية. وطوال ذلك اليوم، لا يمكنه التحدث أو الدفاع عن نفسه أو الإشارة أو التلميح. لا يزال بإمكانه التصويت واستخدام قدراته. يتحدث بشكل طبيعي مرة أخرى عند بدء الليلة التالية.\n- الحماية: لا يستطيع الطبيب والساحرة منع الإسكات.\n- الموت: إذا مات الهدف خلال الليل، يصبح الإسكات غير ذي صلة. إذا مت أنت، يظل إسكاتك نافذ المفعول، ويستمر الإسكات الحالي حتى بعد موتك."
     ),
     [ABILITIES.BLACK_WOLF_SILENCE],
+    {
+      classification: text("The Silencer", "Le Silencieux", "المُسكت"),
+      aliases: ["Black Wolf", "blackWolf"],
+    }
   ),
   role(
     "mysticWolf",
@@ -231,11 +258,20 @@ export const ROLES = [
     "🐺🔮",
     text("Mystic Wolf", "Loup mystique", "المستذئب الغامض"),
     text(
-      "Each night, investigate one player and learn their exact role.",
-      "Chaque nuit, découvrez le rôle exact d’un joueur.",
-      "كل ليلة، اكتشف الدور الحقيقي للاعب واحد.",
+      "Nothing stays hidden from the Mystic Wolf. Each night, one player's true role is exposed for the whole Village to see.",
+      "Rien ne reste caché au Loup Mystique. Chaque nuit, le véritable rôle d'un joueur est révélé aux yeux de tout le Village.",
+      "لا شيء يبقى خفيًا عن المستذئب الغامض. كل ليلة، يُكشف الدور الحقيقي لأحد اللاعبين ليراه أهل القرية جميعًا."
+    ),
+    text(
+      "You are on the Werewolf team.\n- Each night: Investigate one living player to discover their exact role. You can investigate yourself, other Werewolves, or the same player on consecutive nights. There is no limit on uses.\n- Result: The role is revealed to the Village the following day, or only to you, depending on the setting.\n- Protection: The Doctor and the Witch cannot prevent the investigation.\n- Death: The investigation succeeds even if the target dies that night.\n- Infected players: You discover their original role, not their allegiance.",
+      "Vous faites partie de l'équipe des Loups-garous.\n- Chaque nuit : Enquêtez sur un joueur vivant pour découvrir son rôle exact. Vous pouvez enquêter sur vous-même, d'autres loups ou le même joueur lors de nuits consécutives. Aucune limite d'utilisation.\n- Résultat : Le rôle est révélé au Village le lendemain, ou à vous seul, selon la règle choisie.\n- Protection : Le Docteur et la Sorcière ne peuvent empêcher l'enquête.\n- Mort : L'enquête réussit même si la cible meurt cette nuit-là.\n- Joueurs infectés : Vous découvrez leur rôle d'origine, pas leur allégeance.",
+      "أنت في فريق المستذئبين.\n- كل ليلة: استطلع لاعبًا حيًا لاكتشاف دوره الدقيق. يمكنك استطلاع نفسك أو المستذئبين الآخرين أو نفس اللاعب في ليالٍ متتالية. لا يوجد حد للاستخدامات.\n- النتيجة: يُكشف الدور للقرية في اليوم التالي، أو لك وحدك، حسب الإعدادات.\n- الحماية: لا يستطيع الطبيب والساحرة منع الاستطلاع.\n- الموت: ينجح الاستطلاع حتى لو مات الهدف في تلك الليلة.\n- اللاعبون المصابون: تكتشف دورهم الأصلي، وليس ولاءهم."
     ),
     [ABILITIES.MYSTIC_INVESTIGATION],
+    {
+      classification: text("The Revealer", "Le Révélateur", "الكاشف"),
+      aliases: ["Mystic Wolf", "mysticWolf"],
+    }
   ),
   role(
     "seer",
