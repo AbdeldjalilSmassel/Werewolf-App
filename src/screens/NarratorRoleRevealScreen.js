@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import {
   View,
   Text,
@@ -27,6 +27,7 @@ export default function NarratorRoleRevealScreen({ navigation, route }) {
   const playerId = route.params?.playerId;
   const assignment = assignments?.find((item) => item.playerId === playerId);
   const role = assignment ? getRoleById(assignment.roleId) : null;
+  const [isCardFlipped, setIsCardFlipped] = useState(false);
 
   if (!assignment || !role || !narratorHandoffConfirmed) {
     return (
@@ -48,6 +49,8 @@ export default function NarratorRoleRevealScreen({ navigation, route }) {
       <ScrollView
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
+        scrollEnabled={!isCardFlipped}
+        nestedScrollEnabled={true}
       >
         <View style={styles.headerBadge}>
           <GothicIcon
@@ -74,6 +77,8 @@ export default function NarratorRoleRevealScreen({ navigation, route }) {
             playerId={assignment.playerId}
             width={heroCardWidth}
             flippable={true}
+            flipped={isCardFlipped}
+            onFlipChange={(f) => setIsCardFlipped(f)}
             showName={true}
             showShortDescription={true}
             showFaction={true}
