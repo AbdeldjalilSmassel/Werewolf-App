@@ -216,6 +216,8 @@ export default function RoleRevealScreen({ navigation }) {
           contentContainerStyle={styles.center}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
+          scrollEnabled={phase !== PHASE.REVEALED || !isCardFlipped}
+          nestedScrollEnabled={true}
         >
           {phase === PHASE.NAME_ENTRY && (
             <View style={styles.contentColumn}>
