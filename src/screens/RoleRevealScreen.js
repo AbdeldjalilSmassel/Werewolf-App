@@ -9,6 +9,7 @@ import {
   Keyboard,
   KeyboardAvoidingView,
   Platform,
+  Pressable,
   useWindowDimensions,
 } from "react-native";
 import {
@@ -65,6 +66,7 @@ export default function RoleRevealScreen({ navigation }) {
   const [nameError, setNameError] = useState(null);
   const [restartVisible, setRestartVisible] = useState(false);
   const [leaveVisible, setLeaveVisible] = useState(false);
+  const [isCardFlipped, setIsCardFlipped] = useState(false);
   const actionLockRef = useRef(false);
 
   useEffect(() => {
@@ -75,6 +77,7 @@ export default function RoleRevealScreen({ navigation }) {
 
   useEffect(() => {
     actionLockRef.current = false;
+    setIsCardFlipped(false);
     if (!currentAssignment) return;
     setName(currentAssignment.playerName || "");
     setNameError(null);
@@ -123,6 +126,7 @@ export default function RoleRevealScreen({ navigation }) {
   const handleHide = useCallback(() => {
     if (phase !== PHASE.REVEALED || actionLockRef.current) return;
     actionLockRef.current = true;
+    setIsCardFlipped(false);
     const nextIndex = currentPlayerIndex + 1;
     if (assignments && nextIndex < assignments.length) {
       const nextAssignment = assignments[nextIndex];
@@ -488,19 +492,55 @@ export default function RoleRevealScreen({ navigation }) {
                   selected
                   showName={true}
                   showFaction={true}
+                  showShortDescription={true}
                   style={styles.revealedCard}
                   flippable={true}
+                  flipped={isCardFlipped}
+                  onFlipChange={(f) => setIsCardFlipped(f)}
                 />
               </View>
 
-              {role?.descriptions && (
-                <ParchmentBanner
-                  accent={isWerewolfFaction ? "crimson" : "gold"}
-                  title={localize(role.names)}
-                  subtitle={localize(role.descriptions)}
-                  style={styles.roleBanner}
+              {/* Flip Instruction Affordance Banner */}
+              <Pressable
+                onPress={() => setIsCardFlipped((prev) => !prev)}
+                accessibilityRole="button"
+                accessibilityLabel={
+                  isCardFlipped
+                    ? t("tapCardToReturnFront")
+                    : t("tapCardToReadDetails")
+                }
+                style={({ pressed }) => [
+                  styles.flipInstructionBanner,
+                  {
+                    borderColor: isWerewolfFaction
+                      ? "rgba(224, 79, 75, 0.45)"
+                      : "rgba(212, 175, 55, 0.45)",
+                    backgroundColor: isWerewolfFaction ? "#231115" : "#1F1A12",
+                    flexDirection: isRTL ? "row-reverse" : "row",
+                  },
+                  pressed && styles.flipInstructionPressed,
+                ]}
+              >
+                <GothicIcon
+                  name={isCardFlipped ? "reset" : "scroll"}
+                  size={15}
+                  color={isWerewolfFaction ? "#F08C89" : "#D4AF37"}
                 />
-              )}
+                <Text
+                  style={[
+                    styles.flipInstructionText,
+                    type.caption,
+                    {
+                      color: isWerewolfFaction ? "#FFD6D8" : "#FDE68A",
+                      textAlign: isRTL ? "right" : "left",
+                    },
+                  ]}
+                >
+                  {isCardFlipped
+                    ? t("tapCardToReturnFront")
+                    : t("tapCardToReadDetails")}
+                </Text>
+              </Pressable>
 
               <GameButton
                 label={t("hideRole")}
@@ -742,5 +782,25 @@ const styles = StyleSheet.create({
   roleBanner: {
     width: "100%",
     marginTop: spacing.sm,
+  },
+  flipInstructionBanner: {
+    width: "100%",
+    maxWidth: 320,
+    borderWidth: 1,
+    borderRadius: 8,
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    alignItems: "center",
+    justifyContent: "center",
+    marginTop: 4,
+    marginBottom: spacing.sm,
+    gap: 8,
+  },
+  flipInstructionPressed: {
+    opacity: 0.8,
+  },
+  flipInstructionText: {
+    fontWeight: "700",
+    letterSpacing: 0.3,
   },
 });

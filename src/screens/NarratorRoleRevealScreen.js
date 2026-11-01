@@ -74,6 +74,7 @@ export default function NarratorRoleRevealScreen({ navigation, route }) {
             width={heroCardWidth}
             flippable={true}
             showName={true}
+            showShortDescription={true}
             showFaction={true}
             selected
           />

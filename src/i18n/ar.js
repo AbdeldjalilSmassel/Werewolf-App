@@ -316,6 +316,8 @@ export default {
   roleExhaustedNotice: "تم تعيين جميع النسخ المتاحة من هذا الدور.",
   tapCardToFlip: "اضغط على البطاقة لقراءة الوصف",
   tapCardToFlipBack: "اضغط لقلب البطاقة",
+  tapCardToReadDetails: "المس البطاقة لقراءة الوصف المفصل.",
+  tapCardToReturnFront: "المس البطاقة للعودة إلى واجهة البطاقة.",
   roleDescriptionUnavailable: "لا يوجد وصف متاح.",
   passPhoneToNarratorTitle: "مرّر الهاتف إلى الراوي",
   passPhoneToNarratorBody:

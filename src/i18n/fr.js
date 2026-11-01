@@ -309,6 +309,8 @@ export default {
   roleExhaustedNotice: "Toutes les copies de ce rôle sont déjà attribuées.",
   tapCardToFlip: "Touchez la carte pour lire la description",
   tapCardToFlipBack: "Toucher pour retourner",
+  tapCardToReadDetails: "Touchez la carte pour lire la description détaillée.",
+  tapCardToReturnFront: "Touchez la carte pour revenir au recto.",
   roleDescriptionUnavailable: "Aucune description disponible.",
   passPhoneToNarratorTitle: "Passez le téléphone au narrateur",
   passPhoneToNarratorBody:
