@@ -342,11 +342,20 @@ export const ROLES = [
     "✝️",
     text("Priest", "Prêtre", "الكاهن"),
     text(
-      "Once per game, throw Holy Water at one player. Werewolves die; a Village target kills the Priest instead. Neutral interaction is undefined.",
-      "Une fois par partie, lancez de l’eau bénite sur un joueur. Un Loup-garou meurt ; contre un Village, le Prêtre meurt. L’interaction Neutre reste indéfinie.",
-      "مرة واحدة في اللعبة، ارْمِ الماء المقدس على لاعب. يموت المستذئب، أما إذا كان من القرية فيموت الكاهن. تفاعل المحايدين غير محدد.",
+      "One vial of Holy Water, one judgment. It burns the wolf, but if the Priest is wrong, the Priest falls instead.",
+      "Une fiole d'Eau bénite, un seul jugement. Elle consume le loup, mais si le Prêtre se trompe, c'est lui qui s'effondre.",
+      "قارورة واحدة من الماء المقدس، وحكم واحد. تحرق الذئب، ولكن إذا أخطأ الكاهن، يسقط هو صريعًا بدلًا منه."
+    ),
+    text(
+      "You are a member of the Village with a single vial of Holy Water.\n- Use: Once per game, on any night (including the first), throw Holy Water on one living player. You may save it for later nights.\n- Werewolf team member (including infected players): they die.\n- Villager, Neutral, Lycan, or yourself: you die instead. The Lycan is a Village member.\n- Protection: The Doctor cannot prevent the Holy Water or your backfire death. The Witch cannot revive anyone killed by it.\n- Timing: If you are killed the same night, the Holy Water still takes effect.\n- Information: The Village only sees deaths at dawn. It is never announced that Holy Water was used or whether it worked. Whether dead players' roles are revealed depends on the rules selected before the game.\n- Alpha Wolf interaction: If the Alpha Wolf's target is hit before the narrator informs them of their infection, the target survives, you die, and the infection completes. If the target was already informed, they die normally.\n- If infected: Your Holy Water, if unused, flips. It now kills \"important roles\" (by default the Doctor, Witch and Seer, adjustable before the game). If you target anyone else, you die. This includes Werewolves, regular Villagers, the Lycan, yourself, and important roles who were infected. If you are infected the same night you throw, the water resolves under the rules that applied when you threw it. If you already used it, there is nothing to flip.",
+      "Vous êtes un membre du Village muni d'une unique fiole d'Eau bénite.\n- Utilisation : Une fois par partie, n'importe quelle nuit (y compris la première), lancez l'Eau bénite sur un joueur vivant. Vous pouvez la conserver pour plus tard.\n- Membre des Loups-garous (y compris les infectés) : il meurt.\n- Villageois, Neutre, Lycan ou vous-même : vous mourez à sa place. Le Lycan est membre du Village.\n- Protection : Le Docteur ne peut empêcher l'Eau bénite ni votre mort en retour. La Sorcière ne peut ranimer personne tué par ce biais.\n- Déroulement : Si vous êtes tué la même nuit, l'Eau bénite prend effet malgré tout.\n- Information : Le Village ne constate les morts qu'à l'aube. Il n'est jamais annoncé que l'Eau bénite a été utilisée ni si elle a fonctionné. La révélation du rôle des défunts dépend des règles choisies.\n- Interaction Loup Alpha : Si la cible du Loup Alpha est touchée avant que le narrateur ne l'informe de son infection, elle survit, vous mourez et l'infection s'accomplit. Si elle avait déjà été informée, elle meurt normalement.\n- Si infecté : Votre Eau bénite, si inutilisée, s'inverse. Elle tue désormais les « rôles importants » (par défaut le Docteur, la Sorcière et la Voyante). Si vous ciblez quelqu'un d'autre, vous mourez. Cela inclut les loups, les simples villageois, le Lycan, vous-même et les rôles importants infectés. Si vous êtes infecté la nuit même où vous lancez l'eau, elle se résout selon les règles au moment du lancer.",
+      "أنت فرد من القرية تملك قارورة واحدة من الماء المقدس.\n- الاستخدام: مرة واحدة في اللعبة، في أي ليلة (بما في ذلك الأولى)، ألقِ الماء المقدس على لاعب حي. يمكنك ادخارها لليالٍ لاحقة.\n- عضو فريق المستذئبين (بما في ذلك المصابون): يموت.\n- قروي، أو محايد، أو ليكان، أو نفسك: تموت أنت بدلًا منه. يُعتبر الليكان فردًا من القرية.\n- الحماية: لا يستطيع الطبيب منع الماء المقدس أو موتك العكسي. ولا تستطيع الساحرة إحياء أي شخص قُتل به.\n- التوقيت: إذا قُتلت في نفس الليلة، يظل الماء المقدس نافذ المفعول.\n- المعلومات: ترى القرية الوفيات عند الفجر فقط. ولا يُعلن أبدًا عن استخدام الماء المقدس أو ما إذا كان قد نجح. ويعتمد الكشف عن أدوار الموتى على القواعد المختارة قبل اللعبة.\n- التفاعل مع ذئب ألفا: إذا أصيب هدف ذئب ألفا قبل أن يبلغه الراوي بعدواه، ينجو الهدف، وتموت أنت، وتكتمل العدوى. أما إذا كان قد أُبلغ بالفعل، فيموت بشكل طبيعي.\n- إذا أصبت: ينقلب مفعول مائك المقدس، إن لم يكن مستخدمًا. فيقتل الآن \"الأدوار الهامة\" (افتراضيًا الطبيب والساحرة والعرافة). وإذا استهدفت أي شخص آخر، تموت أنت. يشمل ذلك المستذئبين، والقرويين العاديين، والليكان، ونفسك، والأدوار الهامة التي أصيبت بالعدوى. وإذا أصبت في نفس الليلة التي ألقيت فيها الماء، يُحسم وفقًا للقواعد التي كانت سارية وقت الإلقاء."
     ),
     [ABILITIES.PRIEST_HOLY_WATER],
+    {
+      classification: text("The Holy Judge", "Le Juge Sacré", "القاضي المقدس"),
+      aliases: ["Priest", "priest"],
+    }
   ),
   role(
     "fox",
@@ -354,11 +363,20 @@ export const ROLES = [
     "🦊",
     text("Fox", "Renard", "الثعلب"),
     text(
-      "On up to two nights, inspect three consecutive players. Learn whether at least one is a Werewolf; detecting one ends the ability. Infected Wolves appear Village.",
-      "Pendant deux nuits maximum, inspectez trois joueurs consécutifs. Découvrez si l’un est Loup-garou ; en trouver un met fin au pouvoir. Un Loup infecté apparaît Village.",
-      "في ليلتين كحد أقصى، افحص ثلاثة لاعبين متجاورين. اعرف هل بينهم مستذئب؛ اكتشافه ينهي القدرة. يظهر المستذئب المصاب كقروي.",
+      "Twice per game, the Fox sniffs out the pack among three neighbors, and the Village learns whether a wolf is near.",
+      "Deux fois par partie, le Renard flaire la meute parmi trois voisins, et le Village apprend si un loup rôde à proximité.",
+      "مرتين في اللعبة، يتقصى الثعلب أثر القطيع بين ثلاثة جيران، وتعلم القرية ما إذا كان هناك ذئب قريب."
+    ),
+    text(
+      "You are a member of the Village.\n- Uses: You have two investigations per game. Each night you may investigate or skip. Skipping does not use up an investigation.\n- Investigation: Choose three consecutive living players. You may include yourself. Dead players are skipped when counting. The answer is Yes or No: is at least one of them on the Werewolf team? The result is announced to the Village or known only to you, depending on the setting.\n- Positive results: Any Werewolf team member, including infected players, and the Lycan.\n- Protection: The Doctor and the Witch cannot prevent the investigation.\n- Death: If you die that night, your result is not announced.\n- If infected: You keep your ability and remaining uses, but serve the Werewolf team.",
+      "Vous êtes un membre du Village.\n- Utilisations : Vous disposez de deux enquêtes par partie. Chaque nuit, vous pouvez enquêter ou passer. Passer ne consomme pas d'enquête.\n- Enquête : Choisissez trois joueurs vivants consécutifs. Vous pouvez vous inclure. Les morts sont ignorés dans le décompte. La réponse est Oui ou Non : l'un d'eux appartient-il aux Loups-garous ? Le résultat est annoncé au Village ou connu de vous seul, selon le paramètre.\n- Résultats positifs : Tout membre des Loups-garous, y compris les infectés et le Lycan.\n- Protection : Le Docteur et la Sorcière ne peuvent empêcher l'enquête.\n- Mort : Si vous mourez cette nuit-là, votre résultat n'est pas annoncé.\n- Si infecté : Vous conservez votre pouvoir et vos utilisations restantes, mais au service des Loups-garous.",
+      "أنت فرد من القرية.\n- الاستخدامات: لديك استطلاعان في اللعبة. كل ليلة يمكنك الاستطلاع أو التخطي. التخطي لا يستهلك استطلاعًا.\n- الاستطلاع: اختر ثلاثة لاعبين أحياء متتاليين. يمكنك تضمين نفسك. يتم تخطي اللاعبين الموتى عند العد. الإجابة هي نعم أو لا: هل أحدهم على الأقل في فريق المستذئبين؟ تُعلن النتيجة للقرية أو تُعرف لك وحدك، حسب الإعدادات.\n- النتائج الإيجابية: أي عضو في فريق المستذئبين، بما في ذلك المصابون والليكان.\n- الحماية: لا يستطيع الطبيب والساحرة منع الاستطلاع.\n- الموت: إذا مت في تلك الليلة، فلن تُعلن نتيجتك.\n- إذا أصبت: تحتفظ بقدرتك واستخداماتك المتبقية، لكنك تخدم فريق المستذئبين."
     ),
     [ABILITIES.FOX_INVESTIGATION],
+    {
+      classification: text("The Tracker", "Le Pisteur", "المتتبع"),
+      aliases: ["Fox", "fox"],
+    }
   ),
   role(
     "lycan",
@@ -366,11 +384,20 @@ export const ROLES = [
     "🐺🧬",
     text("Lycan", "Lycan", "الليكان"),
     text(
-      "A Village role with no active ability. Investigative abilities see the Lycan as Werewolf.",
-      "Un rôle Village sans pouvoir actif. Les pouvoirs d’enquête voient le Lycan comme Loup-garou.",
-      "دور قروي بلا قدرة نشطة. تراه قدرات الاستطلاع كمستذئب.",
+      "Loyal to the Village, yet cursed to look like a wolf. The Seer, the Fox and the Bear all mistake the Lycan for the enemy.",
+      "Fidèle au Village, mais maudit pour ressembler à un loup. La Voyante, le Renard et l'Ours prennent tous le Lycan pour l'ennemi.",
+      "مخلص للقرية، لكنه ملعون ليبدو كذئب. تخطئ العرافة والثعلب والدب جميعًا فيظنون الليكان عدوًا."
+    ),
+    text(
+      "You are a member of the Village with no special abilities.\n- Night: You sleep through the entire night.\n- Appearance: The Seer, Fox and Bear detect you as a Werewolf. The Mystic Wolf sees your real role.\n- Holy Water: The Priest's Holy Water treats you as a Villager, so it kills the Priest, not you.\n- If infected: You become a regular Werewolf.",
+      "Vous êtes un membre du Village sans pouvoir particulier.\n- Nuit : Vous dormez tout au long de la nuit.\n- Apparence : La Voyante, le Renard et l'Ours vous détectent comme un Loup-garou. Le Loup Mystique voit votre véritable rôle.\n- Eau bénite : L'Eau bénite du Prêtre vous traite comme un Villageois ; elle tue donc le Prêtre, pas vous.\n- Si infecté : Vous devenez un Loup-garou ordinaire.",
+      "أنت فرد من القرية لا تملك قدرات خاصة.\n- الليل: تنام طوال الليل.\n- المظهر: تكتشفك العرافة والثعلب والدب كمستذئب. بينما يرى المستذئب الغامض دورك الحقيقي.\n- الماء المقدس: يعاملك الماء المقدس للكاهن كقروي، لذا فهو يقتل الكاهن وليس أنت.\n- إذا أصبت: تصبح مستذئبًا عاديًا."
     ),
     [],
+    {
+      classification: text("The Cursed", "Le Maudit", "الملعون"),
+      aliases: ["Lycan", "lycan"],
+    }
   ),
   role(
     "hunter",
@@ -378,11 +405,20 @@ export const ROLES = [
     HUNTER_ICON,
     text("Hunter", "Chasseur", "الصياد"),
     text(
-      "Whenever eliminated, immediately choose another living player to kill.",
-      "Lorsqu’il est éliminé, choisissez immédiatement un autre joueur vivant à tuer.",
-      "عند إقصائه، يختار فورًا لاعبًا حيًا آخر لقتله.",
+      "Even in death, the Hunter's aim stays true. With their final breath, they take one player down with them.",
+      "Même dans la mort, le tir du Chasseur reste infaillible. Dans son dernier souffle, il emporte un joueur avec lui.",
+      "حتى في الموت، تظل رمية الصياد صائبة لا تخطئ. بأنفاسه الأخيرة، يسحب لاعبًا آخر معه إلى الردى."
+    ),
+    text(
+      "You are a member of the Village.\n- When you die: By any cause, you immediately choose one living player to shoot. The target dies.\n- Targets: Any living player, including Werewolves, infected players and Neutrals.\n- Protection: The Doctor cannot prevent the shot and the Witch cannot heal it.\n- Chain effects: The shot is a normal death, so effects such as Lover heartbreak still trigger.\n- If infected: You join the Werewolf team and still shoot when you die.",
+      "Vous êtes un membre du Village.\n- À votre mort : Quelle qu'en soit la cause, vous choisissez immédiatement un joueur vivant sur lequel tirer. La cible meurt.\n- Cibles : N'importe quel joueur vivant, y compris les loups, les infectés et les neutres.\n- Protection : Le Docteur ne peut empêcher le tir et la Sorcière ne peut le soigner.\n- Réactions en chaîne : Le tir est une mort normale ; les effets comme le chagrin d'amour s'appliquent donc.\n- Si infecté : Vous rejoignez l'équipe des Loups-garous et tirez quand même à votre mort.",
+      "أنت فرد من القرية.\n- عند موتك: لأي سبب كان، تختار فورًا لاعبًا حيًا لإطلاق النار عليه. يموت الهدف.\n- الأهداف: أي لاعب حي، بما في ذلك المستذئبون والمصابون والمحايدون.\n- الحماية: لا يستطيع الطبيب منع الطلقة ولا تستطيع الساحرة علاجها.\n- التأثيرات المتسلسلة: الطلقة تعتبر موتًا طبيعيًا، لذا فإن تأثيرات مثل لوعة فراق العاشقين لا تزال تحدث.\n- إذا أصبت: تنضم إلى فريق المستذئبين ولا تزال تطلق النار عند موتك."
     ),
     [ABILITIES.HUNTER_SHOT],
+    {
+      classification: text("The Last Shot", "Le Dernier Tir", "الطلقة الأخيرة"),
+      aliases: ["Hunter", "hunter"],
+    }
   ),
   role(
     "cupid",
@@ -390,11 +426,20 @@ export const ROLES = [
     CUPID_ICON,
     text("Cupid", "Cupidon", "كيوبيد"),
     text(
-      "On Night 1, link two players as Lovers. They know they are connected but not each other’s identities; if one dies, the other dies.",
-      "La première nuit, liez deux joueurs comme Amoureux. Ils savent être liés sans connaître l’identité de l’autre ; si l’un meurt, l’autre meurt.",
-      "في الليلة الأولى، اربط لاعبين كعاشقين. يعرفان أنهما مرتبطان دون معرفة هوية الآخر؛ إذا مات أحدهما مات الآخر.",
+      "Before the first dawn, Cupid binds two hearts as one. When one Lover falls, the other follows.",
+      "Avant la première aube, Cupidon unit deux cœurs d'un même lien. Quand l'un des Amoureux tombe, l'autre le suit dans la mort.",
+      "قبل بزوغ الفجر الأول، يربط كيوبيد قلبين كقلب واحد. وعندما يسقط أحد العاشقين، يتبعه الآخر."
+    ),
+    text(
+      "You are a member of the Village.\n- First night: At the very start of the night, choose two players to become Lovers. You may choose yourself. Your ability is then used up, and you sleep through later nights like a regular Villager.\n- The Lovers: They learn each other's identities, but not each other's roles. They keep their roles and abilities.\n- Victory: The Lovers win only if both survive together until the game ends.\n- Heartbreak: If one Lover dies by any means (vote, Werewolf kill, poison, Holy Water), the other dies immediately. The Doctor and the Witch cannot stop heartbreak. If an attack on a Lover is prevented or healed before they die, no heartbreak happens.\n- Investigations: Seer, Mystic Wolf and Fox see each Lover as their original role and allegiance.\n- Infected Lover: They join the Werewolf team and take part in its decisions, but their goal remains surviving together.\n- Your death: If you die on the first night, the matchmaking still takes effect. If you chose yourself, your partner dies with you.\n- If you are infected: You join the Werewolf team normally.",
+      "Vous êtes un membre du Village.\n- Première nuit : Dès le début de la nuit, désignez deux joueurs pour devenir les Amoureux. Vous pouvez vous choisir vous-même. Votre pouvoir est alors épuisé, et vous dormez les nuits suivantes comme un Villageois ordinaire.\n- Les Amoureux : Ils découvrent l'identité de l'autre, mais pas son rôle. Ils conservent leurs rôles et pouvoirs.\n- Victoire : Les Amoureux gagnent uniquement s'ils survivent ensemble jusqu'à la fin de la partie.\n- Chagrin d'amour : Si un Amoureux meurt (vote, attaque des loups, poison, Eau bénite), l'autre meurt sur-le-champ. Le Docteur et la Sorcière ne peuvent empêcher le chagrin d'amour. Si une attaque est contrée ou soignée avant la mort, aucun chagrin d'amour ne se produit.\n- Enquêtes : La Voyante, le Loup Mystique et le Renard voient chaque Amoureux selon son rôle et son allégeance d'origine.\n- Amoureux infecté : Il rejoint les Loups-garous et participe à leurs décisions, mais son but reste de survivre ensemble.\n- Votre mort : Si vous mourez la première nuit, l'union prend effet quand même. Si vous vous étiez choisi, votre partenaire meurt avec vous.\n- Si vous êtes infecté : Vous rejoignez les Loups-garous normalement.",
+      "أنت فرد من القرية.\n- الليلة الأولى: في مستهل الليلة، اختر لاعبين ليصبحا عاشقين. يمكنك اختيار نفسك. تُستنفد قدرتك حينها، وتنام في الليالي التالية كقروي عادي.\n- العاشقان: يتعرفان على هوية بعضهما البعض، ولكن ليس على أدوار بعضهما. ويحتفظان بأدوارهما وقدراتهما.\n- النصر: يفوز العاشقان فقط إذا بقيا على قيد الحياة معًا حتى نهاية اللعبة.\n- لوعة الفراق: إذا مات أحد العاشقين بأي وسيلة (تصويت، قتل المستذئبين، سم، ماء مقدس)، يموت الآخر على الفور. لا يستطيع الطبيب والساحرة إيقاف لوعة الفراق. إذا تم منع هجوم على أحد العاشقين أو شفاؤه قبل موته، فلا تحدث لوعة الفراق.\n- الاستطلاعات: ترى العرافة والمستذئب الغامض والثعلب كل عاشق بدوره الأصلي وولائه الحقيقي.\n- العاشق المصاب: ينضم إلى فريق المستذئبين ويشارك في قراراتهم، لكن هدفه يظل البقاء على قيد الحياة معًا.\n- موتك: إذا مت في الليلة الأولى، يظل التوفيق بين العاشقين نافذًا. وإذا كنت قد اخترت نفسك، يموت شريكك معك.\n- إذا أصبت: تنضم إلى فريق المستذئبين بشكل طبيعي."
     ),
     [ABILITIES.CUPID_LINK],
+    {
+      classification: text("The Matchmaker", "L'Entremetteur", "صانع الروابط"),
+      aliases: ["Cupid", "cupid"],
+    }
   ),
   role(
     "bear",
@@ -402,11 +447,20 @@ export const ROLES = [
     "🐻",
     text("Bear", "Ours", "الدب"),
     text(
-      "On Night 1, privately learn whether a neighboring player is a Werewolf.",
-      "La première nuit, découvrez en privé si un voisin est Loup-garou.",
-      "في الليلة الأولى، اعرف سرًا هل أحد جيرانك مستذئب.",
+      "The Bear's instincts never lie. On the first night, it senses whether a wolf sleeps beside it, and the whole Village hears the warning.",
+      "L'instinct de l'Ours ne ment jamais. Dès la première nuit, il sent si un loup dort à ses côtés, et tout le Village entend son avertissement.",
+      "غريزة الدب لا تكذب أبدًا. في الليلة الأولى، يستشعر ما إذا كان هناك ذئب ينام بجواره، وتسمع القرية بأكملها التحذير."
+    ),
+    text(
+      "You are a member of the Village.\n- First night only: The narrator checks your two neighbors. If at least one belongs to the Werewolf team (the Lycan counts), you receive a danger warning, announced to the Village or heard only by you, depending on the setting.\n- Condition: You must be alive when the check takes place.\n- Later nights: No further checks happen, whatever changes among your neighbors.\n- If infected on the first night: You still receive the warning, and it is still announced to the Village.",
+      "Vous êtes un membre du Village.\n- Première nuit uniquement : Le narrateur vérifie vos deux voisins. Si au moins l'un d'eux appartient aux Loups-garous (le Lycan compte), vous recevez une alerte de danger, annoncée au Village ou entendue de vous seul selon le paramètre.\n- Condition : Vous devez être en vie au moment de la vérification.\n- Nuits suivantes : Aucune autre vérification n'a lieu, quels que soient les changements chez vos voisins.\n- Si infecté la première nuit : Vous recevez toujours l'alerte, et elle est toujours annoncée au Village.",
+      "أنت فرد من القرية.\n- الليلة الأولى فقط: يتحقق الراوي من جاريك. إذا كان أحدهما على الأقل ينتمي إلى فريق المستذئبين (يُحسب الليكان منهم)، تتلقى تحذيرًا من الخطر، يُعلن للقرية أو تسمعه أنت فقط، حسب الإعدادات.\n- الشرط: يجب أن تكون على قيد الحياة عند إجراء التحقق.\n- الليالي التالية: لا تجرى أي تحققات أخرى، مهما طرأ من تغييرات بين جيرانك.\n- إذا أصبت في الليلة الأولى: لا تزال تتلقى التحذير، ولا يزال يُعلن للقرية."
     ),
     [ABILITIES.BEAR_WARNING],
+    {
+      classification: text("The Sentinel", "La Sentinelle", "الحارس اليقظ"),
+      aliases: ["Bear", "bear"],
+    }
   ),
   role(
     "wildChild",
