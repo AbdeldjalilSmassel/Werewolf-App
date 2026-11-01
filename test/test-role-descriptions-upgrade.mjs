@@ -11,6 +11,7 @@ import en from "../src/i18n/en.js";
 import fr from "../src/i18n/fr.js";
 import ar from "../src/i18n/ar.js";
 import { getAllPresets } from "../src/game/presets.js";
+import { getRoleDefinition } from "../src/game/engine/roleRegistry.js";
 
 const EXPECTED_SHORT_DESCRIPTIONS_EN = {
   werewolf:
@@ -318,4 +319,20 @@ test("LOCALIZATION INTEGRITY: All static t() keys used across src exist in en, f
   assert.deepStrictEqual(missingEn, [], "Missing keys in EN: " + missingEn.join(", "));
   assert.deepStrictEqual(missingFr, [], "Missing keys in FR: " + missingFr.join(", "));
   assert.deepStrictEqual(missingAr, [], "Missing keys in AR: " + missingAr.join(", "));
+});
+
+test("ENGINE ROLE REGISTRY: Alias resolution ensures alphaWolf and protector map correctly", () => {
+  const alphaDef = getRoleDefinition("alphaWolf");
+  const fatherDef = getRoleDefinition("fatherWolf");
+  assert.strictEqual(alphaDef.id, "fatherWolf");
+  assert.strictEqual(alphaDef.team, "werewolf");
+  assert.strictEqual(alphaDef.voteWeight, 2);
+  assert.strictEqual(alphaDef, fatherDef);
+
+  const protectorDef = getRoleDefinition("protector");
+  const doctorDef = getRoleDefinition("doctor");
+  assert.strictEqual(protectorDef.id, "doctor");
+  assert.strictEqual(protectorDef.team, "village");
+  assert.strictEqual(protectorDef.nightAction?.actionType, "doctor_protect");
+  assert.strictEqual(protectorDef, doctorDef);
 });

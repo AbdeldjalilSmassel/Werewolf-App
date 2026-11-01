@@ -159,8 +159,17 @@ export const ROLE_DEFINITIONS = {
   },
 };
 
+export const ROLE_ALIASES = {
+  alphaWolf: "fatherWolf",
+  protector: "doctor",
+};
+
+ROLE_DEFINITIONS.alphaWolf = ROLE_DEFINITIONS.fatherWolf;
+ROLE_DEFINITIONS.protector = ROLE_DEFINITIONS.doctor;
+
 export function getRoleDefinition(roleId) {
-  return ROLE_DEFINITIONS[roleId] || {
+  const resolvedId = ROLE_ALIASES[roleId] || roleId;
+  return ROLE_DEFINITIONS[resolvedId] || {
     id: roleId,
     team: TEAMS.VILLAGE,
   };
