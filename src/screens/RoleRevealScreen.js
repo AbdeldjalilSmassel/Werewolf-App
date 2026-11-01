@@ -488,6 +488,7 @@ export default function RoleRevealScreen({ navigation }) {
                 />
                 <RoleCard
                   role={role}
+                  playerId={currentAssignment?.playerId}
                   width={heroCardWidth}
                   selected
                   showName={true}

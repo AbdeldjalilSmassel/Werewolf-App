@@ -71,6 +71,7 @@ export default function NarratorRoleRevealScreen({ navigation, route }) {
         <View style={styles.cardWrapper}>
           <RoleCard
             role={role}
+            playerId={assignment.playerId}
             width={heroCardWidth}
             flippable={true}
             showName={true}
