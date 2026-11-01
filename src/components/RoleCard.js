@@ -334,7 +334,13 @@ function RoleCard({
     if (isFlippedRef.current) {
       const now = Date.now();
       const timeSinceScroll = now - lastScrollActivityRef.current;
-      if (hasMovedRef.current || isDraggingRef.current || timeSinceScroll < 280) {
+      const touchDuration = now - touchStartTimeRef.current;
+      if (
+        hasMovedRef.current ||
+        isDraggingRef.current ||
+        timeSinceScroll < 600 ||
+        touchDuration > 350
+      ) {
         hasMovedRef.current = false;
         return;
       }
