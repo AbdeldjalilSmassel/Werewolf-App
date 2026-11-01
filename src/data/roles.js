@@ -468,11 +468,20 @@ export const ROLES = [
     "🧒",
     text("Wild Child", "Enfant sauvage", "الطفل المتوحش"),
     text(
-      "On Night 1, choose a Village father. If that father dies or is voted out, become Werewolf.",
-      "La première nuit, choisissez un père Village. S’il meurt ou est éliminé par vote, devenez Loup-garou.",
-      "في الليلة الأولى، اختر أبًا من القرية. إذا مات أو أُقصي بالتصويت، تصبح مستذئبًا.",
+      "Raised among the Village, but drawn to another's path. If their role model falls, the Wild Child follows the howl of the pack.",
+      "Élevé au sein du Village, mais attiré par une autre voie. Si son modèle vient à tomber, l'Enfant Sauvage suit le hurlement de la meute.",
+      "نشأ بين أهل القرية، لكنه ينجذب إلى درب آخر. وإذا سقط مثله الأعلى، يتبع الطفل المتوحش عواء القطيع."
+    ),
+    text(
+      "You are a member of the Village.\n- First night: Choose any other player as your role model. They are not told.\n- Until you transform: You are a regular Villager.\n- Transformation: If your role model dies by any cause (including a vote), you become a regular Werewolf. You learn the other Werewolves, they learn who you are, and you wake with them from then on.\n- Announcement: The Village is told that your role model died and that a new wolf has risen, but not who it is.\n- If infected: You become a regular Werewolf immediately. The Village is still told when your role model dies.",
+      "Vous êtes un membre du Village.\n- Première nuit : Choisissez n'importe quel autre joueur comme modèle. Il n'en est pas informé.\n- Avant transformation : Vous êtes un Villageois ordinaire.\n- Transformation : Si votre modèle meurt, quelle qu'en soit la cause (y compris par vote), vous devenez un Loup-garou ordinaire. Vous découvrez les autres loups, ils apprennent qui vous êtes, et vous vous éveillez avec eux désormais.\n- Annonce : Le Village apprend que votre modèle est mort et qu'un nouveau loup est né, sans révéler qui.\n- Si infecté : Vous devenez immédiatement un Loup-garou ordinaire. Le Village est toujours informé lorsque votre modèle meurt.",
+      "أنت فرد من القرية.\n- الليلة الأولى: اختر أي لاعب آخر ليكون مثلك الأعلى. ولا يتم إخباره بذلك.\n- حتى تتحول: أنت قروي عادي.\n- التحول: إذا مات مثلك الأعلى بأي سبب (بما في ذلك التصويت)، تصبح مستذئبًا عاديًا. تتعرف على المستذئبين الآخرين، ويعرفون هويتك، وتستيقظ معهم من حينها فصاعدًا.\n- الإعلان: يُخطر أهل القرية بوفاة مثلك الأعلى وبأن ذئبًا جديدًا قد ظهر، دون الكشف عن هويته.\n- إذا أصبت: تصبح مستذئبًا عاديًا على الفور. ولا يزال يُخطر أهل القرية عند وفاة مثلك الأعلى."
     ),
     [ABILITIES.WILD_CHILD_FATHER],
+    {
+      classification: text("The Undecided Soul", "L'Âme Indécise", "الروح الحائرة"),
+      aliases: ["Wild Child", "wildChild"],
+    }
   ),
   role(
     "raven",
@@ -480,35 +489,62 @@ export const ROLES = [
     "🐦",
     text("Raven", "Corbeau", "الغراب"),
     text(
-      "At the end of each day, choose a player who receives two additional votes in the next village vote.",
-      "À la fin de chaque jour, choisissez un joueur qui recevra deux voix supplémentaires au vote suivant.",
-      "في نهاية كل يوم، اختر لاعبًا يحصل على صوتين إضافيين في تصويت القرية التالي.",
+      "The Raven brands one soul for the gallows. Each day, a single player is marked, and two extra votes fall upon them.",
+      "Le Corbeau désigne une âme pour la potence. Chaque jour, un joueur est marqué, et deux voix supplémentaires s'abattent sur lui.",
+      "يسم الغراب روحًا واحدة بحبل المشنقة. كل يوم، يُعلَم لاعب واحد، ويسقط عليه صوتان إضافيان."
+    ),
+    text(
+      "You are a member of the Village. You act during the day's voting phase, not at night.\n- Each day: After the discussion, the Village takes a nap and you wake to mark one living player. You can mark yourself, or the same player on consecutive days.\n- Effect: The mark is visible to everyone, but your identity stays hidden. The marked player receives two extra votes against them. They count as normal votes, including for ties.\n- Timing: The nap happens before or after the votes are cast, depending on the rules selected before the game.\n- Limits: If voting is skipped that day, your ability is skipped too. If you die during the night, you cannot mark anyone the next day.\n- If infected: You keep your ability and serve the Werewolf team.",
+      "Vous êtes un membre du Village. Vous agissez pendant la phase de vote du jour, et non la nuit.\n- Chaque jour : Après le débat, le Village s'endort pour une sieste et vous vous réveillez pour marquer un joueur vivant. Vous pouvez vous marquer vous-même, ou la même personne plusieurs jours de suite.\n- Effet : La marque est visible de tous, mais votre identité reste secrète. Le joueur marqué reçoit deux voix de pénalité contre lui. Elles comptent comme des votes normaux, y compris pour les égalités.\n- Déroulement : La sieste a lieu avant ou après le vote selon les règles choisies avant la partie.\n- Limites : Si le vote est annulé ce jour-là, votre pouvoir est également ignoré. Si vous mourez durant la nuit, vous ne pouvez marquer personne le lendemain.\n- Si infecté : Vous conservez votre pouvoir au service des Loups-garous.",
+      "أنت فرد من القرية. تتصرف أثناء مرحلة التصويت بالنهار، وليس في الليل.\n- كل يوم: بعد النقاش، تأخذ القرية قيلولة وتستيقظ أنت لتعليم لاعب حي واحد. يمكنك تعليم نفسك، أو نفس اللاعب في أيام متتالية.\n- التأثير: العلامة مرئية للجميع، لكن هويتك تظل خفية. يتلقى اللاعب المعلَم صوتين إضافيين ضده. ويُحسبان كأصوات عادية، بما في ذلك عند التعادل.\n- التوقيت: تحدث القيلولة قبل الإدلاء بالأصوات أو بعده، حسب القواعد المختارة قبل اللعبة.\n- الحدود: إذا تم تخطي التصويت في ذلك اليوم، يتم تخطي قدرتك أيضًا. وإذا مت أثناء الليل، فلن تتمكن من تعليم أي شخص في اليوم التالي.\n- إذا أصبت: تحتفظ بقدرتك وتخدم فريق المستذئبين."
     ),
     [ABILITIES.RAVEN_VOTE],
+    {
+      classification: text("The Omen", "Le Présage", "النذير"),
+      aliases: ["Raven", "raven"],
+    }
   ),
   role(
     "threeFaced",
     CATEGORIES.VILLAGE,
     "🎭",
-    text("Three-Faced", "Trois visages", "ثلاثي الوجوه"),
+    text("Three-Faced", "Trois-Visages", "ثلاثي الوجوه"),
     text(
-      "Repeating cycle: Doctor, Seer, Witch, then repeat. Each ability follows its normal rules.",
-      "Cycle répété : Protecteur, Voyant, Sorcière, puis recommencez. Chaque pouvoir suit ses règles normales.",
-      "دورة متكررة: الحامي، العرافة، الساحرة، ثم تعاد. كل قدرة تتبع قواعدها المعتادة.",
+      "Three masks, one soul. Each night the Three-Faced wears a different face (Doctor, Seer, then Witch) before the cycle begins anew.",
+      "Trois masques, une seule âme. Chaque nuit, le Trois-Visages revêt un visage différent (Docteur, Voyante, puis Sorcière) avant de recommencer le cycle.",
+      "ثلاثة أقنعة، وروح واحدة. كل ليلة يرتدي ثلاثي الوجوه وجهًا مختلفًا (الطبيب، ثم العرافة، ثم الساحرة) قبل أن تبدأ الدورة من جديد."
+    ),
+    text(
+      "You are a member of the Village. You follow a fixed three-night cycle. Each form uses that role's abilities and rules exactly, including the Seer setting for announcements.\n- Nights 1, 4, 7…: Doctor.\n- Nights 2, 5, 8…: Seer.\n- Nights 3, 6, 9…: Witch.\n- Potions: You have your own healing and poison potions, separate from the real Witch. Unused potions carry over to your later Witch nights.\n- Skipping: You may skip any night. The cycle always follows the night number.\n- If infected: You keep the cycle and serve the Werewolf team. Each form works like the original role's infected version.",
+      "Vous êtes un membre du Village. Vous suivez un cycle fixe de trois nuits. Chaque forme utilise exactement les pouvoirs et règles du rôle correspondant, y compris les paramètres d'annonce de la Voyante.\n- Nuits 1, 4, 7… : Docteur.\n- Nuits 2, 5, 8… : Voyante.\n- Nuits 3, 6, 9… : Sorcière.\n- Potions : Vous disposez de vos propres potions de soin et de poison, distinctes de la vraie Sorcière. Les potions non utilisées sont conservées pour vos futures nuits de Sorcière.\n- Passer son tour : Vous pouvez passer n'importe quelle nuit. Le cycle suit toujours le numéro de la nuit.\n- Si infecté : Vous conservez le cycle au service des Loups-garous. Chaque forme fonctionne comme la version infectée du rôle original.",
+      "أنت فرد من القرية. تتبع دورة ثابتة من ثلاث ليالٍ. يستخدم كل شكل قدرات ذلك الدور وقواعده بدقة، بما في ذلك إعدادات إعلانات العرافة.\n- الليالي 1، 4، 7…: الطبيب.\n- الليالي 2، 5، 8…: العرافة.\n- الليالي 3، 6، 9…: الساحرة.\n- الجرعات: لديك جرعتا الشفاء والسم الخاصتان بك، منفصلتين عن الساحرة الحقيقية. وتنتقل الجرعات غير المستخدمة إلى ليالي الساحرة اللاحقة.\n- التخطي: يمكنك تخطي أي ليلة. تتبع الدورة دائمًا رقم الليلة.\n- إذا أصبت: تحتفظ بالدورة وتخدم فريق المستذئبين. ويعمل كل شكل مثل النسخة المصابة من الدور الأصلي."
     ),
     [ABILITIES.PROTECT, ABILITIES.SEER_INVESTIGATION, ABILITIES.WITCH_HEAL],
+    {
+      classification: text("The Shifting Mask", "Le Masque Changeant", "القناع المتحول"),
+      aliases: ["Three-Faced", "threeFaced", "Three Faced"],
+    }
   ),
   role(
     "littleGirl",
     CATEGORIES.VILLAGE,
     "👧",
-    text("Little Girl", "Petite fille", "الفتاة الصغيرة"),
+    text("Little Girl", "Petite Fille", "الفتاة الصغيرة"),
     text(
-      "A physical-only role: during the Werewolves’ night, she may secretly open her eyes. If caught, she dies; this does not replace the Werewolves’ kill.",
-      "Rôle physique uniquement : pendant la nuit des loups, elle peut ouvrir discrètement les yeux. Si elle est repérée, elle meurt sans remplacer le meurtre des loups.",
-      "دور جسدي فقط: أثناء ليلة المستذئبين، يمكنها فتح عينيها سرًا. إذا اكتُشفت تموت، ولا يستبدل موتها قتل المستذئبين.",
+      "Curious and reckless, the Little Girl dares to peek while the wolves hunt. She may glimpse the pack, but if they notice her, it is her last mistake.",
+      "Curieuse et téméraire, la Petite Fille ose entrouvrir les yeux pendant que les loups chassent. Elle peut apercevoir la meute, mais si on la remarque, c'est sa dernière erreur.",
+      "فضولية وجريئة، تجرؤ الفتاة الصغيرة على استراق النظر بينما يصطاد المستذئبون. قد تلمح القطيع، ولكن إذا لاحظوها، فستكون تلك غلطتها الأخيرة."
+    ),
+    text(
+      "You are a member of the Village. This is a physical-only role.\n- Each night: You may secretly open your eyes during the Werewolves' turn to see who they are.\n- Caught: If a Werewolf notices you and signals it, you are caught and die. The Doctor and the Witch cannot save you.\n- If infected: You become a regular Werewolf and lose your peeking ability.",
+      "Vous êtes un membre du Village. Il s'agit d'un rôle purement physique en jeu réel.\n- Chaque nuit : Vous pouvez discrètement ouvrir les yeux pendant le tour des Loups-garous pour voir qui ils sont.\n- Repérée : Si un Loup vous remarque et le signale, vous êtes découverte et mourez. Le Docteur et la Sorcière ne peuvent pas vous sauver.\n- Si infectée : Vous devenez un Loup-garou ordinaire et perdez votre faculté d'espionnage.",
+      "أنتِ فرد من القرية. هذا دور جسدي فيزيائي فقط.\n- كل ليلة: يمكنك فتح عينيك سرًا أثناء دور المستذئبين لترى من هم.\n- الإمساك بك: إذا لاحظك أحد المستذئبين وأشار إلى ذلك، يُمسك بك وتموتين. لا يستطيع الطبيب والساحرة إنقاذك.\n- إذا أصبت: تصبحين مستذئبة عادية وتفقدين قدرتك على استراق النظر."
     ),
     [],
+    {
+      classification: text("The Curious One", "La Curieuse", "الفضولية"),
+      aliases: ["Little Girl", "littleGirl"],
+    }
   ),
   role(
     "villager",
