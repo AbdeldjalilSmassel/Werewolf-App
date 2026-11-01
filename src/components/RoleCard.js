@@ -334,12 +334,13 @@ function RoleCard({
     if (isFlippedRef.current) {
       const now = Date.now();
       const timeSinceScroll = now - lastScrollActivityRef.current;
-      const touchDuration = now - touchStartTimeRef.current;
+      const touchDuration =
+        touchStartTimeRef.current > 0 ? now - touchStartTimeRef.current : 0;
       if (
         hasMovedRef.current ||
         isDraggingRef.current ||
         timeSinceScroll < 600 ||
-        touchDuration > 350
+        (touchStartTimeRef.current > 0 && touchDuration > 350)
       ) {
         hasMovedRef.current = false;
         return;
@@ -739,16 +740,28 @@ function RoleCard({
     setVisibleHeight(e.nativeEvent.layout.height);
   }, []);
 
-  const handleScrollBeginDrag = useCallback(() => {
-    isDraggingRef.current = true;
-    hasMovedRef.current = true;
-    lastScrollActivityRef.current = Date.now();
-  }, []);
+  const handleScrollBeginDrag = useCallback(
+    (e) => {
+      isDraggingRef.current = true;
+      hasMovedRef.current = true;
+      lastScrollActivityRef.current = Date.now();
+      if (externalOnScrollBeginDrag) {
+        externalOnScrollBeginDrag(e);
+      }
+    },
+    [externalOnScrollBeginDrag]
+  );
 
-  const handleScrollEndDrag = useCallback(() => {
-    isDraggingRef.current = false;
-    lastScrollActivityRef.current = Date.now();
-  }, []);
+  const handleScrollEndDrag = useCallback(
+    (e) => {
+      isDraggingRef.current = false;
+      lastScrollActivityRef.current = Date.now();
+      if (externalOnScrollEndDrag) {
+        externalOnScrollEndDrag(e);
+      }
+    },
+    [externalOnScrollEndDrag]
+  );
 
   const handleMomentumScrollBegin = useCallback(() => {
     isDraggingRef.current = true;
@@ -761,6 +774,7 @@ function RoleCard({
   }, []);
 
   const handleTouchStart = useCallback((e) => {
+    touchStartTimeRef.current = Date.now();
     touchStartYRef.current = e.nativeEvent?.pageY ?? 0;
     touchStartXRef.current = e.nativeEvent?.pageX ?? 0;
     hasMovedRef.current = false;
@@ -1018,6 +1032,11 @@ function RoleCard({
     return (
       <Pressable
         onPress={handleToggleFlip}
+        onTouchStart={handleTouchStart}
+        onTouchMove={handleTouchMove}
+        onTouchEnd={handleTouchEnd}
+        cancelable={true}
+        blockNativeResponder={false}
         accessibilityRole="button"
         accessibilityLabel={computedA11yLabel}
         style={({ pressed }) => [
@@ -1028,7 +1047,7 @@ function RoleCard({
             position: "relative",
           },
           glowStyle,
-          pressed && styles.pressed,
+          pressed && !isFlipped && styles.pressed,
           style,
         ]}
         testID={testID}
