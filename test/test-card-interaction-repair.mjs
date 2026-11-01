@@ -59,6 +59,31 @@ test("ROLE CARD INTERACTION REPAIR: Outer Pressable gesture cooperation and visu
   );
 });
 
+test("ROLE CARD INTERACTION REPAIR: Mobile touchscreen native scrolling unblocked", () => {
+  const code = fs.readFileSync("src/components/RoleCard.js", "utf8");
+
+  // 1. Outer Pressable is disabled when flipped to yield 100% of native touch stream to ScrollView
+  assert.match(
+    code,
+    /<Pressable\s+disabled=\{isFlipped\}/,
+    "Outer Pressable must pass disabled={isFlipped} so Android native ScrollView owns touch gestures"
+  );
+
+  // 2. handleTouchEndBack is defined and guards against drag movement before flipping
+  assert.match(
+    code,
+    /const handleTouchEndBack = useCallback\(/,
+    "handleTouchEndBack must be defined for backface touch handling"
+  );
+
+  // 3. descriptionBackContent wires handleTouchEndBack
+  assert.match(
+    code,
+    /onTouchEnd=\{handleTouchEndBack\}/,
+    "descriptionBackContent must wire onTouchEnd={handleTouchEndBack} for tap-to-flip"
+  );
+});
+
 test("ROLE CARD INTERACTION REPAIR: Scroll drag delegation to parent screens", () => {
   const code = fs.readFileSync("src/components/RoleCard.js", "utf8");
 
