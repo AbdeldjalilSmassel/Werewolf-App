@@ -55,6 +55,134 @@ export function resolveRoleDescription(role, localize, fallback = "") {
   return fallback;
 }
 
+export function resolveRoleShortDescription(role, localize, fallback = "") {
+  if (!role || typeof localize !== "function") return fallback;
+  const source = role.descriptions;
+  const text = source ? localize(source) : "";
+  if (typeof text === "string" && text.trim().length > 0) {
+    return text.trim();
+  }
+  return fallback;
+}
+
+export function renderFormattedRoleMechanics(text, isRTL, isWerewolf, numericWidth, type) {
+  if (!text || typeof text !== "string") return null;
+
+  const lines = text.split("\n");
+  const elements = [];
+
+  for (let i = 0; i < lines.length; i++) {
+    const rawLine = lines[i];
+    const trimmed = rawLine.trim();
+    if (!trimmed) {
+      elements.push(<View key={"sp-" + i} style={{ height: 4 }} />);
+      continue;
+    }
+
+    const isBullet = trimmed.startsWith("- ") || trimmed.startsWith("• ") || trimmed.startsWith("* ");
+    if (isBullet) {
+      const bulletContent = trimmed.replace(/^[-•*]\s*/, "");
+      const colonIdx = bulletContent.indexOf(":");
+
+      let heading = null;
+      let body = bulletContent;
+      if (colonIdx !== -1) {
+        heading = bulletContent.substring(0, colonIdx).trim();
+        body = bulletContent.substring(colonIdx + 1).trim();
+      }
+
+      elements.push(
+        <View
+          key={"line-" + i}
+          style={[
+            styles.bulletRow,
+            { flexDirection: isRTL ? "row-reverse" : "row" },
+          ]}
+        >
+          <Text
+            style={[
+              styles.bulletGem,
+              { color: isWerewolf ? "#E04F4B" : "#D4AF37" },
+            ]}
+          >
+            ◈{" "}
+          </Text>
+          <Text
+            style={[
+              styles.loreDescriptionText,
+              type.body,
+              {
+                fontFamily: isRTL ? undefined : CARD_LORE_FONT_FAMILY,
+                color: "#F2E8D5",
+                fontSize:
+                  numericWidth >= 200
+                    ? 11.5
+                    : numericWidth >= 145
+                    ? 10.2
+                    : 9.2,
+                lineHeight:
+                  numericWidth >= 200
+                    ? 16.5
+                    : numericWidth >= 145
+                    ? 14.5
+                    : 13,
+                textAlign: isRTL ? "right" : "left",
+                writingDirection: isRTL ? "rtl" : "ltr",
+                flex: 1,
+              },
+            ]}
+          >
+            {heading ? (
+              <Text
+                style={{
+                  fontWeight: "800",
+                  color: isWerewolf ? "#FFD6D8" : "#FDE68A",
+                }}
+              >
+                {heading}:{" "}
+              </Text>
+            ) : null}
+            {body}
+          </Text>
+        </View>
+      );
+    } else {
+      elements.push(
+        <Text
+          key={"line-" + i}
+          style={[
+            styles.loreDescriptionText,
+            type.body,
+            {
+              fontFamily: isRTL ? undefined : CARD_LORE_FONT_FAMILY,
+              color: "#F2E8D5",
+              fontSize:
+                numericWidth >= 200
+                  ? 12
+                  : numericWidth >= 145
+                  ? 10.8
+                  : 9.8,
+              lineHeight:
+                numericWidth >= 200
+                  ? 17
+                  : numericWidth >= 145
+                  ? 15
+                  : 13.5,
+              textAlign: isRTL ? "right" : "left",
+              writingDirection: isRTL ? "rtl" : "ltr",
+              marginBottom: 4,
+            },
+          ]}
+        >
+          {trimmed}
+        </Text>
+      );
+    }
+  }
+
+  return elements;
+}
+
 function RoleCard({
   role: roleProp,
   size = "medium",
@@ -66,6 +194,7 @@ function RoleCard({
   defaultFlipped = false,
   onFlipChange,
   showFlipBadge = true,
+  showShortDescription = false,
   selected = false,
   disabled = false,
   showName = true,
@@ -197,9 +326,21 @@ function RoleCard({
       : 150;
 
   const isSmallCard = numericWidth < 96 || size === "compact" || size === "mini";
+  const shortDescriptionText = showShortDescription
+    ? resolveRoleShortDescription(role, localize, "")
+    : "";
+  const hasShortDescription = Boolean(
+    showShortDescription && shortDescriptionText && !isSmallCard
+  );
   const shouldShowFooter = Boolean(showName && role && !isSmallCard);
   const footerAllowance = shouldShowFooter
-    ? numericWidth >= 220
+    ? hasShortDescription
+      ? numericWidth >= 220
+        ? 96
+        : numericWidth >= 150
+        ? 82
+        : 68
+      : numericWidth >= 220
       ? 34
       : numericWidth >= 150
       ? 30
@@ -426,6 +567,48 @@ function RoleCard({
           >
             {roleName.toUpperCase()}
           </Text>
+
+          {hasShortDescription && (
+            <View style={styles.shortDescContainer}>
+              <View
+                style={[
+                  styles.shortDescDivider,
+                  {
+                    backgroundColor: isWerewolf
+                      ? "rgba(224, 79, 75, 0.35)"
+                      : "rgba(212, 175, 55, 0.35)",
+                  },
+                ]}
+              />
+              <Text
+                style={[
+                  styles.shortDescText,
+                  type.body,
+                  {
+                    fontFamily: isRTL ? undefined : CARD_LORE_FONT_FAMILY,
+                    color: isWerewolf ? "#F6C5C7" : "#F2E8D5",
+                    fontSize:
+                      numericWidth >= 220
+                        ? 11
+                        : numericWidth >= 150
+                        ? 9.5
+                        : 8.5,
+                    lineHeight:
+                      numericWidth >= 220
+                        ? 15
+                        : numericWidth >= 150
+                        ? 13
+                        : 11.5,
+                    textAlign: "center",
+                    writingDirection: isRTL ? "rtl" : "ltr",
+                  },
+                ]}
+                numberOfLines={3}
+              >
+                {shortDescriptionText}
+              </Text>
+            </View>
+          )}
         </View>
       )}
 
@@ -602,34 +785,13 @@ function RoleCard({
           bounces={false}
         >
           <View style={styles.loreBodyPressable}>
-            <Text
-              style={[
-                styles.loreDescriptionText,
-                type.body,
-                {
-                  fontFamily: isRTL ? undefined : CARD_LORE_FONT_FAMILY,
-                  color: "#F2E8D5",
-                  fontSize:
-                    numericWidth >= 200
-                      ? 13
-                      : numericWidth >= 145
-                      ? 11.2
-                      : 10.2,
-                  lineHeight:
-                    numericWidth >= 200
-                      ? 19.5
-                      : numericWidth >= 145
-                      ? 16.5
-                      : 15,
-                  textAlign: isRTL ? "right" : "left",
-                  writingDirection: isRTL ? "rtl" : "ltr",
-                  alignSelf: "stretch",
-                  letterSpacing: isRTL ? 0 : 0.2,
-                },
-              ]}
-            >
-              {roleDescription}
-            </Text>
+            {renderFormattedRoleMechanics(
+              roleDescription,
+              isRTL,
+              isWerewolf,
+              numericWidth,
+              type
+            )}
           </View>
         </ScrollView>
 
@@ -1115,6 +1277,32 @@ const styles = StyleSheet.create({
   },
   loreDescriptionText: {
     fontWeight: "500",
+  },
+  shortDescContainer: {
+    width: "100%",
+    alignItems: "center",
+    marginTop: 4,
+    paddingTop: 3,
+  },
+  shortDescDivider: {
+    width: "80%",
+    height: 1,
+    marginBottom: 4,
+  },
+  shortDescText: {
+    fontWeight: "500",
+    fontStyle: "italic",
+    paddingHorizontal: 4,
+  },
+  bulletRow: {
+    width: "100%",
+    alignItems: "flex-start",
+    marginBottom: 4,
+  },
+  bulletGem: {
+    fontSize: 10,
+    lineHeight: 16,
+    marginRight: 2,
   },
   loreFooterRow: {
     borderTopWidth: 1,
