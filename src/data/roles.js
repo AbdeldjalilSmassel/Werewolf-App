@@ -172,6 +172,7 @@ const role = (
     icon: ROLE_CARD_ASSETS[id] || icon,
     card: ROLE_CARD_ASSETS[id] || null,
     names,
+    classification: resolvedOptions.classification || null,
     descriptions: short,
     detailedDescriptions: resolvedDetailed,
     abilities: resolvedAbilities,
@@ -410,11 +411,49 @@ export const ROLES = [
 
 export const FALLBACK_ROLE = ROLES.find((role) => role.isFallback) || null;
 
+export const MAYOR_ROLE = role(
+  "mayor",
+  CATEGORIES.VILLAGE,
+  "👑",
+  text("Mayor", "Maire", "العمدة"),
+  text(
+    "A leader in hiding, with pure blood in their veins. When the Mayor shows their face, the Village's voice grows stronger.",
+    "Un dirigeant caché, au sang pur dans les veines. Lorsque le Maire révèle son visage, la voix du Village devient plus forte.",
+    "قائد متخفٍ يحمل دمًا نقيًا في عروقه. عندما يكشف العمدة عن وجهه، يصبح صوت القرية أقوى.",
+  ),
+  text(
+    "You are a member of the Village.\n- Before revealing: You are a regular Villager and can be killed like one.\n- Reveal: You may show your card to everyone. You are the only role allowed to do this.\n- After revealing: You have three votes.\n- Infection: You are immune to the Alpha Wolf's infection.\n- Succession: If you die, there is no successor.\n- If infected: You cannot be infected.",
+    "Vous êtes un membre du Village.\n- Avant la révélation : Vous êtes un Villageois ordinaire et pouvez être tué comme tel.\n- Révélation : Vous pouvez montrer votre carte à tous. Vous êtes le seul rôle autorisé à le faire.\n- Après révélation : Vous disposez de trois voix.\n- Infection : Vous êtes immunisé contre l'infection du Loup Alpha.\n- Succession : Si vous mourez, il n'y a pas de successeur.\n- Si infecté : Vous ne pouvez pas être infecté.",
+    "أنت فرد من القرية.\n- قبل الكشف: أنت قروي عادي ويمكن قتلك كأي قروي.\n- الكشف: يمكنك إظهار بطاقتك للجميع. أنت الدور الوحيد المسموح له بذلك.\n- بعد الكشف: تمتلك ثلاثة أصوات.\n- العدوى: أنت محصن ضد عدوى ذئب ألفا.\n- الخلافة: إذا مت، لا يوجد خليفة لك.\n- إذا أصبت: لا يمكن أن تصاب بالعدوى.",
+  ),
+  [],
+  {
+    classification: text(
+      "The Pure Blood",
+      "Le Sang Pur",
+      "الدم النقي",
+    ),
+    aliases: ["mayor", "Mayor"],
+  },
+);
+
+export const ALL_ROLES = [...ROLES, MAYOR_ROLE];
+
 // Roles the user can explicitly set a quantity for in Game Setup.
 export const CONFIGURABLE_ROLES = ROLES.filter((role) => !role.isFallback);
 
 export function getRoleById(id) {
-  return ROLES.find((role) => role.id === id) || null;
+  const direct = ROLES.find((role) => role.id === id);
+  if (direct) return direct;
+  if (id === "mayor" || id === "Mayor") return MAYOR_ROLE;
+  const normalized = String(id).toLowerCase();
+  return (
+    ROLES.find(
+      (role) =>
+        role.id.toLowerCase() === normalized ||
+        role.meta?.aliases?.some((a) => a.toLowerCase() === normalized),
+    ) || (MAYOR_ROLE.id.toLowerCase() === normalized ? MAYOR_ROLE : null)
+  );
 }
 
 export function getRolesByCategory(category) {
