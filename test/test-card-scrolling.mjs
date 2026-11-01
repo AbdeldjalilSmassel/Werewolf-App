@@ -126,3 +126,70 @@ test("CARD SCROLLING: Simulation of scroll math and gesture discrimination logic
   const isScrollMove = dyScroll > 6;
   assert.strictEqual(isScrollMove, true, "Drag with > 6px movement is recognized as scroll drag");
 });
+
+test("CARD SCROLLING: Multi-screen nested scroll coordination and screen lock invariants", () => {
+  // 1. RoleRevealScreen locks parent scroll when card is flipped to the back
+  const revealCode = fs.readFileSync("src/screens/RoleRevealScreen.js", "utf8");
+  assert.match(
+    revealCode,
+    /scrollEnabled={phase !== PHASE.REVEALED || !isCardFlipped}/,
+    "RoleRevealScreen disables parent scroll when card is flipped to the back"
+  );
+  assert.ok(
+    revealCode.includes("nestedScrollEnabled={true}"),
+    "RoleRevealScreen enables nestedScrollEnabled for Android parent delegation"
+  );
+
+  // 2. NarratorRoleRevealScreen locks parent scroll when card is flipped
+  const narratorCode = fs.readFileSync("src/screens/NarratorRoleRevealScreen.js", "utf8");
+  assert.match(
+    narratorCode,
+    /scrollEnabled={!isCardFlipped}/,
+    "NarratorRoleRevealScreen disables parent scroll when card is flipped"
+  );
+  assert.ok(
+    narratorCode.includes("nestedScrollEnabled={true}"),
+    "NarratorRoleRevealScreen enables nestedScrollEnabled"
+  );
+
+  // 3. RoleInformationScreen coordinates card drag with screen scroll lock
+  const codexCode = fs.readFileSync("src/screens/RoleInformationScreen.js", "utf8");
+  assert.ok(
+    codexCode.includes("scrollEnabled={screenScrollEnabled}"),
+    "RoleInformationScreen controls screen scroll with screenScrollEnabled state"
+  );
+  assert.ok(
+    codexCode.includes("nestedScrollEnabled={true}"),
+    "RoleInformationScreen enables nestedScrollEnabled"
+  );
+  assert.ok(
+    codexCode.includes("onScrollBeginDrag={() => setScreenScrollEnabled(false)}"),
+    "RoleInformationScreen locks screen scroll when any card begins dragging"
+  );
+  assert.ok(
+    codexCode.includes("onScrollEndDrag={() => setScreenScrollEnabled(true)}"),
+    "RoleInformationScreen restores screen scroll when card drag ends"
+  );
+});
+
+test("CARD SCROLLING: RoleCard gesture discrimination and touch lifecycle guards", () => {
+  const code = fs.readFileSync("src/components/RoleCard.js", "utf8");
+
+  // 1. Touch start time tracking and duration check
+  assert.ok(code.includes("touchStartTimeRef"), "RoleCard tracks touch start timestamp with touchStartTimeRef");
+  assert.ok(code.includes("touchDuration > 350"), "RoleCard guards against flip on drags lasting > 350ms");
+
+  // 2. Recent scroll window widened to 600ms
+  assert.ok(code.includes("timeSinceScroll < 600"), "RoleCard guards against flip within 600ms of any scroll event");
+
+  // 3. Sensitive 4px movement delta
+  assert.match(code, /dy > 4 || dx > 4/, "RoleCard detects touch movement with tight 4px delta threshold");
+
+  // 4. Outer pressable handles touch events for full-frame gesture interception
+  assert.ok(
+    code.includes("onTouchStart={handleTouchStart}") &&
+    code.includes("onTouchMove={handleTouchMove}") &&
+    code.includes("onTouchEnd={handleTouchEnd}"),
+    "RoleCard wires touchStart, touchMove, and touchEnd for full-card gesture safety"
+  );
+});
