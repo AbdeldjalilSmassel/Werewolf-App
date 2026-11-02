@@ -1,5 +1,6 @@
 import React, {
   createContext,
+  useCallback,
   useContext,
   useEffect,
   useMemo,
@@ -40,10 +41,10 @@ export function I18nProvider({ children }) {
     })();
   }, []);
 
-  const setLanguage = (value) => {
+  const setLanguage = useCallback((value) => {
     setLanguageState(value);
     AsyncStorage.setItem(LANGUAGE_KEY, value).catch(() => {});
-  };
+  }, []);
 
   const isRTL = language === "ar";
 

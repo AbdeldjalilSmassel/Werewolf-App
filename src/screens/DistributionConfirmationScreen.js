@@ -1030,6 +1030,17 @@ const styles = StyleSheet.create({
     height: 1.5,
     backgroundColor: "rgba(150, 115, 65, 0.35)",
   },
+  deckHintRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 7,
+    marginBottom: spacing.xs,
+    paddingHorizontal: 4,
+  },
+  deckHintText: {
+    fontSize: 12,
+    fontWeight: "600",
+  },
   cardGrid: {
     flexWrap: "wrap",
     gap: 12,

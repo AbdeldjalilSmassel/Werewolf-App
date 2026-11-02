@@ -2,6 +2,7 @@ import React, {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useState,
 } from "react";
@@ -18,6 +19,8 @@ import { applyPresetToSetup } from "../game/presets";
 import {
   createInitialGameState,
   startNight,
+  isNightInProgress,
+  isNightResolved,
   proceedFromNightIntro,
   submitNightAction,
   proceedToDiscussion,
@@ -36,8 +39,11 @@ import {
   resolveMayorElection,
   proceedFromMayorElection,
 } from "../game/engine/GameEngine.js";
-import { GAME_MODES, GAME_PHASES } from "../game/engine/constants.js";
+import { GAME_MODES, GAME_PHASES, TEAMS } from "../game/engine/constants.js";
+import { getPlayerTeam } from "../game/engine/roleRegistry.js";
 import { checkWinCondition } from "../game/engine/WinCondition.js";
+import gameStorageService, { generateSessionId } from "../services/GameStorageService.js";
+import customPresetService from "../services/CustomPresetService.js";
 
 const DEFAULT_PLAYER_COUNT = 8;
 
@@ -106,18 +112,188 @@ export function GameProvider({ children }) {
   const [secretWord, setSecretWordState] = useState("");
   const [gameState, setGameState] = useState(null);
   const [narratorHandoffConfirmed, setNarratorHandoffConfirmed] = useState(false);
+  const [sessionId, setSessionId] = useState(null);
+  const [customPresets, setCustomPresets] = useState([]);
+  const [draftSelections, setDraftSelections] = useState({});
+
+  const updateDraftSelection = useCallback((actionKey, draft) => {
+    if (!actionKey) return;
+    setDraftSelections((prev) => ({
+      ...prev,
+      [actionKey]: draft,
+    }));
+  }, []);
+
+  const clearDraftSelection = useCallback((actionKey) => {
+    if (!actionKey) return;
+    setDraftSelections((prev) => {
+      if (!prev[actionKey]) return prev;
+      const next = { ...prev };
+      delete next[actionKey];
+      return next;
+    });
+  }, []);
+
+  const clearAllDraftSelections = useCallback(() => {
+    setDraftSelections({});
+  }, []);
+
+  const refreshCustomPresets = useCallback(async () => {
+    try {
+      const list = await customPresetService.getCustomPresets();
+      setCustomPresets(list || []);
+      return list || [];
+    } catch {
+      return [];
+    }
+  }, []);
+
+  useEffect(() => {
+    refreshCustomPresets();
+  }, [refreshCustomPresets]);
+
+  const saveCustomPreset = useCallback(
+    async (presetData) => {
+      const saved = await customPresetService.saveCustomPreset(presetData);
+      await refreshCustomPresets();
+      return saved;
+    },
+    [refreshCustomPresets]
+  );
+
+  const deleteCustomPreset = useCallback(
+    async (id) => {
+      const result = await customPresetService.deleteCustomPreset(id);
+      await refreshCustomPresets();
+      return result;
+    },
+    [refreshCustomPresets]
+  );
+
+  const ensureSessionId = useCallback(() => {
+    setSessionId((existing) => existing || generateSessionId());
+  }, []);
+
+  // Automatically persist game state changes when an active session exists
+  useEffect(() => {
+    if (!assignments || !sessionId) return;
+    const isGameOver = Boolean(
+      gameState?.gameOver || gameState?.phase === "game-over",
+    );
+    const status = isGameOver ? "completed" : "in_progress";
+
+    const snapshot = {
+      id: sessionId,
+      status,
+      setup,
+      assignments,
+      abilityState,
+      secretWord,
+      currentPlayerIndex,
+      narratorHandoffConfirmed,
+      gameState,
+    };
+
+    gameStorageService.saveGameSnapshot(snapshot).catch(() => {});
+  }, [
+    sessionId,
+    setup,
+    assignments,
+    abilityState,
+    secretWord,
+    currentPlayerIndex,
+    narratorHandoffConfirmed,
+    gameState,
+  ]);
+
+  const resumeGameSession = useCallback((savedSession) => {
+    if (!savedSession || !savedSession.id) return false;
+    setSessionId(savedSession.id);
+    if (savedSession.setup) {
+      setSetup(savedSession.setup);
+    }
+    const normalizedAssignments = savedSession.assignments
+      ? savedSession.assignments.map((a) => {
+          const infected = Boolean(a.infected || a.secondaryRoleId === "werewolf");
+          return {
+            ...a,
+            alive: a.alive !== false,
+            infected,
+            team: a.team || (infected ? TEAMS.WEREWOLF : getPlayerTeam({ roleId: a.roleId })),
+            secondaryRoleId: a.secondaryRoleId || (infected ? "werewolf" : null),
+            roles: a.roles || (infected ? [a.roleId, "werewolf"] : [a.roleId]),
+            deathReason: a.deathReason || null,
+            deathPhase: a.deathPhase || null,
+            deathRound: a.deathRound || null,
+          };
+        })
+      : null;
+    setAssignments(normalizedAssignments);
+    setAbilityState(savedSession.abilityState || null);
+    setSecretWordState(savedSession.secretWord || "");
+    setCurrentPlayerIndex(
+      typeof savedSession.currentPlayerIndex === "number"
+        ? savedSession.currentPlayerIndex
+        : 0,
+    );
+    setNarratorHandoffConfirmed(
+      savedSession.narratorHandoffConfirmed !== undefined
+        ? savedSession.narratorHandoffConfirmed
+        : true,
+    );
+    if (savedSession.gameState) {
+      const normalizedGameState = {
+        ...savedSession.gameState,
+        players: (savedSession.gameState.players || []).map((p) => {
+          const infected = Boolean(p.infected || p.secondaryRoleId === "werewolf");
+          return {
+            ...p,
+            alive: p.alive !== false,
+            infected,
+            team: p.team || (infected ? TEAMS.WEREWOLF : getPlayerTeam(p)),
+            secondaryRoleId: p.secondaryRoleId || (infected ? "werewolf" : null),
+            roles: p.roles || (infected ? [p.roleId, "werewolf"] : [p.roleId]),
+            deathReason: p.deathReason || null,
+            deathPhase: p.deathPhase || null,
+            deathRound: p.deathRound || null,
+          };
+        }),
+      };
+      setGameState(normalizedGameState);
+    } else {
+      setGameState(null);
+    }
+    return true;
+  }, []);
+
+  const deleteGameSession = useCallback(async (id) => {
+    return await gameStorageService.deleteGame(id);
+  }, []);
+
+  const getRecentGameSessions = useCallback(async () => {
+    return await gameStorageService.getRecentGames();
+  }, []);
 
   const syncAssignmentsFromGameState = useCallback((nextState) => {
     if (!nextState || !nextState.players) return;
     setAssignments((prev) => {
       if (!prev) return prev;
-      const deadSet = new Set(
-        nextState.players.filter((p) => !p.alive).map((p) => p.id),
-      );
-      return prev.map((a) => ({
-        ...a,
-        alive: !deadSet.has(a.playerId),
-      }));
+      const playerMap = new Map(nextState.players.map((p) => [p.id, p]));
+      return prev.map((a) => {
+        const p = playerMap.get(a.playerId);
+        if (!p) return a;
+        return {
+          ...a,
+          alive: p.alive !== false,
+          infected: Boolean(p.infected),
+          team: p.team || a.team,
+          secondaryRoleId: p.secondaryRoleId || (p.infected ? "werewolf" : null),
+          roles: p.roles || (p.infected ? [a.roleId, "werewolf"] : [a.roleId]),
+          deathReason: p.deathReason || null,
+          deathPhase: p.deathPhase || null,
+          deathRound: p.deathRound || null,
+        };
+      });
     });
   }, []);
 
@@ -131,6 +307,13 @@ export function GameProvider({ children }) {
   const engineStartNight = useCallback(() => {
     setGameState((prev) => {
       const current = prev || createInitialGameState({ assignments, setup });
+      if (
+        (current.phase === GAME_PHASES.NIGHT_INTRO || current.phase === GAME_PHASES.NIGHT_ACTION) &&
+        !current.nightResolved &&
+        current.nightNumber > 0
+      ) {
+        return current;
+      }
       const next = startNight(current);
       syncAssignmentsFromGameState(next);
       return next;
@@ -303,13 +486,13 @@ export function GameProvider({ children }) {
       return;
     }
     setSetup((prev) => {
-      const next = applyPresetToSetup(prev, presetId);
+      const next = applyPresetToSetup(prev, presetId, customPresets);
       return {
         ...next,
         manualRoleIds: reconcileManualAssignments(prev.manualRoleIds, next),
       };
     });
-  }, []);
+  }, [customPresets]);
 
   const setPlayerCount = useCallback((count) => {
     const nextPlayerCount = clampPlayerCount(count);
@@ -474,6 +657,11 @@ export function GameProvider({ children }) {
           : "",
         revealed: false,
         alive: true,
+        infected: false,
+        team: getPlayerTeam({ roleId }),
+        secondaryRoleId: null,
+        roles: [roleId],
+        deathReason: null,
       })),
     );
     setAbilityState(pool.map((roleId) => createAbilityState(roleId, setup)));
@@ -510,6 +698,11 @@ export function GameProvider({ children }) {
           playerName: (setup.playerNames[index] || `Player ${index + 1}`).trim(),
           revealed: false,
           alive: true,
+          infected: false,
+          team: getPlayerTeam({ roleId }),
+          secondaryRoleId: null,
+          roles: [roleId],
+          deathReason: null,
         })),
       );
       setAbilityState(
@@ -587,7 +780,13 @@ export function GameProvider({ children }) {
       if (!prev) return prev;
       return prev.map((assignment) =>
         assignment.playerId === playerId
-          ? { ...assignment, alive }
+          ? {
+              ...assignment,
+              alive,
+              deathReason: alive ? null : (assignment.deathReason || "narrator_mark"),
+              deathPhase: alive ? null : assignment.deathPhase,
+              deathRound: alive ? null : assignment.deathRound,
+            }
           : assignment,
       );
     });
@@ -596,7 +795,15 @@ export function GameProvider({ children }) {
       const next = {
         ...prev,
         players: prev.players.map((p) =>
-          p.id === playerId ? { ...p, alive } : p,
+          p.id === playerId
+            ? {
+                ...p,
+                alive,
+                deathReason: alive ? null : (p.deathReason || "narrator_mark"),
+                deathPhase: alive ? null : p.deathPhase,
+                deathRound: alive ? null : p.deathRound,
+              }
+            : p,
         ),
       };
       const win = checkWinCondition(next);
@@ -608,6 +815,14 @@ export function GameProvider({ children }) {
           winner: win.winner,
           winReason: win.reason,
         };
+      } else if (prev.gameOver) {
+        return {
+          ...next,
+          phase: prev.nightNumber > 0 ? GAME_PHASES.DAYBREAK : GAME_PHASES.SETUP,
+          gameOver: false,
+          winner: null,
+          winReason: null,
+        };
       }
       return next;
     });
@@ -615,6 +830,7 @@ export function GameProvider({ children }) {
 
   const confirmNarratorHandoff = useCallback(() => {
     setNarratorHandoffConfirmed(true);
+    setSessionId((existing) => existing || generateSessionId());
   }, []);
 
   const advanceToNextPlayer = useCallback(() => {
@@ -625,16 +841,19 @@ export function GameProvider({ children }) {
   // keeps the setup configuration so the user lands back on
   // confirmation with the same role counts or manual assignments.
   const resetGame = useCallback(() => {
+    setSessionId(null);
     setAssignments(null);
     setAbilityState(null);
     setCurrentPlayerIndex(0);
     setNarratorHandoffConfirmed(false);
     setSecretWordState("");
     setGameState(null);
+    setDraftSelections({});
   }, []);
 
   // Full reset back to defaults (used by "Return to Main Screen").
   const resetSetup = useCallback(() => {
+    setSessionId(null);
     setSetup(initialSetup);
     setAssignments(null);
     setAbilityState(null);
@@ -707,6 +926,19 @@ export function GameProvider({ children }) {
       confirmNarratorHandoff,
       resetGame,
       resetSetup,
+      sessionId,
+      ensureSessionId,
+      resumeGameSession,
+      deleteGameSession,
+      getRecentGameSessions,
+      customPresets,
+      refreshCustomPresets,
+      saveCustomPreset,
+      deleteCustomPreset,
+      draftSelections,
+      updateDraftSelection,
+      clearDraftSelection,
+      clearAllDraftSelections,
     }),
     [
       setup,
@@ -763,6 +995,19 @@ export function GameProvider({ children }) {
       confirmNarratorHandoff,
       resetGame,
       resetSetup,
+      sessionId,
+      ensureSessionId,
+      resumeGameSession,
+      deleteGameSession,
+      getRecentGameSessions,
+      customPresets,
+      refreshCustomPresets,
+      saveCustomPreset,
+      deleteCustomPreset,
+      draftSelections,
+      updateDraftSelection,
+      clearDraftSelection,
+      clearAllDraftSelections,
     ],
   );
 

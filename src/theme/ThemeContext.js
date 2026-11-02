@@ -1,5 +1,6 @@
 import React, {
   createContext,
+  useCallback,
   useContext,
   useEffect,
   useMemo,
@@ -29,14 +30,19 @@ export function ThemeProvider({ children }) {
     })();
   }, []);
 
-  const setTheme = (value) => {
+  const setTheme = useCallback((value) => {
     if (!themePalettes[value]) return;
     setThemeState(value);
     AsyncStorage.setItem(THEME_KEY, value).catch(() => {});
-  };
+  }, []);
 
-  const toggleTheme = () =>
-    setTheme(theme === "midnightInk" ? "obsidianCrimson" : "midnightInk");
+  const toggleTheme = useCallback(() => {
+    setThemeState((current) => {
+      const next = current === "midnightInk" ? "obsidianCrimson" : "midnightInk";
+      AsyncStorage.setItem(THEME_KEY, next).catch(() => {});
+      return next;
+    });
+  }, []);
 
   const colors = useMemo(
     () => themePalettes[theme] || themePalettes[DEFAULT_THEME],

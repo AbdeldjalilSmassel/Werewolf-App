@@ -98,6 +98,7 @@ function GameButton({
         <ActivityIndicator color={textColor} />
       ) : (
         <View
+          pointerEvents="none"
           style={[
             styles.contentRow,
             { flexDirection: isRTL ? "row-reverse" : "row" },

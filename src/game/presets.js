@@ -21,9 +21,9 @@ export const GAME_PRESETS = [
     witchHealingPotions: 1,
     witchPoisonPotions: 1,
     descriptions: {
-      en: "1 Father Wolf, 1 Witch, 1 Protector, 1 Seer, 4 Villagers",
-      fr: "1 Père des loups, 1 Sorcière, 1 Protecteur, 1 Voyant, 4 Villageois",
-      ar: "1 أبو المستذئبين، 1 الساحرة، 1 الحامي، 1 العرافة، 4 قرويين",
+      en: "1 Alpha Wolf, 1 Witch, 1 Doctor, 1 Seer, 4 Villagers",
+      fr: "1 Loup Alpha, 1 Sorcière, 1 Docteur, 1 Voyante, 4 Villageois",
+      ar: "1 ذئب ألفا، 1 الساحرة، 1 الطبيب، 1 العرافة، 4 قرويين",
     },
   },
   {
@@ -47,9 +47,9 @@ export const GAME_PRESETS = [
     witchHealingPotions: 1,
     witchPoisonPotions: 1,
     descriptions: {
-      en: "1 Black Wolf, 1 Father Wolf, 1 Witch (1 kill, 1 revive), 1 Seer, 1 Protector, 1 Bear, 4 Villagers",
-      fr: "1 Loup noir, 1 Père des loups, 1 Sorcière (1 poison, 1 soin), 1 Voyant, 1 Protecteur, 1 Ours, 4 Villageois",
-      ar: "1 المستذئب الأسود، 1 أبو المستذئبين، 1 الساحرة (1 سم، 1 شفاء)، 1 العرافة، 1 الحامي، 1 الدب، 4 قرويين",
+      en: "1 Black Wolf, 1 Alpha Wolf, 1 Witch (1 kill, 1 revive), 1 Seer, 1 Doctor, 1 Bear, 4 Villagers",
+      fr: "1 Loup noir, 1 Loup Alpha, 1 Sorcière (1 poison, 1 soin), 1 Voyante, 1 Docteur, 1 Ours, 4 Villageois",
+      ar: "1 المستذئب الأسود، 1 ذئب ألفا، 1 الساحرة (1 سم، 1 شفاء)، 1 العرافة، 1 الطبيب، 1 الدب، 4 قرويين",
     },
   },
   {
@@ -76,23 +76,32 @@ export const GAME_PRESETS = [
     witchHealingPotions: 1,
     witchPoisonPotions: 1,
     descriptions: {
-      en: "1 Werewolf, 1 Black Wolf, 1 Father Wolf, 1 Witch (1 kill, 1 revive), 1 Seer, 1 Protector, 1 Bear, 1 Raven, 1 Hunter, 6 Villagers",
-      fr: "1 Loup-garou, 1 Loup noir, 1 Père des loups, 1 Sorcière (1 poison, 1 soin), 1 Voyant, 1 Protecteur, 1 Ours, 1 Corbeau, 1 Chasseur, 6 Villageois",
-      ar: "1 مستذئب، 1 المستذئب الأسود، 1 أبو المستذئبين، 1 الساحرة (1 سم، 1 شفاء)، 1 العرافة، 1 الحامي، 1 الدب، 1 الغراب، 1 الصياد، 6 قرويين",
+      en: "1 Werewolf, 1 Black Wolf, 1 Alpha Wolf, 1 Witch (1 kill, 1 revive), 1 Seer, 1 Doctor, 1 Bear, 1 Raven, 1 Hunter, 6 Villagers",
+      fr: "1 Loup-garou, 1 Loup noir, 1 Loup Alpha, 1 Sorcière (1 poison, 1 soin), 1 Voyante, 1 Docteur, 1 Ours, 1 Corbeau, 1 Chasseur, 6 Villageois",
+      ar: "1 مستذئب، 1 المستذئب الأسود، 1 ذئب ألفا، 1 الساحرة (1 سم، 1 شفاء)، 1 العرافة، 1 الطبيب، 1 الدب، 1 الغراب، 1 الصياد، 6 قرويين",
     },
   },
 ];
 
-export function getAllPresets() {
+export const builtInPresets = GAME_PRESETS;
+
+export function getAllPresets(customPresets = []) {
+  if (Array.isArray(customPresets) && customPresets.length > 0) {
+    return [...GAME_PRESETS, ...customPresets];
+  }
   return GAME_PRESETS;
 }
 
-export function getPresetById(id) {
+export function getPresetById(id, customPresets = []) {
+  if (Array.isArray(customPresets) && customPresets.length > 0) {
+    const foundCustom = customPresets.find((preset) => preset.id === id);
+    if (foundCustom) return foundCustom;
+  }
   return GAME_PRESETS.find((preset) => preset.id === id) || null;
 }
 
-export function applyPresetToSetup(setup, presetId) {
-  const preset = getPresetById(presetId);
+export function applyPresetToSetup(setup, presetId, customPresets = []) {
+  const preset = getPresetById(presetId, customPresets);
   if (!preset) return setup;
 
   return {

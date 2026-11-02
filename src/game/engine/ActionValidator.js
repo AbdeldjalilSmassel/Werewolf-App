@@ -21,11 +21,15 @@ export function validateNightAction(gameState, currentActionDef, payload = {}) {
     return { valid: false, error: `Action rejected: All players for role ${roleId} are dead.` };
   }
 
+  const isFatherWolfInfectionTurn =
+    roleId === "werewolf" && payload.actionType === ACTION_TYPES.FATHER_WOLF_INFECT;
+
   // Ensure actionType matches current active action
   if (
     payload.actionType &&
     payload.actionType !== ACTION_TYPES.PASS &&
-    payload.actionType !== actionType
+    payload.actionType !== actionType &&
+    !isFatherWolfInfectionTurn
   ) {
     return {
       valid: false,
@@ -38,9 +42,17 @@ export function validateNightAction(gameState, currentActionDef, payload = {}) {
     return { valid: true };
   }
 
-  switch (actionType) {
+  const effectiveActionType = payload.actionType || actionType;
+
+  switch (effectiveActionType) {
     case ACTION_TYPES.WEREWOLF_KILL: {
       const { targetId } = payload;
+      if (
+        gameState.pendingNightActions?.fatherWolfChoice === "infect" ||
+        gameState.pendingNightActions?.fatherWolfInfectionTarget
+      ) {
+        return { valid: false, error: "Werewolves cannot kill and infect in the same night." };
+      }
       if (!targetId) {
         return { valid: false, error: "Werewolves must choose a target or pass." };
       }
@@ -82,6 +94,9 @@ export function validateNightAction(gameState, currentActionDef, payload = {}) {
 
     case ACTION_TYPES.WITCH_ACT: {
       const { heal, poisonTargetId } = payload;
+      if (heal && poisonTargetId) {
+        return { valid: false, error: "Witch cannot heal and poison in the same night." };
+      }
       const witchState = gameState.roleState?.witch || {};
       const healingRemaining = witchState.healingPotions ?? 1;
       const poisonRemaining = witchState.poisonPotions ?? 1;
@@ -116,7 +131,8 @@ export function validateNightAction(gameState, currentActionDef, payload = {}) {
     }
 
     case ACTION_TYPES.CUPID_LINK: {
-      const { targetA, targetB } = payload;
+      const targetA = payload.targetA || payload.targets?.[0];
+      const targetB = payload.targetB || payload.targets?.[1];
       if (gameState.nightNumber !== 1) {
         return { valid: false, error: "Cupid can only act on Night 1." };
       }
@@ -131,11 +147,17 @@ export function validateNightAction(gameState, currentActionDef, payload = {}) {
 
     case ACTION_TYPES.FATHER_WOLF_INFECT: {
       const { targetId } = payload;
+      if (
+        gameState.pendingNightActions?.werewolfTarget &&
+        gameState.pendingNightActions?.fatherWolfChoice !== "infect"
+      ) {
+        return { valid: false, error: "Werewolves cannot kill and infect in the same night." };
+      }
       if (gameState.nightNumber > 2) {
-        return { valid: false, error: "Father Wolf can only infect on Night 1 or Night 2." };
+        return { valid: false, error: "Alpha Wolf can only infect on Night 1 or Night 2." };
       }
       if (gameState.roleState?.fatherWolf?.infectionUsed) {
-        return { valid: false, error: "Father Wolf infection has already been used." };
+        return { valid: false, error: "Alpha Wolf infection has already been used." };
       }
       if (!targetId || !livingPlayersMap.has(targetId)) {
         return { valid: false, error: "Infection target must be a living player." };
@@ -234,6 +256,23 @@ export function validateNightAction(gameState, currentActionDef, payload = {}) {
       return { valid: true };
     }
 
+    case ACTION_TYPES.PRIEST_HOLY_WATER: {
+      const priestState = gameState.roleState?.priest || {};
+      if (priestState.holyWaterUsed) {
+        return { valid: false, error: "Priest Holy Water has already been used." };
+      }
+      const { targetId } = payload;
+      if (targetId) {
+        if (!livingPlayersMap.has(targetId)) {
+          return { valid: false, error: "Priest can only use Holy Water on living players." };
+        }
+        if (currentActionDef?.playerIds?.includes(targetId)) {
+          return { valid: false, error: "Priest cannot use Holy Water on themselves." };
+        }
+      }
+      return { valid: true };
+    }
+
     case ACTION_TYPES.THREE_FACED_CYCLE: {
       const cycleIndex = (gameState.nightNumber - 1) % 3;
       if (cycleIndex === 0) {
@@ -254,6 +293,9 @@ export function validateNightAction(gameState, currentActionDef, payload = {}) {
       } else if (cycleIndex === 2) {
         // Witch
         const { heal, poisonTargetId } = payload;
+        if (heal && poisonTargetId) {
+          return { valid: false, error: "Cannot heal and poison in the same night." };
+        }
         const tfState = gameState.roleState?.threeFaced || {};
         if (heal) {
           if ((tfState.healingPotions ?? 1) <= 0) {

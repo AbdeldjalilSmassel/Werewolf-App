@@ -28,6 +28,7 @@ export default function RoleInformationScreen({ navigation }) {
   const { t, isRTL } = useI18n();
   const type = getTypography(isRTL);
   const [activeFilter, setActiveFilter] = useState("all");
+  const [screenScrollEnabled, setScreenScrollEnabled] = useState(true);
   const { width: screenWidth } = useWindowDimensions();
 
   const availableWidth = Math.max(280, screenWidth - spacing.lg * 2);
@@ -67,6 +68,8 @@ export default function RoleInformationScreen({ navigation }) {
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.list}
+        scrollEnabled={screenScrollEnabled}
+        nestedScrollEnabled={true}
       >
         {/* Grimoire Header Card */}
         <GothicCard variant="gold" style={styles.heroCard}>
@@ -192,6 +195,28 @@ export default function RoleInformationScreen({ navigation }) {
           </View>
         </GothicCard>
 
+        <View
+          style={[
+            styles.flipHintBanner,
+            {
+              backgroundColor: colors.surface,
+              borderColor: colors.borderStrong,
+              flexDirection: isRTL ? "row-reverse" : "row",
+            },
+          ]}
+        >
+          <GothicIcon name="reset" size={15} color={colors.primary} />
+          <Text
+            style={[
+              styles.flipHintText,
+              type.caption,
+              { color: colors.textSecondary, textAlign: isRTL ? "right" : "left" },
+            ]}
+          >
+            {t("flipCardHint")}
+          </Text>
+        </View>
+
         {visibleCategories.map((category) => {
           const rolesInCategory = getRolesByCategory(category);
           if (!rolesInCategory.length) return null;
@@ -252,6 +277,8 @@ export default function RoleInformationScreen({ navigation }) {
                       width={cardColumnWidth}
                       flippable={true}
                       selected={true}
+                      onScrollBeginDrag={() => setScreenScrollEnabled(false)}
+                      onScrollEndDrag={() => setScreenScrollEnabled(true)}
                     />
                   </View>
                 ))}
@@ -342,6 +369,20 @@ const styles = StyleSheet.create({
     flexWrap: "wrap",
     gap: COLUMN_GAP,
     justifyContent: "flex-start",
+  },
+  flipHintBanner: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    borderRadius: gothicBorders.radii.subtle,
+    borderWidth: 1,
+  },
+  flipHintText: {
+    flex: 1,
+    lineHeight: 18,
+    fontWeight: "700",
   },
   gridItem: {
     alignItems: "center",

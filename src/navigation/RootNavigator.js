@@ -9,6 +9,7 @@ import RoleRevealScreen from "../screens/RoleRevealScreen";
 import NarratorHandoffScreen from "../screens/NarratorHandoffScreen";
 import CompletionScreen from "../screens/CompletionScreen";
 import RoleInformationScreen from "../screens/RoleInformationScreen";
+import PreviousGamesScreen from "../screens/PreviousGamesScreen";
 import SecretWordScreen from "../screens/SecretWordScreen";
 import NarratorRoleRevealScreen from "../screens/NarratorRoleRevealScreen";
 import GameplayScreen from "../screens/gameplay/GameplayScreen";
@@ -22,6 +23,7 @@ export default function RootNavigator() {
       initialRouteName="Main"
     >
       <Stack.Screen name="Main" component={MainScreen} />
+      <Stack.Screen name="PreviousGames" component={PreviousGamesScreen} />
       <Stack.Screen name="RoleInformation" component={RoleInformationScreen} />
       <Stack.Screen
         name="SecretWord"

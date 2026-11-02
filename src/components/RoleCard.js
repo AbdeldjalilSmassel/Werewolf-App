@@ -9,8 +9,10 @@ import {
   Animated,
   Easing,
   AccessibilityInfo,
+  Platform,
 } from "react-native";
 import { getTypography, gothicElevation } from "../theme";
+import GothicIcon from "./GothicIcon";
 import { useI18n } from "../i18n";
 import { getRoleById } from "../data/roles";
 import {
@@ -18,6 +20,13 @@ import {
   getRoleCardMeta,
   ARTWORK_ASPECT_RATIO,
 } from "../data/roleCards";
+
+export const CARD_LORE_FONT_FAMILY = Platform.select({
+  ios: "Georgia",
+  android: "serif",
+  web: "Georgia, 'Times New Roman', serif",
+  default: "serif",
+});
 
 const WEREWOLF_CREST = require("../../assets/werewolf-crest.png");
 
@@ -46,16 +55,154 @@ export function resolveRoleDescription(role, localize, fallback = "") {
   return fallback;
 }
 
+export function resolveRoleShortDescription(role, localize, fallback = "") {
+  if (!role || typeof localize !== "function") return fallback;
+  const source = role.descriptions;
+  const text = source ? localize(source) : "";
+  if (typeof text === "string" && text.trim().length > 0) {
+    return text.trim();
+  }
+  return fallback;
+}
+
+export function renderFormattedRoleMechanics(text, isRTL, isWerewolf, numericWidth, type) {
+  if (!text || typeof text !== "string") return null;
+
+  const lines = text.split("\n");
+  const elements = [];
+
+  for (let i = 0; i < lines.length; i++) {
+    const rawLine = lines[i];
+    const trimmed = rawLine.trim();
+    if (!trimmed) {
+      elements.push(<View key={"sp-" + i} style={{ height: 4 }} />);
+      continue;
+    }
+
+    const isBullet = trimmed.startsWith("- ") || trimmed.startsWith("• ") || trimmed.startsWith("* ");
+    if (isBullet) {
+      const bulletContent = trimmed.replace(/^[-•*]\s*/, "");
+      const colonIdx = bulletContent.indexOf(":");
+
+      let heading = null;
+      let body = bulletContent;
+      if (colonIdx !== -1) {
+        heading = bulletContent.substring(0, colonIdx).trim();
+        body = bulletContent.substring(colonIdx + 1).trim();
+      }
+
+      elements.push(
+        <View
+          key={"line-" + i}
+          style={[
+            styles.bulletRow,
+            { flexDirection: isRTL ? "row-reverse" : "row" },
+          ]}
+        >
+          <Text
+            style={[
+              styles.bulletGem,
+              {
+                color: isWerewolf ? "#E04F4B" : "#D4AF37",
+                marginRight: isRTL ? 0 : 2,
+                marginLeft: isRTL ? 2 : 0,
+              },
+            ]}
+          >
+            ◈{" "}
+          </Text>
+          <Text
+            style={[
+              styles.loreDescriptionText,
+              type.body,
+              {
+                fontFamily: isRTL ? undefined : CARD_LORE_FONT_FAMILY,
+                color: "#F2E8D5",
+                fontSize:
+                  numericWidth >= 200
+                    ? 11.5
+                    : numericWidth >= 145
+                    ? 10.2
+                    : 9.2,
+                lineHeight:
+                  numericWidth >= 200
+                    ? 16.5
+                    : numericWidth >= 145
+                    ? 14.5
+                    : 13,
+                textAlign: isRTL ? "right" : "left",
+                writingDirection: isRTL ? "rtl" : "ltr",
+                flex: 1,
+              },
+            ]}
+          >
+            {heading ? (
+              <Text
+                style={{
+                  fontWeight: "800",
+                  color: isWerewolf ? "#FFD6D8" : "#FDE68A",
+                }}
+              >
+                {heading}:{" "}
+              </Text>
+            ) : null}
+            {body}
+          </Text>
+        </View>
+      );
+    } else {
+      elements.push(
+        <Text
+          key={"line-" + i}
+          style={[
+            styles.loreDescriptionText,
+            type.body,
+            {
+              fontFamily: isRTL ? undefined : CARD_LORE_FONT_FAMILY,
+              color: "#F2E8D5",
+              fontSize:
+                numericWidth >= 200
+                  ? 12
+                  : numericWidth >= 145
+                  ? 10.8
+                  : 9.8,
+              lineHeight:
+                numericWidth >= 200
+                  ? 17
+                  : numericWidth >= 145
+                  ? 15
+                  : 13.5,
+              textAlign: isRTL ? "right" : "left",
+              writingDirection: isRTL ? "rtl" : "ltr",
+              marginBottom: 4,
+            },
+          ]}
+        >
+          {trimmed}
+        </Text>
+      );
+    }
+  }
+
+  return elements;
+}
+
 function RoleCard({
   role: roleProp,
   size = "medium",
   width: customWidth,
   faceDown = false,
+  neutralBack = false,
   flippable = false,
   flipped: controlledFlipped,
   defaultFlipped = false,
   onFlipChange,
   showFlipBadge = true,
+  showShortDescription = false,
+  onScrollBeginDrag: externalOnScrollBeginDrag,
+  onScrollEndDrag: externalOnScrollEndDrag,
+  playerId,
+  resetKey,
   selected = false,
   disabled = false,
   showName = true,
@@ -88,9 +235,42 @@ function RoleCard({
   const isFlippedRef = useRef(isFlipped);
   isFlippedRef.current = isFlipped;
 
-  const flipAnim = useRef(new Animated.Value(isFlipped ? 1 : 0)).current;
+  const targetValue = isFlipped ? 1 : 0;
+  const currentFlippedTargetRef = useRef(targetValue);
+
+  const flipAnim = useRef(new Animated.Value(targetValue)).current;
   const reduceMotionRef = useRef(false);
   const lastTapTimeRef = useRef(0);
+
+  const scrollRef = useRef(null);
+  const [contentHeight, setContentHeight] = useState(0);
+  const [visibleHeight, setVisibleHeight] = useState(0);
+  const [scrollY, setScrollY] = useState(0);
+  const [isAtBottom, setIsAtBottom] = useState(false);
+
+  // Gesture discrimination refs
+  const touchStartYRef = useRef(0);
+  const touchStartXRef = useRef(0);
+  const touchStartTimeRef = useRef(0);
+  const hasMovedRef = useRef(false);
+  const isDraggingRef = useRef(false);
+  const lastScrollActivityRef = useRef(0);
+
+  // Reset scroll position to top when role or player changes
+  useEffect(() => {
+    scrollRef.current?.scrollTo({ y: 0, animated: false });
+    setScrollY(0);
+    setIsAtBottom(false);
+  }, [resolvedRoleId, playerId, resetKey]);
+
+  // Reset scroll position when card is placed face down
+  useEffect(() => {
+    if (faceDown) {
+      scrollRef.current?.scrollTo({ y: 0, animated: false });
+      setScrollY(0);
+      setIsAtBottom(false);
+    }
+  }, [faceDown]);
 
   useEffect(() => {
     let mounted = true;
@@ -109,10 +289,12 @@ function RoleCard({
   // Reset internal flip state if the underlying role changes
   useEffect(() => {
     if (!isControlled) {
+      const resetValue = defaultFlipped ? 1 : 0;
       setInternalFlipped(Boolean(defaultFlipped));
       isFlippedRef.current = Boolean(defaultFlipped);
+      currentFlippedTargetRef.current = resetValue;
       flipAnim.stopAnimation();
-      flipAnim.setValue(defaultFlipped ? 1 : 0);
+      flipAnim.setValue(resetValue);
     }
   }, [resolvedRoleId, defaultFlipped, isControlled, flipAnim]);
 
@@ -121,18 +303,23 @@ function RoleCard({
     if (!canFlip) {
       flipAnim.stopAnimation();
       flipAnim.setValue(0);
+      currentFlippedTargetRef.current = 0;
       return;
     }
-    const targetValue = isFlipped ? 1 : 0;
+    const nextTarget = isFlipped ? 1 : 0;
+    if (currentFlippedTargetRef.current === nextTarget) {
+      return;
+    }
+    currentFlippedTargetRef.current = nextTarget;
     flipAnim.stopAnimation();
     if (reduceMotionRef.current) {
-      flipAnim.setValue(targetValue);
+      flipAnim.setValue(nextTarget);
     } else {
       Animated.timing(flipAnim, {
-        toValue: targetValue,
+        toValue: nextTarget,
         duration: 340,
         easing: Easing.out(Easing.cubic),
-        useNativeDriver: true,
+        useNativeDriver: false,
       }).start();
     }
   }, [isFlipped, canFlip, flipAnim]);
@@ -142,6 +329,24 @@ function RoleCard({
       if (onPress) onPress();
       return;
     }
+
+    // If currently flipped to the back, prevent flip if user was scrolling or dragging
+    if (isFlippedRef.current) {
+      const now = Date.now();
+      const timeSinceScroll = now - lastScrollActivityRef.current;
+      const touchDuration =
+        touchStartTimeRef.current > 0 ? now - touchStartTimeRef.current : 0;
+      if (
+        hasMovedRef.current ||
+        isDraggingRef.current ||
+        timeSinceScroll < 600 ||
+        (touchStartTimeRef.current > 0 && touchDuration > 350)
+      ) {
+        hasMovedRef.current = false;
+        return;
+      }
+    }
+
     const now = Date.now();
     if (now - lastTapTimeRef.current < 80) {
       return;
@@ -177,9 +382,21 @@ function RoleCard({
       : 150;
 
   const isSmallCard = numericWidth < 96 || size === "compact" || size === "mini";
+  const shortDescriptionText = showShortDescription
+    ? resolveRoleShortDescription(role, localize, "")
+    : "";
+  const hasShortDescription = Boolean(
+    showShortDescription && shortDescriptionText && !isSmallCard
+  );
   const shouldShowFooter = Boolean(showName && role && !isSmallCard);
   const footerAllowance = shouldShowFooter
-    ? numericWidth >= 220
+    ? hasShortDescription
+      ? numericWidth >= 220
+        ? 96
+        : numericWidth >= 150
+        ? 82
+        : 68
+      : numericWidth >= 220
       ? 34
       : numericWidth >= 150
       ? 30
@@ -406,6 +623,48 @@ function RoleCard({
           >
             {roleName.toUpperCase()}
           </Text>
+
+          {hasShortDescription && (
+            <View style={styles.shortDescContainer}>
+              <View
+                style={[
+                  styles.shortDescDivider,
+                  {
+                    backgroundColor: isWerewolf
+                      ? "rgba(224, 79, 75, 0.35)"
+                      : "rgba(212, 175, 55, 0.35)",
+                  },
+                ]}
+              />
+              <Text
+                style={[
+                  styles.shortDescText,
+                  type.body,
+                  {
+                    fontFamily: isRTL ? undefined : CARD_LORE_FONT_FAMILY,
+                    color: isWerewolf ? "#F6C5C7" : "#F2E8D5",
+                    fontSize:
+                      numericWidth >= 220
+                        ? 11
+                        : numericWidth >= 150
+                        ? 9.5
+                        : 8.5,
+                    lineHeight:
+                      numericWidth >= 220
+                        ? 15
+                        : numericWidth >= 150
+                        ? 13
+                        : 11.5,
+                    textAlign: "center",
+                    writingDirection: isRTL ? "rtl" : "ltr",
+                  },
+                ]}
+                numberOfLines={3}
+              >
+                {shortDescriptionText}
+              </Text>
+            </View>
+          )}
         </View>
       )}
 
@@ -459,6 +718,112 @@ function RoleCard({
     </View>
   );
 
+  const canScroll = Boolean(visibleHeight > 0 && contentHeight > visibleHeight + 4);
+
+  const handleScroll = useCallback((e) => {
+    const y = e.nativeEvent?.contentOffset?.y ?? 0;
+    setScrollY(y);
+    if (isDraggingRef.current) {
+      lastScrollActivityRef.current = Date.now();
+    }
+    const layoutH = e.nativeEvent?.layoutMeasurement?.height ?? visibleHeight;
+    const contentH = e.nativeEvent?.contentSize?.height ?? contentHeight;
+    const atBottom = y >= contentH - layoutH - 8;
+    setIsAtBottom(atBottom);
+  }, [visibleHeight, contentHeight]);
+
+  const handleContentSizeChange = useCallback((_w, h) => {
+    setContentHeight(h);
+  }, []);
+
+  const handleScrollViewLayout = useCallback((e) => {
+    setVisibleHeight(e.nativeEvent.layout.height);
+  }, []);
+
+  const handleScrollBeginDrag = useCallback(
+    (e) => {
+      isDraggingRef.current = true;
+      hasMovedRef.current = true;
+      lastScrollActivityRef.current = Date.now();
+      if (externalOnScrollBeginDrag) {
+        externalOnScrollBeginDrag(e);
+      }
+    },
+    [externalOnScrollBeginDrag]
+  );
+
+  const handleScrollEndDrag = useCallback(
+    (e) => {
+      isDraggingRef.current = false;
+      lastScrollActivityRef.current = Date.now();
+      if (externalOnScrollEndDrag) {
+        externalOnScrollEndDrag(e);
+      }
+    },
+    [externalOnScrollEndDrag]
+  );
+
+  const handleMomentumScrollBegin = useCallback(() => {
+    isDraggingRef.current = true;
+    lastScrollActivityRef.current = Date.now();
+  }, []);
+
+  const handleMomentumScrollEnd = useCallback(() => {
+    isDraggingRef.current = false;
+    lastScrollActivityRef.current = Date.now();
+  }, []);
+
+  const handleTouchStart = useCallback((e) => {
+    touchStartTimeRef.current = Date.now();
+    touchStartYRef.current = e.nativeEvent?.pageY ?? 0;
+    touchStartXRef.current = e.nativeEvent?.pageX ?? 0;
+    hasMovedRef.current = false;
+  }, []);
+
+  const handleTouchMove = useCallback((e) => {
+    const pageY = e.nativeEvent?.pageY ?? 0;
+    const pageX = e.nativeEvent?.pageX ?? 0;
+    const dy = Math.abs(pageY - touchStartYRef.current);
+    const dx = Math.abs(pageX - touchStartXRef.current);
+    if (dy > 6 || dx > 6) {
+      hasMovedRef.current = true;
+      lastScrollActivityRef.current = Date.now();
+    }
+  }, []);
+
+  const handleTouchEnd = useCallback(() => {
+    if (hasMovedRef.current) {
+      lastScrollActivityRef.current = Date.now();
+    }
+  }, []);
+
+  const handleTouchEndBack = useCallback(
+    (e) => {
+      const pageY = e.nativeEvent?.pageY ?? touchStartYRef.current;
+      const pageX = e.nativeEvent?.pageX ?? touchStartXRef.current;
+      const dy = Math.abs(pageY - touchStartYRef.current);
+      const dx = Math.abs(pageX - touchStartXRef.current);
+      const now = Date.now();
+      const timeSinceScroll = now - lastScrollActivityRef.current;
+      const touchDuration =
+        touchStartTimeRef.current > 0 ? now - touchStartTimeRef.current : 0;
+
+      if (
+        hasMovedRef.current ||
+        isDraggingRef.current ||
+        dy > 6 ||
+        dx > 6 ||
+        timeSinceScroll < 600 ||
+        (touchStartTimeRef.current > 0 && touchDuration > 350)
+      ) {
+        hasMovedRef.current = false;
+        return;
+      }
+      handleToggleFlip();
+    },
+    [handleToggleFlip]
+  );
+
   // Reverse Lore/Description side for flippable role cards
   const descriptionBackContent = canFlip ? (
     <View
@@ -469,6 +834,9 @@ function RoleCard({
           backgroundColor: isWerewolf ? "#110B10" : "#0B0F1C",
         },
       ]}
+      onTouchStart={handleTouchStart}
+      onTouchMove={handleTouchMove}
+      onTouchEnd={handleTouchEndBack}
     >
       <View
         style={[
@@ -490,12 +858,7 @@ function RoleCard({
         <View pointerEvents="none" style={[styles.cornerBR, { borderColor: innerCornerColor }]} />
 
         {/* Header: Faction & Role Title (tappable to flip back) */}
-        <Pressable
-          onPress={handleToggleFlip}
-          style={styles.loreHeaderPressable}
-          accessibilityRole="button"
-          accessibilityLabel={t("tapCardToFlipBack")}
-        >
+        <View style={styles.loreHeaderPressable}>
           <View
             style={[
               styles.factionRow,
@@ -576,51 +939,69 @@ function RoleCard({
               ]}
             />
           </View>
-        </Pressable>
+        </View>
 
         {/* Scrollable authoritative role description */}
         <ScrollView
+          ref={scrollRef}
           style={styles.loreScroll}
-          contentContainerStyle={styles.loreScrollContent}
+          contentContainerStyle={[styles.loreScrollContent, { alignItems: isRTL ? "flex-end" : "flex-start" }]}
           nestedScrollEnabled={true}
-          showsVerticalScrollIndicator={false}
+          showsVerticalScrollIndicator={canScroll}
           bounces={false}
+          scrollEventThrottle={16}
+          onScroll={handleScroll}
+          onContentSizeChange={handleContentSizeChange}
+          onLayout={handleScrollViewLayout}
+          onScrollBeginDrag={handleScrollBeginDrag}
+          onScrollEndDrag={handleScrollEndDrag}
+          onMomentumScrollBegin={handleMomentumScrollBegin}
+          onMomentumScrollEnd={handleMomentumScrollEnd}
+          onTouchStart={handleTouchStart}
+          onTouchMove={handleTouchMove}
+          onTouchEnd={handleTouchEnd}
         >
-          <Pressable
-            onPress={handleToggleFlip}
-            style={styles.loreBodyPressable}
-          >
-            <Text
+          <View style={styles.loreBodyPressable}>
+            {renderFormattedRoleMechanics(
+              roleDescription,
+              isRTL,
+              isWerewolf,
+              numericWidth,
+              type
+            )}
+          </View>
+        </ScrollView>
+
+        {/* Subtle scroll indication when content exceeds visible viewport */}
+        {canScroll && !isAtBottom && (
+          <View pointerEvents="none" style={styles.scrollHintContainer}>
+            <View
               style={[
-                styles.loreDescriptionText,
-                type.body,
+                styles.scrollHintBadge,
                 {
-                  color: "#F2E8D5",
-                  fontSize:
-                    numericWidth >= 200
-                      ? 13
-                      : numericWidth >= 145
-                      ? 11.2
-                      : 10.2,
-                  lineHeight:
-                    numericWidth >= 200
-                      ? 19
-                      : numericWidth >= 145
-                      ? 16
-                      : 14.5,
-                  textAlign: isRTL ? "right" : "left",
-                  writingDirection: isRTL ? "rtl" : "ltr",
+                  borderColor: isWerewolf
+                    ? "rgba(224, 79, 75, 0.45)"
+                    : "rgba(212, 175, 55, 0.45)",
+                  backgroundColor: isWerewolf
+                    ? "rgba(35, 17, 21, 0.92)"
+                    : "rgba(27, 24, 18, 0.92)",
                 },
               ]}
             >
-              {roleDescription}
-            </Text>
-          </Pressable>
-        </ScrollView>
+              <Text
+                style={[
+                  styles.scrollHintGlyph,
+                  { color: isWerewolf ? "#F08C89" : "#D4AF37" },
+                ]}
+              >
+                ▾
+              </Text>
+            </View>
+          </View>
+        )}
 
         {/* Subtle bottom flip-back footer */}
-        <Pressable
-          onPress={handleToggleFlip}
+        <View
           style={[
             styles.loreFooterRow,
             {
@@ -644,7 +1025,7 @@ function RoleCard({
           >
             ↻ {t("tapCardToFlipBack")}
           </Text>
-        </Pressable>
+        </View>
       </View>
     </View>
   ) : null;
@@ -653,87 +1034,96 @@ function RoleCard({
     const frontRotateY = flipAnim.interpolate({
       inputRange: [0, 1],
       outputRange: ["0deg", "180deg"],
+      extrapolate: "clamp",
     });
     const backRotateY = flipAnim.interpolate({
       inputRange: [0, 1],
       outputRange: ["-180deg", "0deg"],
+      extrapolate: "clamp",
     });
     const frontOpacity = flipAnim.interpolate({
       inputRange: [0, 0.49, 0.5, 1],
       outputRange: [1, 1, 0, 0],
+      extrapolate: "clamp",
     });
     const backOpacity = flipAnim.interpolate({
       inputRange: [0, 0.5, 0.51, 1],
       outputRange: [0, 0, 1, 1],
+      extrapolate: "clamp",
     });
 
+    const faceDimensions =
+      dim.width === "100%"
+        ? { width: "100%", aspectRatio: dim.aspectRatio }
+        : { width: dim.width, height: dim.height, aspectRatio: dim.aspectRatio };
+
+    const containerDimensions = faceDimensions;
+
     return (
-      <View
-        style={[
+      <Pressable
+        disabled={isFlipped}
+        onPress={handleToggleFlip}
+        onTouchStart={handleTouchStart}
+        onTouchMove={handleTouchMove}
+        onTouchEnd={handleTouchEnd}
+        cancelable={true}
+        blockNativeResponder={false}
+        accessibilityRole="button"
+        accessibilityLabel={computedA11yLabel}
+        style={({ pressed }) => [
           styles.pressable,
-          dim.width === "100%" && { width: "100%" },
+          containerDimensions,
+          {
+            borderRadius: dim.radius,
+            position: "relative",
+          },
+          glowStyle,
+          pressed && !isFlipped && styles.pressed,
           style,
         ]}
         testID={testID}
       >
-        <View
-          style={{
-            width: dim.width,
-            height: dim.height,
-            aspectRatio: dim.aspectRatio,
-            position: "relative",
-          }}
+        {/* Front Face */}
+        <Animated.View
+          pointerEvents={isFlipped ? "none" : "auto"}
+          style={[
+            styles.flipFaceContainer,
+            faceDimensions,
+            {
+              borderRadius: dim.radius,
+              borderColor,
+              borderWidth: dim.borderWidth,
+              backgroundColor: "#0E1323",
+              opacity: frontOpacity,
+              transform: [{ perspective: 1000 }, { rotateY: frontRotateY }],
+              zIndex: isFlipped ? 0 : 2,
+            },
+          ]}
         >
-          {/* Front Face */}
-          <Animated.View
-            pointerEvents={isFlipped ? "none" : "auto"}
-            style={[
-              styles.flipFaceContainer,
-              {
-                borderRadius: dim.radius,
-                borderColor,
-                borderWidth: dim.borderWidth,
-                backgroundColor: "#0E1323",
-                opacity: frontOpacity,
-                transform: [{ perspective: 1000 }, { rotateY: frontRotateY }],
-              },
-              glowStyle,
-            ]}
-          >
-            <Pressable
-              onPress={handleToggleFlip}
-              accessibilityRole="button"
-              accessibilityLabel={computedA11yLabel}
-              style={({ pressed }) => [
-                styles.fullFillPressable,
-                pressed && styles.pressedFace,
-              ]}
-            >
-              {frontFaceContent}
-            </Pressable>
-          </Animated.View>
+          {frontFaceContent}
+        </Animated.View>
 
-          {/* Reverse Description Face */}
-          <Animated.View
-            pointerEvents={isFlipped ? "auto" : "none"}
-            style={[
-              styles.flipFaceContainer,
-              styles.flipFaceBack,
-              {
-                borderRadius: dim.radius,
-                borderColor,
-                borderWidth: dim.borderWidth,
-                backgroundColor: isWerewolf ? "#110B10" : "#0B0F1C",
-                opacity: backOpacity,
-                transform: [{ perspective: 1000 }, { rotateY: backRotateY }],
-              },
-              glowStyle,
-            ]}
-          >
-            {descriptionBackContent}
-          </Animated.View>
-        </View>
-      </View>
+        {/* Reverse Description Face */}
+        <Animated.View
+          pointerEvents={isFlipped ? "auto" : "none"}
+          style={[
+            styles.flipFaceContainer,
+            styles.flipFaceBack,
+            faceDimensions,
+            {
+              borderRadius: dim.radius,
+              borderColor,
+              borderWidth: dim.borderWidth,
+              backgroundColor: isWerewolf ? "#110B10" : "#0B0F1C",
+              opacity: backOpacity,
+              transform: [{ perspective: 1000 }, { rotateY: backRotateY }],
+              zIndex: isFlipped ? 2 : 0,
+            },
+          ]}
+        >
+          {descriptionBackContent}
+        </Animated.View>
+      </Pressable>
     );
   }
 
@@ -809,12 +1199,20 @@ function RoleCard({
                       numericWidth >= 200 && { borderRadius: 38 },
                     ]}
                   >
-                    <Image
-                      source={WEREWOLF_CREST}
-                      fadeDuration={0}
-                      style={styles.backCrestImage}
-                      resizeMode="contain"
-                    />
+                    {neutralBack ? (
+                      <GothicIcon
+                        name="lock"
+                        size={isSmallCard ? 16 : numericWidth >= 200 ? 38 : 26}
+                        color={selected ? "#FDE68A" : "#D4AF37"}
+                      />
+                    ) : (
+                      <Image
+                        source={WEREWOLF_CREST}
+                        fadeDuration={0}
+                        style={styles.backCrestImage}
+                        resizeMode="contain"
+                      />
+                    )}
                   </View>
                 </View>
                 {!isSmallCard && (
@@ -824,10 +1222,13 @@ function RoleCard({
                         styles.backTitle,
                         type.caption,
                         numericWidth >= 200 && { fontSize: 11, letterSpacing: 2 },
+                        neutralBack && { color: selected ? "#FDE68A" : "#D4AF37" },
                       ]}
                       numberOfLines={1}
                     >
-                      THE WEREWOLF
+                      {neutralBack
+                        ? (t("secretRoleCard") || "SECRET ROLE").toUpperCase()
+                        : "THE WEREWOLF"}
                     </Text>
                     <View style={styles.backRule} />
                   </View>
@@ -881,12 +1282,15 @@ const styles = StyleSheet.create({
     height: "100%",
   },
   flipFaceContainer: {
-    ...StyleSheet.absoluteFillObject,
-    overflow: "hidden",
+    position: "absolute",
+    top: 0,
+    left: 0,
+    width: "100%",
+    height: "100%",
     backfaceVisibility: "hidden",
   },
   flipFaceBack: {
-    zIndex: 2,
+
   },
   cardContainer: {
     position: "relative",
@@ -1027,6 +1431,8 @@ const styles = StyleSheet.create({
   // Reverse Description Back styles
   loreBackOuter: {
     flex: 1,
+    width: "100%",
+    height: "100%",
     padding: 3.5,
   },
   loreBackChamber: {
@@ -1066,18 +1472,71 @@ const styles = StyleSheet.create({
   loreScroll: {
     flex: 1,
     width: "100%",
+    minHeight: 0,
   },
   loreScrollContent: {
     flexGrow: 1,
+    justifyContent: "flex-start",
+    paddingTop: 6,
+    paddingBottom: 16,
+    paddingHorizontal: 4,
+  },
+  scrollHintContainer: {
+    position: "absolute",
+    bottom: 24,
+    left: 0,
+    right: 0,
+    alignItems: "center",
     justifyContent: "center",
-    paddingVertical: 4,
+    zIndex: 5,
+  },
+  scrollHintBadge: {
+    width: 20,
+    height: 14,
+    borderRadius: 4,
+    borderWidth: 1,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  scrollHintGlyph: {
+    fontSize: 9,
+    lineHeight: 11,
+    fontWeight: "900",
   },
   loreBodyPressable: {
     flexGrow: 1,
-    justifyContent: "center",
+    justifyContent: "flex-start",
+    width: "100%",
+    alignSelf: "stretch",
   },
   loreDescriptionText: {
     fontWeight: "500",
+  },
+  shortDescContainer: {
+    width: "100%",
+    alignItems: "center",
+    marginTop: 4,
+    paddingTop: 3,
+  },
+  shortDescDivider: {
+    width: "80%",
+    height: 1,
+    marginBottom: 4,
+  },
+  shortDescText: {
+    fontWeight: "500",
+    fontStyle: "italic",
+    paddingHorizontal: 4,
+  },
+  bulletRow: {
+    width: "100%",
+    alignItems: "flex-start",
+    marginBottom: 4,
+  },
+  bulletGem: {
+    fontSize: 10,
+    lineHeight: 16,
+    marginRight: 2,
   },
   loreFooterRow: {
     borderTopWidth: 1,
