@@ -3,6 +3,8 @@ import { createNativeStackNavigator } from "@react-navigation/native-stack";
 
 import MainScreen from "../screens/MainScreen";
 import GameSetupScreen from "../screens/GameSetupScreen";
+import GameSetupPlayersScreen from "../screens/GameSetupPlayersScreen";
+import GameSetupSettingsScreen from "../screens/GameSetupSettingsScreen";
 import DistributionConfirmationScreen from "../screens/DistributionConfirmationScreen";
 import ManualRoleAssignmentScreen from "../screens/ManualRoleAssignmentScreen";
 import RoleRevealScreen from "../screens/RoleRevealScreen";
@@ -31,6 +33,8 @@ export default function RootNavigator() {
         options={{ gestureEnabled: false }}
       />
       <Stack.Screen name="GameSetup" component={GameSetupScreen} />
+      <Stack.Screen name="GameSetupPlayers" component={GameSetupPlayersScreen} />
+      <Stack.Screen name="GameSetupSettings" component={GameSetupSettingsScreen} />
       <Stack.Screen
         name="DistributionConfirmation"
         component={DistributionConfirmationScreen}
