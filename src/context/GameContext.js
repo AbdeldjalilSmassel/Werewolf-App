@@ -44,6 +44,7 @@ import { getPlayerTeam } from "../game/engine/roleRegistry.js";
 import { checkWinCondition } from "../game/engine/WinCondition.js";
 import gameStorageService, { generateSessionId } from "../services/GameStorageService.js";
 import customPresetService from "../services/CustomPresetService.js";
+import { DEFAULT_GAME_SETTINGS, MAYOR_OPTIONS, normalizeGameSettings } from "../game/settings.js";
 
 const DEFAULT_PLAYER_COUNT = 8;
 
@@ -52,6 +53,7 @@ const initialSetup = {
   playerCount: DEFAULT_PLAYER_COUNT,
   gameMode: GAME_MODES.PASS_AND_PLAY,
   assignmentMode: ASSIGNMENT_MODES.RANDOM,
+  mayorOption: MAYOR_OPTIONS.ELECTED,
   // roleId -> quantity. Any role missing here is treated as 0.
   // This is the single source of truth for "how many of each role"
   // and is what makes multiple instances of the same role a simple
@@ -62,6 +64,7 @@ const initialSetup = {
   collectPlayerNames: false,
   playerNames: [],
   manualRoleIds: [],
+  settings: { ...DEFAULT_GAME_SETTINGS },
 };
 
 function clampPlayerCount(count) {
@@ -70,7 +73,7 @@ function clampPlayerCount(count) {
   return Math.min(MAX_PLAYERS, Math.max(MIN_PLAYERS, normalized));
 }
 
-function limitRoleQuantities(roleQuantities, maxTotal) {
+function limitRoleQuantities(roleQuantities, maxTotal, lockedRoleId = null) {
   const next = { ...roleQuantities };
   let excess = Math.max(0, countAssignedRoles(next) - maxTotal);
 
@@ -78,11 +81,18 @@ function limitRoleQuantities(roleQuantities, maxTotal) {
     .reverse()
     .forEach((roleId) => {
       if (!excess) return;
+      if (lockedRoleId && roleId === lockedRoleId) return;
       const quantity = Math.max(0, Math.floor(Number(next[roleId]) || 0));
       const reduction = Math.min(quantity, excess);
       next[roleId] = quantity - reduction;
       excess -= reduction;
     });
+
+  if (excess > 0 && lockedRoleId && next[lockedRoleId]) {
+    const quantity = Math.max(0, Math.floor(Number(next[lockedRoleId]) || 0));
+    const reduction = Math.min(quantity, excess);
+    next[lockedRoleId] = quantity - reduction;
+  }
 
   return next;
 }
@@ -210,7 +220,12 @@ export function GameProvider({ children }) {
     if (!savedSession || !savedSession.id) return false;
     setSessionId(savedSession.id);
     if (savedSession.setup) {
-      setSetup(savedSession.setup);
+      setSetup({
+        ...initialSetup,
+        ...savedSession.setup,
+        mayorOption: savedSession.setup.mayorOption || MAYOR_OPTIONS.ELECTED,
+        settings: normalizeGameSettings(savedSession.setup.settings),
+      });
     }
     const normalizedAssignments = savedSession.assignments
       ? savedSession.assignments.map((a) => {
@@ -497,7 +512,8 @@ export function GameProvider({ children }) {
   const setPlayerCount = useCallback((count) => {
     const nextPlayerCount = clampPlayerCount(count);
     setSetup((prev) => {
-      const nextRoles = limitRoleQuantities(prev.roleQuantities, nextPlayerCount);
+      const lockedRole = prev.mayorOption === MAYOR_OPTIONS.ROLE ? "mayor" : null;
+      const nextRoles = limitRoleQuantities(prev.roleQuantities, nextPlayerCount, lockedRole);
       const intermediate = {
         ...prev,
         playerCount: nextPlayerCount,
@@ -508,6 +524,61 @@ export function GameProvider({ children }) {
         selectedPresetId: "custom",
         playerNames: prev.playerNames.slice(0, nextPlayerCount),
         manualRoleIds: reconcileManualAssignments(prev.manualRoleIds, intermediate),
+      };
+    });
+  }, []);
+
+    const setMayorOption = useCallback((option) => {
+    setSetup((prev) => {
+      const nextOption =
+        option === MAYOR_OPTIONS.ROLE ? MAYOR_OPTIONS.ROLE : MAYOR_OPTIONS.ELECTED;
+      if (prev.mayorOption === nextOption) return prev;
+
+      const nextRoles = { ...prev.roleQuantities };
+      if (nextOption === MAYOR_OPTIONS.ROLE) {
+        nextRoles.mayor = 1;
+        const limited = limitRoleQuantities(nextRoles, prev.playerCount, "mayor");
+        const nextSetup = {
+          ...prev,
+          mayorOption: MAYOR_OPTIONS.ROLE,
+          roleQuantities: limited,
+        };
+        return {
+          ...nextSetup,
+          manualRoleIds: reconcileManualAssignments(prev.manualRoleIds, nextSetup),
+        };
+      } else {
+        delete nextRoles.mayor;
+        const nextSetup = {
+          ...prev,
+          mayorOption: MAYOR_OPTIONS.ELECTED,
+          roleQuantities: nextRoles,
+        };
+        return {
+          ...nextSetup,
+          manualRoleIds: reconcileManualAssignments(prev.manualRoleIds, nextSetup),
+        };
+      }
+    });
+  }, []);
+
+  const updateGameSettings = useCallback((partial) => {
+    setSetup((prev) => {
+      const updatedSettings = {
+        ...(prev.settings || DEFAULT_GAME_SETTINGS),
+        ...(partial || {}),
+      };
+      return {
+        ...prev,
+        settings: updatedSettings,
+        witchHealingPotions:
+          typeof updatedSettings.witchHealingPotions === "number"
+            ? updatedSettings.witchHealingPotions
+            : prev.witchHealingPotions,
+        witchPoisonPotions:
+          typeof updatedSettings.witchPoisonPotions === "number"
+            ? updatedSettings.witchPoisonPotions
+            : prev.witchPoisonPotions,
       };
     });
   }, []);
@@ -529,6 +600,7 @@ export function GameProvider({ children }) {
 
   const setRoleQuantity = useCallback((roleId, quantity) => {
     setSetup((prev) => {
+      if (roleId === "mayor" && prev.mayorOption === MAYOR_OPTIONS.ROLE) return prev;
       const currentQuantity = Math.max(
         0,
         Math.floor(Number(prev.roleQuantities[roleId]) || 0),
@@ -558,6 +630,7 @@ export function GameProvider({ children }) {
 
   const adjustRoleQuantity = useCallback((roleId, delta) => {
     setSetup((prev) => {
+      if (roleId === "mayor" && prev.mayorOption === MAYOR_OPTIONS.ROLE) return prev;
       const currentQuantity = Math.max(
         0,
         Math.floor(Number(prev.roleQuantities[roleId]) || 0),
@@ -876,6 +949,8 @@ export function GameProvider({ children }) {
       applyPreset,
       setGameMode,
       setAssignmentMode,
+      setMayorOption,
+      updateGameSettings,
       setPlayerCount,
       setRoleQuantity,
       adjustRoleQuantity,
@@ -973,6 +1048,8 @@ export function GameProvider({ children }) {
       confirmNarratorHandoff,
       setGameMode,
       setAssignmentMode,
+      setMayorOption,
+      updateGameSettings,
       applyPreset,
       setPlayerCount,
       setRoleQuantity,
