@@ -574,6 +574,10 @@ export default {
   setting_ravenNapTiming_before_votes: "قبل الإدلاء بالأصوات",
   setting_ravenNapTiming_after_votes: "بعد الإدلاء بالأصوات",
 
+  setting_priestAlphaInteraction: "تفاعل الكاهن وذئب ألفا",
+  setting_priestAlphaInteraction_desc: "الأثر عند قيام الأب الذئب بعدوى الكاهن",
+  setting_priestAlphaInteraction_target_dies: "يموت الهدف",
+  setting_priestAlphaInteraction_target_wolf: "يصبح الهدف مستذئبًا",
   setting_infectedPriestImportantRoles: "الأدوار المهمة للكاهن المصاب",
   setting_infectedPriestImportantRoles_desc: "أدوار القرية التي تُعتبر أهدافًا ذات أولوية عالية عند إصابة الكاهن بالعدوى.",
 

@@ -568,6 +568,10 @@ export default {
   setting_ravenNapTiming_before_votes: "Avant que les votes ne soient déposés",
   setting_ravenNapTiming_after_votes: "Après que les votes soient déposés",
 
+  setting_priestAlphaInteraction: "Interaction Prêtre + Loup Alpha",
+  setting_priestAlphaInteraction_desc: "Effet lorsque le Père des Loups infecte le Prêtre",
+  setting_priestAlphaInteraction_target_dies: "La cible meurt",
+  setting_priestAlphaInteraction_target_wolf: "La cible devient Loup-Garou",
   setting_infectedPriestImportantRoles: "Rôles Importants du Prêtre Infecté",
   setting_infectedPriestImportantRoles_desc: "Rôles du village considérés comme cibles prioritaires si le Prêtre est infecté.",
 

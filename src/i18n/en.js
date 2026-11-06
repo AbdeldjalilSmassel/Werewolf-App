@@ -582,6 +582,10 @@ export default {
   setting_ravenNapTiming_before_votes: "Before the votes are cast",
   setting_ravenNapTiming_after_votes: "After the votes are cast",
 
+  setting_priestAlphaInteraction: "Priest + Alpha Wolf Interaction",
+  setting_priestAlphaInteraction_desc: "Effect when Father Wolf infects the Priest",
+  setting_priestAlphaInteraction_target_dies: "Target Dies",
+  setting_priestAlphaInteraction_target_wolf: "Target Becomes Werewolf",
   setting_infectedPriestImportantRoles: "Infected Priest's Important Roles",
   setting_infectedPriestImportantRoles_desc: "Village roles considered high-priority targets when the Priest is infected.",
 

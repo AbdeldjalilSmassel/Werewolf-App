@@ -19,6 +19,7 @@ export const DEFAULT_GAME_SETTINGS = {
   mysticWolfRevealAnnouncement: "announced", // "announced" | "only_mystic_wolf"
   werewolfWinCondition: null, // "option_1" | "option_2" (Required: NO default)
   ravenNapTiming: null, // "before_votes" | "after_votes" (Required if Raven present: NO default)
+  priestAlphaInteraction: "target_dies",
   infectedPriestImportantRoles: ["doctor", "witch", "seer"],
   witchHealingPotions: 1,
   witchPoisonPotions: 1,
@@ -84,6 +85,7 @@ export function isSettingVisible(settingKey, roleQuantities = {}) {
     case "ravenNapTiming":
       return hasRole("raven");
 
+    case "priestAlphaInteraction":
     case "infectedPriestImportantRoles":
       return hasRole("priest") && hasRole("fatherWolf");
 
