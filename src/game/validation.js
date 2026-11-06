@@ -214,3 +214,49 @@ export function reconcileManualAssignments(manualRoleIds, setup) {
     return null;
   });
 }
+
+// Fills unassigned seats with the fallback role ("villager") ONLY up to the
+// quantity of villagers available in the setup pool that have not yet been assigned.
+// Never creates more villagers than the setup allows.
+export function fillRemainingWithVillagers(manualRoleIds = [], setup = {}) {
+  const count = Number(setup?.playerCount) || 0;
+  const current = Array.from(
+    { length: count },
+    (_, idx) => manualRoleIds?.[idx] || null,
+  );
+
+  const fallbackId = FALLBACK_ROLE?.id || "villager";
+  const roleQuantities = setup?.roleQuantities || {};
+  const assignedSpecialCount = countAssignedRoles(roleQuantities);
+  const backfilledVillagers = Math.max(0, count - assignedSpecialCount);
+  const totalVillagersInPool =
+    Math.max(0, Math.floor(Number(roleQuantities[fallbackId]) || 0)) +
+    backfilledVillagers;
+
+  const alreadyAssignedVillagers = current.filter(
+    (roleId) => roleId === fallbackId,
+  ).length;
+
+  const availableToFill = Math.max(
+    0,
+    totalVillagersInPool - alreadyAssignedVillagers,
+  );
+
+  let filledCount = 0;
+  const nextManualRoleIds = current.map((roleId) => {
+    if (!roleId && filledCount < availableToFill) {
+      filledCount += 1;
+      return fallbackId;
+    }
+    return roleId;
+  });
+
+  const remainingUnassigned = nextManualRoleIds.filter((roleId) => !roleId).length;
+
+  return {
+    manualRoleIds: nextManualRoleIds,
+    filledCount,
+    remainingUnassigned,
+    availableBeforeFill: availableToFill,
+  };
+}

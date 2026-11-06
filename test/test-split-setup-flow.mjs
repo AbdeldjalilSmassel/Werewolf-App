@@ -13,7 +13,11 @@ import {
 import { applyPresetToSetup, GAME_PRESETS } from "../src/game/presets.js";
 import { GameStorageService, STORAGE_KEY } from "../src/services/GameStorageService.js";
 import { buildRolePool, countAssignedRoles } from "../src/game/distribution.js";
-import { reconcileManualAssignments, deriveRoleQuantitiesFromManualIds } from "../src/game/validation.js";
+import {
+  reconcileManualAssignments,
+  deriveRoleQuantitiesFromManualIds,
+  fillRemainingWithVillagers,
+} from "../src/game/validation.js";
 
 test("SPLIT SETUP: settings defaults and normalization logic", () => {
   const normalized = normalizeGameSettings({});
@@ -191,4 +195,70 @@ test("SPLIT SETUP: SetupStepIndicator component renders step progress and gothic
   assert.ok(indicatorCode.includes("step2Title"), "Indicator references step 2");
   assert.ok(indicatorCode.includes("step3Title"), "Indicator references step 3");
   assert.ok(indicatorCode.includes("const SetupStepIndicator = memo("), "Indicator must be memoized");
+});
+
+test("SPLIT SETUP: fillRemainingWithVillagers respects pool limit across all 4 boundary cases", () => {
+  // Case 1: Fewer Villagers than free seats (3 unassigned, 1 available in pool)
+  // Setup: 6 players, 4 werewolves, 1 seer -> 1 backfilled villager in pool.
+  const setup1 = {
+    playerCount: 6,
+    roleQuantities: { werewolf: 4, seer: 1 },
+  };
+  const manual1 = ["werewolf", "werewolf", "seer", null, null, null]; // 3 unassigned
+  const res1 = fillRemainingWithVillagers(manual1, setup1);
+
+  assert.equal(res1.availableBeforeFill, 1, "Only 1 villager in pool");
+  assert.equal(res1.filledCount, 1, "Fills only 1 villager");
+  assert.equal(res1.remainingUnassigned, 2, "Leaves 2 unassigned");
+  assert.equal(res1.manualRoleIds[3], "villager");
+  assert.equal(res1.manualRoleIds[4], null);
+  assert.equal(res1.manualRoleIds[5], null);
+
+  // Case 2: Exactly enough (2 unassigned, 2 available in pool)
+  // Setup: 4 players, 2 werewolves -> 2 backfilled villagers.
+  const setup2 = {
+    playerCount: 4,
+    roleQuantities: { werewolf: 2 },
+  };
+  const manual2 = ["werewolf", "werewolf", null, null];
+  const res2 = fillRemainingWithVillagers(manual2, setup2);
+
+  assert.equal(res2.availableBeforeFill, 2);
+  assert.equal(res2.filledCount, 2);
+  assert.equal(res2.remainingUnassigned, 0);
+  assert.equal(res2.manualRoleIds[2], "villager");
+  assert.equal(res2.manualRoleIds[3], "villager");
+
+  // Case 3: More than needed (2 unassigned, 4 available in pool)
+  // Setup: 6 players, 2 werewolves -> 4 villagers in pool.
+  const setup3 = {
+    playerCount: 6,
+    roleQuantities: { werewolf: 2 },
+  };
+  const manual3 = ["werewolf", "werewolf", "villager", "villager", null, null];
+  // 4 in pool, 2 already assigned -> 2 available to fill
+  const res3 = fillRemainingWithVillagers(manual3, setup3);
+
+  assert.equal(res3.availableBeforeFill, 2);
+  assert.equal(res3.filledCount, 2);
+  assert.equal(res3.remainingUnassigned, 0);
+  assert.equal(res3.manualRoleIds[4], "villager");
+  assert.equal(res3.manualRoleIds[5], "villager");
+
+  // Case 4: Zero remaining (0 villagers available in pool)
+  // Setup: 4 players, 3 werewolves, 1 seer -> 0 villagers in pool.
+  const setup4 = {
+    playerCount: 4,
+    roleQuantities: { werewolf: 3, seer: 1 },
+  };
+  const manual4 = ["werewolf", null, null, null]; // 3 unassigned
+  const res4 = fillRemainingWithVillagers(manual4, setup4);
+
+  assert.equal(res4.availableBeforeFill, 0, "No villagers in pool");
+  assert.equal(res4.filledCount, 0, "Fills 0 villagers");
+  assert.equal(res4.remainingUnassigned, 3, "Leaves all 3 unassigned");
+  assert.equal(res4.manualRoleIds[0], "werewolf");
+  assert.equal(res4.manualRoleIds[1], null);
+  assert.equal(res4.manualRoleIds[2], null);
+  assert.equal(res4.manualRoleIds[3], null);
 });

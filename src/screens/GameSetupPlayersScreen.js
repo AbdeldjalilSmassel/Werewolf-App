@@ -113,6 +113,7 @@ export default function GameSetupPlayersScreen({ navigation }) {
   const [selectedPlayerIndex, setSelectedPlayerIndex] = useState(null);
   const [infoRole, setInfoRole] = useState(null);
   const [leaveVisible, setLeaveVisible] = useState(false);
+  const [fillFeedback, setFillFeedback] = useState(null);
   const navLockRef = useRef(false);
 
   const { width: screenWidth } = useWindowDimensions();
@@ -167,6 +168,13 @@ export default function GameSetupPlayersScreen({ navigation }) {
     });
     return counts;
   }, [manualRoleIds]);
+
+  const availableVillagersToFill = useMemo(() => {
+    const fallbackId = FALLBACK_ROLE?.id || "villager";
+    const totalInPool = configuredPool[fallbackId] || 0;
+    const alreadyAssigned = assignedRoleCounts[fallbackId] || 0;
+    return Math.max(0, totalInPool - alreadyAssigned);
+  }, [configuredPool, assignedRoleCounts]);
 
   // Step 2 Validation (Player Names & Manual Assignments)
   const validation = useMemo(() => {
@@ -283,8 +291,21 @@ export default function GameSetupPlayersScreen({ navigation }) {
     }, 350);
   }, [validation.valid, navigation]);
 
+  const handleFillRemainingVillagers = useCallback(() => {
+    const result = fillRemainingManualRolesWithVillager();
+    if (result) {
+      setFillFeedback(result);
+    }
+  }, [fillRemainingManualRolesWithVillager]);
+
+  const handleClearManualRoles = useCallback(() => {
+    setFillFeedback(null);
+    clearManualRoles();
+  }, [clearManualRoles]);
+
   const handleSelectRoleForPlayer = useCallback(
     (roleId) => {
+      setFillFeedback(null);
       if (selectedPlayerIndex === null) return;
       setManualRoleAt(selectedPlayerIndex, roleId);
 
@@ -598,21 +619,63 @@ export default function GameSetupPlayersScreen({ navigation }) {
               >
                 <GameButton
                   label={t("fillRemainingVillagers")}
-                  onPress={fillRemainingManualRolesWithVillager}
-                  disabled={validation.unassignedCount === 0}
+                  onPress={handleFillRemainingVillagers}
+                  disabled={
+                    validation.unassignedCount === 0 ||
+                    availableVillagersToFill === 0
+                  }
                   variant="iron"
                   size="compact"
                   style={styles.helperBtn}
                 />
                 <GameButton
                   label={t("clearAllAssignments")}
-                  onPress={clearManualRoles}
+                  onPress={handleClearManualRoles}
                   disabled={validation.assignedCount === 0}
                   variant="iron"
                   size="compact"
                   style={styles.helperBtn}
                 />
               </View>
+
+              {availableVillagersToFill === 0 && validation.unassignedCount > 0 && (
+                <Text
+                  style={[
+                    styles.helperNote,
+                    type.helper,
+                    {
+                      color: colors.textSecondary,
+                      textAlign: isRTL ? "right" : "left",
+                    },
+                  ]}
+                >
+                  {t("noVillagersInPoolNote")}
+                </Text>
+              )}
+
+              {fillFeedback && (
+                <ParchmentBanner
+                  title={
+                    fillFeedback.remainingUnassigned > 0
+                      ? t("filledVillagersPartialTitle", {
+                          filled: fillFeedback.filledCount,
+                        })
+                      : t("filledVillagersAllTitle", {
+                          filled: fillFeedback.filledCount,
+                        })
+                  }
+                  subtitle={
+                    fillFeedback.remainingUnassigned > 0
+                      ? t("filledVillagersPartialDesc", {
+                          remaining: fillFeedback.remainingUnassigned,
+                        })
+                      : t("filledVillagersAllDesc")
+                  }
+                  accent={
+                    fillFeedback.remainingUnassigned > 0 ? "crimson" : "gold"
+                  }
+                />
+              )}
 
               {/* Player/Seat Assignment List */}
               <View style={styles.playerList}>
@@ -1253,6 +1316,11 @@ const styles = StyleSheet.create({
   helperActionsRow: {
     gap: 10,
     marginVertical: spacing.sm,
+  },
+  helperNote: {
+    paddingHorizontal: spacing.xs,
+    fontSize: 12,
+    marginBottom: spacing.xs,
   },
   helperBtn: {
     flex: 1,

@@ -11,6 +11,7 @@ import {
   ASSIGNMENT_MODES,
   deriveRoleQuantitiesFromManualIds,
   reconcileManualAssignments,
+  fillRemainingWithVillagers,
   MAX_PLAYERS,
   MIN_PLAYERS,
 } from "../game/validation";
@@ -706,18 +707,13 @@ export function GameProvider({ children }) {
   }, []);
 
   const fillRemainingManualRolesWithVillager = useCallback(() => {
-    const fallbackId = FALLBACK_ROLE?.id || "villager";
-    setSetup((prev) => {
-      const manualRoleIds = Array.from(
-        { length: prev.playerCount },
-        (_, idx) => prev.manualRoleIds?.[idx] || fallbackId,
-      );
-      return {
-        ...prev,
-        manualRoleIds,
-      };
-    });
-  }, []);
+    const result = fillRemainingWithVillagers(setup.manualRoleIds, setup);
+    setSetup((prev) => ({
+      ...prev,
+      manualRoleIds: result.manualRoleIds,
+    }));
+    return result;
+  }, [setup]);
 
   const startDistribution = useCallback(() => {
     const pool = generateDistribution(setup.roleQuantities, setup.playerCount);
