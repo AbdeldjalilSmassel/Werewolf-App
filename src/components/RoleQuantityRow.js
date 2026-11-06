@@ -10,6 +10,7 @@ import { useI18n } from "../i18n";
 import RoleCard from "./RoleCard";
 
 const COLUMN_GAP = 12;
+const TOTAL_HORIZONTAL_PADDING = spacing.lg * 2 + spacing.md * 2;
 const DEFAULT_SCREEN_WIDTH = Dimensions.get("window").width;
 
 function RoleQuantityRow({
@@ -28,7 +29,7 @@ function RoleQuantityRow({
   const { t, localize, isRTL } = useI18n();
   const type = getTypography(isRTL);
 
-  const availableWidth = Math.max(280, DEFAULT_SCREEN_WIDTH - spacing.lg * 2);
+  const availableWidth = Math.max(260, DEFAULT_SCREEN_WIDTH - TOTAL_HORIZONTAL_PADDING);
   const cardWidth =
     propCardWidth || Math.floor((availableWidth - COLUMN_GAP) / 2);
 

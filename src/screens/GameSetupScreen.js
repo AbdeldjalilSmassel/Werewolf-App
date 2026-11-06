@@ -160,8 +160,10 @@ export default function GameSetupScreen({ navigation }) {
   const navLockRef = useRef(false);
 
   const { width: screenWidth } = useWindowDimensions();
-  const availableWidth = Math.max(280, screenWidth - spacing.lg * 2);
-  const cardColumnWidth = Math.floor((availableWidth - 12) / 2);
+  const COLUMN_GAP = 12;
+  const TOTAL_HORIZONTAL_PADDING = spacing.lg * 2 + spacing.md * 2;
+  const availableWidth = Math.max(260, screenWidth - TOTAL_HORIZONTAL_PADDING);
+  const cardColumnWidth = Math.floor((availableWidth - COLUMN_GAP) / 2);
 
   const allPresets = useMemo(
     () => getAllPresets(customPresets),
@@ -1179,8 +1181,10 @@ const styles = StyleSheet.create({
     marginBottom: spacing.sm,
   },
   cardGrid: {
+    flexDirection: "row",
     flexWrap: "wrap",
-    justifyContent: "space-between",
+    justifyContent: "flex-start",
+    columnGap: 12,
     rowGap: spacing.sm,
   },
   summaryCard: {
