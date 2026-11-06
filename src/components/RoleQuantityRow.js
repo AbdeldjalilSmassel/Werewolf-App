@@ -17,6 +17,7 @@ function RoleQuantityRow({
   quantity,
   cardWidth: propCardWidth,
   isAutoFallback = false,
+  locked = false,
   onIncrement,
   onDecrement,
   onIncrementRole,
@@ -31,7 +32,7 @@ function RoleQuantityRow({
   const cardWidth =
     propCardWidth || Math.floor((availableWidth - COLUMN_GAP) / 2);
 
-  const isSelected = quantity > 0;
+  const isSelected = locked || quantity > 0;
   const isWolf =
     role?.category === "werewolf" || role?.category === "werewolves";
   const activeBorder = isWolf ? "#E04F4B" : "#D4AF37";
@@ -40,20 +41,22 @@ function RoleQuantityRow({
   const activeBadgeBg = isWolf ? "#7A181C" : "#33270F";
 
   const handleInc = useCallback(() => {
+    if (locked) return;
     if (onIncrementRole) {
       onIncrementRole(role.id);
     } else if (onIncrement) {
       onIncrement();
     }
-  }, [onIncrementRole, onIncrement, role.id]);
+  }, [locked, onIncrementRole, onIncrement, role.id]);
 
   const handleDec = useCallback(() => {
+    if (locked) return;
     if (onDecrementRole) {
       onDecrementRole(role.id);
     } else if (onDecrement) {
       onDecrement();
     }
-  }, [onDecrementRole, onDecrement, role.id]);
+  }, [locked, onDecrementRole, onDecrement, role.id]);
 
   return (
     <View
@@ -70,7 +73,7 @@ function RoleQuantityRow({
         flippable={true}
         selected={isSelected}
         disabled={false}
-        badge={isSelected ? `×${quantity}` : null}
+        badge={locked ? "×1" : isSelected ? `×${quantity}` : null}
       />
 
       {/* Collectible card pedestal & deck quantity bar */}
@@ -84,7 +87,44 @@ function RoleQuantityRow({
           },
         ]}
       >
-        {isAutoFallback ? (
+        {locked ? (
+          <View
+            style={[
+              styles.autoFallbackBar,
+              { flexDirection: isRTL ? "row-reverse" : "row" },
+            ]}
+          >
+            <Text
+              style={[
+                styles.autoLabel,
+                type.caption,
+                { color: "#E5C168" },
+              ]}
+              numberOfLines={1}
+            >
+              🔒 {t("roleLocked")}
+            </Text>
+            <View
+              style={[
+                styles.countBadge,
+                {
+                  backgroundColor: activeBadgeBg,
+                  borderColor: activeBorder,
+                },
+              ]}
+            >
+              <Text
+                style={[
+                  styles.countText,
+                  type.card,
+                  { color: "#FDE68A" },
+                ]}
+              >
+                ×1
+              </Text>
+            </View>
+          </View>
+        ) : isAutoFallback ? (
           <View
             style={[
               styles.autoFallbackBar,
