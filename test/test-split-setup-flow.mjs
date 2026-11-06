@@ -1,0 +1,194 @@
+import "./setup-env.js";
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "fs";
+
+import {
+  MAYOR_OPTIONS,
+  DEFAULT_GAME_SETTINGS,
+  normalizeGameSettings,
+  isSettingVisible,
+  validateGameSettings,
+} from "../src/game/settings.js";
+import { applyPresetToSetup, GAME_PRESETS } from "../src/game/presets.js";
+import { GameStorageService, STORAGE_KEY } from "../src/services/GameStorageService.js";
+import { buildRolePool, countAssignedRoles } from "../src/game/distribution.js";
+import { reconcileManualAssignments, deriveRoleQuantitiesFromManualIds } from "../src/game/validation.js";
+
+test("SPLIT SETUP: settings defaults and normalization logic", () => {
+  const normalized = normalizeGameSettings({});
+  assert.equal(normalized.witchVictimInfo, "full");
+  assert.equal(normalized.deathRoleReveal, "role");
+  assert.equal(normalized.voteTiePolicy, "revote");
+  assert.equal(normalized.wolvesCanTargetOwnTeam, true);
+  assert.equal(normalized.seerResultAnnouncement, "announced");
+  assert.equal(normalized.foxResultAnnouncement, "announced");
+  assert.equal(normalized.bearWarningAnnouncement, "announced");
+  assert.equal(normalized.mysticWolfRevealAnnouncement, "announced");
+  assert.equal(normalized.werewolfWinCondition, null);
+  assert.equal(normalized.ravenNapTiming, null);
+  assert.equal(normalized.priestAlphaInteraction, "target_dies");
+  assert.equal(normalized.witchHealingPotions, 1);
+  assert.equal(normalized.witchPoisonPotions, 1);
+  assert.equal(normalized.threeFacedHealingPotions, 1);
+  assert.equal(normalized.threeFacedPoisonPotions, 1);
+  assert.equal(normalized.discussionTimer, "none");
+});
+
+test("SPLIT SETUP: validation requires werewolf win condition and raven nap timing", () => {
+  // 1. Unselected win condition must fail validation
+  const res1 = validateGameSettings({}, { werewolf: 2, villager: 6 });
+  assert.equal(res1.valid, false);
+  assert.ok(res1.errors.some((e) => e.code === "WIN_CONDITION_REQUIRED"));
+
+  // 2. Selected win condition passes when raven is absent
+  const res2 = validateGameSettings(
+    { werewolfWinCondition: "option_1" },
+    { werewolf: 2, seer: 1, villager: 5 },
+  );
+  assert.equal(res2.valid, true);
+  assert.equal(res2.errors.length, 0);
+
+  // 3. When Raven is present, ravenNapTiming is required
+  const res3 = validateGameSettings(
+    { werewolfWinCondition: "option_1" },
+    { werewolf: 2, raven: 1, villager: 5 },
+  );
+  assert.equal(res3.valid, false);
+  assert.ok(res3.errors.some((e) => e.code === "RAVEN_NAP_REQUIRED"));
+
+  // 4. When both are selected, passes
+  const res4 = validateGameSettings(
+    { werewolfWinCondition: "option_2", ravenNapTiming: "before_votes" },
+    { werewolf: 2, raven: 1, villager: 5 },
+  );
+  assert.equal(res4.valid, true);
+});
+
+test("SPLIT SETUP: dynamic visibility rules based on active role pool", () => {
+  const basePool = { werewolf: 2, villager: 6 };
+
+  // Common settings are always visible
+  assert.equal(isSettingVisible("werewolfWinCondition", basePool), true);
+  assert.equal(isSettingVisible("deathRoleReveal", basePool), true);
+  assert.equal(isSettingVisible("voteTiePolicy", basePool), true);
+  assert.equal(isSettingVisible("wolvesCanTargetOwnTeam", basePool), true);
+  assert.equal(isSettingVisible("discussionTimer", basePool), true);
+
+  // Role-specific settings hidden when role absent
+  assert.equal(isSettingVisible("witchVictimInfo", basePool), false);
+  assert.equal(isSettingVisible("witchPotions", basePool), false);
+  assert.equal(isSettingVisible("threeFacedPotions", basePool), false);
+  assert.equal(isSettingVisible("seerResultAnnouncement", basePool), false);
+  assert.equal(isSettingVisible("foxResultAnnouncement", basePool), false);
+  assert.equal(isSettingVisible("bearWarningAnnouncement", basePool), false);
+  assert.equal(isSettingVisible("mysticWolfRevealAnnouncement", basePool), false);
+  assert.equal(isSettingVisible("ravenNapTiming", basePool), false);
+  assert.equal(isSettingVisible("priestAlphaInteraction", basePool), false);
+
+  // Role-specific settings become visible when role added
+  assert.equal(isSettingVisible("witchVictimInfo", { ...basePool, witch: 1 }), true);
+  assert.equal(isSettingVisible("witchPotions", { ...basePool, witch: 1 }), true);
+  assert.equal(isSettingVisible("threeFacedPotions", { ...basePool, threeFaced: 1 }), true);
+  assert.equal(isSettingVisible("foxResultAnnouncement", { ...basePool, fox: 1 }), true);
+  assert.equal(isSettingVisible("bearWarningAnnouncement", { ...basePool, bear: 1 }), true);
+  assert.equal(isSettingVisible("mysticWolfRevealAnnouncement", { ...basePool, mysticWolf: 1 }), true);
+  assert.equal(isSettingVisible("ravenNapTiming", { ...basePool, raven: 1 }), true);
+
+  // Seer announcement is visible if Seer OR Three-Faced is in the game
+  assert.equal(isSettingVisible("seerResultAnnouncement", { ...basePool, seer: 1 }), true);
+  assert.equal(isSettingVisible("seerResultAnnouncement", { ...basePool, threeFaced: 1 }), true);
+
+  // Priest + Alpha interaction visible only when both Priest and Father Wolf are present
+  assert.equal(isSettingVisible("priestAlphaInteraction", { ...basePool, priest: 1 }), false);
+  assert.equal(isSettingVisible("priestAlphaInteraction", { ...basePool, fatherWolf: 1 }), false);
+  assert.equal(isSettingVisible("priestAlphaInteraction", { ...basePool, priest: 1, fatherWolf: 1 }), true);
+});
+
+test("SPLIT SETUP: Mayor Option 2 preserves locked mayor role when applying presets", () => {
+  const preset8 = GAME_PRESETS.find((p) => p.playerCount === 8);
+  assert.ok(preset8);
+
+  // When mayorOption is "role", preset is applied with mayor: 1 locked
+  const setupWithMayorRole = applyPresetToSetup({ mayorOption: MAYOR_OPTIONS.ROLE }, preset8.id);
+  assert.equal(setupWithMayorRole.roleQuantities.mayor, 1);
+  assert.equal(setupWithMayorRole.mayorOption, MAYOR_OPTIONS.ROLE);
+  assert.equal(setupWithMayorRole.playerCount, 8);
+
+  // When mayorOption is "elected", mayor role is not included in quantities
+  const setupElected = applyPresetToSetup({ mayorOption: MAYOR_OPTIONS.ELECTED }, preset8.id);
+  assert.equal(setupElected.roleQuantities.mayor, undefined);
+  assert.equal(setupElected.mayorOption, MAYOR_OPTIONS.ELECTED);
+});
+
+test("SPLIT SETUP: buildRolePool and countAssignedRoles support mayor role", () => {
+  const roleQuantities = { werewolf: 2, seer: 1, mayor: 1 };
+  const assigned = countAssignedRoles(roleQuantities);
+  assert.equal(assigned, 4);
+
+  const pool = buildRolePool(roleQuantities, 6);
+  assert.equal(pool.length, 6);
+  assert.equal(pool.filter((r) => r === "werewolf").length, 2);
+  assert.equal(pool.filter((r) => r === "seer").length, 1);
+  assert.equal(pool.filter((r) => r === "mayor").length, 1);
+  assert.equal(pool.filter((r) => r === "villager").length, 2);
+});
+
+test("SPLIT SETUP: GameStorageService migrates legacy saves without mayorOption or settings", async () => {
+  const memoryStore = new Map();
+  const storageAdapter = {
+    async getItem(k) {
+      return memoryStore.get(k) || null;
+    },
+    async setItem(k, v) {
+      memoryStore.set(k, String(v));
+    },
+    async removeItem(k) {
+      memoryStore.delete(k);
+    },
+  };
+
+  // Seed with legacy game snapshot
+  const legacyGame = {
+    id: "legacy_session_1",
+    status: "in_progress",
+    setup: {
+      playerCount: 8,
+      gameMode: "pass-and-play",
+      roleQuantities: { werewolf: 2, seer: 1 },
+      // mayorOption and settings omitted
+    },
+    assignments: [
+      { playerId: "p1", roleId: "werewolf", playerName: "P1", alive: true },
+    ],
+    createdAt: Date.now() - 5000,
+    updatedAt: Date.now() - 1000,
+  };
+  memoryStore.set(STORAGE_KEY, JSON.stringify([legacyGame]));
+
+  const service = new GameStorageService(storageAdapter);
+  const games = await service.getRecentGames();
+
+  assert.equal(games.length, 1);
+  assert.equal(games[0].setup.mayorOption, MAYOR_OPTIONS.ELECTED);
+  assert.ok(games[0].setup.settings);
+  assert.equal(games[0].setup.settings.witchVictimInfo, "full");
+  assert.equal(games[0].setup.settings.voteTiePolicy, "revote");
+});
+
+test("SPLIT SETUP: RootNavigator registers all 3 setup step screens", () => {
+  const navCode = fs.readFileSync("src/navigation/RootNavigator.js", "utf8");
+  assert.ok(navCode.includes('name="GameSetup"'), "GameSetup must be registered");
+  assert.ok(navCode.includes('name="GameSetupPlayers"'), "GameSetupPlayers must be registered");
+  assert.ok(navCode.includes('name="GameSetupSettings"'), "GameSetupSettings must be registered");
+  assert.ok(navCode.includes("GameSetupPlayersScreen"), "GameSetupPlayersScreen must be imported");
+  assert.ok(navCode.includes("GameSetupSettingsScreen"), "GameSetupSettingsScreen must be imported");
+});
+
+test("SPLIT SETUP: SetupStepIndicator component renders step progress and gothic headers", () => {
+  const indicatorCode = fs.readFileSync("src/components/SetupStepIndicator.js", "utf8");
+  assert.ok(indicatorCode.includes("step1Title"), "Indicator references step 1");
+  assert.ok(indicatorCode.includes("step2Title"), "Indicator references step 2");
+  assert.ok(indicatorCode.includes("step3Title"), "Indicator references step 3");
+  assert.ok(indicatorCode.includes("const SetupStepIndicator = memo("), "Indicator must be memoized");
+});
