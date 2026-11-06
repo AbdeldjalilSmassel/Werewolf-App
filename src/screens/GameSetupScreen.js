@@ -25,16 +25,16 @@ import {
   CATEGORY_ORDER,
   CONFIGURABLE_ROLES,
   FALLBACK_ROLE,
+  MAYOR_ROLE,
   getRolesByCategory,
 } from "../data/roles";
 import {
-  ASSIGNMENT_MODES,
-  MAX_PLAYERS,
-  MIN_PLAYERS,
-  validateSetup,
-} from "../game/validation";
+  checkInitialComposition,
+} from "../game/engine/WinCondition";
+import { countAssignedRoles } from "../game/distribution";
 import { getAllPresets, getPresetById, GAME_PRESETS, builtInPresets } from "../game/presets";
 import { GAME_MODES } from "../game/engine/constants";
+import { MAYOR_OPTIONS } from "../game/settings";
 import ScreenContainer from "../components/ScreenContainer";
 import GameButton from "../components/GameButton";
 import GothicCard from "../components/GothicCard";
@@ -45,6 +45,10 @@ import RoleQuantityRow from "../components/RoleQuantityRow";
 import RoleInfoModal from "../components/RoleInfoModal";
 import ConfirmDialog from "../components/ConfirmDialog";
 import CustomPresetModal from "../components/CustomPresetModal";
+import SetupStepIndicator from "../components/SetupStepIndicator";
+
+const SETUP_MIN_PLAYERS = 4;
+const SETUP_MAX_PLAYERS = 24;
 
 function errorKeyFor(code) {
   switch (code) {
@@ -58,10 +62,6 @@ function errorKeyFor(code) {
       return "errorNoWerewolf";
     case "WOLVES_ALREADY_WIN":
       return "errorWolvesAlreadyWin";
-    case "PLAYER_NAMES_REQUIRED":
-      return "errorPlayerNamesRequired";
-    case "PLAYER_NAMES_DUPLICATE":
-      return "errorPlayerNamesDuplicate";
     default:
       return code;
   }
@@ -144,29 +144,24 @@ export default function GameSetupScreen({ navigation }) {
     setup,
     applyPreset,
     setGameMode,
-    setAssignmentMode,
+    setMayorOption,
     setPlayerCount,
-    setRoleQuantity,
     adjustRoleQuantity,
-    setWitchPotionQuantity,
-    setCollectPlayerNames,
-    setPlayerNameAt,
-    resetSetup,
     customPresets = [],
     saveCustomPreset,
     deleteCustomPreset,
   } = useGame();
+
   const [infoRole, setInfoRole] = useState(null);
   const [leaveVisible, setLeaveVisible] = useState(false);
   const [customModalVisible, setCustomModalVisible] = useState(false);
   const [editingPreset, setEditingPreset] = useState(null);
   const [presetToDelete, setPresetToDelete] = useState(null);
   const navLockRef = useRef(false);
+
   const { width: screenWidth } = useWindowDimensions();
   const availableWidth = Math.max(280, screenWidth - spacing.lg * 2);
   const cardColumnWidth = Math.floor((availableWidth - 12) / 2);
-
-  const isManualMode = setup.assignmentMode === ASSIGNMENT_MODES.MANUAL;
 
   const allPresets = useMemo(
     () => getAllPresets(customPresets),
@@ -177,7 +172,60 @@ export default function GameSetupScreen({ navigation }) {
     [setup.selectedPresetId, customPresets],
   );
 
-  const validation = useMemo(() => validateSetup(setup), [setup]);
+  // Step 1 Validation (Game Basics: player count, role count, werewolves, composition)
+  const validation = useMemo(() => {
+    const errors = [];
+    const count = Number(setup.playerCount) || 0;
+    const assigned = countAssignedRoles(setup.roleQuantities);
+    const remainingVillagers = count - assigned;
+
+    if (!count || count < SETUP_MIN_PLAYERS) {
+      errors.push({ code: "MIN_PLAYERS", params: { min: SETUP_MIN_PLAYERS } });
+    } else if (count > SETUP_MAX_PLAYERS) {
+      errors.push({ code: "MAX_PLAYERS", params: { max: SETUP_MAX_PLAYERS } });
+    }
+
+    if (count > 0 && assigned > count) {
+      errors.push({
+        code: "TOO_MANY_ROLES",
+        params: { assigned, players: count, over: assigned - count },
+      });
+    }
+
+    const werewolfCount = CONFIGURABLE_ROLES.filter(
+      (role) => role.category === "werewolf",
+    ).reduce(
+      (sum, role) =>
+        sum + Math.max(0, Math.floor((setup.roleQuantities && setup.roleQuantities[role.id]) || 0)),
+      0,
+    );
+
+    const villagerCount = Math.max(0, count - werewolfCount);
+    const compositionCheck = checkInitialComposition({ werewolfCount, villagerCount });
+    if (!compositionCheck.valid) {
+      if (compositionCheck.code === "NO_WEREWOLF") {
+        errors.push({ code: "NO_WEREWOLF" });
+      } else {
+        errors.push({
+          code: compositionCheck.code,
+          params: {
+            werewolfCount,
+            villagerCount,
+            reason: compositionCheck.reason,
+          },
+        });
+      }
+    }
+
+    return {
+      valid: errors.length === 0,
+      errors,
+      assigned,
+      remainingVillagers,
+      werewolfCount,
+      villagerCount,
+    };
+  }, [setup.playerCount, setup.roleQuantities]);
 
   const handlePlayerCountChange = useCallback(
     (text) => {
@@ -191,8 +239,8 @@ export default function GameSetupScreen({ navigation }) {
   const adjustPlayerCount = useCallback(
     (delta) => {
       const next = Math.min(
-        MAX_PLAYERS,
-        Math.max(MIN_PLAYERS, setup.playerCount + delta),
+        SETUP_MAX_PLAYERS,
+        Math.max(SETUP_MIN_PLAYERS, setup.playerCount + delta),
       );
       setPlayerCount(next);
     },
@@ -217,15 +265,17 @@ export default function GameSetupScreen({ navigation }) {
     [adjustRoleQuantity],
   );
 
-  const handleContinue = useCallback(() => {
+  const handleNext = useCallback(() => {
     if (!validation.valid || navLockRef.current) return;
     navLockRef.current = true;
     Keyboard.dismiss();
-    navigation.navigate("DistributionConfirmation");
+    navigation.navigate("GameSetupPlayers");
     setTimeout(() => {
       navLockRef.current = false;
     }, 350);
   }, [validation.valid, navigation]);
+
+  const isMayorRoleActive = setup.mayorOption === MAYOR_OPTIONS.ROLE;
 
   const renderSelectCard = ({
     active,
@@ -304,7 +354,7 @@ export default function GameSetupScreen({ navigation }) {
           contentContainerStyle={styles.scroll}
           keyboardShouldPersistTaps="handled"
         >
-          {/* Top Navigation Bar */}
+          {/* Top Bar with Home Confirmation & Player Badge */}
           <View
             style={[
               styles.topBar,
@@ -329,6 +379,9 @@ export default function GameSetupScreen({ navigation }) {
             </View>
           </View>
 
+          {/* Step Indicator */}
+          <SetupStepIndicator currentStep={1} totalSteps={3} />
+
           {/* Screen Title Header */}
           <View style={styles.headerBlock}>
             <Text
@@ -338,7 +391,7 @@ export default function GameSetupScreen({ navigation }) {
                 { color: colors.primary, textAlign: isRTL ? "right" : "left" },
               ]}
             >
-              PREPARE THE VILLAGE ASSEMBLY
+              {t("step1Title").toUpperCase()}
             </Text>
             <Text
               style={[
@@ -352,9 +405,88 @@ export default function GameSetupScreen({ navigation }) {
             >
               {t("gameSetup").toUpperCase()}
             </Text>
+            <Text
+              style={[
+                styles.subtitle,
+                type.helper,
+                {
+                  color: colors.textSecondary,
+                  textAlign: isRTL ? "right" : "left",
+                },
+              ]}
+            >
+              {t("step1Subtitle")}
+            </Text>
           </View>
 
-          {/* 1. Game Mode Selection */}
+          {/* 1. Player Count Stepper Panel */}
+          <GothicCard variant="iron" style={styles.assemblyPanel}>
+            <View
+              style={[
+                styles.playerStepperRow,
+                { flexDirection: isRTL ? "row-reverse" : "row" },
+              ]}
+            >
+              <View style={styles.playerLabelCol}>
+                <Text
+                  style={[
+                    styles.playerPanelLabel,
+                    type.card,
+                    {
+                      color: colors.textPrimary,
+                      textAlign: isRTL ? "right" : "left",
+                    },
+                  ]}
+                >
+                  {t("numberOfPlayers")}
+                </Text>
+                <Text
+                  style={[
+                    type.caption,
+                    {
+                      color: colors.textSecondary,
+                      textAlign: isRTL ? "right" : "left",
+                    },
+                  ]}
+                >
+                  {SETUP_MIN_PLAYERS} – {SETUP_MAX_PLAYERS} {t("players")}
+                </Text>
+              </View>
+
+              <View
+                style={[
+                  styles.stepperControls,
+                  { flexDirection: isRTL ? "row-reverse" : "row" },
+                ]}
+              >
+                <IconButton
+                  label="–"
+                  onPress={() => adjustPlayerCount(-1)}
+                  disabled={setup.playerCount <= SETUP_MIN_PLAYERS}
+                />
+                <View style={styles.playerCountMedallion}>
+                  <TextInput
+                    style={[
+                      styles.playerInput,
+                      { color: "#FDE68A", textAlign: "center" },
+                    ]}
+                    value={String(setup.playerCount)}
+                    onChangeText={handlePlayerCountChange}
+                    keyboardType="number-pad"
+                    maxLength={3}
+                  />
+                </View>
+                <IconButton
+                  label="+"
+                  variant="gold"
+                  onPress={() => adjustPlayerCount(1)}
+                  disabled={setup.playerCount >= SETUP_MAX_PLAYERS}
+                />
+              </View>
+            </View>
+          </GothicCard>
+
+          {/* 2. Game Mode Selection */}
           <StageDivider
             icon="moon"
             title={t("gameMode")}
@@ -378,31 +510,37 @@ export default function GameSetupScreen({ navigation }) {
             })}
           </View>
 
-          {/* 2. Role Assignment Mode */}
+          {/* 3. Mayor Option (ORDERED BEFORE ROLE SELECTION) */}
           <StageDivider
-            icon="swords"
-            title={t("roleAssignment")}
+            icon="crown"
+            title={t("mayorOption")}
             accent="gold"
             isRTL={isRTL}
           />
           <View style={styles.modeContainer}>
             {renderSelectCard({
-              active: !isManualMode,
-              onPress: () => setAssignmentMode(ASSIGNMENT_MODES.RANDOM),
-              icon: "swords",
-              title: t("randomAssignment"),
-              description: t("randomAssignmentDesc"),
+              active: setup.mayorOption === MAYOR_OPTIONS.ELECTED,
+              onPress: () => setMayorOption(MAYOR_OPTIONS.ELECTED),
+              icon: "scroll",
+              title: t("mayorOptionElected"),
+              description: t("mayorOptionElectedDesc"),
             })}
             {renderSelectCard({
-              active: isManualMode,
-              onPress: () => setAssignmentMode(ASSIGNMENT_MODES.MANUAL),
+              active: isMayorRoleActive,
+              onPress: () => setMayorOption(MAYOR_OPTIONS.ROLE),
               icon: "crown",
-              title: t("manualAssignment"),
-              description: t("manualAssignmentDesc"),
+              title: t("mayorOptionRole"),
+              description: t("mayorOptionRoleDesc"),
             })}
           </View>
+          {isMayorRoleActive && (
+            <ParchmentBanner
+              title={`👑 ${t("mayorLockedNotice")}`}
+              subtitle={t("mayorLockedExplanation")}
+            />
+          )}
 
-          {/* 3. Presets & Player Count */}
+          {/* 4. Game Presets */}
           <StageDivider
             icon="village"
             title={t("gamePresets")}
@@ -410,7 +548,6 @@ export default function GameSetupScreen({ navigation }) {
             isRTL={isRTL}
           />
 
-          {/* Create Preset Button */}
           <View
             style={[
               styles.presetHeaderRow,
@@ -440,16 +577,16 @@ export default function GameSetupScreen({ navigation }) {
                 styles.presetCard,
                 {
                   backgroundColor:
-                    setup.selectedPresetId === "custom" ||
-                    !setup.selectedPresetId
+                    setup.selectedPresetId === "custom" || !setup.selectedPresetId
                       ? "#231C11"
                       : colors.surface,
                   borderColor:
-                    setup.selectedPresetId === "custom" ||
-                    !setup.selectedPresetId
+                    setup.selectedPresetId === "custom" || !setup.selectedPresetId
                       ? colors.primary
                       : colors.border,
                 },
+                (setup.selectedPresetId === "custom" || !setup.selectedPresetId) &&
+                  gothicElevation.goldGlow,
               ]}
             >
               <Text
@@ -458,11 +595,11 @@ export default function GameSetupScreen({ navigation }) {
                   type.body,
                   {
                     color:
-                      setup.selectedPresetId === "custom" ||
-                      !setup.selectedPresetId
+                      setup.selectedPresetId === "custom" || !setup.selectedPresetId
                         ? "#FDE68A"
                         : colors.textPrimary,
                     fontWeight: "800",
+                    textAlign: isRTL ? "right" : "left",
                   },
                 ]}
               >
@@ -470,7 +607,6 @@ export default function GameSetupScreen({ navigation }) {
               </Text>
             </Pressable>
 
-            {/* Built-in Presets (Protected from edit and delete) */}
             {builtInPresets.map((preset) => {
               const isSelected = setup.selectedPresetId === preset.id;
               return (
@@ -483,6 +619,7 @@ export default function GameSetupScreen({ navigation }) {
                       backgroundColor: isSelected ? "#231C11" : colors.surface,
                       borderColor: isSelected ? colors.primary : colors.border,
                     },
+                    isSelected && gothicElevation.goldGlow,
                   ]}
                 >
                   <Text
@@ -492,8 +629,10 @@ export default function GameSetupScreen({ navigation }) {
                       {
                         color: isSelected ? "#FDE68A" : colors.textPrimary,
                         fontWeight: "800",
+                        textAlign: isRTL ? "right" : "left",
                       },
                     ]}
+                    numberOfLines={1}
                   >
                     {preset.playerCount} {t("players")}
                   </Text>
@@ -501,19 +640,20 @@ export default function GameSetupScreen({ navigation }) {
               );
             })}
 
-            {/* User Custom Presets (With Edit & Delete options) */}
             {customPresets.map((preset) => {
               const isSelected = setup.selectedPresetId === preset.id;
               return (
                 <View
                   key={preset.id}
                   style={[
+                    styles.presetCard,
                     styles.customPresetCard,
                     {
                       backgroundColor: isSelected ? "#231C11" : colors.surface,
                       borderColor: isSelected ? colors.primary : colors.border,
                       flexDirection: isRTL ? "row-reverse" : "row",
                     },
+                    isSelected && gothicElevation.goldGlow,
                   ]}
                 >
                   <Pressable
@@ -580,193 +720,14 @@ export default function GameSetupScreen({ navigation }) {
             />
           )}
 
-          {/* Tactile Player Count & Name Roster Panel */}
-          <GothicCard variant="iron" style={styles.assemblyPanel}>
-            <View
-              style={[
-                styles.playerStepperRow,
-                { flexDirection: isRTL ? "row-reverse" : "row" },
-              ]}
-            >
-              <View style={styles.playerLabelCol}>
-                <Text
-                  style={[
-                    styles.playerPanelLabel,
-                    type.card,
-                    {
-                      color: colors.textPrimary,
-                      textAlign: isRTL ? "right" : "left",
-                    },
-                  ]}
-                >
-                  {t("numberOfPlayers")}
-                </Text>
-                <Text
-                  style={[
-                    type.caption,
-                    {
-                      color: colors.textSecondary,
-                      textAlign: isRTL ? "right" : "left",
-                    },
-                  ]}
-                >
-                  {MIN_PLAYERS} – {MAX_PLAYERS} {t("players")}
-                </Text>
-              </View>
-
-              <View
-                style={[
-                  styles.stepperControls,
-                  { flexDirection: isRTL ? "row-reverse" : "row" },
-                ]}
-              >
-                <IconButton
-                  label="–"
-                  onPress={() => adjustPlayerCount(-1)}
-                  disabled={setup.playerCount <= MIN_PLAYERS}
-                />
-                <View style={styles.playerCountMedallion}>
-                  <TextInput
-                    style={[
-                      styles.playerInput,
-                      { color: "#FDE68A", textAlign: "center" },
-                    ]}
-                    value={String(setup.playerCount)}
-                    onChangeText={handlePlayerCountChange}
-                    keyboardType="number-pad"
-                    maxLength={3}
-                  />
-                </View>
-                <IconButton
-                  label="+"
-                  variant="gold"
-                  onPress={() => adjustPlayerCount(1)}
-                  disabled={setup.playerCount >= MAX_PLAYERS}
-                />
-              </View>
-            </View>
-
-            <View style={styles.panelDivider} />
-
-            {/* Collect Player Names Toggle */}
-            <View
-              style={[
-                styles.nameOptionRow,
-                { flexDirection: isRTL ? "row-reverse" : "row" },
-              ]}
-            >
-              <View style={styles.nameOptionCopy}>
-                <Text
-                  style={[
-                    styles.nameOptionTitle,
-                    type.body,
-                    {
-                      color: colors.textPrimary,
-                      textAlign: isRTL ? "right" : "left",
-                    },
-                  ]}
-                >
-                  {t("enterNamesBefore")}
-                </Text>
-                <Text
-                  style={[
-                    styles.nameOptionHint,
-                    type.helper,
-                    {
-                      color: colors.textSecondary,
-                      textAlign: isRTL ? "right" : "left",
-                    },
-                  ]}
-                >
-                  {t("enterNamesBeforeHint")}
-                </Text>
-              </View>
-              <Pressable
-                accessibilityRole="switch"
-                accessibilityState={{ checked: setup.collectPlayerNames }}
-                onPress={() => setCollectPlayerNames(!setup.collectPlayerNames)}
-                style={[
-                  styles.switchTrack,
-                  {
-                    backgroundColor: setup.collectPlayerNames
-                      ? "#33270F"
-                      : colors.surfaceVariant,
-                    borderColor: setup.collectPlayerNames
-                      ? colors.primary
-                      : colors.border,
-                  },
-                ]}
-              >
-                <View
-                  style={[
-                    styles.switchThumb,
-                    {
-                      backgroundColor: setup.collectPlayerNames
-                        ? "#D4AF37"
-                        : colors.textSecondary,
-                      alignSelf: setup.collectPlayerNames
-                        ? "flex-end"
-                        : "flex-start",
-                    },
-                  ]}
-                />
-              </Pressable>
-            </View>
-
-            {setup.collectPlayerNames && (
-              <View style={styles.namesBlock}>
-                <Text
-                  style={[
-                    styles.categoryTitle,
-                    type.caption,
-                    {
-                      color: colors.primary,
-                      textAlign: isRTL ? "right" : "left",
-                    },
-                  ]}
-                >
-                  {t("playerNames").toUpperCase()}
-                </Text>
-                {Array.from({ length: setup.playerCount }, (_, index) => (
-                  <View
-                    key={index}
-                    style={[
-                      styles.nameInputRow,
-                      { flexDirection: isRTL ? "row-reverse" : "row" },
-                    ]}
-                  >
-                    <View style={styles.seatIndexBadge}>
-                      <Text style={styles.seatIndexText}>{index + 1}</Text>
-                    </View>
-                    <TextInput
-                      value={setup.playerNames[index] || ""}
-                      onChangeText={(value) => setPlayerNameAt(index, value)}
-                      placeholder={t("playerNameNumber", { number: index + 1 })}
-                      placeholderTextColor={colors.textTertiary}
-                      autoCorrect={false}
-                      style={[
-                        styles.nameInput,
-                        type.body,
-                        {
-                          color: colors.textPrimary,
-                          backgroundColor: colors.surfaceElevated,
-                          borderColor: colors.border,
-                          textAlign: isRTL ? "right" : "left",
-                        },
-                      ]}
-                    />
-                  </View>
-                ))}
-              </View>
-            )}
-          </GothicCard>
-
-          {/* 4. Role Deck Categories & 2-Column Collectible Card Grid */}
+          {/* 5. Role Selection */}
           {CATEGORY_ORDER.map((category) => {
             const rolesInCategory = getRolesByCategory(category).filter((role) =>
               CONFIGURABLE_ROLES.includes(role),
             );
-            if (rolesInCategory.length === 0) return null;
+            if (rolesInCategory.length === 0 && (category !== "village" || !isMayorRoleActive)) {
+              return null;
+            }
             const isWolfCat = category === "werewolf";
             return (
               <View key={category} style={styles.categoryBlock}>
@@ -782,6 +743,18 @@ export default function GameSetupScreen({ navigation }) {
                     { flexDirection: isRTL ? "row-reverse" : "row" },
                   ]}
                 >
+                  {/* If Mayor Option 2 is chosen, show locked Mayor role in Village category */}
+                  {category === "village" && isMayorRoleActive && (
+                    <RoleQuantityRow
+                      key={MAYOR_ROLE.id}
+                      role={MAYOR_ROLE}
+                      cardWidth={cardColumnWidth}
+                      quantity={1}
+                      locked={true}
+                      incrementDisabled={true}
+                      onInfoPress={setInfoRole}
+                    />
+                  )}
                   {rolesInCategory.map((role) => (
                     <RoleQuantityRow
                       key={role.id}
@@ -811,81 +784,6 @@ export default function GameSetupScreen({ navigation }) {
               </View>
             );
           })}
-
-          {/* 5. Witch Potion Configuration */}
-          {(setup.roleQuantities.witch || 0) > 0 && (
-            <GothicCard variant="gold" style={styles.potionCard}>
-              <View
-                style={[
-                  styles.potionHeaderRow,
-                  { flexDirection: isRTL ? "row-reverse" : "row" },
-                ]}
-              >
-                <GothicIcon
-                  name="potion"
-                  size={30}
-                  medallion
-                  variant="emerald"
-                />
-                <Text
-                  style={[
-                    styles.potionTitle,
-                    type.card,
-                    {
-                      color: colors.textPrimary,
-                      textAlign: isRTL ? "right" : "left",
-                    },
-                  ]}
-                >
-                  {t("witchConfiguration")}
-                </Text>
-              </View>
-              {[
-                ["witchHealingPotions", t("healingPotions"), "potion"],
-                ["witchPoisonPotions", t("poisonPotions"), "skull"],
-              ].map(([key, label, iconName]) => (
-                <View
-                  key={key}
-                  style={[
-                    styles.potionRow,
-                    { flexDirection: isRTL ? "row-reverse" : "row" },
-                  ]}
-                >
-                  <GothicIcon
-                    name={iconName}
-                    size={18}
-                    color={iconName === "skull" ? "#E04F4B" : "#52B788"}
-                  />
-                  <Text
-                    style={[
-                      styles.potionLabel,
-                      {
-                        color: colors.textPrimary,
-                        textAlign: isRTL ? "right" : "left",
-                      },
-                    ]}
-                  >
-                    {label}
-                  </Text>
-                  <IconButton
-                    label="–"
-                    onPress={() => setWitchPotionQuantity(key, setup[key] - 1)}
-                    disabled={!setup[key]}
-                  />
-                  <Text
-                    style={[styles.potionCount, { color: "#FDE68A" }]}
-                  >
-                    {setup[key]}
-                  </Text>
-                  <IconButton
-                    label="+"
-                    variant="gold"
-                    onPress={() => setWitchPotionQuantity(key, setup[key] + 1)}
-                  />
-                </View>
-              ))}
-            </GothicCard>
-          )}
 
           {/* 6. Village Census Summary */}
           <GothicCard
@@ -928,12 +826,13 @@ export default function GameSetupScreen({ navigation }) {
             />
             <SummaryLine
               label={t("remainingVillagers")}
-              value={String(validation.remainingVillagers)}
+              value={String(Math.max(0, validation.remainingVillagers))}
               colors={colors}
               isRTL={isRTL}
             />
           </GothicCard>
 
+          {/* Inline Validation Errors */}
           {validation.errors.length > 0 && (
             <GothicCard variant="crimson" style={styles.validationCard}>
               <View
@@ -983,16 +882,12 @@ export default function GameSetupScreen({ navigation }) {
           {validation.valid && (
             <ParchmentBanner
               title={t("configReady")}
-              subtitle={
-                isManualMode
-                  ? t("manualAssignmentDesc")
-                  : "The village census is verified. The fateful night may begin."
-              }
+              subtitle={t("step1Subtitle")}
             />
           )}
         </ScrollView>
 
-        {/* Sticky Footer with Live Deck Status & Primary Continue Button */}
+        {/* Sticky Footer with Live Deck Status & Next Step Button */}
         <View
           style={[
             styles.footer,
@@ -1029,15 +924,31 @@ export default function GameSetupScreen({ navigation }) {
               </Text>
             </Text>
           </View>
-          <GameButton
-            label={t("continue").toUpperCase()}
-            icon={validation.valid ? "swords" : undefined}
-            onPress={handleContinue}
-            disabled={!validation.valid}
-            variant={validation.valid ? "crimson" : "iron"}
-            size="large"
-            hasOrnaments={true}
-          />
+
+          <View
+            style={[
+              styles.footerButtonRow,
+              { flexDirection: isRTL ? "row-reverse" : "row" },
+            ]}
+          >
+            <GameButton
+              label={t("home")}
+              onPress={() => setLeaveVisible(true)}
+              variant="iron"
+              size="large"
+              style={{ flex: 1 }}
+            />
+            <GameButton
+              label={`${t("next")} →`}
+              icon={validation.valid ? "swords" : undefined}
+              onPress={handleNext}
+              disabled={!validation.valid}
+              variant={validation.valid ? "gold" : "iron"}
+              size="large"
+              hasOrnaments={true}
+              style={{ flex: 2 }}
+            />
+          </View>
         </View>
       </KeyboardAvoidingView>
 
@@ -1046,120 +957,170 @@ export default function GameSetupScreen({ navigation }) {
         visible={!!infoRole}
         onClose={() => setInfoRole(null)}
       />
+
       <ConfirmDialog
         visible={leaveVisible}
         title={t("leaveConfirmTitle")}
-        body={t("leaveConfirmBody")}
-        confirmLabel={t("leaveGame")}
-        cancelLabel={t("cancel")}
+        message={t("leaveConfirmBody")}
+        confirmText={t("leaveGame")}
+        cancelText={t("cancel")}
         onConfirm={() => {
           setLeaveVisible(false);
-          resetSetup();
-          navigation.reset({ index: 0, routes: [{ name: "Main" }] });
+          navigation.navigate("Main");
         }}
         onCancel={() => setLeaveVisible(false)}
       />
-      <ConfirmDialog
-        visible={Boolean(presetToDelete)}
-        title={t("deletePresetConfirmTitle")}
-        body={t("deletePresetConfirmBody")}
-        confirmLabel={t("deletePreset")}
-        cancelLabel={t("cancel")}
-        destructive={true}
-        onConfirm={async () => {
-          if (presetToDelete) {
-            const toDeleteId = presetToDelete.id;
+
+      {customModalVisible && (
+        <CustomPresetModal
+          visible={customModalVisible}
+          preset={editingPreset}
+          existingPresets={allPresets}
+          onSave={async (presetData) => {
+            const saved = await saveCustomPreset(presetData);
+            setCustomModalVisible(false);
+            setEditingPreset(null);
+            applyPreset(saved.id);
+          }}
+          onClose={() => {
+            setCustomModalVisible(false);
+            setEditingPreset(null);
+          }}
+        />
+      )}
+
+      {presetToDelete && (
+        <ConfirmDialog
+          visible={!!presetToDelete}
+          title={t("deletePresetConfirmTitle")}
+          message={t("deletePresetConfirmBody")}
+          confirmText={t("deletePreset")}
+          cancelText={t("cancel")}
+          onConfirm={async () => {
+            const id = presetToDelete.id;
             setPresetToDelete(null);
-            await deleteCustomPreset(toDeleteId);
-            if (setup.selectedPresetId === toDeleteId) {
+            await deleteCustomPreset(id);
+            if (setup.selectedPresetId === id) {
               applyPreset("custom");
             }
-          }
-        }}
-        onCancel={() => setPresetToDelete(null)}
-      />
-      <CustomPresetModal
-        visible={customModalVisible}
-        preset={editingPreset}
-        existingPresets={customPresets}
-        onSave={async (presetData) => {
-          const saved = await saveCustomPreset(presetData);
-          if (saved?.id) {
-            applyPreset(saved.id);
-          }
-        }}
-        onClose={() => {
-          setCustomModalVisible(false);
-          setEditingPreset(null);
-        }}
-      />
+          }}
+          onCancel={() => setPresetToDelete(null)}
+        />
+      )}
     </ScreenContainer>
   );
 }
 
 const styles = StyleSheet.create({
-  keyboardAvoid: { flex: 1, width: "100%" },
-  scroll: { paddingBottom: spacing.xxl + 24, paddingTop: spacing.xs },
+  keyboardAvoid: {
+    flex: 1,
+  },
+  scroll: {
+    paddingHorizontal: spacing.md,
+    paddingTop: spacing.xs,
+    paddingBottom: 110,
+  },
   topBar: {
     alignItems: "center",
-    marginBottom: spacing.md,
+    marginBottom: spacing.xs,
   },
-  homeButton: { minWidth: 92 },
+  homeButton: {
+    alignSelf: "flex-start",
+  },
   topSealBadge: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 6,
-    backgroundColor: "#141A2C",
+    backgroundColor: "#18140E",
     borderWidth: 1,
-    borderColor: "#967341",
-    borderRadius: 999,
-    paddingHorizontal: 12,
+    borderColor: "rgba(212, 175, 55, 0.45)",
+    borderRadius: radii.full,
     paddingVertical: 5,
+    paddingHorizontal: 12,
+    gap: 8,
   },
   topSealText: {
     color: "#FDE68A",
     fontWeight: "900",
     letterSpacing: 1,
   },
-  headerBlock: { marginBottom: spacing.md },
+  headerBlock: {
+    marginBottom: spacing.md,
+    marginTop: spacing.xs,
+  },
   kicker: {
-    letterSpacing: 2,
     marginBottom: 2,
   },
-  header: { marginBottom: spacing.xs },
+  header: {
+    fontSize: 24,
+    lineHeight: 28,
+  },
+  subtitle: {
+    marginTop: 4,
+  },
+  assemblyPanel: {
+    padding: spacing.md,
+    marginBottom: spacing.md,
+  },
+  playerStepperRow: {
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  playerLabelCol: {
+    flex: 1,
+  },
+  playerPanelLabel: {
+    fontWeight: "800",
+  },
+  stepperControls: {
+    alignItems: "center",
+    gap: 8,
+  },
+  playerCountMedallion: {
+    width: 58,
+    height: 44,
+    borderRadius: radii.md,
+    backgroundColor: "#100C06",
+    borderWidth: 1.5,
+    borderColor: "#D4AF37",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  playerInput: {
+    fontSize: 20,
+    fontWeight: "900",
+    padding: 0,
+    width: "100%",
+  },
   stageDivider: {
     alignItems: "center",
+    marginVertical: spacing.md,
     gap: 10,
-    marginTop: spacing.sm,
-    marginBottom: spacing.sm,
   },
   stageDividerTitle: {
     fontWeight: "900",
-    letterSpacing: 1.5,
+    letterSpacing: 1.2,
   },
   stageDividerLine: {
     flex: 1,
-    height: 1.5,
+    height: 1,
   },
   modeContainer: {
     gap: spacing.sm,
-    marginBottom: spacing.md,
+    marginBottom: spacing.xs,
   },
   modeCard: {
     borderWidth: 1.5,
     borderRadius: radii.md,
     padding: spacing.md,
     alignItems: "center",
-    gap: spacing.md,
+    gap: 12,
   },
   modeCardCopy: {
     flex: 1,
-    minWidth: 0,
   },
   modeTitle: {
     fontSize: 16,
     fontWeight: "800",
-    letterSpacing: 0.4,
   },
   radioSeal: {
     width: 22,
@@ -1170,233 +1131,118 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   presetHeaderRow: {
-    marginBottom: spacing.xs + 2,
+    justifyContent: "flex-end",
+    marginBottom: spacing.xs,
+  },
+  presetContainer: {
+    flexWrap: "wrap",
+    gap: 8,
+    marginBottom: spacing.sm,
+  },
+  presetCard: {
+    paddingVertical: 10,
+    paddingHorizontal: 14,
+    borderRadius: radii.sm,
+    borderWidth: 1,
   },
   customPresetCard: {
-    borderRadius: radii.md,
-    borderWidth: 1.5,
-    minHeight: 44,
     alignItems: "center",
-    paddingLeft: spacing.sm + 4,
-    paddingRight: spacing.xs,
-    paddingVertical: 4,
+    paddingRight: 6,
     gap: 8,
   },
   customPresetTouch: {
-    justifyContent: "center",
+    flexShrink: 1,
+  },
+  presetTitle: {
+    fontSize: 13,
   },
   presetActionButtons: {
     alignItems: "center",
     gap: 4,
   },
   presetMiniBtn: {
-    width: 26,
-    height: 26,
-    borderRadius: 13,
+    width: 22,
+    height: 22,
+    borderRadius: 4,
     borderWidth: 1,
-    borderColor: "#967341",
-    backgroundColor: "#1B1710",
+    borderColor: "rgba(212, 175, 55, 0.4)",
     alignItems: "center",
     justifyContent: "center",
+    backgroundColor: "#16120B",
   },
   presetMiniBtnText: {
+    fontSize: 11,
     color: "#FDE68A",
-    fontSize: 12,
     fontWeight: "700",
   },
-  presetContainer: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: spacing.sm,
+  categoryBlock: {
     marginBottom: spacing.sm,
   },
-  presetCard: {
-    paddingVertical: spacing.sm + 2,
-    paddingHorizontal: spacing.md,
-    borderRadius: radii.md,
-    borderWidth: 1.5,
-    minHeight: 44,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  presetTitle: {
-    fontSize: 14,
-  },
-  assemblyPanel: {
-    marginTop: spacing.xs,
-    marginBottom: spacing.lg,
-    padding: spacing.md,
-  },
-  playerStepperRow: {
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: spacing.md,
-  },
-  playerLabelCol: {
-    flex: 1,
-  },
-  playerPanelLabel: {
-    fontWeight: "900",
-    letterSpacing: 0.5,
-  },
-  stepperControls: {
-    alignItems: "center",
-    gap: spacing.sm,
-  },
-  playerCountMedallion: {
-    minWidth: 64,
-    height: 44,
-    borderRadius: 10,
-    backgroundColor: "#1B2236",
-    borderWidth: 1.5,
-    borderColor: "#D4AF37",
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: 8,
-  },
-  playerInput: {
-    fontSize: 22,
-    lineHeight: 28,
-    fontWeight: "900",
-    minWidth: 46,
-    padding: 0,
-  },
-  panelDivider: {
-    height: 1,
-    backgroundColor: "rgba(150, 115, 65, 0.25)",
-    marginVertical: spacing.md,
-  },
-  nameOptionRow: {
-    alignItems: "center",
-    gap: spacing.md,
-  },
-  nameOptionCopy: { flex: 1, minWidth: 0 },
-  nameOptionTitle: { fontWeight: "800" },
-  nameOptionHint: { marginTop: 2 },
-  switchTrack: {
-    width: 50,
-    height: 28,
-    borderRadius: 14,
-    padding: 3,
-    borderWidth: 1.5,
-    justifyContent: "center",
-  },
-  switchThumb: { width: 20, height: 20, borderRadius: 10 },
-  namesBlock: {
-    marginTop: spacing.md,
-    paddingTop: spacing.sm,
-    borderTopWidth: 1,
-    borderTopColor: "rgba(150, 115, 65, 0.2)",
-    gap: spacing.sm,
-  },
-  nameInputRow: {
-    alignItems: "center",
-    gap: spacing.sm,
-  },
-  seatIndexBadge: {
-    width: 30,
-    height: 30,
-    borderRadius: 8,
-    backgroundColor: "#231C11",
-    borderWidth: 1,
-    borderColor: "#967341",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  seatIndexText: {
-    color: "#FDE68A",
-    fontSize: 12,
-    fontWeight: "900",
-  },
-  nameInput: {
-    flex: 1,
-    minHeight: 46,
-    borderWidth: 1,
-    borderRadius: radii.md,
-    paddingHorizontal: spacing.md,
-  },
-  categoryBlock: { marginBottom: spacing.lg },
   cardGrid: {
     flexWrap: "wrap",
-    gap: 12,
-    justifyContent: "flex-start",
-  },
-  potionCard: {
-    marginBottom: spacing.lg,
-    gap: spacing.md,
-  },
-  potionHeaderRow: {
-    alignItems: "center",
-    gap: spacing.sm,
-  },
-  potionTitle: { ...typography.card, fontWeight: "900" },
-  potionRow: { alignItems: "center", gap: spacing.sm },
-  potionLabel: { flex: 1, ...typography.body, fontWeight: "700" },
-  potionCount: {
-    minWidth: 32,
-    textAlign: "center",
-    ...typography.card,
-    fontWeight: "900",
-  },
-  categoryTitle: {
-    ...typography.caption,
-    letterSpacing: 1.2,
-    marginBottom: 4,
-    fontWeight: "800",
+    justifyContent: "space-between",
+    rowGap: spacing.sm,
   },
   summaryCard: {
-    marginTop: spacing.xs,
-    marginBottom: spacing.sm,
-    gap: spacing.sm,
+    padding: spacing.md,
+    marginTop: spacing.md,
+    marginBottom: spacing.md,
   },
   censusHeaderRow: {
     alignItems: "center",
     gap: 8,
-    marginBottom: 4,
+    marginBottom: spacing.sm,
   },
   summaryTitle: {
-    letterSpacing: 1.5,
     fontWeight: "900",
+    letterSpacing: 1,
   },
-  summaryLine: { justifyContent: "space-between" },
+  summaryLine: {
+    justifyContent: "space-between",
+    alignItems: "center",
+    paddingVertical: 4,
+  },
   validationCard: {
-    marginTop: spacing.sm,
-    marginBottom: spacing.sm,
+    padding: spacing.md,
+    marginBottom: spacing.md,
   },
   validationHeaderRow: {
     alignItems: "center",
-    gap: 10,
-    marginBottom: 6,
+    gap: 8,
+    marginBottom: 4,
   },
   validationTitle: {
     fontWeight: "900",
-    letterSpacing: 1,
-    flexShrink: 1,
   },
   errorText: {
-    lineHeight: 20,
-    fontWeight: "600",
+    lineHeight: 18,
   },
   footer: {
-    paddingTop: spacing.sm,
-    paddingBottom: spacing.md,
+    position: "absolute",
+    bottom: 0,
+    left: 0,
+    right: 0,
     borderTopWidth: 1,
-    gap: spacing.xs + 2,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    gap: 8,
   },
   footerStatusStrip: {
     alignItems: "center",
     justifyContent: "center",
-    gap: 8,
-    paddingVertical: 2,
+    gap: 10,
   },
   footerStatusItem: {
     fontSize: 12,
-    fontWeight: "700",
   },
   footerDot: {
-    width: 4,
-    height: 4,
-    backgroundColor: "#967341",
-    transform: [{ rotate: "45deg" }],
+    width: 3,
+    height: 3,
+    borderRadius: 1.5,
+    backgroundColor: "rgba(212, 175, 55, 0.5)",
+  },
+  footerButtonRow: {
+    alignItems: "center",
+    gap: 10,
   },
 });
