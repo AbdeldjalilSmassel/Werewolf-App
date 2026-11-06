@@ -525,6 +525,10 @@ export default {
   configuredRolesTitle: "الأدوار المحددة",
   preGameSettings: "قواعد وإعدادات اللعبة",
   preGameSettingsHint: "تخصيص القواعد الخاصة بالأدوار الموجودة في هذه اللعبة.",
+  resetSettingsToDefault: "إعادة الضبط للافتراضي",
+  resetSettingsConfirmTitle: "إعادة ضبط الإعدادات؟",
+  resetSettingsConfirmBody: "سيؤدي هذا إلى استعادة جميع إعدادات اللعبة إلى قيمها الافتراضية. سيلزم تحديد الخيارات الإلزامية مجددًا.",
+  reset: "إعادة ضبط",
   requiredSettingBadge: "مطلوب التحديد",
   selectOptionPrompt: "يرجى اختيار أحد الخيارات:",
 

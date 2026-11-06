@@ -533,6 +533,10 @@ export default {
   configuredRolesTitle: "Configured Roles",
   preGameSettings: "Pre-Game Rules & Settings",
   preGameSettingsHint: "Customize special rules for the roles included in this game.",
+  resetSettingsToDefault: "Reset to Defaults",
+  resetSettingsConfirmTitle: "Reset Settings to Defaults?",
+  resetSettingsConfirmBody: "This will restore all pre-game settings to their default values. Required settings will need to be selected again.",
+  reset: "Reset",
   requiredSettingBadge: "Selection Required",
   selectOptionPrompt: "Please choose an option:",
 

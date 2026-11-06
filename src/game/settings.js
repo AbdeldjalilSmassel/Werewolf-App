@@ -123,3 +123,29 @@ export function validateGameSettings(settings, roleQuantities = {}) {
     errors,
   };
 }
+
+export function isSettingsDefault(settings = {}, setup = {}) {
+  const current = settings || {};
+  for (const [key, defaultVal] of Object.entries(DEFAULT_GAME_SETTINGS)) {
+    if (key === "infectedPriestImportantRoles") {
+      const arr = Array.isArray(current[key]) ? current[key] : defaultVal;
+      if (arr.length !== defaultVal.length || !arr.every((v, i) => v === defaultVal[i])) {
+        return false;
+      }
+      continue;
+    }
+    const currentVal = current[key] !== undefined ? current[key] : defaultVal;
+    if (currentVal !== defaultVal) {
+      return false;
+    }
+  }
+
+  if (setup?.witchHealingPotions !== undefined && setup.witchHealingPotions !== 1) {
+    return false;
+  }
+  if (setup?.witchPoisonPotions !== undefined && setup.witchPoisonPotions !== 1) {
+    return false;
+  }
+
+  return true;
+}

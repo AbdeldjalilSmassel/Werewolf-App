@@ -29,6 +29,7 @@ import {
   MAYOR_OPTIONS,
   isSettingVisible,
   validateGameSettings,
+  isSettingsDefault,
 } from "../game/settings";
 import ScreenContainer from "../components/ScreenContainer";
 import GameButton from "../components/GameButton";
@@ -115,12 +116,14 @@ export default function GameSetupSettingsScreen({ navigation }) {
   const {
     setup,
     updateGameSettings,
+    resetGameSettings,
     setWitchPotionQuantity,
     startDistribution,
     startManualDistribution,
   } = useGame();
 
   const [leaveVisible, setLeaveVisible] = useState(false);
+  const [resetConfirmVisible, setResetConfirmVisible] = useState(false);
   const startLockRef = useRef(false);
 
   // Derive complete configured role pool from Screen 1
@@ -384,6 +387,22 @@ export default function GameSetupSettingsScreen({ navigation }) {
           accent="gold"
           isRTL={isRTL}
         />
+
+        {/* Pre-Game Settings Actions */}
+        <View
+          style={[
+            styles.settingsActionsRow,
+            { flexDirection: isRTL ? "row-reverse" : "row" },
+          ]}
+        >
+          <GameButton
+            label={t("resetSettingsToDefault")}
+            onPress={() => setResetConfirmVisible(true)}
+            disabled={isSettingsDefault(setup.settings, setup)}
+            variant="iron"
+            size="compact"
+          />
+        </View>
 
         {/* Setting: Werewolf Win Condition (REQUIRED, NO DEFAULT) */}
         {isSettingVisible("werewolfWinCondition", setup.roleQuantities) && (
@@ -985,14 +1004,28 @@ export default function GameSetupSettingsScreen({ navigation }) {
       <ConfirmDialog
         visible={leaveVisible}
         title={t("leaveConfirmTitle")}
-        message={t("leaveConfirmBody")}
-        confirmText={t("leaveGame")}
-        cancelText={t("cancel")}
+        body={t("leaveConfirmBody")}
+        confirmLabel={t("leaveGame")}
+        cancelLabel={t("cancel")}
         onConfirm={() => {
           setLeaveVisible(false);
           navigation.navigate("Main");
         }}
         onCancel={() => setLeaveVisible(false)}
+      />
+
+      <ConfirmDialog
+        visible={resetConfirmVisible}
+        title={t("resetSettingsConfirmTitle")}
+        body={t("resetSettingsConfirmBody")}
+        confirmLabel={t("reset")}
+        cancelLabel={t("cancel")}
+        destructive
+        onConfirm={() => {
+          resetGameSettings();
+          setResetConfirmVisible(false);
+        }}
+        onCancel={() => setResetConfirmVisible(false)}
       />
     </ScreenContainer>
   );
@@ -1086,6 +1119,10 @@ const styles = StyleSheet.create({
   rolePillText: {
     fontSize: 11,
     fontWeight: "700",
+  },
+  settingsActionsRow: {
+    justifyContent: "flex-end",
+    marginBottom: spacing.sm,
   },
   settingCard: {
     padding: spacing.md,

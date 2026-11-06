@@ -519,6 +519,10 @@ export default {
   configuredRolesTitle: "Rôles Configurés",
   preGameSettings: "Règles et Paramètres de la Partie",
   preGameSettingsHint: "Personnalisez les règles spécifiques pour les rôles présents dans cette partie.",
+  resetSettingsToDefault: "Réinitialiser aux valeurs par défaut",
+  resetSettingsConfirmTitle: "Réinitialiser les paramètres ?",
+  resetSettingsConfirmBody: "Cela restaurera tous les paramètres d'avant-jeu à leurs valeurs par défaut. Les paramètres obligatoires devront être sélectionnés à nouveau.",
+  reset: "Réinitialiser",
   requiredSettingBadge: "Sélection Requise",
   selectOptionPrompt: "Veuillez choisir une option :",
 

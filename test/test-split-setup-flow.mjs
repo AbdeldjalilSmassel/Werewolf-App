@@ -9,6 +9,7 @@ import {
   normalizeGameSettings,
   isSettingVisible,
   validateGameSettings,
+  isSettingsDefault,
 } from "../src/game/settings.js";
 import { applyPresetToSetup, GAME_PRESETS } from "../src/game/presets.js";
 import { GameStorageService, STORAGE_KEY } from "../src/services/GameStorageService.js";
@@ -261,4 +262,79 @@ test("SPLIT SETUP: fillRemainingWithVillagers respects pool limit across all 4 b
   assert.equal(res4.manualRoleIds[1], null);
   assert.equal(res4.manualRoleIds[2], null);
   assert.equal(res4.manualRoleIds[3], null);
+});
+
+test("SPLIT SETUP: isSettingsDefault accurately detects default vs customized state", () => {
+  // Default settings
+  assert.equal(isSettingsDefault(DEFAULT_GAME_SETTINGS, { witchHealingPotions: 1, witchPoisonPotions: 1 }), true);
+  assert.equal(isSettingsDefault(null, {}), true);
+
+  // Modified werewolf win condition
+  assert.equal(isSettingsDefault({ ...DEFAULT_GAME_SETTINGS, werewolfWinCondition: "option_1" }, {}), false);
+
+  // Modified raven nap timing
+  assert.equal(isSettingsDefault({ ...DEFAULT_GAME_SETTINGS, ravenNapTiming: "before_votes" }, {}), false);
+
+  // Modified discussion timer
+  assert.equal(isSettingsDefault({ ...DEFAULT_GAME_SETTINGS, discussionTimer: 90 }, {}), false);
+
+  // Modified vote tie policy
+  assert.equal(isSettingsDefault({ ...DEFAULT_GAME_SETTINGS, voteTiePolicy: "random" }, {}), false);
+
+  // Modified potions in setup
+  assert.equal(isSettingsDefault(DEFAULT_GAME_SETTINGS, { witchHealingPotions: 2, witchPoisonPotions: 1 }), false);
+  assert.equal(isSettingsDefault(DEFAULT_GAME_SETTINGS, { witchHealingPotions: 1, witchPoisonPotions: 0 }), false);
+});
+
+test("SPLIT SETUP: reset pre-game settings restores defaults without altering game setup data", () => {
+  const customSetup = {
+    playerCount: 10,
+    roleQuantities: { werewolf: 3, seer: 1, witch: 1 },
+    playerNames: ["Alice", "Bob", "Charlie"],
+    gameMode: "pass-and-play",
+    mayorOption: MAYOR_OPTIONS.ROLE,
+    assignmentMode: "manual",
+    manualRoleIds: ["werewolf", "seer", null],
+    witchHealingPotions: 2,
+    witchPoisonPotions: 3,
+    settings: {
+      ...DEFAULT_GAME_SETTINGS,
+      werewolfWinCondition: "option_2",
+      ravenNapTiming: "before_votes",
+      witchVictimInfo: "partial",
+      deathRoleReveal: "none",
+      voteTiePolicy: "random",
+      discussionTimer: 120,
+    },
+  };
+
+  assert.equal(isSettingsDefault(customSetup.settings, customSetup), false);
+
+  // Simulate resetGameSettings action
+  const resetSetup = {
+    ...customSetup,
+    witchHealingPotions: 1,
+    witchPoisonPotions: 1,
+    settings: { ...DEFAULT_GAME_SETTINGS },
+  };
+
+  // Verify settings are back to defaults
+  assert.equal(isSettingsDefault(resetSetup.settings, resetSetup), true);
+  assert.equal(resetSetup.settings.werewolfWinCondition, null, "Required win condition returns to null");
+  assert.equal(resetSetup.settings.ravenNapTiming, null, "Required raven nap timing returns to null");
+  assert.equal(resetSetup.settings.witchVictimInfo, "full");
+  assert.equal(resetSetup.settings.deathRoleReveal, "role");
+  assert.equal(resetSetup.settings.voteTiePolicy, "revote");
+  assert.equal(resetSetup.settings.discussionTimer, "none");
+  assert.equal(resetSetup.witchHealingPotions, 1);
+  assert.equal(resetSetup.witchPoisonPotions, 1);
+
+  // Verify setup data is completely untouched
+  assert.equal(resetSetup.playerCount, 10);
+  assert.deepEqual(resetSetup.roleQuantities, { werewolf: 3, seer: 1, witch: 1 });
+  assert.deepEqual(resetSetup.playerNames, ["Alice", "Bob", "Charlie"]);
+  assert.equal(resetSetup.gameMode, "pass-and-play");
+  assert.equal(resetSetup.mayorOption, MAYOR_OPTIONS.ROLE);
+  assert.equal(resetSetup.assignmentMode, "manual");
+  assert.deepEqual(resetSetup.manualRoleIds, ["werewolf", "seer", null]);
 });

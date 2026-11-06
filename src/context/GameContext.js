@@ -584,6 +584,15 @@ export function GameProvider({ children }) {
     });
   }, []);
 
+  const resetGameSettings = useCallback(() => {
+    setSetup((prev) => ({
+      ...prev,
+      witchHealingPotions: 1,
+      witchPoisonPotions: 1,
+      settings: { ...DEFAULT_GAME_SETTINGS },
+    }));
+  }, []);
+
   const setGameMode = useCallback((gameMode) => {
     setSetup((prev) => ({ ...prev, gameMode }));
   }, []);
@@ -947,6 +956,7 @@ export function GameProvider({ children }) {
       setAssignmentMode,
       setMayorOption,
       updateGameSettings,
+      resetGameSettings,
       setPlayerCount,
       setRoleQuantity,
       adjustRoleQuantity,
@@ -1046,6 +1056,7 @@ export function GameProvider({ children }) {
       setAssignmentMode,
       setMayorOption,
       updateGameSettings,
+      resetGameSettings,
       applyPreset,
       setPlayerCount,
       setRoleQuantity,
