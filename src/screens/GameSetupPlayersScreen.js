@@ -401,11 +401,14 @@ export default function GameSetupPlayersScreen({ navigation }) {
       <KeyboardAvoidingView
         style={styles.keyboardAvoid}
         behavior={Platform.OS === "ios" ? "padding" : undefined}
+        keyboardVerticalOffset={Platform.OS === "ios" ? 64 : 0}
       >
         <ScrollView
           showsVerticalScrollIndicator={false}
-          contentContainerStyle={styles.scroll}
+          contentContainerStyle={[styles.scroll, { flexGrow: 1 }]}
           keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+          nestedScrollEnabled={true}
         >
           {/* Top Bar with Back and Home */}
           <View
@@ -555,6 +558,7 @@ export default function GameSetupPlayersScreen({ navigation }) {
                         placeholder={t("playerNameNumber", { number: index + 1 })}
                         placeholderTextColor={colors.textTertiary}
                         autoCorrect={false}
+                        scrollEnabled={false}
                         style={[
                           styles.nameInput,
                           type.body,
@@ -694,6 +698,7 @@ export default function GameSetupPlayersScreen({ navigation }) {
                     <Pressable
                       key={`manual-player-${index}`}
                       onPress={() => setSelectedPlayerIndex(index)}
+                      delayPressIn={50}
                       style={({ pressed }) => [
                         styles.playerRow,
                         {
@@ -720,7 +725,6 @@ export default function GameSetupPlayersScreen({ navigation }) {
                         selected={!!role}
                         showName={!!role}
                         showFaction={false}
-                        onPress={() => setSelectedPlayerIndex(index)}
                       />
 
                       <View style={styles.playerInfoColumn}>
