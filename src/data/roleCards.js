@@ -53,6 +53,7 @@ export const ROLE_CARD_ASSETS = {
 
 // Aliases for compatibility with legacy role ids or aliases
 ROLE_CARD_ASSETS.protector = ROLE_CARD_ASSETS.doctor;
+ROLE_CARD_ASSETS.mayor = ROLE_CARD_ASSETS.villager;
 
 /**
  * Per-role presentation metadata to ensure each card's inner viewport
@@ -77,6 +78,7 @@ export const ROLE_CARD_META = {
   threeFaced: { backgroundColor: "#6E140E", resizeMode: "contain", imageScale: 1 },
   littleGirl: { backgroundColor: "#3D2B1F", resizeMode: "contain", imageScale: 1 },
   villager: { backgroundColor: "#3A506B", resizeMode: "contain", imageScale: 1 },
+  mayor: { backgroundColor: "#3A506B", resizeMode: "contain", imageScale: 1 },
 };
 
 ROLE_CARD_META.protector = ROLE_CARD_META.doctor;
