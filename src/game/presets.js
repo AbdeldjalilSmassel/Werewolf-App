@@ -104,11 +104,16 @@ export function applyPresetToSetup(setup, presetId, customPresets = []) {
   const preset = getPresetById(presetId, customPresets);
   if (!preset) return setup;
 
+  const nextQuantities = { ...preset.roleQuantities };
+  if (setup?.mayorOption === "role") {
+    nextQuantities.mayor = 1;
+  }
+
   return {
     ...setup,
     selectedPresetId: preset.id,
     playerCount: preset.playerCount,
-    roleQuantities: { ...preset.roleQuantities },
+    roleQuantities: nextQuantities,
     witchHealingPotions: preset.witchHealingPotions ?? 1,
     witchPoisonPotions: preset.witchPoisonPotions ?? 1,
     playerNames: (setup.playerNames || []).slice(0, preset.playerCount),
