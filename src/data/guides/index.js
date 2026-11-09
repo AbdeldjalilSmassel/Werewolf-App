@@ -67,3 +67,12 @@ export const GUIDE_HUBS = [
     },
   },
 ];
+
+export function localizeGuide(field, language = "en") {
+  if (!field) return "";
+  if (typeof field === "string") return field;
+  if (language === "ar" && field.ar) return field.ar;
+  if (language === "fr" && field.fr) return field.fr;
+  return field.en || field.ar || "";
+}
+
