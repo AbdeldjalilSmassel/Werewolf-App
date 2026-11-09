@@ -62,6 +62,10 @@ function errorKeyFor(code) {
       return "errorNoWerewolf";
     case "WOLVES_ALREADY_WIN":
       return "errorWolvesAlreadyWin";
+    case "MAYOR_ROLE_REQUIRED":
+      return "errorMayorRoleRequired";
+    case "MAYOR_ROLE_DISALLOWED":
+      return "errorMayorRoleDisallowed";
     default:
       return code;
   }
@@ -219,6 +223,17 @@ export default function GameSetupScreen({ navigation }) {
       }
     }
 
+    const mayorQuantity = Math.max(0, Math.floor((setup.roleQuantities && setup.roleQuantities.mayor) || 0));
+    if (setup.mayorOption === MAYOR_OPTIONS.ROLE) {
+      if (mayorQuantity !== 1) {
+        errors.push({ code: "MAYOR_ROLE_REQUIRED" });
+      }
+    } else {
+      if (mayorQuantity > 0) {
+        errors.push({ code: "MAYOR_ROLE_DISALLOWED" });
+      }
+    }
+
     return {
       valid: errors.length === 0,
       errors,
@@ -227,7 +242,7 @@ export default function GameSetupScreen({ navigation }) {
       werewolfCount,
       villagerCount,
     };
-  }, [setup.playerCount, setup.roleQuantities]);
+  }, [setup.playerCount, setup.roleQuantities, setup.mayorOption]);
 
   const handlePlayerCountChange = useCallback(
     (text) => {

@@ -18,7 +18,9 @@ import {
   reconcileManualAssignments,
   deriveRoleQuantitiesFromManualIds,
   fillRemainingWithVillagers,
+  validateSetup,
 } from "../src/game/validation.js";
+import { ROLES, ALL_ROLES, getRoleById } from "../src/data/roles.js";
 
 test("SPLIT SETUP: settings defaults and normalization logic", () => {
   const normalized = normalizeGameSettings({});
@@ -337,4 +339,76 @@ test("SPLIT SETUP: reset pre-game settings restores defaults without altering ga
   assert.equal(resetSetup.mayorOption, MAYOR_OPTIONS.ROLE);
   assert.equal(resetSetup.assignmentMode, "manual");
   assert.deepEqual(resetSetup.manualRoleIds, ["werewolf", "seer", null]);
+});
+
+test("MAYOR ROLE: definition is unique, capped at 1, Option 1 blocks, Option 2 requires", () => {
+  // 1. Definition check: Mayor exists once in ALL_ROLES with id 'mayor' and emoji '🎖️'
+  const mayorMatches = ALL_ROLES.filter((r) => r.id === "mayor");
+  assert.equal(mayorMatches.length, 1, "Mayor must be defined exactly once");
+  const mayorRole = getRoleById("mayor");
+  assert.ok(mayorRole, "getRoleById('mayor') must return Mayor definition");
+  assert.equal(mayorRole.emoji, "🎖️", "Mayor emoji must be 🎖️");
+  assert.equal(mayorRole.category, "village", "Mayor faction must be Village");
+
+  // 2. Option 2 (Role): requires Mayor = 1
+  const validOpt2 = validateSetup({
+    playerCount: 8,
+    roleQuantities: { werewolf: 2, mayor: 1 },
+    mayorOption: MAYOR_OPTIONS.ROLE,
+  });
+  assert.equal(validOpt2.valid, true, "Setup with 1 Mayor passes under Option 2");
+
+  const missingOpt2 = validateSetup({
+    playerCount: 8,
+    roleQuantities: { werewolf: 2 },
+    mayorOption: MAYOR_OPTIONS.ROLE,
+  });
+  assert.equal(missingOpt2.valid, false, "Setup without Mayor must fail under Option 2");
+  assert.ok(missingOpt2.errors.some((e) => e.code === "MAYOR_ROLE_REQUIRED"));
+
+  // 3. Option 1 (Elected): blocks Mayor role
+  const disallowedOpt1 = validateSetup({
+    playerCount: 8,
+    roleQuantities: { werewolf: 2, mayor: 1 },
+    mayorOption: MAYOR_OPTIONS.ELECTED,
+  });
+  assert.equal(disallowedOpt1.valid, false, "Setup with Mayor must fail under Option 1");
+  assert.ok(disallowedOpt1.errors.some((e) => e.code === "MAYOR_ROLE_DISALLOWED"));
+
+  const validOpt1 = validateSetup({
+    playerCount: 8,
+    roleQuantities: { werewolf: 2 },
+    mayorOption: MAYOR_OPTIONS.ELECTED,
+  });
+  assert.equal(validOpt1.valid, true, "Setup without Mayor passes under Option 1");
+
+  // 4. Presets: applying preset under Option 1 drops Mayor
+  const presetWithMayor = {
+    id: "test_custom_mayor",
+    name: "Mayor Preset",
+    playerCount: 8,
+    roleQuantities: { werewolf: 2, seer: 1, mayor: 1 },
+  };
+  const appliedUnderOpt1 = applyPresetToSetup(
+    { mayorOption: MAYOR_OPTIONS.ELECTED },
+    "test_custom_mayor",
+    [presetWithMayor]
+  );
+  assert.equal(appliedUnderOpt1.roleQuantities.mayor, undefined, "Mayor is stripped under Option 1");
+  assert.equal(appliedUnderOpt1.roleQuantities.werewolf, 2);
+  assert.equal(appliedUnderOpt1.roleQuantities.seer, 1);
+
+  // 5. Presets: applying preset under Option 2 locks Mayor at 1
+  const presetWithoutMayor = {
+    id: "test_custom_no_mayor",
+    name: "Plain Preset",
+    playerCount: 8,
+    roleQuantities: { werewolf: 2, seer: 1 },
+  };
+  const appliedUnderOpt2 = applyPresetToSetup(
+    { mayorOption: MAYOR_OPTIONS.ROLE },
+    "test_custom_no_mayor",
+    [presetWithoutMayor]
+  );
+  assert.equal(appliedUnderOpt2.roleQuantities.mayor, 1, "Mayor is locked at 1 under Option 2");
 });

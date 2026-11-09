@@ -107,6 +107,8 @@ export function applyPresetToSetup(setup, presetId, customPresets = []) {
   const nextQuantities = { ...preset.roleQuantities };
   if (setup?.mayorOption === "role") {
     nextQuantities.mayor = 1;
+  } else {
+    delete nextQuantities.mayor;
   }
 
   return {

@@ -610,7 +610,7 @@ export function GameProvider({ children }) {
 
   const setRoleQuantity = useCallback((roleId, quantity) => {
     setSetup((prev) => {
-      if (roleId === "mayor" && prev.mayorOption === MAYOR_OPTIONS.ROLE) return prev;
+      if (roleId === "mayor") return prev;
       const currentQuantity = Math.max(
         0,
         Math.floor(Number(prev.roleQuantities[roleId]) || 0),
@@ -640,7 +640,7 @@ export function GameProvider({ children }) {
 
   const adjustRoleQuantity = useCallback((roleId, delta) => {
     setSetup((prev) => {
-      if (roleId === "mayor" && prev.mayorOption === MAYOR_OPTIONS.ROLE) return prev;
+      if (roleId === "mayor") return prev;
       const currentQuantity = Math.max(
         0,
         Math.floor(Number(prev.roleQuantities[roleId]) || 0),

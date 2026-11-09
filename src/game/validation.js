@@ -32,6 +32,7 @@ export function validateSetup({
   roleQuantities,
   collectPlayerNames = false,
   playerNames = [],
+  mayorOption,
 }) {
   const errors = [];
   const count = Number(playerCount) || 0;
@@ -49,6 +50,17 @@ export function validateSetup({
       code: "TOO_MANY_ROLES",
       params: { assigned, players: count, over: assigned - count },
     });
+  }
+
+  const mayorCount = Math.max(0, Math.floor((roleQuantities && roleQuantities.mayor) || 0));
+  if (mayorOption === "role") {
+    if (mayorCount !== 1) {
+      errors.push({ code: "MAYOR_ROLE_REQUIRED" });
+    }
+  } else if (mayorOption === "elected") {
+    if (mayorCount > 0) {
+      errors.push({ code: "MAYOR_ROLE_DISALLOWED" });
+    }
   }
 
   const werewolfCount = CONFIGURABLE_ROLES.filter(
