@@ -558,7 +558,9 @@ export default function GameSetupPlayersScreen({ navigation }) {
                         placeholder={t("playerNameNumber", { number: index + 1 })}
                         placeholderTextColor={colors.textTertiary}
                         autoCorrect={false}
-                        scrollEnabled={false}
+                        multiline={false}
+                        numberOfLines={1}
+                        textAlignVertical="center"
                         style={[
                           styles.nameInput,
                           type.body,
@@ -1304,10 +1306,11 @@ const styles = StyleSheet.create({
   },
   nameInput: {
     flex: 1,
-    height: 42,
+    minHeight: 42,
     borderRadius: radii.sm,
     borderWidth: 1,
     paddingHorizontal: spacing.sm,
+    paddingVertical: Platform.OS === "ios" ? 10 : 6,
   },
   fieldErrorText: {
     marginTop: 4,
