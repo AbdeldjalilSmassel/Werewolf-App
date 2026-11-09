@@ -1,6 +1,7 @@
 import "./setup-env.js";
 import test from "node:test";
 import assert from "node:assert/strict";
+import fs from "fs";
 
 import {
   HOW_TO_PLAY_SECTIONS,
@@ -120,3 +121,16 @@ test("GUIDES: Situational Q&A interactions cover common gameplay questions bilin
     assertBilingualText(item.answer, "answer", `Situation ${item.id}`);
   }
 });
+
+test("GUIDES: Navigation and MainScreen integration", () => {
+  const navCode = fs.readFileSync("src/navigation/RootNavigator.js", "utf8");
+  assert.ok(navCode.includes('name="GuideHub"'), "RootNavigator registers GuideHub");
+  assert.ok(navCode.includes('name="GuideHowToPlay"'), "RootNavigator registers GuideHowToPlay");
+  assert.ok(navCode.includes('name="GuideSettings"'), "RootNavigator registers GuideSettings");
+  assert.ok(navCode.includes('name="GuideInteractions"'), "RootNavigator registers GuideInteractions");
+
+  const mainCode = fs.readFileSync("src/screens/MainScreen.js", "utf8");
+  assert.ok(mainCode.includes('navigation.navigate("GuideHub")'), "MainScreen navigates to GuideHub");
+  assert.ok(mainCode.includes('t("guides")'), "MainScreen uses localized guides title");
+});
+

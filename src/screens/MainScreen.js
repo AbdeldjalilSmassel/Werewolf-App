@@ -266,9 +266,10 @@ export default function MainScreen({ navigation }) {
             </Pressable>
 
             <Pressable
-              onPress={() => setSettingsVisible(true)}
+              onPress={() => navigation.navigate("GuideHub")}
               accessibilityRole="button"
-              accessibilityLabel={`${t("language")} & ${t("theme")}`}
+              accessibilityLabel={t("guides")}
+              testID="main-guides-button"
               style={({ pressed }) => [
                 styles.menuPlaque,
                 {
@@ -281,7 +282,7 @@ export default function MainScreen({ navigation }) {
               ]}
             >
               <GothicIcon
-                name="cog"
+                name="codex"
                 size={36}
                 medallion
                 variant="brass"
@@ -292,13 +293,13 @@ export default function MainScreen({ navigation }) {
                     styles.menuPlaqueKicker,
                     type.caption,
                     {
-                      color: colors.textSecondary,
+                      color: colors.primary,
                       textAlign: isRTL ? "right" : "left",
                     },
                   ]}
                   numberOfLines={1}
                 >
-                  {t("language").toUpperCase()}
+                  ARCHIVES
                 </Text>
                 <Text
                   style={[
@@ -311,11 +312,62 @@ export default function MainScreen({ navigation }) {
                   ]}
                   numberOfLines={1}
                 >
-                  {t("theme")}
+                  {t("guides")}
                 </Text>
               </View>
             </Pressable>
           </View>
+
+          <Pressable
+            onPress={() => setSettingsVisible(true)}
+            accessibilityRole="button"
+            accessibilityLabel={`${t("language")} & ${t("theme")}`}
+            style={({ pressed }) => [
+              styles.settingsPlaque,
+              {
+                backgroundColor: colors.surface,
+                borderColor: colors.borderStrong,
+                flexDirection: isRTL ? "row-reverse" : "row",
+              },
+              gothicElevation.ironDepth,
+              pressed && styles.menuPlaquePressed,
+            ]}
+          >
+            <GothicIcon
+              name="cog"
+              size={32}
+              medallion
+              variant="dark"
+            />
+            <View style={styles.menuPlaqueCopy}>
+              <Text
+                style={[
+                  styles.menuPlaqueKicker,
+                  type.caption,
+                  {
+                    color: colors.textSecondary,
+                    textAlign: isRTL ? "right" : "left",
+                  },
+                ]}
+                numberOfLines={1}
+              >
+                SETTINGS
+              </Text>
+              <Text
+                style={[
+                  styles.menuPlaqueTitle,
+                  type.button,
+                  {
+                    color: colors.textPrimary,
+                    textAlign: isRTL ? "right" : "left",
+                  },
+                ]}
+                numberOfLines={1}
+              >
+                {t("language")} & {t("theme")}
+              </Text>
+            </View>
+          </Pressable>
         </View>
       </ScrollView>
 
@@ -679,6 +731,15 @@ const styles = StyleSheet.create({
   menuPlaquePressed: {
     opacity: 0.88,
     transform: [{ scale: 0.985 }],
+  },
+  settingsPlaque: {
+    width: "100%",
+    borderRadius: gothicBorders.radii.card,
+    borderWidth: gothicBorders.beveled,
+    paddingVertical: 10,
+    paddingHorizontal: 14,
+    alignItems: "center",
+    gap: 12,
   },
   menuPlaqueCopy: {
     flex: 1,
