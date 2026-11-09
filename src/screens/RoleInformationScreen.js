@@ -14,7 +14,7 @@ import {
   gothicBorders,
 } from "../theme";
 import { useI18n } from "../i18n";
-import { CATEGORY_ORDER, getRolesByCategory, ROLES } from "../data/roles";
+import { CATEGORY_ORDER, getRolesByCategory, ALL_ROLES } from "../data/roles";
 import ScreenContainer from "../components/ScreenContainer";
 import GameButton from "../components/GameButton";
 import GothicCard from "../components/GothicCard";
@@ -60,7 +60,7 @@ export default function RoleInformationScreen({ navigation }) {
         <View style={styles.codexCountPill}>
           <GothicIcon name="scroll" size={16} color="#D4AF37" />
           <Text style={[styles.codexCountText, type.caption]}>
-            {ROLES.length} ROLES
+            {ALL_ROLES.length} ROLES
           </Text>
         </View>
       </View>
