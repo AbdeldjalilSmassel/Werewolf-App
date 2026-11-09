@@ -66,6 +66,15 @@ test("CARD ASSETS: All 18 roles are defined and map exclusively to card assets (
     assert.ok(meta && meta.backgroundColor, `Role ${roleId} should have presentation metadata with backgroundColor`);
     assert.equal(meta.resizeMode, "contain", `Role ${roleId} metadata should specify contain resizeMode`);
   }
+
+  // Verify Mayor role also maps exclusively to its normalized card asset
+  const mayorRole = getRoleById("mayor");
+  assert.ok(mayorRole, "Mayor role should exist in role registry");
+  assert.ok(mayorRole.card, "Mayor role should have a mapped card asset");
+  assert.equal(mayorRole.icon, mayorRole.card, "Mayor role.icon should resolve to its card asset");
+  assert.ok(ROLE_CARD_SOURCE_FILES["mayor"], "Mayor should document its source card file");
+  const mayorMeta = getRoleCardMeta("mayor");
+  assert.ok(mayorMeta && mayorMeta.backgroundColor, "Mayor should have presentation metadata");
 });
 
 test("CARD ASSETS: Every normalized card file exists in assets/cards with valid JPEG header", () => {
@@ -91,6 +100,7 @@ test("CARD ASSETS: Every normalized card file exists in assets/cards with valid 
     "three-faced.jpg",
     "little-girl.jpg",
     "villager.jpg",
+    "mayor.jpg",
   ];
 
   for (const filename of expectedFiles) {

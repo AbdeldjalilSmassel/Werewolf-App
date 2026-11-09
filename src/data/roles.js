@@ -180,6 +180,7 @@ const role = (
     category,
     team: resolvedTeam,
     roleClassification: resolvedClassification,
+    emoji: typeof icon === "string" ? icon : resolvedOptions.emoji || null,
     icon: ROLE_CARD_ASSETS[id] || icon,
     card: ROLE_CARD_ASSETS[id] || null,
     names,
@@ -586,17 +587,17 @@ export const FALLBACK_ROLE = ROLES.find((role) => role.isFallback) || null;
 export const MAYOR_ROLE = role(
   "mayor",
   CATEGORIES.VILLAGE,
-  "👑",
+  "🎖️",
   text("Mayor", "Maire", "العمدة"),
   text(
     "A leader in hiding, with pure blood in their veins. When the Mayor shows their face, the Village's voice grows stronger.",
     "Un dirigeant caché, au sang pur dans les veines. Lorsque le Maire révèle son visage, la voix du Village devient plus forte.",
-    "قائد متخفٍ يحمل دمًا نقيًا في عروقه. عندما يكشف العمدة عن وجهه، يصبح صوت القرية أقوى.",
+    "قائد متخفٍ، يحمل دمًا نقيًا في عروقه. عندما يكشف العمدة عن وجهه، يصبح صوت القرية أقوى.",
   ),
   text(
-    "You are a member of the Village.\n- Before revealing: You are a regular Villager and can be killed like one.\n- Reveal: You may show your card to everyone. You are the only role allowed to do this.\n- After revealing: You have three votes.\n- Infection: You are immune to the Alpha Wolf's infection.\n- Succession: If you die, there is no successor.\n- If infected: You cannot be infected.",
-    "Vous êtes un membre du Village.\n- Avant la révélation : Vous êtes un Villageois ordinaire et pouvez être tué comme tel.\n- Révélation : Vous pouvez montrer votre carte à tous. Vous êtes le seul rôle autorisé à le faire.\n- Après révélation : Vous disposez de trois voix.\n- Infection : Vous êtes immunisé contre l'infection du Loup Alpha.\n- Succession : Si vous mourez, il n'y a pas de successeur.\n- Si infecté : Vous ne pouvez pas être infecté.",
-    "أنت فرد من القرية.\n- قبل الكشف: أنت قروي عادي ويمكن قتلك كأي قروي.\n- الكشف: يمكنك إظهار بطاقتك للجميع. أنت الدور الوحيد المسموح له بذلك.\n- بعد الكشف: تمتلك ثلاثة أصوات.\n- العدوى: أنت محصن ضد عدوى ذئب ألفا.\n- الخلافة: إذا مت، لا يوجد خليفة لك.\n- إذا أصبت: لا يمكن أن تصاب بالعدوى.",
+    "You are a member of the Village. This role is always in the game when the Mayor option is \"Role\" (Option 2).\n- Before revealing: You are a regular Villager and can be killed like one.\n- Reveal: At any time during the day or during voting (never at night), you may show your card to everyone. You are the only role allowed to do this. The reveal is permanent.\n- After revealing: You have three votes.\n- Infection: You are immune to the Alpha Wolf's infection.\n- Succession: If you die, there is no successor.",
+    "Vous êtes un membre du Village. Ce rôle est toujours en jeu lorsque l'option du Maire est « Carte de Rôle » (Option 2).\n- Avant la révélation : Vous êtes un Villageois ordinaire et pouvez être tué comme tel.\n- Révélation : À tout moment pendant la journée ou lors d'un vote (jamais la nuit), vous pouvez montrer votre carte à tous. Vous êtes le seul rôle autorisé à le faire. La révélation est définitive.\n- Après révélation : Vous disposez de trois voix.\n- Infection : Vous êtes immunisé contre l'infection du Loup Alpha.\n- Succession : Si vous mourez, il n'y a pas de successeur.",
+    "أنت فرد من القرية. هذا الدور موجود دائمًا في اللعبة عندما يكون خيار العمدة هو \"بطاقة دور\" (الخيار 2).\n- قبل الكشف: أنت قروي عادي ويمكن قتلك كأي قروي.\n- الكشف: في أي وقت خلال النهار أو أثناء التصويت (وليس في الليل أبدًا)، يمكنك إظهار بطاقتك للجميع. أنت الدور الوحيد المسموح له بذلك. الكشف دائم ولا رجعة فيه.\n- بعد الكشف: تمتلك ثلاثة أصوات.\n- العدوى: أنت محصن ضد عدوى ذئب ألفا.\n- الخلافة: إذا مت، فليس هناك خليفة.",
   ),
   [],
   {
@@ -629,7 +630,7 @@ export function getRoleById(id) {
 }
 
 export function getRolesByCategory(category) {
-  return ROLES.filter((role) => role.category === category);
+  return ALL_ROLES.filter((role) => role.category === category);
 }
 
 // Investigative visibility is deliberately different from the target's

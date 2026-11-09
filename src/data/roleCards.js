@@ -28,7 +28,12 @@ export const ROLE_CARD_SOURCE_FILES = {
   threeFaced: "design-assets/cards/Three faced.jpg",
   littleGirl: "design-assets/cards/Little Girl.jpg",
   villager: "design-assets/cards/Villager.jpg",
+  // TODO: replace with final Mayor artwork
+  mayor: "design-assets/cards/Mayor.jpg",
 };
+
+// TODO: replace with final Mayor artwork
+export const MAYOR_CARD_ASSET = require("../../assets/cards/mayor.jpg");
 
 export const ROLE_CARD_ASSETS = {
   werewolf: require("../../assets/cards/werewolf.jpg"),
@@ -49,11 +54,11 @@ export const ROLE_CARD_ASSETS = {
   threeFaced: require("../../assets/cards/three-faced.jpg"),
   littleGirl: require("../../assets/cards/little-girl.jpg"),
   villager: require("../../assets/cards/villager.jpg"),
+  mayor: MAYOR_CARD_ASSET,
 };
 
 // Aliases for compatibility with legacy role ids or aliases
 ROLE_CARD_ASSETS.protector = ROLE_CARD_ASSETS.doctor;
-ROLE_CARD_ASSETS.mayor = ROLE_CARD_ASSETS.villager;
 
 /**
  * Per-role presentation metadata to ensure each card's inner viewport
