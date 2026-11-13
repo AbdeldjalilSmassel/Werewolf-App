@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { View, Text, StyleSheet, BackHandler } from "react-native";
 import {
   useTheme,
@@ -70,6 +70,35 @@ export default function GameplayScreen({ navigation }) {
 
   const phase = gameState?.phase;
   const isPassPlay = gameState?.gameMode === GAME_MODES.PASS_AND_PLAY;
+  const currentActionDef =
+    gameState?.currentNightActions?.[gameState?.currentNightActionIndex];
+  const actionKey = currentActionDef
+    ? `${gameState.nightNumber}_${gameState.currentNightActionIndex}_${currentActionDef.roleId}_${currentActionDef.actionType}`
+    : "";
+
+  const handleNightDraftChange = useCallback(
+    (draft) => {
+      if (actionKey) {
+        updateDraftSelection(actionKey, draft);
+      }
+    },
+    [actionKey, updateDraftSelection],
+  );
+
+  const handleSubmitNightAction = useCallback(
+    (payload) => {
+      const res = engineSubmitNightAction(payload);
+      if (!res || res.success !== false) {
+        clearDraftSelection(actionKey);
+      }
+      return res;
+    },
+    [actionKey, clearDraftSelection, engineSubmitNightAction],
+  );
+
+  const handleReturnToHall = useCallback(() => {
+    navigation.navigate("Completion");
+  }, [navigation]);
 
   // Initialize gameplay on first mount if not already present
   useEffect(() => {
@@ -113,11 +142,6 @@ export default function GameplayScreen({ navigation }) {
 
   const { nightNumber, dayNumber, players } = gameState;
   const livingCount = players.filter((p) => p.alive).length;
-  const currentActionDef =
-    gameState.currentNightActions?.[gameState.currentNightActionIndex];
-  const actionKey = currentActionDef
-    ? `${gameState.nightNumber}_${gameState.currentNightActionIndex}_${currentActionDef.roleId}_${currentActionDef.actionType}`
-    : "";
 
   const handleConfirmLeave = () => {
     setLeaveModalVisible(false);
@@ -265,12 +289,9 @@ export default function GameplayScreen({ navigation }) {
               currentActionDef={currentActionDef}
               witchVictimInfo={gameState?.settings?.witchVictimInfo || setup?.settings?.witchVictimInfo || "full"}
               initialDraft={draftSelections?.[actionKey]}
-              onDraftChange={(draft) => updateDraftSelection(actionKey, draft)}
-              onSubmitAction={(payload) => {
-                clearDraftSelection(actionKey);
-                return engineSubmitNightAction(payload);
-              }}
-              onReturnToHall={() => navigation.navigate("Completion")}
+              onDraftChange={handleNightDraftChange}
+              onSubmitAction={handleSubmitNightAction}
+              onReturnToHall={handleReturnToHall}
             />
           ) : null
         )}
