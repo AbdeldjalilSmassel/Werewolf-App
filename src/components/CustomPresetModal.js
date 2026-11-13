@@ -22,6 +22,7 @@ import {
   CONFIGURABLE_ROLES,
   FALLBACK_ROLE,
   CATEGORIES,
+  getMaxQuantityForRole,
 } from "../data/roles";
 import {
   MIN_PLAYERS,
@@ -149,7 +150,8 @@ export default function CustomPresetModal({
   const handleAdjustRole = (roleId, delta) => {
     setRoleQuantities((prev) => {
       const current = Math.max(0, Number(prev[roleId]) || 0);
-      const next = Math.max(0, current + delta);
+      const maxForRole = getMaxQuantityForRole(roleId);
+      const next = Math.min(maxForRole, Math.max(0, current + delta));
       const copy = { ...prev };
       if (next > 0) {
         copy[roleId] = next;
@@ -395,193 +397,102 @@ export default function CustomPresetModal({
                   {t("selectedRoles").toUpperCase()}
                 </Text>
 
-                {/* WEREWOLVES */}
-                <View style={styles.categoryBlock}>
-                  <Text style={[styles.categoryTitle, { color: "#F08C89" }]}>
-                    {t("teamWerewolf").toUpperCase()}
-                  </Text>
-                  {rolesByCategory[CATEGORIES.WEREWOLF]?.map((role) => {
-                    const qty = roleQuantities[role.id] || 0;
-                    return (
-                      <View
-                        key={role.id}
-                        style={[
-                          styles.roleRow,
-                          {
-                            backgroundColor: qty > 0 ? "#231115" : colors.surfaceElevated || "#18140E",
-                            borderColor: qty > 0 ? "rgba(224, 79, 75, 0.45)" : colors.border,
-                            flexDirection: isRTL ? "row-reverse" : "row",
-                          },
-                        ]}
-                      >
-                        <View style={styles.roleNameCol}>
-                          <Text
+                {[
+                  {
+                    key: CATEGORIES.WEREWOLF,
+                    title: t("teamWerewolf").toUpperCase(),
+                    titleColor: "#F08C89",
+                    activeBg: "#231115",
+                    activeBorder: "rgba(224, 79, 75, 0.45)",
+                    roles: rolesByCategory[CATEGORIES.WEREWOLF] || [],
+                  },
+                  {
+                    key: CATEGORIES.VILLAGE,
+                    title: t("teamVillage").toUpperCase(),
+                    titleColor: "#D4AF37",
+                    activeBg: "#2A2110",
+                    activeBorder: "rgba(212, 175, 55, 0.45)",
+                    roles: rolesByCategory[CATEGORIES.VILLAGE] || [],
+                  },
+                  {
+                    key: CATEGORIES.NEUTRAL,
+                    title: t("teamNeutral").toUpperCase(),
+                    titleColor: "#C4A062",
+                    activeBg: "#2A2110",
+                    activeBorder: "rgba(212, 175, 55, 0.45)",
+                    roles: rolesByCategory[CATEGORIES.NEUTRAL] || [],
+                  },
+                ].map((group) => {
+                  if (group.roles.length === 0) return null;
+                  return (
+                    <View key={group.key} style={styles.categoryBlock}>
+                      <Text style={[styles.categoryTitle, { color: group.titleColor, textAlign: isRTL ? "right" : "left" }]}>
+                        {group.title}
+                      </Text>
+                      {group.roles.map((role) => {
+                        const qty = roleQuantities[role.id] || 0;
+                        const maxForRole = getMaxQuantityForRole(role);
+                        return (
+                          <View
+                            key={role.id}
                             style={[
-                              styles.roleName,
-                              type.body,
+                              styles.roleRow,
                               {
-                                color: qty > 0 ? "#FDE68A" : colors.textPrimary,
-                                textAlign: isRTL ? "right" : "left",
+                                backgroundColor: qty > 0 ? group.activeBg : colors.surfaceElevated || "#18140E",
+                                borderColor: qty > 0 ? group.activeBorder : colors.border,
+                                flexDirection: isRTL ? "row-reverse" : "row",
                               },
                             ]}
                           >
-                            {localize(role.names)}
-                          </Text>
-                        </View>
-                        <View
-                          style={[
-                            styles.stepperBox,
-                            { flexDirection: isRTL ? "row-reverse" : "row" },
-                          ]}
-                        >
-                          <IconButton
-                            label="–"
-                            onPress={() => handleAdjustRole(role.id, -1)}
-                            disabled={qty <= 0}
-                            size={32}
-                          />
-                          <View style={styles.qtyBadge}>
-                            <Text style={[styles.qtyText, type.card]}>
-                              {qty}
-                            </Text>
-                          </View>
-                          <IconButton
-                            label="+"
-                            onPress={() => handleAdjustRole(role.id, 1)}
-                            disabled={totalAssigned >= playerCount}
-                            size={32}
-                          />
-                        </View>
-                      </View>
-                    );
-                  })}
-                </View>
-
-                {/* VILLAGE ROLES */}
-                <View style={styles.categoryBlock}>
-                  <Text style={[styles.categoryTitle, { color: "#D4AF37" }]}>
-                    {t("teamVillage").toUpperCase()}
-                  </Text>
-                  {rolesByCategory[CATEGORIES.VILLAGE]?.map((role) => {
-                    const qty = roleQuantities[role.id] || 0;
-                    return (
-                      <View
-                        key={role.id}
-                        style={[
-                          styles.roleRow,
-                          {
-                            backgroundColor: qty > 0 ? "#2A2110" : colors.surfaceElevated || "#18140E",
-                            borderColor: qty > 0 ? "rgba(212, 175, 55, 0.45)" : colors.border,
-                            flexDirection: isRTL ? "row-reverse" : "row",
-                          },
-                        ]}
-                      >
-                        <View style={styles.roleNameCol}>
-                          <Text
-                            style={[
-                              styles.roleName,
-                              type.body,
-                              {
-                                color: qty > 0 ? "#FDE68A" : colors.textPrimary,
-                                textAlign: isRTL ? "right" : "left",
-                              },
-                            ]}
-                          >
-                            {localize(role.names)}
-                          </Text>
-                        </View>
-                        <View
-                          style={[
-                            styles.stepperBox,
-                            { flexDirection: isRTL ? "row-reverse" : "row" },
-                          ]}
-                        >
-                          <IconButton
-                            label="–"
-                            onPress={() => handleAdjustRole(role.id, -1)}
-                            disabled={qty <= 0}
-                            size={32}
-                          />
-                          <View style={styles.qtyBadge}>
-                            <Text style={[styles.qtyText, type.card]}>
-                              {qty}
-                            </Text>
-                          </View>
-                          <IconButton
-                            label="+"
-                            onPress={() => handleAdjustRole(role.id, 1)}
-                            disabled={totalAssigned >= playerCount}
-                            size={32}
-                          />
-                        </View>
-                      </View>
-                    );
-                  })}
-                </View>
-
-                {/* SPECIAL / NEUTRAL ROLES */}
-                {rolesByCategory[CATEGORIES.NEUTRAL]?.length > 0 && (
-                  <View style={styles.categoryBlock}>
-                    <Text style={[styles.categoryTitle, { color: "#C4A062" }]}>
-                      {t("teamNeutral").toUpperCase()}
-                    </Text>
-                    {rolesByCategory[CATEGORIES.NEUTRAL].map((role) => {
-                      const qty = roleQuantities[role.id] || 0;
-                      return (
-                        <View
-                          key={role.id}
-                          style={[
-                            styles.roleRow,
-                            {
-                              backgroundColor: qty > 0 ? "#2A2110" : colors.surfaceElevated || "#18140E",
-                              borderColor: qty > 0 ? "rgba(212, 175, 55, 0.45)" : colors.border,
-                              flexDirection: isRTL ? "row-reverse" : "row",
-                            },
-                          ]}
-                        >
-                          <View style={styles.roleNameCol}>
-                            <Text
+                            <View style={styles.roleNameCol}>
+                              <Text
+                                style={[
+                                  styles.roleName,
+                                  type.body,
+                                  {
+                                    color: qty > 0 ? "#FDE68A" : colors.textPrimary,
+                                    textAlign: isRTL ? "right" : "left",
+                                  },
+                                ]}
+                              >
+                                {localize(role.names)}
+                              </Text>
+                              {maxForRole === 1 && (
+                                <Text style={[styles.roleMaxHint, { color: colors.textMuted, textAlign: isRTL ? "right" : "left" }]}>
+                                  {t("roleMaxOne")}
+                                </Text>
+                              )}
+                            </View>
+                            <View
                               style={[
-                                styles.roleName,
-                                type.body,
-                                {
-                                  color: qty > 0 ? "#FDE68A" : colors.textPrimary,
-                                  textAlign: isRTL ? "right" : "left",
-                                },
+                                styles.stepperBox,
+                                { flexDirection: isRTL ? "row-reverse" : "row" },
                               ]}
                             >
-                              {localize(role.names)}
-                            </Text>
-                          </View>
-                          <View
-                            style={[
-                              styles.stepperBox,
-                              { flexDirection: isRTL ? "row-reverse" : "row" },
-                            ]}
-                          >
-                            <IconButton
-                              label="–"
-                              onPress={() => handleAdjustRole(role.id, -1)}
-                              disabled={qty <= 0}
-                              size={32}
-                            />
-                            <View style={styles.qtyBadge}>
-                              <Text style={[styles.qtyText, type.card]}>
-                                {qty}
-                              </Text>
+                              <IconButton
+                                label="–"
+                                onPress={() => handleAdjustRole(role.id, -1)}
+                                disabled={qty <= 0}
+                                size={32}
+                              />
+                              <View style={styles.qtyBadge}>
+                                <Text style={[styles.qtyText, type.card]}>
+                                  {qty}
+                                </Text>
+                              </View>
+                              <IconButton
+                                label="+"
+                                onPress={() => handleAdjustRole(role.id, 1)}
+                                disabled={totalAssigned >= playerCount || qty >= maxForRole}
+                                size={32}
+                              />
                             </View>
-                            <IconButton
-                              label="+"
-                              onPress={() => handleAdjustRole(role.id, 1)}
-                              disabled={totalAssigned >= playerCount}
-                              size={32}
-                            />
                           </View>
-                        </View>
-                      );
-                    })}
-                  </View>
-                )}
+                        );
+                      })}
+                    </View>
+                  );
+                })}
               </View>
             </ScrollView>
 
@@ -760,6 +671,11 @@ const styles = StyleSheet.create({
   roleName: {
     fontSize: 14,
     fontWeight: "700",
+  },
+  roleMaxHint: {
+    fontSize: 11,
+    fontWeight: "600",
+    marginTop: 1,
   },
   qtyBadge: {
     minWidth: 32,
