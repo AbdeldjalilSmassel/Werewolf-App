@@ -27,7 +27,9 @@ import {
   getInvestigativeTeam,
   getRoleDefinition,
   isPlayerWolfTeam,
+  getPendingWerewolfAttack,
 } from "./roleRegistry.js";
+import { normalizeGameSettings } from "../settings.js";
 import { getEligibleNightActions } from "./NightOrder.js";
 import {
   validateNightAction,
@@ -67,6 +69,8 @@ export function createInitialGameState({ assignments = [], setup = {} }) {
 
   return {
     phase: GAME_PHASES.SETUP,
+    mayorOption: setup?.mayorOption || "elected",
+    settings: normalizeGameSettings(setup?.settings || {}),
     nightNumber: 0,
     dayNumber: 0,
     nightResolved: false,

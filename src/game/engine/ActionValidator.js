@@ -1,5 +1,5 @@
 import { GAME_PHASES, ACTION_TYPES, TEAMS } from "./constants.js";
-import { getPlayerTeam } from "./roleRegistry.js";
+import { getPlayerTeam, getPendingWerewolfAttack } from "./roleRegistry.js";
 
 export function validateNightAction(gameState, currentActionDef, payload = {}) {
   if (gameState.phase !== GAME_PHASES.NIGHT_ACTION) {
@@ -105,15 +105,8 @@ export function validateNightAction(gameState, currentActionDef, payload = {}) {
         if (healingRemaining <= 0) {
           return { valid: false, error: "Witch has no healing potions remaining." };
         }
-        const wolfTarget = gameState.pendingNightActions?.werewolfTarget;
-        const isProtected = Boolean(
-          wolfTarget && (
-            gameState.pendingNightActions?.doctorTarget === wolfTarget ||
-            gameState.pendingNightActions?.doctorProtections?.some((p) => p.targetId === wolfTarget) ||
-            gameState.pendingNightActions?.playerNightStatus?.[wolfTarget]?.protected
-          ),
-        );
-        if (!wolfTarget || isProtected) {
+        const { wolfTargetId, hasPendingDeath } = getPendingWerewolfAttack(gameState);
+        if (!wolfTargetId || !hasPendingDeath) {
           return { valid: false, error: "No successful werewolf kill exists to heal." };
         }
       }
@@ -301,15 +294,8 @@ export function validateNightAction(gameState, currentActionDef, payload = {}) {
           if ((tfState.healingPotions ?? 1) <= 0) {
             return { valid: false, error: "No healing potions remaining." };
           }
-          const wolfTarget = gameState.pendingNightActions?.werewolfTarget;
-          const isProtected = Boolean(
-            wolfTarget && (
-              gameState.pendingNightActions?.doctorTarget === wolfTarget ||
-              gameState.pendingNightActions?.doctorProtections?.some((p) => p.targetId === wolfTarget) ||
-              gameState.pendingNightActions?.playerNightStatus?.[wolfTarget]?.protected
-            ),
-          );
-          if (!wolfTarget || isProtected) {
+          const { wolfTargetId, hasPendingDeath } = getPendingWerewolfAttack(gameState);
+          if (!wolfTargetId || !hasPendingDeath) {
             return { valid: false, error: "No successful werewolf kill exists to heal." };
           }
         }

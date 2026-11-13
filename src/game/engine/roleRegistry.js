@@ -234,3 +234,53 @@ export function getInvestigativeTeam(player) {
 export function isPlayerWolfTeam(player) {
   return getActualTeam(player) === TEAMS.WEREWOLF;
 }
+
+/**
+ * Resolves the current pending Werewolf night attack, distinguishing an initial
+ * attack from an actual pending death (accounting for Doctor / Three-Faced
+ * protection, Alpha Wolf infection, and Witch revival).
+ */
+export function getPendingWerewolfAttack(gameState) {
+  const pending = gameState?.pendingNightActions || {};
+  const wolfTargetId = pending.werewolfTarget || null;
+  if (!wolfTargetId) {
+    return {
+      wolfTargetId: null,
+      victim: null,
+      wasAttacked: false,
+      isProtected: false,
+      isInfected: false,
+      isRevived: false,
+      hasPendingDeath: false,
+    };
+  }
+
+  const victim = gameState.players?.find((p) => p.id === wolfTargetId) || null;
+  const isProtected = Boolean(
+    pending.doctorTarget === wolfTargetId ||
+    pending.doctorProtections?.some((p) => p.targetId === wolfTargetId) ||
+    pending.playerNightStatus?.[wolfTargetId]?.protected,
+  );
+  const isInfected = Boolean(
+    pending.fatherWolfChoice === "infect" &&
+    pending.fatherWolfInfectionTarget === wolfTargetId,
+  );
+  const isRevived = Boolean(
+    pending.witchHeal ||
+    pending.witchRevivals?.some((r) => r.targetId === wolfTargetId) ||
+    pending.playerNightStatus?.[wolfTargetId]?.revived,
+  );
+  const hasPendingDeath = Boolean(
+    victim && victim.alive !== false && !isProtected && !isInfected && !isRevived,
+  );
+
+  return {
+    wolfTargetId,
+    victim,
+    wasAttacked: true,
+    isProtected,
+    isInfected,
+    isRevived,
+    hasPendingDeath,
+  };
+}
