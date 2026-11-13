@@ -12,6 +12,7 @@ import { useI18n } from "../i18n";
 import { useGame } from "../context/GameContext";
 import { isNightInProgress, isNightResolved } from "../game/engine/GameEngine.js";
 import { TEAMS } from "../game/engine/constants.js";
+import { getPlayerStatuses, PLAYER_STATUS } from "../game/engine/PlayerStatusSystem.js";
 import {
   REVEAL_DESTINATIONS,
   canAccessNarratorHall,
@@ -43,12 +44,25 @@ function formatGameTimestamp(timestamp) {
   }
 }
 
+const STATUS_PILL_STYLE = {
+  [PLAYER_STATUS.INFECTED]: { bg: "rgba(224, 79, 75, 0.25)", border: "rgba(224, 79, 75, 0.7)", text: "#F08C89", icon: "🐺" },
+  [PLAYER_STATUS.TRANSFORMED]: { bg: "rgba(224, 79, 75, 0.25)", border: "rgba(224, 79, 75, 0.7)", text: "#F08C89", icon: "🐺" },
+  [PLAYER_STATUS.REVEALED_MAYOR]: { bg: "rgba(212, 175, 55, 0.25)", border: "rgba(212, 175, 55, 0.8)", text: "#FDE68A", icon: "👑" },
+  [PLAYER_STATUS.ELECTED_MAYOR]: { bg: "rgba(212, 175, 55, 0.2)", border: "rgba(212, 175, 55, 0.6)", text: "#FDE68A", icon: "👑" },
+  [PLAYER_STATUS.MAYOR]: { bg: "rgba(212, 175, 55, 0.12)", border: "rgba(212, 175, 55, 0.4)", text: "#E5C158", icon: "🪪" },
+  [PLAYER_STATUS.LOVER]: { bg: "rgba(244, 114, 182, 0.2)", border: "rgba(244, 114, 182, 0.6)", text: "#F472B6", icon: "❤️" },
+  [PLAYER_STATUS.ROLE_MODEL]: { bg: "rgba(16, 185, 129, 0.18)", border: "rgba(16, 185, 129, 0.55)", text: "#6EE7B7", icon: "🛡️" },
+  [PLAYER_STATUS.PROTECTED]: { bg: "rgba(56, 189, 248, 0.18)", border: "rgba(56, 189, 248, 0.55)", text: "#7DD3FC", icon: "🛡️" },
+  [PLAYER_STATUS.SILENCED]: { bg: "rgba(156, 163, 175, 0.2)", border: "rgba(156, 163, 175, 0.5)", text: "#D1D5DB", icon: "🤐" },
+  [PLAYER_STATUS.MARKED]: { bg: "rgba(245, 158, 11, 0.2)", border: "rgba(245, 158, 11, 0.6)", text: "#FCD34D", icon: "🪶" },
+};
+
 const PlayerRosterCard = memo(function PlayerRosterCard({
   assignment,
   index,
-  isLover,
-  isMayor,
-  isSilenced,
+  statuses = [],
+  roleTrackNote = null,
+  canRevealMayor = false,
   abilityValues,
   colors,
   t,
@@ -57,6 +71,7 @@ const PlayerRosterCard = memo(function PlayerRosterCard({
   type,
   onOpenPlayerReveal,
   onToggleAlive,
+  onRevealMayor,
   onAdjustAbility,
 }) {
   const originalRole = getRoleById(assignment.roleId);
@@ -79,6 +94,37 @@ const PlayerRosterCard = memo(function PlayerRosterCard({
   const handleToggleAlive = useCallback(() => {
     onToggleAlive(assignment.playerId, !assignment.alive);
   }, [onToggleAlive, assignment.playerId, assignment.alive]);
+
+  const handleRevealMayor = useCallback(() => {
+    if (onRevealMayor) onRevealMayor(assignment.playerId);
+  }, [onRevealMayor, assignment.playerId]);
+
+  const getStatusLabel = (status) => {
+    switch (status) {
+      case PLAYER_STATUS.INFECTED:
+        return t("badgeInfected").toUpperCase();
+      case PLAYER_STATUS.TRANSFORMED:
+        return (t("statusTransformed") || "Transformed").toUpperCase();
+      case PLAYER_STATUS.REVEALED_MAYOR:
+        return t("statusRevealedMayor") || "Revealed Mayor (3x)";
+      case PLAYER_STATUS.ELECTED_MAYOR:
+        return t("statusElectedMayor") || "Elected Mayor (2x)";
+      case PLAYER_STATUS.MAYOR:
+        return t("statusHiddenMayor") || "Hidden Mayor";
+      case PLAYER_STATUS.LOVER:
+        return t("statusLover");
+      case PLAYER_STATUS.ROLE_MODEL:
+        return t("statusRoleModel") || "Role Model";
+      case PLAYER_STATUS.PROTECTED:
+        return t("statusProtected") || "Protected";
+      case PLAYER_STATUS.SILENCED:
+        return t("silence");
+      case PLAYER_STATUS.MARKED:
+        return t("statusMarked") || "Marked (+2)";
+      default:
+        return status;
+    }
+  };
 
   let roleTitle = originalRole ? localize(originalRole.names).toUpperCase() : "";
   if (assignment.infected && secondaryRole) {
@@ -250,37 +296,23 @@ const PlayerRosterCard = memo(function PlayerRosterCard({
                 </Text>
               </View>
 
-              {assignment.infected && (
-                <View style={styles.infectedPill}>
-                  <Text style={styles.infectedPillText}>
-                    🐺 {t("badgeInfected").toUpperCase()}
-                  </Text>
-                </View>
-              )}
-
-              {isMayor && (
-                <View style={styles.mayorPill}>
-                  <Text style={styles.mayorPillText}>
-                    👑 {t("mayorBadge")}
-                  </Text>
-                </View>
-              )}
-
-              {isLover && (
-                <View style={styles.loverPill}>
-                  <Text style={styles.loverPillText}>
-                    ❤️ {t("statusLover")}
-                  </Text>
-                </View>
-              )}
-
-              {isSilenced && (
-                <View style={styles.silencedPill}>
-                  <Text style={styles.silencedPillText}>
-                    🤐 {t("silence")}
-                  </Text>
-                </View>
-              )}
+              {statuses.map((status) => {
+                const cfg = STATUS_PILL_STYLE[status];
+                if (!cfg) return null;
+                return (
+                  <View
+                    key={status}
+                    style={[
+                      styles.factionPill,
+                      { backgroundColor: cfg.bg, borderColor: cfg.border },
+                    ]}
+                  >
+                    <Text style={[styles.factionPillText, { color: cfg.text }]}>
+                      {cfg.icon} {getStatusLabel(status)}
+                    </Text>
+                  </View>
+                );
+              })}
             </View>
 
             <Text
@@ -340,14 +372,31 @@ const PlayerRosterCard = memo(function PlayerRosterCard({
               { alignItems: isRTL ? "flex-end" : "flex-start" },
             ]}
           >
-            <GameButton
-              label={assignment.alive ? t("markDead") : t("markAlive")}
-              icon={assignment.alive ? "skull" : "shield"}
-              onPress={handleToggleAlive}
-              variant={assignment.alive ? "crimson" : "gold"}
-              size="compact"
-              style={styles.actionButton}
-            />
+            <View style={[styles.actionButtonRow, { flexDirection: isRTL ? "row-reverse" : "row" }]}>
+              <GameButton
+                label={assignment.alive ? t("markDead") : t("markAlive")}
+                icon={assignment.alive ? "skull" : "shield"}
+                onPress={handleToggleAlive}
+                variant={assignment.alive ? "crimson" : "gold"}
+                size="compact"
+                style={styles.actionButton}
+              />
+              {canRevealMayor && onRevealMayor && (
+                <GameButton
+                  label={t("revealMayorAction") || "Reveal Mayor"}
+                  icon="crown"
+                  onPress={handleRevealMayor}
+                  variant="gold"
+                  size="compact"
+                  style={styles.actionButton}
+                />
+              )}
+            </View>
+            {roleTrackNote && (
+              <Text style={[type.caption, { color: colors.primary, marginTop: 4, textAlign: isRTL ? "right" : "left" }]}>
+                ◈ {roleTrackNote}
+              </Text>
+            )}
           </View>
         </View>
       </View>
@@ -403,6 +452,7 @@ export default function CompletionScreen({ navigation }) {
     gameState,
     initGameplay,
     engineStartNight,
+    engineRevealMayor,
     resumeGameSession,
     deleteGameSession,
     getRecentGameSessions,
@@ -521,6 +571,68 @@ export default function CompletionScreen({ navigation }) {
 
   const aliveAssignments = (assignments || []).filter((assignment) => assignment.alive);
   const deadAssignments = (assignments || []).filter((assignment) => !assignment.alive);
+
+  const getRoleTrackNote = useCallback(
+    (assignment) => {
+      if (!gameState) return null;
+      const byId = new Map((gameState.players || []).map((p) => [p.id, p]));
+      if (assignment.roleId === "cupid" && Array.isArray(gameState.lovers) && gameState.lovers.length === 2) {
+        const aName = byId.get(gameState.lovers[0])?.name || "";
+        const bName = byId.get(gameState.lovers[1])?.name || "";
+        return t("roleTrackLoversLinked", { a: aName, b: bName });
+      }
+      if (assignment.roleId === "doctor" && gameState.roleState?.doctor?.lastProtectedId) {
+        const targetName = byId.get(gameState.roleState.doctor.lastProtectedId)?.name;
+        return targetName ? t("roleTrackLastProtected", { name: targetName }) : null;
+      }
+      if (assignment.roleId === "threeFaced" && gameState.roleState?.threeFaced?.lastProtectedId) {
+        const targetName = byId.get(gameState.roleState.threeFaced.lastProtectedId)?.name;
+        return targetName ? t("roleTrackLastProtected", { name: targetName }) : null;
+      }
+      if (assignment.roleId === "fox" && gameState.roleState?.fox?.powerLost) {
+        return t("roleTrackFoxPowerLost");
+      }
+      if (assignment.roleId === "priest" && gameState.roleState?.priest?.holyWaterUsed) {
+        return t("roleTrackHolyWaterUsed");
+      }
+      if (assignment.roleId === "fatherWolf" && gameState.roleState?.fatherWolf?.infectionUsed) {
+        return t("roleTrackInfectionUsed");
+      }
+      return null;
+    },
+    [gameState, t],
+  );
+
+  const renderRosterCard = (assignment) => {
+    const originalIndex = assignments.indexOf(assignment);
+    const enginePlayer = gameState?.players?.find((p) => p.id === assignment.playerId);
+    const statuses = getPlayerStatuses(enginePlayer || assignment, gameState);
+    const canRevealMayor =
+      Boolean(gameState) &&
+      assignment.alive &&
+      (gameState.mayorOption || "elected") === "role" &&
+      statuses.includes(PLAYER_STATUS.MAYOR);
+    return (
+      <PlayerRosterCard
+        key={assignment.playerId}
+        assignment={assignment}
+        index={originalIndex}
+        statuses={statuses}
+        roleTrackNote={getRoleTrackNote(assignment)}
+        canRevealMayor={canRevealMayor}
+        abilityValues={abilityState?.[originalIndex]}
+        colors={colors}
+        t={t}
+        localize={localize}
+        isRTL={isRTL}
+        type={type}
+        onOpenPlayerReveal={handleOpenPlayerReveal}
+        onToggleAlive={handleTogglePlayerAlive}
+        onRevealMayor={engineRevealMayor}
+        onAdjustAbility={handleAdjustAbility}
+      />
+    );
+  };
 
   // Determine Night state for Narrator Hall primary action
   const nightStarted = Boolean(gameState && gameState.nightNumber > 0);
@@ -732,39 +844,7 @@ export default function CompletionScreen({ navigation }) {
           <View style={styles.sectionLine} />
         </View>
         {aliveAssignments.length > 0 ? (
-          aliveAssignments.map((assignment) => {
-            const originalIndex = assignments.indexOf(assignment);
-            const isLover = Boolean(
-              gameState?.lovers &&
-              gameState.lovers.includes(assignment.playerId)
-            );
-            const isMayor = Boolean(
-              gameState &&
-              (gameState.mayorId === assignment.playerId || gameState.mayorPlayerId === assignment.playerId)
-            );
-            const isSilenced = Boolean(
-              gameState?.silencedPlayerId === assignment.playerId
-            );
-            return (
-              <PlayerRosterCard
-                key={assignment.playerId}
-                assignment={assignment}
-                index={originalIndex}
-                isLover={isLover}
-                isMayor={isMayor}
-                isSilenced={isSilenced}
-                abilityValues={abilityState?.[originalIndex]}
-                colors={colors}
-                t={t}
-                localize={localize}
-                isRTL={isRTL}
-                type={type}
-                onOpenPlayerReveal={handleOpenPlayerReveal}
-                onToggleAlive={handleTogglePlayerAlive}
-                onAdjustAbility={handleAdjustAbility}
-              />
-            );
-          })
+          aliveAssignments.map(renderRosterCard)
         ) : (
           <Text style={[styles.emptySection, { color: colors.textSecondary }]}>
             {t("noLivingPlayers")}
@@ -793,39 +873,7 @@ export default function CompletionScreen({ navigation }) {
                 ]}
               />
             </View>
-            {deadAssignments.map((assignment) => {
-              const originalIndex = assignments.indexOf(assignment);
-              const isLover = Boolean(
-                gameState?.lovers &&
-                gameState.lovers.includes(assignment.playerId)
-              );
-              const isMayor = Boolean(
-                gameState &&
-                (gameState.mayorId === assignment.playerId || gameState.mayorPlayerId === assignment.playerId)
-              );
-              const isSilenced = Boolean(
-                gameState?.silencedPlayerId === assignment.playerId
-              );
-              return (
-                <PlayerRosterCard
-                  key={assignment.playerId}
-                  assignment={assignment}
-                  index={originalIndex}
-                  isLover={isLover}
-                  isMayor={isMayor}
-                  isSilenced={isSilenced}
-                  abilityValues={abilityState?.[originalIndex]}
-                  colors={colors}
-                  t={t}
-                  localize={localize}
-                  isRTL={isRTL}
-                  type={type}
-                  onOpenPlayerReveal={handleOpenPlayerReveal}
-                  onToggleAlive={handleTogglePlayerAlive}
-                  onAdjustAbility={handleAdjustAbility}
-                />
-              );
-            })}
+            {deadAssignments.map(renderRosterCard)}
           </>
         )}
         {/* Recent Games / Village Archives Section */}
@@ -1304,6 +1352,10 @@ const styles = StyleSheet.create({
   },
   playerActions: {
     marginTop: 4,
+  },
+  actionButtonRow: {
+    flexWrap: "wrap",
+    gap: spacing.xs,
   },
   actionButton: { minWidth: 124 },
   abilities: {

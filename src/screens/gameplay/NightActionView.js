@@ -23,6 +23,7 @@ import {
   isPlayerWolfTeam,
   getPendingWerewolfAttack,
 } from "../../game/engine/roleRegistry";
+import { isOption2MayorImmune } from "../../game/engine/PlayerStatusSystem";
 import GameButton from "../../components/GameButton";
 import GothicCard from "../../components/GothicCard";
 import RoleCard from "../../components/RoleCard";
@@ -872,14 +873,23 @@ export default function NightActionView({
               .filter((p) => (wolfActionChoice === "infect" ? !isPlayerWolfTeam(p) : true))
               .map((p) => {
                 const isWolf = isPlayerWolfTeam(p);
+                const isInfectImmune =
+                  wolfActionChoice === "infect" && isOption2MayorImmune(p, gameState);
                 return (
                   <SelectablePlayerRow
                     key={p.id}
                     id={p.id}
                     name={p.name}
-                    subtitle={isWolf ? `(${t("werewolf") || "Wolf"})` : ""}
+                    subtitle={
+                      isInfectImmune
+                        ? `(${t("mayorImmuneToInfection") || "Immune to Infection (Mayor)"})`
+                        : isWolf
+                          ? `(${t("werewolf") || "Wolf"})`
+                          : ""
+                    }
                     iconName={isWolf ? "wolf" : "villager"}
                     selected={selectedTargetId === p.id}
+                    disabled={isInfectImmune}
                     badgeText={wolfActionChoice === "infect" ? t("infect") || "INFECT" : t("target") || "TARGET"}
                     badgeIcon="skull"
                     variant="crimson"

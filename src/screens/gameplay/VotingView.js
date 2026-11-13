@@ -22,14 +22,21 @@ import {
 import GameButton from "../../components/GameButton";
 import GothicCard from "../../components/GothicCard";
 import GothicIcon from "../../components/GothicIcon";
+import { getPublicStatusesForPlayer, PLAYER_STATUS } from "../../game/engine/PlayerStatusSystem";
 
-export default function VotingView({ gameState, onSubmitVote, onResolveVoting }) {
+export default function VotingView({ gameState, onSubmitVote, onResolveVoting, onRevealMayor = null }) {
   const { colors } = useTheme();
   const { t, isRTL } = useI18n();
   const type = getTypography(isRTL);
 
   const livingPlayers = gameState.players.filter((p) => p.alive);
   const votes = gameState.votes || {};
+  const canRevealOption2Mayor = Boolean(
+    onRevealMayor &&
+      (gameState?.mayorOption || "elected") === "role" &&
+      !gameState?.revealedMayorId &&
+      livingPlayers.some((p) => p.roleId === "mayor"),
+  );
 
   const [activeVoter, setActiveVoter] = useState(null);
 
@@ -87,6 +94,16 @@ export default function VotingView({ gameState, onSubmitVote, onResolveVoting })
         </Text>
       </GothicCard>
 
+      {canRevealOption2Mayor && (
+        <GameButton
+          label={t("revealMayorAction") || "Reveal Mayor (3 Votes)"}
+          icon="crown"
+          onPress={() => onRevealMayor()}
+          variant="gold"
+          size="regular"
+        />
+      )}
+
       {/* Voters List */}
       <View style={styles.section}>
         <Text
@@ -108,6 +125,9 @@ export default function VotingView({ gameState, onSubmitVote, onResolveVoting })
               (p) => p.id === currentTargetId,
             );
             const weight = getPlayerVoteWeight(player.id, gameState);
+            const publicStatuses = getPublicStatusesForPlayer(player, gameState);
+            const isSilenced = publicStatuses.includes(PLAYER_STATUS.SILENCED);
+            const isMarked = publicStatuses.includes(PLAYER_STATUS.MARKED);
 
             return (
               <Pressable
@@ -142,7 +162,17 @@ export default function VotingView({ gameState, onSubmitVote, onResolveVoting })
                     {player.name}{" "}
                     {weight > 1 && (
                       <Text style={{ color: colors.primary, fontSize: 13, fontWeight: "800" }}>
-                        (Mayor • 2 votes)
+                        ({t("mayorBadge") || "Mayor"} • {t("mayorVoteWeightLabel", { count: weight }) || `${weight} votes`})
+                      </Text>
+                    )}
+                    {isSilenced && (
+                      <Text style={{ color: colors.danger, fontSize: 12, fontWeight: "800" }}>
+                        {" "}• {t("silence") || "Silenced"}
+                      </Text>
+                    )}
+                    {isMarked && (
+                      <Text style={{ color: "#F59E0B", fontSize: 12, fontWeight: "800" }}>
+                        {" "}• {t("statusMarked") || "Marked (+2)"}
                       </Text>
                     )}
                   </Text>

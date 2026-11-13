@@ -56,6 +56,7 @@ export default function GameplayScreen({ navigation }) {
     engineSubmitMayorVote,
     engineSubmitPassPlayMayorVote,
     engineResolveMayorElection,
+    engineRevealMayor,
     engineProceedFromMayorElection,
     draftSelections,
     updateDraftSelection,
@@ -272,6 +273,7 @@ export default function GameplayScreen({ navigation }) {
             gameState={gameState}
             onProceedToDiscussion={() => {
               if (
+                (gameState.mayorOption || "elected") !== "role" &&
                 (gameState.nightNumber === 1 || gameState.dayNumber === 1) &&
                 !gameState.mayorPlayerId
               ) {
@@ -305,6 +307,7 @@ export default function GameplayScreen({ navigation }) {
           <DiscussionView
             gameState={gameState}
             onProceedToVoting={engineProceedToVoting}
+            onRevealMayor={engineRevealMayor}
           />
         )}
 
@@ -320,6 +323,7 @@ export default function GameplayScreen({ navigation }) {
               gameState={gameState}
               onSubmitVote={engineSubmitVote}
               onResolveVoting={engineResolveVoting}
+              onRevealMayor={engineRevealMayor}
             />
           )
         )}

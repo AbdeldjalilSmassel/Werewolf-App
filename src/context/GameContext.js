@@ -40,10 +40,12 @@ import {
   submitMayorVote,
   submitPassPlayMayorVote,
   resolveMayorElection,
+  revealMayor,
   proceedFromMayorElection,
   getRoleRemainingAbilities,
   adjustRoleStateAbility,
 } from "../game/engine/GameEngine.js";
+import { migrateSnapshotStatuses, syncGamePlayerStatuses } from "../game/engine/PlayerStatusSystem.js";
 import { GAME_MODES, GAME_PHASES, TEAMS } from "../game/engine/constants.js";
 import { getPlayerTeam } from "../game/engine/roleRegistry.js";
 import { checkWinCondition } from "../game/engine/WinCondition.js";
@@ -232,8 +234,9 @@ export function GameProvider({ children }) {
     gameState,
   ]);
 
-  const resumeGameSession = useCallback((savedSession) => {
-    if (!savedSession || !savedSession.id) return false;
+  const resumeGameSession = useCallback((rawSession) => {
+    if (!rawSession || !rawSession.id) return false;
+    const savedSession = migrateSnapshotStatuses(rawSession);
     setSessionId(savedSession.id);
     if (savedSession.setup) {
       setSetup({
@@ -273,8 +276,15 @@ export function GameProvider({ children }) {
         : true,
     );
     if (savedSession.gameState) {
-      const normalizedGameState = {
+      const normalizedGameState = syncGamePlayerStatuses({
         ...savedSession.gameState,
+        mayorOption:
+          savedSession.gameState.mayorOption ||
+          savedSession.setup?.mayorOption ||
+          MAYOR_OPTIONS.ELECTED,
+        settings: normalizeGameSettings(
+          savedSession.gameState.settings || savedSession.setup?.settings,
+        ),
         players: (savedSession.gameState.players || []).map((p) => {
           const infected = Boolean(p.infected || p.secondaryRoleId === "werewolf");
           return {
@@ -289,7 +299,7 @@ export function GameProvider({ children }) {
             deathRound: p.deathRound || null,
           };
         }),
-      };
+      });
       setGameState(normalizedGameState);
     } else {
       setGameState(null);
@@ -320,6 +330,8 @@ export function GameProvider({ children }) {
           team: p.team || a.team,
           secondaryRoleId: p.secondaryRoleId || (p.infected ? "werewolf" : null),
           roles: p.roles || (p.infected ? [a.roleId, "werewolf"] : [a.roleId]),
+          transformed: Boolean(p.transformed),
+          statuses: p.statuses || a.statuses || [],
           deathReason: p.deathReason || null,
           deathPhase: p.deathPhase || null,
           deathRound: p.deathRound || null,
@@ -531,6 +543,16 @@ export function GameProvider({ children }) {
 
   const engineProceedFromMayorElection = useCallback(() => {
     setGameState((prev) => (prev ? proceedFromMayorElection(prev) : prev));
+  }, []);
+
+  const engineRevealMayor = useCallback((targetPlayerId = null) => {
+    let result = { success: false, error: "No active game" };
+    setGameState((prev) => {
+      if (!prev) return prev;
+      result = revealMayor(prev, targetPlayerId);
+      return result.state;
+    });
+    return result;
   }, []);
 
   const applyPreset = useCallback((presetId) => {
@@ -895,23 +917,23 @@ export function GameProvider({ children }) {
       };
       const win = checkWinCondition(next);
       if (win.ended) {
-        return {
+        return syncGamePlayerStatuses({
           ...next,
           phase: GAME_PHASES.GAME_OVER,
           gameOver: true,
           winner: win.winner,
           winReason: win.reason,
-        };
+        });
       } else if (prev.gameOver) {
-        return {
+        return syncGamePlayerStatuses({
           ...next,
           phase: prev.nightNumber > 0 ? GAME_PHASES.DAYBREAK : GAME_PHASES.SETUP,
           gameOver: false,
           winner: null,
           winReason: null,
-        };
+        });
       }
-      return next;
+      return syncGamePlayerStatuses(next);
     });
   }, []);
 
@@ -997,6 +1019,7 @@ export function GameProvider({ children }) {
       engineSubmitMayorVote,
       engineSubmitPassPlayMayorVote,
       engineResolveMayorElection,
+      engineRevealMayor,
       engineProceedFromMayorElection,
       startDistribution,
       startManualDistribution,
@@ -1053,6 +1076,7 @@ export function GameProvider({ children }) {
       engineSubmitMayorVote,
       engineSubmitPassPlayMayorVote,
       engineResolveMayorElection,
+      engineRevealMayor,
       engineProceedFromMayorElection,
       currentPlayerIndex,
       currentAssignment,
