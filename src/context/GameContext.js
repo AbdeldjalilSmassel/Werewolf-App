@@ -41,6 +41,8 @@ import {
   submitPassPlayMayorVote,
   resolveMayorElection,
   proceedFromMayorElection,
+  getRoleRemainingAbilities,
+  adjustRoleStateAbility,
 } from "../game/engine/GameEngine.js";
 import { GAME_MODES, GAME_PHASES, TEAMS } from "../game/engine/constants.js";
 import { getPlayerTeam } from "../game/engine/roleRegistry.js";
@@ -104,9 +106,10 @@ function createAbilityState(roleId, setup) {
   const role = getRoleById(roleId);
   return (role?.abilities || []).reduce((state, ability) => {
     if (!ability.limited) return state;
-    const remaining = ability.setupKey
-      ? setup[ability.setupKey]
+    const setupVal = ability.setupKey
+      ? setup?.[ability.setupKey] ?? setup?.settings?.[ability.setupKey]
       : ability.maxUses;
+    const remaining = setupVal !== undefined ? setupVal : ability.maxUses;
     state[ability.id] = Math.max(0, Number(remaining) || 0);
     return state;
   }, {});
@@ -187,11 +190,21 @@ export function GameProvider({ children }) {
     setSessionId((existing) => existing || generateSessionId());
   }, []);
 
+  const resolvedAbilityState = useMemo(() => {
+    if (!assignments) return abilityState;
+    if (!gameState?.roleState) return abilityState;
+    return assignments.map((a, idx) => {
+      const engineAbilities = getRoleRemainingAbilities(gameState, a.roleId);
+      const base = abilityState?.[idx] || createAbilityState(a.roleId, setup);
+      return engineAbilities ? { ...base, ...engineAbilities } : base;
+    });
+  }, [assignments, abilityState, gameState, setup]);
+
   // Automatically persist game state changes when an active session exists
   useEffect(() => {
     if (!assignments || !sessionId) return;
     const isGameOver = Boolean(
-      gameState?.gameOver || gameState?.phase === "game-over",
+      gameState?.gameOver || gameState?.phase === GAME_PHASES.GAME_OVER,
     );
     const status = isGameOver ? "completed" : "in_progress";
 
@@ -200,7 +213,7 @@ export function GameProvider({ children }) {
       status,
       setup,
       assignments,
-      abilityState,
+      abilityState: resolvedAbilityState,
       secretWord,
       currentPlayerIndex,
       narratorHandoffConfirmed,
@@ -212,7 +225,7 @@ export function GameProvider({ children }) {
     sessionId,
     setup,
     assignments,
-    abilityState,
+    resolvedAbilityState,
     secretWord,
     currentPlayerIndex,
     narratorHandoffConfirmed,
@@ -315,16 +328,41 @@ export function GameProvider({ children }) {
     });
   }, []);
 
+  const buildEffectiveSetupForEngine = useCallback(() => {
+    if (!assignments || !abilityState) return setup;
+    const overrides = {};
+    assignments.forEach((a, idx) => {
+      const ab = abilityState[idx];
+      if (!ab) return;
+      if (a.roleId === "witch") {
+        if (typeof ab.witchHeal === "number") overrides.witchHealingPotions = ab.witchHeal;
+        if (typeof ab.witchPoison === "number") overrides.witchPoisonPotions = ab.witchPoison;
+      } else if (a.roleId === "threeFaced") {
+        if (typeof ab.threeFacedHeal === "number") overrides.threeFacedHealingPotions = ab.threeFacedHeal;
+        if (typeof ab.threeFacedPoison === "number") overrides.threeFacedPoisonPotions = ab.threeFacedPoison;
+      }
+    });
+    return { ...setup, ...overrides };
+  }, [assignments, abilityState, setup]);
+
   const initGameplay = useCallback(() => {
     if (!assignments) return null;
-    const initial = createInitialGameState({ assignments, setup });
+    const initial = createInitialGameState({
+      assignments,
+      setup: buildEffectiveSetupForEngine(),
+    });
     setGameState(initial);
     return initial;
-  }, [assignments, setup]);
+  }, [assignments, buildEffectiveSetupForEngine]);
 
   const engineStartNight = useCallback(() => {
     setGameState((prev) => {
-      const current = prev || createInitialGameState({ assignments, setup });
+      const current =
+        prev ||
+        createInitialGameState({
+          assignments,
+          setup: buildEffectiveSetupForEngine(),
+        });
       if (
         (current.phase === GAME_PHASES.NIGHT_INTRO || current.phase === GAME_PHASES.NIGHT_ACTION) &&
         !current.nightResolved &&
@@ -336,7 +374,7 @@ export function GameProvider({ children }) {
       syncAssignmentsFromGameState(next);
       return next;
     });
-  }, [assignments, setup, syncAssignmentsFromGameState]);
+  }, [assignments, buildEffectiveSetupForEngine, syncAssignmentsFromGameState]);
 
   const engineProceedFromNightIntro = useCallback(() => {
     setGameState((prev) => (prev ? proceedFromNightIntro(prev) : prev));
@@ -754,7 +792,6 @@ export function GameProvider({ children }) {
       );
       setCurrentPlayerIndex(0);
       setNarratorHandoffConfirmed(false);
-    setNarratorHandoffConfirmed(false);
     },
     [setup],
   );
@@ -771,8 +808,14 @@ export function GameProvider({ children }) {
         };
         return next;
       });
+      const roleId = assignments?.[assignmentIndex]?.roleId;
+      if (roleId) {
+        setGameState((prev) =>
+          prev ? adjustRoleStateAbility(prev, roleId, abilityId, delta) : prev,
+        );
+      }
     },
-    [],
+    [assignments],
   );
 
   const setSecretWord = useCallback((value) => setSecretWordState(value), []);
@@ -933,7 +976,7 @@ export function GameProvider({ children }) {
       clearManualRoles,
       fillRemainingManualRolesWithVillager,
       assignments,
-      abilityState,
+      abilityState: resolvedAbilityState,
       secretWord,
       gameState,
       initGameplay,
@@ -989,7 +1032,7 @@ export function GameProvider({ children }) {
     [
       setup,
       assignments,
-      abilityState,
+      resolvedAbilityState,
       secretWord,
       gameState,
       initGameplay,
