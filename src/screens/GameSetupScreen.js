@@ -25,7 +25,7 @@ import {
   CATEGORY_ORDER,
   CONFIGURABLE_ROLES,
   FALLBACK_ROLE,
-  MAYOR_ROLE,
+  getMaxQuantityForRole,
   getRolesByCategory,
 } from "../data/roles";
 import {
@@ -66,6 +66,8 @@ function errorKeyFor(code) {
       return "errorMayorRoleRequired";
     case "MAYOR_ROLE_DISALLOWED":
       return "errorMayorRoleDisallowed";
+    case "MAYOR_MAX_EXCEEDED":
+      return "errorMayorMaxExceeded";
     default:
       return code;
   }
@@ -158,6 +160,8 @@ export default function GameSetupScreen({ navigation }) {
 
   const [infoRole, setInfoRole] = useState(null);
   const [leaveVisible, setLeaveVisible] = useState(false);
+  const [mayorNotice, setMayorNotice] = useState(null);
+  const [mayorLockDialogVisible, setMayorLockDialogVisible] = useState(false);
   const [customModalVisible, setCustomModalVisible] = useState(false);
   const [editingPreset, setEditingPreset] = useState(null);
   const [presetToDelete, setPresetToDelete] = useState(null);
@@ -225,8 +229,8 @@ export default function GameSetupScreen({ navigation }) {
 
     const mayorQuantity = Math.max(0, Math.floor((setup.roleQuantities && setup.roleQuantities.mayor) || 0));
     if (setup.mayorOption === MAYOR_OPTIONS.ROLE) {
-      if (mayorQuantity !== 1) {
-        errors.push({ code: "MAYOR_ROLE_REQUIRED" });
+      if (mayorQuantity > 1) {
+        errors.push({ code: "MAYOR_MAX_EXCEEDED" });
       }
     } else {
       if (mayorQuantity > 0) {
@@ -280,6 +284,50 @@ export default function GameSetupScreen({ navigation }) {
       }
     },
     [adjustRoleQuantity],
+  );
+
+  const handleSelectMayorOption = useCallback(
+    (option) => {
+      const hadMayor =
+        setup.mayorOption === MAYOR_OPTIONS.ROLE &&
+        ((Number(setup.roleQuantities?.mayor) || 0) > 0 ||
+          (Array.isArray(setup.manualRoleIds) && setup.manualRoleIds.includes("mayor")));
+
+      if (option === MAYOR_OPTIONS.ELECTED && hadMayor) {
+        setMayorNotice({
+          scope: "mayorSwitch",
+          message: t("mayorRemovedOnSwitchNotice"),
+        });
+      } else {
+        setMayorNotice(null);
+      }
+      setMayorOption(option);
+    },
+    [setup.mayorOption, setup.roleQuantities, setup.manualRoleIds, setMayorOption, t],
+  );
+
+  const handleSelectPreset = useCallback(
+    (presetId) => {
+      const preset =
+        presetId && presetId !== "custom"
+          ? getPresetById(presetId, customPresets)
+          : null;
+      const dropsMayor =
+        Boolean(preset) &&
+        setup.mayorOption !== MAYOR_OPTIONS.ROLE &&
+        (Number(preset?.roleQuantities?.mayor) || 0) > 0;
+
+      if (dropsMayor) {
+        setMayorNotice({
+          scope: "preset",
+          message: t("mayorDroppedFromPresetNotice"),
+        });
+      } else {
+        setMayorNotice(null);
+      }
+      applyPreset(presetId);
+    },
+    [applyPreset, customPresets, setup.mayorOption, t],
   );
 
   const handleNext = useCallback(() => {
@@ -537,24 +585,27 @@ export default function GameSetupScreen({ navigation }) {
           <View style={styles.modeContainer}>
             {renderSelectCard({
               active: setup.mayorOption === MAYOR_OPTIONS.ELECTED,
-              onPress: () => setMayorOption(MAYOR_OPTIONS.ELECTED),
+              onPress: () => handleSelectMayorOption(MAYOR_OPTIONS.ELECTED),
               icon: "scroll",
               title: t("mayorOptionElected"),
               description: t("mayorOptionElectedDesc"),
             })}
             {renderSelectCard({
               active: isMayorRoleActive,
-              onPress: () => setMayorOption(MAYOR_OPTIONS.ROLE),
+              onPress: () => handleSelectMayorOption(MAYOR_OPTIONS.ROLE),
               icon: "crown",
               title: t("mayorOptionRole"),
               description: t("mayorOptionRoleDesc"),
             })}
           </View>
-          {isMayorRoleActive && (
-            <ParchmentBanner
-              title={`👑 ${t("mayorLockedNotice")}`}
-              subtitle={t("mayorLockedExplanation")}
-            />
+          {mayorNotice?.scope === "mayorSwitch" && (
+            <Pressable onPress={() => setMayorNotice(null)} accessibilityRole="button">
+              <ParchmentBanner
+                accent="crimson"
+                title={`🎖️ ${mayorNotice.message}`}
+                subtitle={t("close")}
+              />
+            </Pressable>
           )}
 
           {/* 4. Game Presets */}
@@ -589,7 +640,7 @@ export default function GameSetupScreen({ navigation }) {
             ]}
           >
             <Pressable
-              onPress={() => applyPreset("custom")}
+              onPress={() => handleSelectPreset("custom")}
               style={[
                 styles.presetCard,
                 {
@@ -629,7 +680,7 @@ export default function GameSetupScreen({ navigation }) {
               return (
                 <Pressable
                   key={preset.id}
-                  onPress={() => applyPreset(preset.id)}
+                  onPress={() => handleSelectPreset(preset.id)}
                   style={[
                     styles.presetCard,
                     {
@@ -674,7 +725,7 @@ export default function GameSetupScreen({ navigation }) {
                   ]}
                 >
                   <Pressable
-                    onPress={() => applyPreset(preset.id)}
+                    onPress={() => handleSelectPreset(preset.id)}
                     style={styles.customPresetTouch}
                   >
                     <Text
@@ -726,6 +777,16 @@ export default function GameSetupScreen({ navigation }) {
             })}
           </View>
 
+          {mayorNotice?.scope === "preset" && (
+            <Pressable onPress={() => setMayorNotice(null)} accessibilityRole="button">
+              <ParchmentBanner
+                accent="crimson"
+                title={`🎖️ ${mayorNotice.message}`}
+                subtitle={t("close")}
+              />
+            </Pressable>
+          )}
+
           {activePreset && (
             <ParchmentBanner
               title={
@@ -742,7 +803,7 @@ export default function GameSetupScreen({ navigation }) {
             const rolesInCategory = getRolesByCategory(category).filter((role) =>
               CONFIGURABLE_ROLES.includes(role),
             );
-            if (rolesInCategory.length === 0 && (category !== "village" || !isMayorRoleActive)) {
+            if (rolesInCategory.length === 0) {
               return null;
             }
             const isWolfCat = category === "werewolf";
@@ -760,32 +821,31 @@ export default function GameSetupScreen({ navigation }) {
                     { flexDirection: isRTL ? "row-reverse" : "row" },
                   ]}
                 >
-                  {/* If Mayor Option 2 is chosen, show locked Mayor role in Village category */}
-                  {category === "village" && isMayorRoleActive && (
-                    <RoleQuantityRow
-                      key={MAYOR_ROLE.id}
-                      role={MAYOR_ROLE}
-                      cardWidth={cardColumnWidth}
-                      quantity={1}
-                      locked={true}
-                      incrementDisabled={true}
-                      onInfoPress={setInfoRole}
-                    />
-                  )}
-                  {rolesInCategory.map((role) => (
-                    <RoleQuantityRow
-                      key={role.id}
-                      role={role}
-                      cardWidth={cardColumnWidth}
-                      quantity={setup.roleQuantities[role.id] || 0}
-                      onIncrementRole={handleIncrementRole}
-                      onDecrementRole={handleDecrementRole}
-                      incrementDisabled={
-                        validation.assigned >= setup.playerCount
-                      }
-                      onInfoPress={setInfoRole}
-                    />
-                  ))}
+                  {rolesInCategory.map((role) => {
+                    const isMayorLocked = role.id === "mayor" && !isMayorRoleActive;
+                    const maxForRole = getMaxQuantityForRole(role);
+                    const qty = isMayorLocked ? 0 : setup.roleQuantities[role.id] || 0;
+                    return (
+                      <RoleQuantityRow
+                        key={role.id}
+                        role={role}
+                        cardWidth={cardColumnWidth}
+                        quantity={qty}
+                        locked={isMayorLocked}
+                        lockedWarning={isMayorLocked ? t("mayorOption1LockedWarning") : null}
+                        onLockedPress={isMayorLocked ? () => setMayorLockDialogVisible(true) : undefined}
+                        maxQuantity={maxForRole}
+                        onIncrementRole={handleIncrementRole}
+                        onDecrementRole={handleDecrementRole}
+                        incrementDisabled={
+                          isMayorLocked ||
+                          validation.assigned >= setup.playerCount ||
+                          qty >= maxForRole
+                        }
+                        onInfoPress={setInfoRole}
+                      />
+                    );
+                  })}
                   {category === "village" && FALLBACK_ROLE && (
                     <RoleQuantityRow
                       key={FALLBACK_ROLE.id}
@@ -988,6 +1048,16 @@ export default function GameSetupScreen({ navigation }) {
         onCancel={() => setLeaveVisible(false)}
       />
 
+      <ConfirmDialog
+        visible={mayorLockDialogVisible}
+        title={t("mayorOption1LockedTitle")}
+        body={t("mayorOption1LockedWarning")}
+        confirmLabel={t("close")}
+        destructive={false}
+        onConfirm={() => setMayorLockDialogVisible(false)}
+        onCancel={() => setMayorLockDialogVisible(false)}
+      />
+
       {customModalVisible && (
         <CustomPresetModal
           visible={customModalVisible}
@@ -997,7 +1067,7 @@ export default function GameSetupScreen({ navigation }) {
             const saved = await saveCustomPreset(presetData);
             setCustomModalVisible(false);
             setEditingPreset(null);
-            applyPreset(saved.id);
+            handleSelectPreset(saved.id);
           }}
           onClose={() => {
             setCustomModalVisible(false);
