@@ -16,6 +16,7 @@ import "./test-card-interaction-repair.mjs";
 import "./test-eas-production-apk.mjs";
 import "./test-split-setup-flow.mjs";
 import "./test-guides.mjs";
+import "./test-narrator-improvements.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
