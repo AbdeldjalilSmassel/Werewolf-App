@@ -444,6 +444,11 @@ export function submitNightAction(state, payload = {}) {
           protected: true,
           isAlive: true,
         };
+        nextState = addStatus(nextState, payload.targetId, {
+          type: PLAYER_STATUS.PROTECTED,
+          sourceRole: "doctor",
+          sourcePlayerId: currentAction?.playerIds?.[0] || null,
+        });
         break;
       }
 
@@ -685,6 +690,11 @@ export function submitNightAction(state, payload = {}) {
             protected: true,
             isAlive: true,
           };
+          nextState = addStatus(nextState, payload.targetId, {
+            type: PLAYER_STATUS.PROTECTED,
+            sourceRole: "threeFaced",
+            sourcePlayerId: currentAction?.playerIds?.[0] || null,
+          });
         } else if (cycleIndex === 1 && payload.targetId) {
           // Seer
           const targetPlayer = nextState.players.find((p) => p.id === payload.targetId);
@@ -801,6 +811,8 @@ export function resolveNight(state) {
     nightResolved: true,
     nightCompleted: true,
   };
+
+  nextState = expireStatuses(nextState, STATUS_EXPIRATION.NIGHT_TO_DAY);
 
   if (nextState.pendingDeathTriggers.length > 0) {
     const nextTriggers = [...nextState.pendingDeathTriggers];
@@ -1509,6 +1521,11 @@ export function submitPassPlayNightAction(state, playerId, payload = {}, options
       protected: true,
       isAlive: true,
     };
+    nextState = addStatus(nextState, payload.targetId, {
+      type: PLAYER_STATUS.PROTECTED,
+      sourceRole: "doctor",
+      sourcePlayerId: playerId,
+    });
   } else if (player.roleId === "seer" && payload.targetId) {
     if (nextState.pendingNightActions.seerTarget !== payload.targetId) {
       const targetPlayer = nextState.players.find((p) => p.id === payload.targetId);
@@ -1662,6 +1679,11 @@ export function submitPassPlayNightAction(state, playerId, payload = {}, options
         protected: true,
         isAlive: true,
       };
+      nextState = addStatus(nextState, payload.targetId, {
+        type: PLAYER_STATUS.PROTECTED,
+        sourceRole: "threeFaced",
+        sourcePlayerId: playerId,
+      });
     } else if (cycleIndex === 1 && payload.targetId) {
       // Seer
       const targetPlayer = nextState.players.find((p) => p.id === payload.targetId);

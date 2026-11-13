@@ -270,7 +270,8 @@ export function getPendingWerewolfAttack(gameState) {
   const isProtected = Boolean(
     pending.doctorTarget === wolfTargetId ||
     pending.doctorProtections?.some((p) => p.targetId === wolfTargetId) ||
-    pending.playerNightStatus?.[wolfTargetId]?.protected,
+    pending.playerNightStatus?.[wolfTargetId]?.protected ||
+    hasStatus(victim, PLAYER_STATUS.PROTECTED, gameState),
   );
   const isInfected = Boolean(
     pending.fatherWolfChoice === "infect" &&
