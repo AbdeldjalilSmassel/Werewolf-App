@@ -491,9 +491,21 @@ export default {
   mayorOptionElected: "Option 1 : Maire Élu",
   mayorOptionElectedDesc: "Aucune carte Maire distribuée. Le village élit un Maire au vote démocratique le Jour 1.",
   mayorOptionRole: "Option 2 : Carte de Rôle Maire",
-  mayorOptionRoleDesc: "Le Maire est une carte distribuée verrouillée à 1 exemplaire. Compte dans le total des rôles.",
+  mayorOptionRoleDesc: "Le Maire est une carte de rôle (max 1) sélectionnable lors de la configuration.",
   mayorLockedNotice: "Verrouillé : Le rôle de Maire est obligatoire lorsque l'Option 2 est active.",
   mayorLockedExplanation: "Obligatoire lorsque l'Option 2 du Maire est choisie. Compte dans le total des rôles.",
+  mayorOption1LockedTitle: "Rôle Maire Verrouillé",
+  mayorOption1LockedWarning:
+    "Le rôle de Maire est uniquement disponible lorsque l'option est réglée sur « Carte de Rôle Maire ». Avec « Maire Élu », le Village élit son Maire le Jour 1.",
+  mayorRemovedOnSwitchNotice:
+    "Le rôle de Maire a été retiré car l'option du Maire est passée à « Maire Élu ».",
+  mayorDroppedFromPresetNotice:
+    "Le rôle de Maire dans « {preset} » a été retiré car l'option du Maire est sur « Maire Élu ».",
+  errorMayorRoleRequired: "Le rôle de Maire nécessite 1 exemplaire.",
+  errorMayorRoleDisallowed:
+    "Le rôle de Maire ne peut pas être utilisé lorsque l'option est sur « Maire Élu ».",
+  errorMayorMaxExceeded: "Un seul Maire maximum est autorisé par partie.",
+  roleMaxOne: "Max 1",
   roleLocked: "Verrouillé",
 
   // Player Setup Screen

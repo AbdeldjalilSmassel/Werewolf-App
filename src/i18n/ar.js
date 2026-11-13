@@ -497,9 +497,30 @@ export default {
   mayorOptionElected: "الخيار 1: عمدة منتخب",
   mayorOptionElectedDesc: "لا تُوزع بطاقة عمدة. تنتخب القرية عمدة بالتصويت الديمقراطي في اليوم الأول.",
   mayorOptionRole: "الخيار 2: بطاقة دور العمدة",
-  mayorOptionRoleDesc: "العمدة هو بطاقة دور موزعة مقفلة بالعدد 1. تُحسب ضمن إجمالي الأدوار.",
+  // needs native review
+  mayorOptionRoleDesc: "بطاقة دور العمدة (الحد الأقصى 1) متاحة للاختيار في إعداد الأدوار.",
   mayorLockedNotice: "مقفل: دور العمدة إلزامي عند تفعيل الخيار 2.",
   mayorLockedExplanation: "إلزامي عند اختيار دور العمدة (الخيار 2). يُحسب ضمن إجمالي الأدوار.",
+  // needs native review
+  mayorOption1LockedTitle: "دور العمدة مقفل",
+  // needs native review
+  mayorOption1LockedWarning:
+    "دور العمدة متاح فقط عندما يكون خيار العمدة على «بطاقة دور العمدة». مع خيار «عمدة منتخب»، يختار أهل القرية عمدتهم في اليوم الأول.",
+  // needs native review
+  mayorRemovedOnSwitchNotice:
+    "تمت إزالة دور العمدة لأن خيار العمدة تغيّر إلى «عمدة منتخب».",
+  // needs native review
+  mayorDroppedFromPresetNotice:
+    "تمت إزالة دور العمدة من «{preset}» لأن خيار العمدة مضبوط على «عمدة منتخب».",
+  // needs native review
+  errorMayorRoleRequired: "يتطلب دور العمدة نسخة واحدة.",
+  // needs native review
+  errorMayorRoleDisallowed:
+    "لا يمكن تضمين دور العمدة عندما يكون خيار العمدة مضبوطًا على «عمدة منتخب».",
+  // needs native review
+  errorMayorMaxExceeded: "يُسمح بعمدة واحد فقط كحد أقصى في كل لعبة.",
+  // needs native review
+  roleMaxOne: "الحد الأقصى 1",
   roleLocked: "مقفل",
 
   // Player Setup Screen

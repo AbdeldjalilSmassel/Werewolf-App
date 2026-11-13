@@ -505,9 +505,21 @@ export default {
   mayorOptionElected: "Option 1: Elected Mayor",
   mayorOptionElectedDesc: "No Mayor role dealt. The village elects a Mayor by democratic vote during Day 1.",
   mayorOptionRole: "Option 2: Mayor Role",
-  mayorOptionRoleDesc: "Mayor is a dealt role card locked at quantity 1. Counts toward total roles.",
+  mayorOptionRoleDesc: "Mayor is a dealt role card (max 1) available for selection in setup.",
   mayorLockedNotice: "Locked: Mayor role is required when Option 2 is active.",
   mayorLockedExplanation: "Required when Mayor Option 2 is chosen. Counts toward total roles.",
+  mayorOption1LockedTitle: "Mayor Role Locked",
+  mayorOption1LockedWarning:
+    "The Mayor role is only available when the Mayor option is set to 'Mayor role'. With 'Elected', the Village chooses its Mayor on Day 1.",
+  mayorRemovedOnSwitchNotice:
+    "The Mayor role was removed because the Mayor option was switched to 'Elected'.",
+  mayorDroppedFromPresetNotice:
+    "The Mayor role in \"{preset}\" was removed because the Mayor option is set to 'Elected'.",
+  errorMayorRoleRequired: "Mayor role requires 1 copy.",
+  errorMayorRoleDisallowed:
+    "The Mayor role cannot be used when the Mayor option is set to 'Elected'.",
+  errorMayorMaxExceeded: "Only 1 Mayor is allowed per game.",
+  roleMaxOne: "Max 1",
   roleLocked: "Locked",
 
   // Player Setup Screen
