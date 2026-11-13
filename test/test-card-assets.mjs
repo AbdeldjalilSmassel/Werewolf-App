@@ -194,3 +194,33 @@ test("ROLE CARD: Flip animation and artwork sizing verify JS driver, outer press
     "loreBackOuter must specify width: '100%' and height: '100%'"
   );
 });
+
+test("ROLE CARD: obsolete 'i' flip-hint icon removed while flippable detail cards and picker info buttons remain intact", () => {
+  const roleCardSource = fs.readFileSync(path.resolve("src/components/RoleCard.js"), "utf8");
+  const setupSource = fs.readFileSync(path.resolve("src/screens/GameSetupScreen.js"), "utf8");
+  const confirmSource = fs.readFileSync(path.resolve("src/screens/DistributionConfirmationScreen.js"), "utf8");
+  const rowSource = fs.readFileSync(path.resolve("src/components/RoleQuantityRow.js"), "utf8");
+  const setupPlayersSource = fs.readFileSync(path.resolve("src/screens/GameSetupPlayersScreen.js"), "utf8");
+  const manualSource = fs.readFileSync(path.resolve("src/screens/ManualRoleAssignmentScreen.js"), "utf8");
+
+  // 1. Flippable RoleCard no longer renders the redundant "i" badge
+  assert.doesNotMatch(roleCardSource, /flipHintPill/);
+  assert.doesNotMatch(roleCardSource, /showFlipBadge/);
+  assert.ok(roleCardSource.includes("handleToggleFlip"), "RoleCard still provides flip toggle handler");
+  assert.ok(roleCardSource.includes("statusBadge"), "RoleCard keeps statusBadge slot for non-flipping picker modals");
+
+  // 2. Dead RoleInfoModal wiring removed from screens where tapping flips cards
+  assert.doesNotMatch(setupSource, /RoleInfoModal/);
+  assert.doesNotMatch(setupSource, /onInfoPress/);
+  assert.doesNotMatch(confirmSource, /RoleInfoModal/);
+
+  // 3. Two-column grid & Option 1 lock warning remain intact in RoleQuantityRow
+  assert.match(rowSource, /lockedWarning/);
+  assert.match(rowSource, /onLockedPress/);
+  assert.ok(rowSource.includes("flippable={true}"), "RoleQuantityRow keeps flippable cards");
+  assert.ok(rowSource.includes("COLUMN_GAP"), "RoleQuantityRow preserves two-column grid gap");
+
+  // 4. Picker / row info buttons stay intact where tapping does not flip for details
+  assert.match(setupPlayersSource, /RoleInfoModal/);
+  assert.match(manualSource, /RoleInfoModal/);
+});
