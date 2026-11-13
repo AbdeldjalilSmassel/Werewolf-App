@@ -28,8 +28,8 @@ export const ROLE_CARD_SOURCE_FILES = {
   threeFaced: "design-assets/cards/Three faced.jpg",
   littleGirl: "design-assets/cards/Little Girl.jpg",
   villager: "design-assets/cards/Villager.jpg",
-  // TODO: replace with final Mayor artwork
-  mayor: "design-assets/cards/Mayor.jpg",
+  // TODO: replace with final Mayor artwork (AI-generated dark-gothic placeholder)
+  mayor: "assets/cards/mayor.jpg",
 };
 
 // TODO: replace with final Mayor artwork
@@ -83,7 +83,7 @@ export const ROLE_CARD_META = {
   threeFaced: { backgroundColor: "#6E140E", resizeMode: "contain", imageScale: 1 },
   littleGirl: { backgroundColor: "#3D2B1F", resizeMode: "contain", imageScale: 1 },
   villager: { backgroundColor: "#3A506B", resizeMode: "contain", imageScale: 1 },
-  mayor: { backgroundColor: "#3A506B", resizeMode: "contain", imageScale: 1 },
+  mayor: { backgroundColor: "#0E1323", resizeMode: "contain", imageScale: 1 },
 };
 
 ROLE_CARD_META.protector = ROLE_CARD_META.doctor;
