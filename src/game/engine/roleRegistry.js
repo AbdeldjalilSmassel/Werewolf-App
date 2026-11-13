@@ -144,6 +144,10 @@ export const ROLE_DEFINITIONS = {
     id: "villager",
     team: TEAMS.VILLAGE,
   },
+  mayor: {
+    id: "mayor",
+    team: TEAMS.VILLAGE,
+  },
   lycan: {
     id: "lycan",
     team: TEAMS.VILLAGE,

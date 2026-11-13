@@ -28,8 +28,8 @@ function getJpegDimensions(buf) {
   return null;
 }
 
-test("CARD ASSETS: All 18 roles are defined and map exclusively to card assets (no emoji icons)", () => {
-  assert.equal(ROLES.length, 18, "Expected exactly 18 roles defined in ROLES");
+test("CARD ASSETS: All 19 roles are defined and map exclusively to card assets (no emoji icons)", () => {
+  assert.equal(ROLES.length, 19, "Expected exactly 19 roles defined in ROLES (including Mayor)");
 
   const expectedRoleIds = [
     "werewolf",
@@ -49,6 +49,7 @@ test("CARD ASSETS: All 18 roles are defined and map exclusively to card assets (
     "raven",
     "threeFaced",
     "littleGirl",
+    "mayor",
     "villager",
   ];
 

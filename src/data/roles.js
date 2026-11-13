@@ -189,6 +189,11 @@ const role = (
     detailedDescriptions: resolvedDetailed,
     abilities: resolvedAbilities,
     isFallback: !!resolvedOptions.isFallback,
+    maxQuantity:
+      typeof resolvedOptions.maxQuantity === "number"
+        ? resolvedOptions.maxQuantity
+        : null,
+    physicalOnly: Boolean(resolvedOptions.physicalOnly),
     meta: resolvedOptions,
   };
 };
@@ -558,6 +563,34 @@ export const ROLES = [
       aliases: ["Little Girl", "littleGirl"],
     }
   ),
+  // Arabic text: needs native review
+  role(
+    "mayor",
+    CATEGORIES.VILLAGE,
+    "🎖️",
+    text("Mayor", "Maire", "العمدة"),
+    text(
+      "A leader in hiding, with pure blood in their veins. When the Mayor shows their face, the Village's voice grows stronger.",
+      "Un dirigeant caché, au sang pur dans les veines. Lorsque le Maire révèle son visage, la voix du Village devient plus forte.",
+      "قائد متخفٍ، يحمل دمًا نقيًا في عروقه. عندما يكشف العمدة عن وجهه، يصبح صوت القرية أقوى."
+    ),
+    text(
+      "You are a member of the Village.\n- Before revealing: You are a regular Villager and can be killed like one.\n- Reveal: At any time during the day or during voting (never at night), you may show your card to everyone. You are the only role allowed to do this. The reveal is permanent.\n- After revealing: You have three votes.\n- Infection: You are immune to the Alpha Wolf's infection.\n- Succession: If you die, there is no successor.",
+      "Vous êtes un membre du Village.\n- Avant la révélation : Vous êtes un Villageois ordinaire et pouvez être tué comme tel.\n- Révélation : À tout moment pendant la journée ou lors d'un vote (jamais la nuit), vous pouvez montrer votre carte à tous. Vous êtes le seul rôle autorisé à le faire. La révélation est définitive.\n- Après révélation : Vous disposez de trois voix.\n- Infection : Vous êtes immunisé contre l'infection du Loup Alpha.\n- Succession : Si vous mourez, il n'y a pas de successeur.",
+      "أنت فرد من القرية.\n- قبل الكشف: أنت قروي عادي ويمكن قتلك كأي قروي.\n- الكشف: في أي وقت خلال النهار أو أثناء التصويت (وليس في الليل أبدًا)، يمكنك إظهار بطاقتك للجميع. أنت الدور الوحيد المسموح له بذلك. الكشف دائم ولا رجعة فيه.\n- بعد الكشف: تمتلك ثلاثة أصوات.\n- العدوى: أنت محصن ضد عدوى ذئب ألفا.\n- الخلافة: إذا مت، فليس هناك خليفة."
+    ),
+    [],
+    {
+      maxQuantity: 1,
+      physicalOnly: false,
+      classification: text(
+        "The Pure Blood",
+        "Le Sang Pur",
+        "الدم النقي"
+      ),
+      aliases: ["mayor", "Mayor"],
+    }
+  ),
   role(
     "villager",
     CATEGORIES.VILLAGE,
@@ -583,54 +616,36 @@ export const ROLES = [
 ];
 
 export const FALLBACK_ROLE = ROLES.find((role) => role.isFallback) || null;
-
-export const MAYOR_ROLE = role(
-  "mayor",
-  CATEGORIES.VILLAGE,
-  "🎖️",
-  text("Mayor", "Maire", "العمدة"),
-  text(
-    "A leader in hiding, with pure blood in their veins. When the Mayor shows their face, the Village's voice grows stronger.",
-    "Un dirigeant caché, au sang pur dans les veines. Lorsque le Maire révèle son visage, la voix du Village devient plus forte.",
-    "قائد متخفٍ، يحمل دمًا نقيًا في عروقه. عندما يكشف العمدة عن وجهه، يصبح صوت القرية أقوى.",
-  ),
-  text(
-    "You are a member of the Village. This role is always in the game when the Mayor option is \"Role\" (Option 2).\n- Before revealing: You are a regular Villager and can be killed like one.\n- Reveal: At any time during the day or during voting (never at night), you may show your card to everyone. You are the only role allowed to do this. The reveal is permanent.\n- After revealing: You have three votes.\n- Infection: You are immune to the Alpha Wolf's infection.\n- Succession: If you die, there is no successor.",
-    "Vous êtes un membre du Village. Ce rôle est toujours en jeu lorsque l'option du Maire est « Carte de Rôle » (Option 2).\n- Avant la révélation : Vous êtes un Villageois ordinaire et pouvez être tué comme tel.\n- Révélation : À tout moment pendant la journée ou lors d'un vote (jamais la nuit), vous pouvez montrer votre carte à tous. Vous êtes le seul rôle autorisé à le faire. La révélation est définitive.\n- Après révélation : Vous disposez de trois voix.\n- Infection : Vous êtes immunisé contre l'infection du Loup Alpha.\n- Succession : Si vous mourez, il n'y a pas de successeur.",
-    "أنت فرد من القرية. هذا الدور موجود دائمًا في اللعبة عندما يكون خيار العمدة هو \"بطاقة دور\" (الخيار 2).\n- قبل الكشف: أنت قروي عادي ويمكن قتلك كأي قروي.\n- الكشف: في أي وقت خلال النهار أو أثناء التصويت (وليس في الليل أبدًا)، يمكنك إظهار بطاقتك للجميع. أنت الدور الوحيد المسموح له بذلك. الكشف دائم ولا رجعة فيه.\n- بعد الكشف: تمتلك ثلاثة أصوات.\n- العدوى: أنت محصن ضد عدوى ذئب ألفا.\n- الخلافة: إذا مت، فليس هناك خليفة.",
-  ),
-  [],
-  {
-    classification: text(
-      "The Pure Blood",
-      "Le Sang Pur",
-      "الدم النقي",
-    ),
-    aliases: ["mayor", "Mayor"],
-  },
-);
-
-export const ALL_ROLES = [...ROLES, MAYOR_ROLE];
+export const MAYOR_ROLE = ROLES.find((role) => role.id === "mayor") || null;
+export const ALL_ROLES = ROLES;
 
 // Roles the user can explicitly set a quantity for in Game Setup.
 export const CONFIGURABLE_ROLES = ROLES.filter((role) => !role.isFallback);
 
+export function getMaxQuantityForRole(roleOrId) {
+  const role =
+    typeof roleOrId === "string" ? getRoleById(roleOrId) : roleOrId;
+  if (role && typeof role.maxQuantity === "number") {
+    return role.maxQuantity;
+  }
+  return Infinity;
+}
+
 export function getRoleById(id) {
   const direct = ROLES.find((role) => role.id === id);
   if (direct) return direct;
-  if (id === "mayor" || id === "Mayor") return MAYOR_ROLE;
   const normalized = String(id).toLowerCase();
   return (
     ROLES.find(
       (role) =>
         role.id.toLowerCase() === normalized ||
         role.meta?.aliases?.some((a) => a.toLowerCase() === normalized),
-    ) || (MAYOR_ROLE.id.toLowerCase() === normalized ? MAYOR_ROLE : null)
+    ) || null
   );
 }
 
 export function getRolesByCategory(category) {
-  return ALL_ROLES.filter((role) => role.category === category);
+  return ROLES.filter((role) => role.category === category);
 }
 
 // Investigative visibility is deliberately different from the target's

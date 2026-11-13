@@ -59,7 +59,7 @@ const EXPECTED_SHORT_DESCRIPTIONS_EN = {
 };
 
 test("ROLE REGISTRY: All 19 roles are correctly defined with teams and classifications", () => {
-  assert.strictEqual(ROLES.length, 18, "ROLES contains 18 setup card roles");
+  assert.strictEqual(ROLES.length, 19, "ROLES contains all 19 roles including Mayor");
   assert.strictEqual(ALL_ROLES.length, 19, "ALL_ROLES contains all 19 roles including Mayor");
 
   for (const role of ALL_ROLES) {
