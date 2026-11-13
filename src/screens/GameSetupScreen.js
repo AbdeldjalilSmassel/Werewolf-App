@@ -42,7 +42,6 @@ import GothicIcon from "../components/GothicIcon";
 import ParchmentBanner from "../components/ParchmentBanner";
 import IconButton from "../components/IconButton";
 import RoleQuantityRow from "../components/RoleQuantityRow";
-import RoleInfoModal from "../components/RoleInfoModal";
 import ConfirmDialog from "../components/ConfirmDialog";
 import CustomPresetModal from "../components/CustomPresetModal";
 import SetupStepIndicator from "../components/SetupStepIndicator";
@@ -158,7 +157,6 @@ export default function GameSetupScreen({ navigation }) {
     deleteCustomPreset,
   } = useGame();
 
-  const [infoRole, setInfoRole] = useState(null);
   const [leaveVisible, setLeaveVisible] = useState(false);
   const [mayorNotice, setMayorNotice] = useState(null);
   const [mayorLockDialogVisible, setMayorLockDialogVisible] = useState(false);
@@ -842,7 +840,6 @@ export default function GameSetupScreen({ navigation }) {
                           validation.assigned >= setup.playerCount ||
                           qty >= maxForRole
                         }
-                        onInfoPress={setInfoRole}
                       />
                     );
                   })}
@@ -854,7 +851,6 @@ export default function GameSetupScreen({ navigation }) {
                       quantity={Math.max(0, validation.remainingVillagers)}
                       isAutoFallback={true}
                       incrementDisabled={true}
-                      onInfoPress={setInfoRole}
                     />
                   )}
                 </View>
@@ -1028,12 +1024,6 @@ export default function GameSetupScreen({ navigation }) {
           </View>
         </View>
       </KeyboardAvoidingView>
-
-      <RoleInfoModal
-        role={infoRole}
-        visible={!!infoRole}
-        onClose={() => setInfoRole(null)}
-      />
 
       <ConfirmDialog
         visible={leaveVisible}

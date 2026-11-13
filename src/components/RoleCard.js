@@ -197,7 +197,6 @@ function RoleCard({
   flipped: controlledFlipped,
   defaultFlipped = false,
   onFlipChange,
-  showFlipBadge = true,
   showShortDescription = false,
   onScrollBeginDrag: externalOnScrollBeginDrag,
   onScrollEndDrag: externalOnScrollEndDrag,
@@ -483,36 +482,8 @@ function RoleCard({
     ? "rgba(212, 175, 55, 0.65)"
     : "rgba(150, 115, 65, 0.42)";
 
-  // Built-in subtle flip affordance badge when flippable and no custom statusBadge is provided
   const resolvedStatusBadge =
-    statusBadge !== undefined && statusBadge !== null ? (
-      statusBadge
-    ) : canFlip && showFlipBadge && !isSmallCard ? (
-      <View
-        pointerEvents="none"
-        style={[
-          styles.flipHintPill,
-          {
-            borderColor: isWerewolf
-              ? selected
-                ? "#E04F4B"
-                : "#9E2A2B"
-              : selected
-              ? "#D4AF37"
-              : "#967341",
-          },
-        ]}
-      >
-        <Text
-          style={[
-            styles.flipHintPillText,
-            { color: isWerewolf ? "#F08C89" : "#FDE68A" },
-          ]}
-        >
-          i
-        </Text>
-      </View>
-    ) : null;
+    statusBadge !== undefined && statusBadge !== null ? statusBadge : null;
 
   const frontFaceContent = (
     <View
@@ -1413,20 +1384,6 @@ const styles = StyleSheet.create({
     top: 7,
     left: 7,
     zIndex: 10,
-  },
-  flipHintPill: {
-    width: 22,
-    height: 22,
-    borderRadius: 6,
-    borderWidth: 1.2,
-    backgroundColor: "rgba(11, 15, 28, 0.88)",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  flipHintPillText: {
-    fontSize: 11.5,
-    fontWeight: "900",
-    fontStyle: "italic",
   },
   // Reverse Description Back styles
   loreBackOuter: {
