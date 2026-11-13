@@ -12,7 +12,13 @@ import { useI18n } from "../i18n";
 import { useGame } from "../context/GameContext";
 import { isNightInProgress, isNightResolved } from "../game/engine/GameEngine.js";
 import { TEAMS } from "../game/engine/constants.js";
-import { getPlayerStatuses, PLAYER_STATUS } from "../game/engine/PlayerStatusSystem.js";
+import {
+  getPlayerStatuses,
+  getPlayerStatusRecords,
+  getStatusScope,
+  PLAYER_STATUS,
+  STATUS_SCOPE,
+} from "../game/engine/PlayerStatusSystem.js";
 import {
   REVEAL_DESTINATIONS,
   canAccessNarratorHall,
@@ -45,22 +51,23 @@ function formatGameTimestamp(timestamp) {
 }
 
 const STATUS_PILL_STYLE = {
-  [PLAYER_STATUS.INFECTED]: { bg: "rgba(224, 79, 75, 0.25)", border: "rgba(224, 79, 75, 0.7)", text: "#F08C89", icon: "🐺" },
-  [PLAYER_STATUS.TRANSFORMED]: { bg: "rgba(224, 79, 75, 0.25)", border: "rgba(224, 79, 75, 0.7)", text: "#F08C89", icon: "🐺" },
-  [PLAYER_STATUS.REVEALED_MAYOR]: { bg: "rgba(212, 175, 55, 0.25)", border: "rgba(212, 175, 55, 0.8)", text: "#FDE68A", icon: "👑" },
-  [PLAYER_STATUS.ELECTED_MAYOR]: { bg: "rgba(212, 175, 55, 0.2)", border: "rgba(212, 175, 55, 0.6)", text: "#FDE68A", icon: "👑" },
-  [PLAYER_STATUS.MAYOR]: { bg: "rgba(212, 175, 55, 0.12)", border: "rgba(212, 175, 55, 0.4)", text: "#E5C158", icon: "🪪" },
-  [PLAYER_STATUS.LOVER]: { bg: "rgba(244, 114, 182, 0.2)", border: "rgba(244, 114, 182, 0.6)", text: "#F472B6", icon: "❤️" },
-  [PLAYER_STATUS.ROLE_MODEL]: { bg: "rgba(16, 185, 129, 0.18)", border: "rgba(16, 185, 129, 0.55)", text: "#6EE7B7", icon: "🛡️" },
-  [PLAYER_STATUS.PROTECTED]: { bg: "rgba(56, 189, 248, 0.18)", border: "rgba(56, 189, 248, 0.55)", text: "#7DD3FC", icon: "🛡️" },
-  [PLAYER_STATUS.SILENCED]: { bg: "rgba(156, 163, 175, 0.2)", border: "rgba(156, 163, 175, 0.5)", text: "#D1D5DB", icon: "🤐" },
-  [PLAYER_STATUS.MARKED]: { bg: "rgba(245, 158, 11, 0.2)", border: "rgba(245, 158, 11, 0.6)", text: "#FCD34D", icon: "🪶" },
+  [PLAYER_STATUS.INFECTED]: { bg: "rgba(224, 79, 75, 0.25)", border: "rgba(224, 79, 75, 0.72)", text: "#F08C89", icon: "🧬", scope: STATUS_SCOPE.PERMANENT },
+  [PLAYER_STATUS.TRANSFORMED]: { bg: "rgba(224, 79, 75, 0.22)", border: "rgba(224, 79, 75, 0.68)", text: "#FCA5A5", icon: "🌙", scope: STATUS_SCOPE.PERMANENT },
+  [PLAYER_STATUS.REVEALED_MAYOR]: { bg: "rgba(212, 175, 55, 0.25)", border: "rgba(212, 175, 55, 0.8)", text: "#FDE68A", icon: "👑", scope: STATUS_SCOPE.PERMANENT },
+  [PLAYER_STATUS.ELECTED_MAYOR]: { bg: "rgba(212, 175, 55, 0.2)", border: "rgba(212, 175, 55, 0.6)", text: "#FDE68A", icon: "🎖️", scope: STATUS_SCOPE.PERMANENT },
+  [PLAYER_STATUS.MAYOR]: { bg: "rgba(212, 175, 55, 0.12)", border: "rgba(212, 175, 55, 0.42)", text: "#E5C158", icon: "🪪", scope: STATUS_SCOPE.PERMANENT },
+  [PLAYER_STATUS.LOVER]: { bg: "rgba(244, 114, 182, 0.2)", border: "rgba(244, 114, 182, 0.6)", text: "#F472B6", icon: "💘", scope: STATUS_SCOPE.PERMANENT },
+  [PLAYER_STATUS.ROLE_MODEL]: { bg: "rgba(16, 185, 129, 0.18)", border: "rgba(16, 185, 129, 0.55)", text: "#6EE7B7", icon: "🧒", scope: STATUS_SCOPE.PERMANENT },
+  [PLAYER_STATUS.PROTECTED]: { bg: "rgba(56, 189, 248, 0.18)", border: "rgba(56, 189, 248, 0.6)", text: "#7DD3FC", icon: "🛡️", scope: STATUS_SCOPE.NIGHT },
+  [PLAYER_STATUS.SILENCED]: { bg: "rgba(156, 163, 175, 0.2)", border: "rgba(156, 163, 175, 0.55)", text: "#D1D5DB", icon: "🤐", scope: STATUS_SCOPE.DAY },
+  [PLAYER_STATUS.MARKED]: { bg: "rgba(245, 158, 11, 0.2)", border: "rgba(245, 158, 11, 0.6)", text: "#FCD34D", icon: "🏴", scope: STATUS_SCOPE.DAY },
 };
 
 const PlayerRosterCard = memo(function PlayerRosterCard({
   assignment,
   index,
   statuses = [],
+  statusRecords = [],
   roleTrackNote = null,
   canRevealMayor = false,
   abilityValues,
@@ -99,31 +106,45 @@ const PlayerRosterCard = memo(function PlayerRosterCard({
     if (onRevealMayor) onRevealMayor(assignment.playerId);
   }, [onRevealMayor, assignment.playerId]);
 
-  const getStatusLabel = (status) => {
-    switch (status) {
-      case PLAYER_STATUS.INFECTED:
-        return t("badgeInfected").toUpperCase();
-      case PLAYER_STATUS.TRANSFORMED:
-        return (t("statusTransformed") || "Transformed").toUpperCase();
-      case PLAYER_STATUS.REVEALED_MAYOR:
-        return t("statusRevealedMayor") || "Revealed Mayor (3x)";
-      case PLAYER_STATUS.ELECTED_MAYOR:
-        return t("statusElectedMayor") || "Elected Mayor (2x)";
-      case PLAYER_STATUS.MAYOR:
-        return t("statusHiddenMayor") || "Hidden Mayor";
-      case PLAYER_STATUS.LOVER:
-        return t("statusLover");
-      case PLAYER_STATUS.ROLE_MODEL:
-        return t("statusRoleModel") || "Role Model";
-      case PLAYER_STATUS.PROTECTED:
-        return t("statusProtected") || "Protected";
-      case PLAYER_STATUS.SILENCED:
-        return t("silence");
-      case PLAYER_STATUS.MARKED:
-        return t("statusMarked") || "Marked (+2)";
-      default:
-        return status;
+  const getStatusLabel = (status, record = null) => {
+    const baseLabel = (() => {
+      switch (status) {
+        case PLAYER_STATUS.INFECTED:
+          return t("badgeInfected").toUpperCase();
+        case PLAYER_STATUS.TRANSFORMED:
+          return (t("statusTransformed") || "Transformed").toUpperCase();
+        case PLAYER_STATUS.REVEALED_MAYOR:
+          return t("statusRevealedMayor") || "Revealed Mayor (3x)";
+        case PLAYER_STATUS.ELECTED_MAYOR:
+          return t("statusElectedMayor") || "Elected Mayor (2x)";
+        case PLAYER_STATUS.MAYOR:
+          return t("statusHiddenMayor") || "Hidden Mayor";
+        case PLAYER_STATUS.LOVER:
+          return t("statusLover");
+        case PLAYER_STATUS.ROLE_MODEL:
+          return t("statusRoleModel") || "Role Model";
+        case PLAYER_STATUS.PROTECTED:
+          return t("statusProtected") || "Protected";
+        case PLAYER_STATUS.SILENCED:
+          return t("statusSilenced") || t("silence");
+        case PLAYER_STATUS.MARKED:
+          return t("statusMarked") || "Marked (+2)";
+        default:
+          return status;
+      }
+    })();
+
+    if (status === PLAYER_STATUS.PROTECTED && record?.sourceRole === "threeFaced") {
+      return `${baseLabel} · ${t("statusSourceThreeFaced")}`;
     }
+    return baseLabel;
+  };
+
+  const getScopeTag = (status, record = null) => {
+    const scope = record?.scope || STATUS_PILL_STYLE[status]?.scope || getStatusScope(status);
+    if (scope === STATUS_SCOPE.NIGHT) return t("statusScopeNight");
+    if (scope === STATUS_SCOPE.DAY) return t("statusScopeDay");
+    return t("statusScopePermanent");
   };
 
   let roleTitle = originalRole ? localize(originalRole.names).toUpperCase() : "";
@@ -299,16 +320,26 @@ const PlayerRosterCard = memo(function PlayerRosterCard({
               {statuses.map((status) => {
                 const cfg = STATUS_PILL_STYLE[status];
                 if (!cfg) return null;
+                const record = statusRecords.find((r) => r.type === status) || null;
+                const scope = record?.scope || cfg.scope || getStatusScope(status);
+                const isTemporary = scope !== STATUS_SCOPE.PERMANENT;
                 return (
                   <View
                     key={status}
                     style={[
                       styles.factionPill,
-                      { backgroundColor: cfg.bg, borderColor: cfg.border },
+                      {
+                        backgroundColor: cfg.bg,
+                        borderColor: cfg.border,
+                        borderStyle: isTemporary ? "dashed" : "solid",
+                      },
                     ]}
                   >
                     <Text style={[styles.factionPillText, { color: cfg.text }]}>
-                      {cfg.icon} {getStatusLabel(status)}
+                      {cfg.icon} {getStatusLabel(status, record)}{" "}
+                      <Text style={styles.statusScopeTag}>
+                        [{getScopeTag(status, record)}]
+                      </Text>
                     </Text>
                   </View>
                 );
@@ -607,6 +638,7 @@ export default function CompletionScreen({ navigation }) {
     const originalIndex = assignments.indexOf(assignment);
     const enginePlayer = gameState?.players?.find((p) => p.id === assignment.playerId);
     const statuses = getPlayerStatuses(enginePlayer || assignment, gameState);
+    const statusRecords = getPlayerStatusRecords(enginePlayer || assignment, gameState);
     const canRevealMayor =
       Boolean(gameState) &&
       assignment.alive &&
@@ -618,6 +650,7 @@ export default function CompletionScreen({ navigation }) {
         assignment={assignment}
         index={originalIndex}
         statuses={statuses}
+        statusRecords={statusRecords}
         roleTrackNote={getRoleTrackNote(assignment)}
         canRevealMayor={canRevealMayor}
         abilityValues={abilityState?.[originalIndex]}
@@ -1287,6 +1320,11 @@ const styles = StyleSheet.create({
     fontSize: 10,
     fontWeight: "800",
     letterSpacing: 0.5,
+  },
+  statusScopeTag: {
+    fontSize: 9,
+    fontWeight: "700",
+    opacity: 0.85,
   },
   infectedPill: {
     paddingHorizontal: 7,
