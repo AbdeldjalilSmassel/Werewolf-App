@@ -19,8 +19,13 @@ import {
   deriveRoleQuantitiesFromManualIds,
   fillRemainingWithVillagers,
   validateSetup,
+  clampRoleQuantity,
+  applyMayorOptionToSetup,
 } from "../src/game/validation.js";
-import { ROLES, ALL_ROLES, getRoleById } from "../src/data/roles.js";
+import { ROLES, ALL_ROLES, CONFIGURABLE_ROLES, getRoleById, getMaxQuantityForRole } from "../src/data/roles.js";
+import en from "../src/i18n/en.js";
+import fr from "../src/i18n/fr.js";
+import ar from "../src/i18n/ar.js";
 
 test("SPLIT SETUP: settings defaults and normalization logic", () => {
   const normalized = normalizeGameSettings({});
@@ -112,13 +117,13 @@ test("SPLIT SETUP: dynamic visibility rules based on active role pool", () => {
   assert.equal(isSettingVisible("priestAlphaInteraction", { ...basePool, priest: 1, fatherWolf: 1 }), true);
 });
 
-test("SPLIT SETUP: Mayor Option 2 preserves locked mayor role when applying presets", () => {
+test("SPLIT SETUP: Mayor Option 2 keeps Mayor optional when applying presets without forcing it", () => {
   const preset8 = GAME_PRESETS.find((p) => p.playerCount === 8);
   assert.ok(preset8);
 
-  // When mayorOption is "role", preset is applied with mayor: 1 locked
+  // When mayorOption is "role", presets without Mayor do NOT force-add Mayor
   const setupWithMayorRole = applyPresetToSetup({ mayorOption: MAYOR_OPTIONS.ROLE }, preset8.id);
-  assert.equal(setupWithMayorRole.roleQuantities.mayor, 1);
+  assert.equal(setupWithMayorRole.roleQuantities.mayor, undefined);
   assert.equal(setupWithMayorRole.mayorOption, MAYOR_OPTIONS.ROLE);
   assert.equal(setupWithMayorRole.playerCount, 8);
 
@@ -341,30 +346,45 @@ test("SPLIT SETUP: reset pre-game settings restores defaults without altering ga
   assert.deepEqual(resetSetup.manualRoleIds, ["werewolf", "seer", null]);
 });
 
-test("MAYOR ROLE: definition is unique, capped at 1, Option 1 blocks, Option 2 requires", () => {
-  // 1. Definition check: Mayor exists once in ALL_ROLES with id 'mayor' and emoji '🎖️'
-  const mayorMatches = ALL_ROLES.filter((r) => r.id === "mayor");
-  assert.equal(mayorMatches.length, 1, "Mayor must be defined exactly once");
+test("MAYOR ROLE: definition, max-1 cap, Option 1 lock/removal, Option 2 selectable, presets, i18n", () => {
+  // 1. Definition check: Mayor exists once in ROLES & CONFIGURABLE_ROLES with id 'mayor' and emoji '🎖️'
+  const mayorMatches = ROLES.filter((r) => r.id === "mayor");
+  assert.equal(mayorMatches.length, 1, "Mayor must be defined once in ROLES");
+  assert.equal(ALL_ROLES.length, ROLES.length, "ALL_ROLES matches ROLES");
+  assert.ok(CONFIGURABLE_ROLES.some((r) => r.id === "mayor"), "Mayor is configurable");
   const mayorRole = getRoleById("mayor");
   assert.ok(mayorRole, "getRoleById('mayor') must return Mayor definition");
   assert.equal(mayorRole.emoji, "🎖️", "Mayor emoji must be 🎖️");
   assert.equal(mayorRole.category, "village", "Mayor faction must be Village");
+  assert.equal(getMaxQuantityForRole("mayor"), 1, "Mayor maxQuantity is 1");
 
-  // 2. Option 2 (Role): requires Mayor = 1
-  const validOpt2 = validateSetup({
-    playerCount: 8,
-    roleQuantities: { werewolf: 2, mayor: 1 },
-    mayorOption: MAYOR_OPTIONS.ROLE,
-  });
-  assert.equal(validOpt2.valid, true, "Setup with 1 Mayor passes under Option 2");
-
-  const missingOpt2 = validateSetup({
+  // 2. Option 2 (Role): Mayor is selectable like a normal role (0 or 1), capped at 1
+  const opt2WithoutMayor = validateSetup({
     playerCount: 8,
     roleQuantities: { werewolf: 2 },
     mayorOption: MAYOR_OPTIONS.ROLE,
   });
-  assert.equal(missingOpt2.valid, false, "Setup without Mayor must fail under Option 2");
-  assert.ok(missingOpt2.errors.some((e) => e.code === "MAYOR_ROLE_REQUIRED"));
+  assert.equal(opt2WithoutMayor.valid, true, "Setup without Mayor passes under Option 2");
+
+  const opt2WithMayor = validateSetup({
+    playerCount: 8,
+    roleQuantities: { werewolf: 2, mayor: 1 },
+    mayorOption: MAYOR_OPTIONS.ROLE,
+  });
+  assert.equal(opt2WithMayor.valid, true, "Setup with 1 Mayor passes under Option 2");
+
+  const opt2TooManyMayors = validateSetup({
+    playerCount: 8,
+    roleQuantities: { werewolf: 2, mayor: 2 },
+    mayorOption: MAYOR_OPTIONS.ROLE,
+  });
+  assert.equal(opt2TooManyMayors.valid, false, "Setup with 2 Mayors must fail");
+  assert.ok(opt2TooManyMayors.errors.some((e) => e.code === "MAYOR_MAX_EXCEEDED"));
+
+  assert.equal(clampRoleQuantity("mayor", 0, MAYOR_OPTIONS.ROLE), 0);
+  assert.equal(clampRoleQuantity("mayor", 1, MAYOR_OPTIONS.ROLE), 1);
+  assert.equal(clampRoleQuantity("mayor", 3, MAYOR_OPTIONS.ROLE), 1);
+  assert.equal(clampRoleQuantity("mayor", 1, MAYOR_OPTIONS.ELECTED), 0);
 
   // 3. Option 1 (Elected): blocks Mayor role
   const disallowedOpt1 = validateSetup({
@@ -382,23 +402,57 @@ test("MAYOR ROLE: definition is unique, capped at 1, Option 1 blocks, Option 2 r
   });
   assert.equal(validOpt1.valid, true, "Setup without Mayor passes under Option 1");
 
-  // 4. Presets: applying preset under Option 1 drops Mayor
+  // 4. Switching Option 2 -> Option 1 removes Mayor while preserving all other roles
+  const switchResult = applyMayorOptionToSetup(
+    {
+      playerCount: 8,
+      mayorOption: MAYOR_OPTIONS.ROLE,
+      roleQuantities: { werewolf: 2, seer: 1, mayor: 1 },
+      manualRoleIds: ["werewolf", "seer", "mayor", "villager", null, null, null, null],
+    },
+    MAYOR_OPTIONS.ELECTED
+  );
+  assert.equal(switchResult.mayorRemoved, true);
+  assert.equal(switchResult.setup.mayorOption, MAYOR_OPTIONS.ELECTED);
+  assert.deepEqual(switchResult.setup.roleQuantities, { werewolf: 2, seer: 1 });
+  assert.equal(switchResult.setup.manualRoleIds[2], null, "Manual Mayor slot cleared on Option 1 switch");
+
+  // Switching Option 1 -> Option 2 does NOT force-add Mayor
+  const switchToOpt2 = applyMayorOptionToSetup(
+    {
+      playerCount: 8,
+      mayorOption: MAYOR_OPTIONS.ELECTED,
+      roleQuantities: { werewolf: 2, seer: 1 },
+      manualRoleIds: [],
+    },
+    MAYOR_OPTIONS.ROLE
+  );
+  assert.equal(switchToOpt2.mayorRemoved, false);
+  assert.equal(switchToOpt2.setup.roleQuantities.mayor, undefined, "Option 2 does not auto-force Mayor");
+
+  // 5. Presets: applying preset under Option 1 drops Mayor; under Option 2 preserves (max 1) without auto-adding
   const presetWithMayor = {
     id: "test_custom_mayor",
     name: "Mayor Preset",
     playerCount: 8,
-    roleQuantities: { werewolf: 2, seer: 1, mayor: 1 },
+    roleQuantities: { werewolf: 2, seer: 1, mayor: 2 },
   };
   const appliedUnderOpt1 = applyPresetToSetup(
     { mayorOption: MAYOR_OPTIONS.ELECTED },
     "test_custom_mayor",
     [presetWithMayor]
   );
-  assert.equal(appliedUnderOpt1.roleQuantities.mayor, undefined, "Mayor is stripped under Option 1");
+  assert.equal(appliedUnderOpt1.roleQuantities.mayor, undefined, "Mayor is dropped under Option 1");
   assert.equal(appliedUnderOpt1.roleQuantities.werewolf, 2);
   assert.equal(appliedUnderOpt1.roleQuantities.seer, 1);
 
-  // 5. Presets: applying preset under Option 2 locks Mayor at 1
+  const appliedMayorUnderOpt2 = applyPresetToSetup(
+    { mayorOption: MAYOR_OPTIONS.ROLE },
+    "test_custom_mayor",
+    [presetWithMayor]
+  );
+  assert.equal(appliedMayorUnderOpt2.roleQuantities.mayor, 1, "Preset Mayor preserved and capped at 1 under Option 2");
+
   const presetWithoutMayor = {
     id: "test_custom_no_mayor",
     name: "Plain Preset",
@@ -410,5 +464,25 @@ test("MAYOR ROLE: definition is unique, capped at 1, Option 1 blocks, Option 2 r
     "test_custom_no_mayor",
     [presetWithoutMayor]
   );
-  assert.equal(appliedUnderOpt2.roleQuantities.mayor, 1, "Mayor is locked at 1 under Option 2");
+  assert.equal(appliedUnderOpt2.roleQuantities.mayor, undefined, "Plain preset stays without Mayor under Option 2");
+
+  // 6. Pool & i18n checks for Mayor
+  const pool = buildRolePool({ werewolf: 2, mayor: 1 }, 6);
+  assert.equal(pool.filter((r) => r === "mayor").length, 1);
+  assert.equal(pool.length, 6);
+
+  const mayorKeys = [
+    "mayorOption1LockedTitle",
+    "mayorOption1LockedWarning",
+    "mayorRemovedOnSwitchNotice",
+    "mayorDroppedFromPresetNotice",
+    "errorMayorRoleDisallowed",
+    "errorMayorMaxExceeded",
+    "roleMaxOne",
+  ];
+  for (const key of mayorKeys) {
+    assert.ok(en[key] && en[key].trim().length > 0, `Missing EN key: ${key}`);
+    assert.ok(fr[key] && fr[key].trim().length > 0, `Missing FR key: ${key}`);
+    assert.ok(ar[key] && ar[key].trim().length > 0, `Missing AR key: ${key}`);
+  }
 });

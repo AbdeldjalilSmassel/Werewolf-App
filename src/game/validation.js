@@ -1,5 +1,5 @@
 import { countAssignedRoles } from "./distribution.js";
-import { CATEGORIES, CONFIGURABLE_ROLES, FALLBACK_ROLE, getRoleById } from "../data/roles.js";
+import { CATEGORIES, CONFIGURABLE_ROLES, FALLBACK_ROLE, getMaxQuantityForRole, getRoleById } from "../data/roles.js";
 import { checkInitialComposition } from "./engine/WinCondition.js";
 
 export const MIN_PLAYERS = 3;
@@ -53,14 +53,11 @@ export function validateSetup({
   }
 
   const mayorCount = Math.max(0, Math.floor((roleQuantities && roleQuantities.mayor) || 0));
-  if (mayorOption === "role") {
-    if (mayorCount !== 1) {
-      errors.push({ code: "MAYOR_ROLE_REQUIRED" });
-    }
-  } else if (mayorOption === "elected") {
-    if (mayorCount > 0) {
-      errors.push({ code: "MAYOR_ROLE_DISALLOWED" });
-    }
+  if (mayorOption === "elected" && mayorCount > 0) {
+    errors.push({ code: "MAYOR_ROLE_DISALLOWED" });
+  }
+  if (mayorCount > 1) {
+    errors.push({ code: "MAYOR_MAX_EXCEEDED" });
   }
 
   const werewolfCount = CONFIGURABLE_ROLES.filter(
@@ -120,6 +117,7 @@ export function validateManualAssignments({
   playerCount,
   playerNames = [],
   manualRoleIds = [],
+  mayorOption,
 }) {
   const errors = [];
   const count = Number(playerCount) || 0;
@@ -157,6 +155,14 @@ export function validateManualAssignments({
         villagerCount += 1;
       }
     }
+  }
+
+  const mayorCount = manualRoleIds.slice(0, count).filter((id) => id === "mayor").length;
+  if (mayorOption === "elected" && mayorCount > 0) {
+    errors.push({ code: "MAYOR_ROLE_DISALLOWED" });
+  }
+  if (mayorCount > 1) {
+    errors.push({ code: "MAYOR_MAX_EXCEEDED" });
   }
 
   const unassignedCount = Math.max(0, count - assignedCount);
@@ -270,5 +276,62 @@ export function fillRemainingWithVillagers(manualRoleIds = [], setup = {}) {
     filledCount,
     remainingUnassigned,
     availableBeforeFill: availableToFill,
+  };
+}
+// Clamps a role quantity against per-role caps (e.g. max 1 Mayor) and Option 1 lock.
+export function clampRoleQuantity(roleId, quantity, mayorOption = "elected") {
+  const normalized = Math.max(0, Math.floor(Number(quantity) || 0));
+  if (roleId === "mayor" && mayorOption !== "role") {
+    return 0;
+  }
+  const cap = getMaxQuantityForRole(roleId);
+  return Number.isFinite(cap) ? Math.min(normalized, cap) : normalized;
+}
+
+// Applies a Mayor mode switch without forcing Mayor into Option 2, and removes any
+// existing Mayor role when switching back to Option 1 while preserving other roles.
+export function applyMayorOptionToSetup(setup, option) {
+  const nextOption = option === "role" ? "role" : "elected";
+  if (!setup) return { setup, mayorRemoved: false };
+  if (setup.mayorOption === nextOption) {
+    return { setup, mayorRemoved: false };
+  }
+
+  const nextRoles = { ...(setup.roleQuantities || {}) };
+  if (nextOption === "elected") {
+    const hadMayor =
+      (Number(nextRoles.mayor) || 0) > 0 ||
+      (Array.isArray(setup.manualRoleIds) && setup.manualRoleIds.includes("mayor"));
+    delete nextRoles.mayor;
+    const nextSetup = {
+      ...setup,
+      mayorOption: "elected",
+      roleQuantities: nextRoles,
+    };
+    return {
+      setup: {
+        ...nextSetup,
+        manualRoleIds: reconcileManualAssignments(setup.manualRoleIds, nextSetup),
+      },
+      mayorRemoved: hadMayor,
+    };
+  }
+
+  if ((Number(nextRoles.mayor) || 0) > 1) {
+    nextRoles.mayor = 1;
+  } else if (!nextRoles.mayor) {
+    delete nextRoles.mayor;
+  }
+  const nextSetup = {
+    ...setup,
+    mayorOption: "role",
+    roleQuantities: nextRoles,
+  };
+  return {
+    setup: {
+      ...nextSetup,
+      manualRoleIds: reconcileManualAssignments(setup.manualRoleIds, nextSetup),
+    },
+    mayorRemoved: false,
   };
 }
