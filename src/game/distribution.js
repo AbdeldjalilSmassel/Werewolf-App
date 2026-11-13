@@ -29,13 +29,6 @@ export function buildRolePool(roleQuantities, playerCount) {
     }
   });
 
-  if (roleQuantities && roleQuantities.mayor > 0) {
-    const mayorQuantity = Math.max(0, Math.floor(roleQuantities.mayor || 0));
-    for (let i = 0; i < mayorQuantity; i += 1) {
-      pool.push("mayor");
-    }
-  }
-
   const remaining = playerCount - pool.length;
   if (remaining > 0 && FALLBACK_ROLE) {
     for (let i = 0; i < remaining; i += 1) {
@@ -58,12 +51,8 @@ export function generateDistribution(roleQuantities, playerCount) {
 // Total number of role instances the user has explicitly configured
 // (i.e. excluding the auto-filled Villagers).
 export function countAssignedRoles(roleQuantities) {
-  let count = CONFIGURABLE_ROLES.reduce((sum, role) => {
+  return CONFIGURABLE_ROLES.reduce((sum, role) => {
     const quantity = Math.max(0, Math.floor((roleQuantities && roleQuantities[role.id]) || 0));
     return sum + quantity;
   }, 0);
-  if (roleQuantities && roleQuantities.mayor) {
-    count += Math.max(0, Math.floor(roleQuantities.mayor || 0));
-  }
-  return count;
 }
