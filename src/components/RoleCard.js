@@ -692,23 +692,25 @@ function RoleCard({
   const canScroll = Boolean(visibleHeight > 0 && contentHeight > visibleHeight + 4);
 
   const handleScroll = useCallback((e) => {
-    const y = e.nativeEvent?.contentOffset?.y ?? 0;
-    setScrollY(y);
+    const y = Math.round(e.nativeEvent?.contentOffset?.y ?? 0);
+    setScrollY((prev) => (Math.abs(prev - y) < 1 ? prev : y));
     if (isDraggingRef.current) {
       lastScrollActivityRef.current = Date.now();
     }
     const layoutH = e.nativeEvent?.layoutMeasurement?.height ?? visibleHeight;
     const contentH = e.nativeEvent?.contentSize?.height ?? contentHeight;
     const atBottom = y >= contentH - layoutH - 8;
-    setIsAtBottom(atBottom);
+    setIsAtBottom((prev) => (prev === atBottom ? prev : atBottom));
   }, [visibleHeight, contentHeight]);
 
   const handleContentSizeChange = useCallback((_w, h) => {
-    setContentHeight(h);
+    const next = Math.round(Number(h) || 0);
+    setContentHeight((prev) => (Math.abs(prev - next) < 1 ? prev : next));
   }, []);
 
   const handleScrollViewLayout = useCallback((e) => {
-    setVisibleHeight(e.nativeEvent.layout.height);
+    const next = Math.round(Number(e?.nativeEvent?.layout?.height) || 0);
+    setVisibleHeight((prev) => (Math.abs(prev - next) < 1 ? prev : next));
   }, []);
 
   const handleScrollBeginDrag = useCallback(
