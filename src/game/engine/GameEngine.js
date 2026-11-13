@@ -40,6 +40,12 @@ import {
   syncGamePlayerStatuses,
   isOption2MayorImmune,
 } from "./PlayerStatusSystem.js";
+import {
+  createInitialNightMemory,
+  ensureNightMemoryRound,
+  NIGHT_MEMORY_STATUS,
+  recordNightMemoryAction,
+} from "./NightMemory.js";
 import { getEligibleNightActions } from "./NightOrder.js";
 import {
   validateNightAction,
@@ -173,6 +179,7 @@ export function createInitialGameState({ assignments = [], setup = {} }) {
       deaths: [],
       investigation: null,
     },
+    nightMemory: createInitialNightMemory(),
     dayResults: {
       eliminatedPlayerId: null,
       tally: {},
@@ -312,6 +319,7 @@ export function startNight(state, options = {}) {
   };
 
   nextState = expireStatuses(nextState, STATUS_EXPIRATION.DAY_TO_NIGHT);
+  nextState = ensureNightMemoryRound(nextState, nextNightNumber);
 
   // If Pass & Play mode: queue all living players in randomized order for the night
   if (state.gameMode === GAME_MODES.PASS_AND_PLAY) {
@@ -761,6 +769,51 @@ export function submitNightAction(state, payload = {}) {
         }
         break;
       }
+    }
+  }
+
+  const isSkippedNightAction =
+    payload.actionType === ACTION_TYPES.PASS || Boolean(payload.skip);
+  const trackedRole = currentAction?.roleId;
+  if (trackedRole === "doctor" || trackedRole === "seer") {
+    nextState = recordNightMemoryAction(nextState, {
+      nightNumber: nextState.nightNumber || 1,
+      roleId: trackedRole,
+      abilityRole: trackedRole,
+      actorPlayerIds: currentAction?.playerIds || [],
+      status: isSkippedNightAction
+        ? NIGHT_MEMORY_STATUS.SKIPPED
+        : payload.targetId
+          ? NIGHT_MEMORY_STATUS.COMPLETED
+          : NIGHT_MEMORY_STATUS.COMPLETED_NO_TARGET,
+      targetPlayerId: payload.targetId || null,
+      resultTeam:
+        trackedRole === "seer"
+          ? nextState.nightResults?.investigation?.resultTeam || null
+          : null,
+      actionIndex: state.currentNightActionIndex,
+    });
+  } else if (trackedRole === "threeFaced") {
+    const tfCycleIndex = (nextState.nightNumber - 1) % 3;
+    if (tfCycleIndex === 0 || tfCycleIndex === 1) {
+      const abilityRole = tfCycleIndex === 0 ? "doctor" : "seer";
+      nextState = recordNightMemoryAction(nextState, {
+        nightNumber: nextState.nightNumber || 1,
+        roleId: "threeFaced",
+        abilityRole,
+        actorPlayerIds: currentAction?.playerIds || [],
+        status: isSkippedNightAction
+          ? NIGHT_MEMORY_STATUS.SKIPPED
+          : payload.targetId
+            ? NIGHT_MEMORY_STATUS.COMPLETED
+            : NIGHT_MEMORY_STATUS.COMPLETED_NO_TARGET,
+        targetPlayerId: payload.targetId || null,
+        resultTeam:
+          abilityRole === "seer"
+            ? nextState.nightResults?.investigation?.resultTeam || null
+            : null,
+        actionIndex: state.currentNightActionIndex,
+      });
     }
   }
 
@@ -1364,7 +1417,7 @@ export function investigatePassPlayTarget(state, seerId, targetId) {
     targetRole: targetPlayer.roleId,
     resultTeam,
   };
-  const nextState = {
+  let nextState = {
     ...state,
     nightResults: {
       ...state.nightResults,
@@ -1382,6 +1435,15 @@ export function investigatePassPlayTarget(state, seerId, targetId) {
       },
     },
   };
+  nextState = recordNightMemoryAction(nextState, {
+    nightNumber: nextState.nightNumber || 1,
+    roleId: "seer",
+    abilityRole: "seer",
+    actorPlayerIds: [seerId],
+    status: NIGHT_MEMORY_STATUS.COMPLETED,
+    targetPlayerId: targetId,
+    resultTeam,
+  });
   return { success: true, state: nextState, investigation };
 }
 
@@ -1535,46 +1597,86 @@ export function submitPassPlayNightAction(state, playerId, payload = {}, options
         isAlive: !!prevStatus.revived || !!prevStatus.protected,
       };
     }
-  } else if (player.roleId === "doctor" && payload.targetId) {
-    if (nextState.roleState.doctor.lastProtectedId === payload.targetId) {
-      return {
-        success: false,
-        error: "Cannot protect the same player two nights in a row.",
-        state,
+  } else if (player.roleId === "doctor") {
+    if (payload.targetId) {
+      if (nextState.roleState.doctor.lastProtectedId === payload.targetId) {
+        return {
+          success: false,
+          error: "Cannot protect the same player two nights in a row.",
+          state,
+        };
+      }
+      nextState.pendingNightActions.doctorTarget = payload.targetId;
+      nextState.roleState.doctor.lastProtectedId = payload.targetId;
+      if (!nextState.pendingNightActions.doctorProtections.some((p) => p.targetId === payload.targetId)) {
+        nextState.pendingNightActions.doctorProtections.push({
+          targetId: payload.targetId,
+          doctorId: playerId,
+        });
+      }
+      const prevStatus = nextState.pendingNightActions.playerNightStatus[payload.targetId] || {};
+      nextState.pendingNightActions.playerNightStatus[payload.targetId] = {
+        ...prevStatus,
+        protected: true,
+        isAlive: true,
       };
-    }
-    nextState.pendingNightActions.doctorTarget = payload.targetId;
-    nextState.roleState.doctor.lastProtectedId = payload.targetId;
-    if (!nextState.pendingNightActions.doctorProtections.some((p) => p.targetId === payload.targetId)) {
-      nextState.pendingNightActions.doctorProtections.push({
-        targetId: payload.targetId,
-        doctorId: playerId,
+      nextState = addStatus(nextState, payload.targetId, {
+        type: PLAYER_STATUS.PROTECTED,
+        sourceRole: "doctor",
+        sourcePlayerId: playerId,
+      });
+      nextState = recordNightMemoryAction(nextState, {
+        nightNumber: nextState.nightNumber || 1,
+        roleId: "doctor",
+        abilityRole: "doctor",
+        actorPlayerIds: [playerId],
+        status: NIGHT_MEMORY_STATUS.COMPLETED,
+        targetPlayerId: payload.targetId,
+      });
+    } else {
+      nextState = recordNightMemoryAction(nextState, {
+        nightNumber: nextState.nightNumber || 1,
+        roleId: "doctor",
+        abilityRole: "doctor",
+        actorPlayerIds: [playerId],
+        status: NIGHT_MEMORY_STATUS.SKIPPED,
+        preserveCompletedOnPass: true,
       });
     }
-    const prevStatus = nextState.pendingNightActions.playerNightStatus[payload.targetId] || {};
-    nextState.pendingNightActions.playerNightStatus[payload.targetId] = {
-      ...prevStatus,
-      protected: true,
-      isAlive: true,
-    };
-    nextState = addStatus(nextState, payload.targetId, {
-      type: PLAYER_STATUS.PROTECTED,
-      sourceRole: "doctor",
-      sourcePlayerId: playerId,
-    });
-  } else if (player.roleId === "seer" && payload.targetId) {
-    if (nextState.pendingNightActions.seerTarget !== payload.targetId) {
+  } else if (player.roleId === "seer") {
+    if (payload.targetId) {
+      let resultTeam = null;
       const targetPlayer = nextState.players.find((p) => p.id === payload.targetId);
-      const resultTeam = targetPlayer ? getSeerVisibleTeam(targetPlayer) : null;
-      const investigation = {
-        targetId: payload.targetId,
-        targetName: targetPlayer?.name || "",
-        targetRole: targetPlayer?.roleId || "",
+      resultTeam = targetPlayer ? getSeerVisibleTeam(targetPlayer) : null;
+      if (nextState.pendingNightActions.seerTarget !== payload.targetId) {
+        const investigation = {
+          targetId: payload.targetId,
+          targetName: targetPlayer?.name || "",
+          targetRole: targetPlayer?.roleId || "",
+          resultTeam,
+        };
+        nextState.nightResults.investigation = investigation;
+        nextState.roleState.seer.history.push(investigation);
+        nextState.pendingNightActions.seerTarget = payload.targetId;
+      }
+      nextState = recordNightMemoryAction(nextState, {
+        nightNumber: nextState.nightNumber || 1,
+        roleId: "seer",
+        abilityRole: "seer",
+        actorPlayerIds: [playerId],
+        status: NIGHT_MEMORY_STATUS.COMPLETED,
+        targetPlayerId: payload.targetId,
         resultTeam,
-      };
-      nextState.nightResults.investigation = investigation;
-      nextState.roleState.seer.history.push(investigation);
-      nextState.pendingNightActions.seerTarget = payload.targetId;
+      });
+    } else {
+      nextState = recordNightMemoryAction(nextState, {
+        nightNumber: nextState.nightNumber || 1,
+        roleId: "seer",
+        abilityRole: "seer",
+        actorPlayerIds: [playerId],
+        status: NIGHT_MEMORY_STATUS.SKIPPED,
+        preserveCompletedOnPass: true,
+      });
     }
   } else if (player.roleId === "witch") {
     if (payload.heal && (nextState.roleState.witch.healingPotions ?? 1) > 0) {
@@ -1725,6 +1827,23 @@ export function submitPassPlayNightAction(state, playerId, payload = {}, options
         sourceRole: "threeFaced",
         sourcePlayerId: playerId,
       });
+      nextState = recordNightMemoryAction(nextState, {
+        nightNumber: nextState.nightNumber || 1,
+        roleId: "threeFaced",
+        abilityRole: "doctor",
+        actorPlayerIds: [playerId],
+        status: NIGHT_MEMORY_STATUS.COMPLETED,
+        targetPlayerId: payload.targetId,
+      });
+    } else if (cycleIndex === 0) {
+      nextState = recordNightMemoryAction(nextState, {
+        nightNumber: nextState.nightNumber || 1,
+        roleId: "threeFaced",
+        abilityRole: "doctor",
+        actorPlayerIds: [playerId],
+        status: NIGHT_MEMORY_STATUS.SKIPPED,
+        preserveCompletedOnPass: true,
+      });
     } else if (cycleIndex === 1 && payload.targetId) {
       // Seer
       const targetPlayer = nextState.players.find((p) => p.id === payload.targetId);
@@ -1737,6 +1856,24 @@ export function submitPassPlayNightAction(state, playerId, payload = {}, options
       };
       nextState.nightResults.investigation = investigation;
       nextState.pendingNightActions.seerTarget = payload.targetId;
+      nextState = recordNightMemoryAction(nextState, {
+        nightNumber: nextState.nightNumber || 1,
+        roleId: "threeFaced",
+        abilityRole: "seer",
+        actorPlayerIds: [playerId],
+        status: NIGHT_MEMORY_STATUS.COMPLETED,
+        targetPlayerId: payload.targetId,
+        resultTeam,
+      });
+    } else if (cycleIndex === 1) {
+      nextState = recordNightMemoryAction(nextState, {
+        nightNumber: nextState.nightNumber || 1,
+        roleId: "threeFaced",
+        abilityRole: "seer",
+        actorPlayerIds: [playerId],
+        status: NIGHT_MEMORY_STATUS.SKIPPED,
+        preserveCompletedOnPass: true,
+      });
     } else if (cycleIndex === 2) {
       // Witch
       if (payload.heal && (nextState.roleState.threeFaced.healingPotions ?? 1) > 0) {
