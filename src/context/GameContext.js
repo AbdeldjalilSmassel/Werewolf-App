@@ -515,6 +515,7 @@ export function GameProvider({ children }) {
   const setPlayerCount = useCallback((count) => {
     const nextPlayerCount = clampPlayerCount(count);
     setSetup((prev) => {
+      if (prev.playerCount === nextPlayerCount) return prev;
       const nextRoles = limitRoleQuantities(prev.roleQuantities, nextPlayerCount);
       const intermediate = {
         ...prev,
@@ -535,10 +536,15 @@ export function GameProvider({ children }) {
   }, []);
 
   const updateGameSettings = useCallback((partial) => {
+    if (!partial || typeof partial !== "object") return;
     setSetup((prev) => {
+      const currentSettings = prev.settings || DEFAULT_GAME_SETTINGS;
+      const entries = Object.entries(partial);
+      const hasChange = entries.some(([k, v]) => currentSettings[k] !== v);
+      if (!hasChange) return prev;
       const updatedSettings = {
-        ...(prev.settings || DEFAULT_GAME_SETTINGS),
-        ...(partial || {}),
+        ...currentSettings,
+        ...partial,
       };
       return {
         ...prev,
@@ -565,18 +571,22 @@ export function GameProvider({ children }) {
   }, []);
 
   const setGameMode = useCallback((gameMode) => {
-    setSetup((prev) => ({ ...prev, gameMode }));
+    setSetup((prev) => (prev.gameMode === gameMode ? prev : { ...prev, gameMode }));
   }, []);
 
   const setAssignmentMode = useCallback((assignmentMode) => {
-    setSetup((prev) => ({
-      ...prev,
-      assignmentMode,
-      collectPlayerNames:
-        assignmentMode === ASSIGNMENT_MODES.MANUAL
-          ? true
-          : prev.collectPlayerNames,
-    }));
+    setSetup((prev) => {
+      const nextCollect =
+        assignmentMode === ASSIGNMENT_MODES.MANUAL ? true : prev.collectPlayerNames;
+      if (prev.assignmentMode === assignmentMode && prev.collectPlayerNames === nextCollect) {
+        return prev;
+      }
+      return {
+        ...prev,
+        assignmentMode,
+        collectPlayerNames: nextCollect,
+      };
+    });
   }, []);
 
   const applyRoleQuantityUpdate = useCallback((prev, roleId, computeTarget, skipIfUnchanged = false) => {
@@ -626,15 +636,20 @@ export function GameProvider({ children }) {
   }, []);
 
   const setCollectPlayerNames = useCallback((value) => {
-    setSetup((prev) => ({
-      ...prev,
-      collectPlayerNames:
-        prev.assignmentMode === ASSIGNMENT_MODES.MANUAL ? true : value,
-    }));
+    setSetup((prev) => {
+      const nextCollect =
+        prev.assignmentMode === ASSIGNMENT_MODES.MANUAL ? true : value;
+      if (prev.collectPlayerNames === nextCollect) return prev;
+      return {
+        ...prev,
+        collectPlayerNames: nextCollect,
+      };
+    });
   }, []);
 
   const setPlayerNameAt = useCallback((index, name) => {
     setSetup((prev) => {
+      if (prev.playerNames[index] === name) return prev;
       const playerNames = prev.playerNames.slice();
       playerNames[index] = name;
       return { ...prev, playerNames };
@@ -643,11 +658,15 @@ export function GameProvider({ children }) {
 
   const setManualRoleAt = useCallback((index, roleId) => {
     setSetup((prev) => {
+      const nextRoleId = roleId || null;
+      if ((prev.manualRoleIds?.[index] || null) === nextRoleId && Array.isArray(prev.manualRoleIds) && prev.manualRoleIds.length === prev.playerCount) {
+        return prev;
+      }
       const manualRoleIds = Array.from(
         { length: prev.playerCount },
         (_, idx) => prev.manualRoleIds?.[idx] || null,
       );
-      manualRoleIds[index] = roleId || null;
+      manualRoleIds[index] = nextRoleId;
       return {
         ...prev,
         manualRoleIds,
@@ -951,7 +970,6 @@ export function GameProvider({ children }) {
       markCurrentPlayerRevealed,
       setPlayerAlive,
       advanceToNextPlayer,
-      confirmNarratorHandoff,
       resetGame,
       resetSetup,
       sessionId,
