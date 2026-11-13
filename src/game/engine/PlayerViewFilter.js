@@ -6,7 +6,11 @@ import {
   getActualRole,
   getPendingWerewolfAttack,
 } from "./roleRegistry.js";
-import { getPublicStatusesForPlayer } from "./PlayerStatusSystem.js";
+import {
+  PLAYER_STATUS,
+  getPublicStatusesForPlayer,
+  hasStatus,
+} from "./PlayerStatusSystem.js";
 
 /**
  * Returns a strictly scoped, private view of the game state for a single player.
@@ -44,7 +48,9 @@ export function getScopedPlayerView(gameState, playerId) {
     livingTargets,
     nightNumber: gameState.nightNumber,
     dayNumber: gameState.dayNumber,
-    isSilenced: gameState.silencedPlayerId === player.id,
+    isSilenced:
+      hasStatus(player, PLAYER_STATUS.SILENCED, gameState) ||
+      gameState.silencedPlayerId === player.id,
     isMayorRevealed,
     statuses: getPublicStatusesForPlayer(player, gameState, player.id),
   };

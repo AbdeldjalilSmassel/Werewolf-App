@@ -1,4 +1,5 @@
 import { TIE_BREAKERS } from "./constants.js";
+import { PLAYER_STATUS, hasStatus } from "./PlayerStatusSystem.js";
 
 export function getPlayerVoteWeight(playerId, gameState) {
   const player = gameState.players.find((p) => p.id === playerId);
@@ -40,9 +41,18 @@ export function tallyVotes(gameState, votes = {}) {
     voterList.push({ voterId, targetId, weight });
   }
 
-  // Also include raven bonus if present in gameState
+  // Also include Raven Marked bonus if present via gameState or unified status
+  const markedTargets = new Set();
   if (gameState.ravenTargetId && livingPlayersMap.has(gameState.ravenTargetId)) {
-    tally[gameState.ravenTargetId] = (tally[gameState.ravenTargetId] || 0) + 2;
+    markedTargets.add(gameState.ravenTargetId);
+  }
+  for (const [id, p] of livingPlayersMap.entries()) {
+    if (hasStatus(p, PLAYER_STATUS.MARKED, gameState)) {
+      markedTargets.add(id);
+    }
+  }
+  for (const markedId of markedTargets) {
+    tally[markedId] = (tally[markedId] || 0) + 2;
   }
 
   let maxVotes = 0;

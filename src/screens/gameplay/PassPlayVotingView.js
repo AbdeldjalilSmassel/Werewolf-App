@@ -15,6 +15,7 @@ import {
 } from "../../theme";
 import { useI18n } from "../../i18n";
 import { HANDOFF_STAGES } from "../../game/engine/constants";
+import { PLAYER_STATUS, hasStatus } from "../../game/engine/PlayerStatusSystem";
 import GameButton from "../../components/GameButton";
 import GothicCard from "../../components/GothicCard";
 import GothicIcon from "../../components/GothicIcon";
@@ -222,7 +223,9 @@ export default function PassPlayVotingView({
           const isSelected = selectedCandidateId === player.id;
           const isSelf = player.id === currentVoter.id;
           const isMayor = player.id === (gameState.mayorPlayerId || gameState.mayorId);
-          const isSilenced = player.id === gameState.silencedPlayerId;
+          const isSilenced =
+            hasStatus(player, PLAYER_STATUS.SILENCED, gameState) ||
+            player.id === gameState.silencedPlayerId;
 
           return (
             <Pressable

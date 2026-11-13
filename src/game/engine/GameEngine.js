@@ -280,7 +280,7 @@ export function startNight(state, options = {}) {
   }
 
   const nextNightNumber = state.nightNumber + 1;
-  const nextState = {
+  let nextState = {
     ...state,
     nightNumber: nextNightNumber,
     nightResolved: false,
@@ -310,6 +310,8 @@ export function startNight(state, options = {}) {
       playerNightStatus: {},
     },
   };
+
+  nextState = expireStatuses(nextState, STATUS_EXPIRATION.DAY_TO_NIGHT);
 
   // If Pass & Play mode: queue all living players in randomized order for the night
   if (state.gameMode === GAME_MODES.PASS_AND_PLAY) {
@@ -561,6 +563,11 @@ export function submitNightAction(state, payload = {}) {
           nextState.silencedPlayerId = payload.targetId;
           nextState.roleState.blackWolf.lastSilencedId = payload.targetId;
           nextState.pendingNightActions.blackWolfTarget = payload.targetId;
+          nextState = addStatus(nextState, payload.targetId, {
+            type: PLAYER_STATUS.SILENCED,
+            sourceRole: "blackWolf",
+            sourcePlayerId: currentAction?.playerIds?.[0] || null,
+          });
         }
         break;
       }
@@ -641,6 +648,11 @@ export function submitNightAction(state, payload = {}) {
           nextState.ravenTargetId = payload.targetId;
           nextState.roleState.raven.targetId = payload.targetId;
           nextState.pendingNightActions.ravenTarget = payload.targetId;
+          nextState = addStatus(nextState, payload.targetId, {
+            type: PLAYER_STATUS.MARKED,
+            sourceRole: "raven",
+            sourcePlayerId: currentAction?.playerIds?.[0] || null,
+          });
         }
         break;
       }
@@ -1173,6 +1185,12 @@ export function resolveVoting(state) {
     pendingDeathTriggers: resolution.pendingDeathTriggers,
   };
 
+  for (const p of nextState.players) {
+    if (hasStatus(p, PLAYER_STATUS.MARKED, nextState)) {
+      nextState = removeStatus(nextState, p.id, PLAYER_STATUS.MARKED);
+    }
+  }
+
   if (nextState.pendingDeathTriggers.length > 0) {
     const nextTriggers = [...nextState.pendingDeathTriggers];
     const activeTrigger = nextTriggers.shift();
@@ -1426,6 +1444,11 @@ export function submitPassPlayNightAction(state, playerId, payload = {}, options
     nextState.silencedPlayerId = payload.silenceTargetId;
     nextState.roleState.blackWolf.lastSilencedId = payload.silenceTargetId;
     nextState.pendingNightActions.blackWolfTarget = payload.silenceTargetId;
+    nextState = addStatus(nextState, payload.silenceTargetId, {
+      type: PLAYER_STATUS.SILENCED,
+      sourceRole: "blackWolf",
+      sourcePlayerId: player.id,
+    });
   }
 
   // 3. Mystic Wolf investigation
@@ -1629,6 +1652,11 @@ export function submitPassPlayNightAction(state, playerId, payload = {}, options
     nextState.ravenTargetId = payload.ravenTargetId;
     nextState.roleState.raven.targetId = payload.ravenTargetId;
     nextState.pendingNightActions.ravenTarget = payload.ravenTargetId;
+    nextState = addStatus(nextState, payload.ravenTargetId, {
+      type: PLAYER_STATUS.MARKED,
+      sourceRole: "raven",
+      sourcePlayerId: player.id,
+    });
   } else if (player.roleId === "priest" && payload.targetId) {
     const priestState = nextState.roleState.priest;
     if (!priestState?.holyWaterUsed) {
