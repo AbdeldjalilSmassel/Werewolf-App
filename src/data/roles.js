@@ -37,7 +37,7 @@ export const ABILITIES = {
     id: "fatherWolfInfection",
     icon: "blood",
     limited: true,
-    maxUses: 2,
+    maxUses: 1,
   },
   BLACK_WOLF_SILENCE: { id: "blackWolfSilence", icon: "mute", limited: false },
   MYSTIC_INVESTIGATION: {
@@ -58,6 +58,18 @@ export const ABILITIES = {
     icon: "skull",
     limited: true,
     setupKey: "witchPoisonPotions",
+  },
+  THREE_FACED_HEAL: {
+    id: "threeFacedHeal",
+    icon: "potion",
+    limited: true,
+    setupKey: "threeFacedHealingPotions",
+  },
+  THREE_FACED_POISON: {
+    id: "threeFacedPoison",
+    icon: "skull",
+    limited: true,
+    setupKey: "threeFacedPoisonPotions",
   },
   HUNTER_SHOT: { id: "hunterShot", icon: "bow", limited: false },
   CUPID_LINK: { id: "cupidLink", icon: "heart", limited: false },
@@ -110,6 +122,20 @@ export const ABILITY_DEFINITIONS = {
   },
   witchPoison: {
     names: { en: "Poison Potions", fr: "Potions de poison", ar: "جرعات السم" },
+  },
+  threeFacedHeal: {
+    names: {
+      en: "Healing Potions (Three-Faced)",
+      fr: "Potions de soin (Trois-Visages)",
+      ar: "جرعات الشفاء (ثلاثي الوجوه)",
+    },
+  },
+  threeFacedPoison: {
+    names: {
+      en: "Poison Potions (Three-Faced)",
+      fr: "Potions de poison (Trois-Visages)",
+      ar: "جرعات السم (ثلاثي الوجوه)",
+    },
   },
   hunterShot: {
     names: { en: "Hunter shot", fr: "Tir du chasseur", ar: "طلقة الصياد" },
@@ -536,7 +562,12 @@ export const ROLES = [
       "Vous êtes un membre du Village. Vous suivez un cycle fixe de trois nuits. Chaque forme utilise exactement les pouvoirs et règles du rôle correspondant, y compris les paramètres d'annonce de la Voyante.\n- Nuits 1, 4, 7… : Docteur.\n- Nuits 2, 5, 8… : Voyante.\n- Nuits 3, 6, 9… : Sorcière.\n- Potions : Vous disposez de vos propres potions de soin et de poison, distinctes de la vraie Sorcière. Les potions non utilisées sont conservées pour vos futures nuits de Sorcière.\n- Passer son tour : Vous pouvez passer n'importe quelle nuit. Le cycle suit toujours le numéro de la nuit.\n- Si infecté : Vous conservez le cycle au service des Loups-garous. Chaque forme fonctionne comme la version infectée du rôle original.",
       "أنت فرد من القرية. تتبع دورة ثابتة من ثلاث ليالٍ. يستخدم كل شكل قدرات ذلك الدور وقواعده بدقة، بما في ذلك إعدادات إعلانات العرافة.\n- الليالي 1، 4، 7…: الطبيب.\n- الليالي 2، 5، 8…: العرافة.\n- الليالي 3، 6، 9…: الساحرة.\n- الجرعات: لديك جرعتا الشفاء والسم الخاصتان بك، منفصلتين عن الساحرة الحقيقية. وتنتقل الجرعات غير المستخدمة إلى ليالي الساحرة اللاحقة.\n- التخطي: يمكنك تخطي أي ليلة. تتبع الدورة دائمًا رقم الليلة.\n- إذا أصبت: تحتفظ بالدورة وتخدم فريق المستذئبين. ويعمل كل شكل مثل النسخة المصابة من الدور الأصلي."
     ),
-    [ABILITIES.PROTECT, ABILITIES.SEER_INVESTIGATION, ABILITIES.WITCH_HEAL],
+    [
+      ABILITIES.PROTECT,
+      ABILITIES.SEER_INVESTIGATION,
+      ABILITIES.THREE_FACED_HEAL,
+      ABILITIES.THREE_FACED_POISON,
+    ],
     {
       classification: text("The Shifting Mask", "Le Masque Changeant", "القناع المتحول"),
       aliases: ["Three-Faced", "threeFaced", "Three Faced"],

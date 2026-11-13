@@ -80,8 +80,14 @@ export function createInitialGameState({ assignments = [], setup = {} }) {
     ravenTargetId: null,
     roleState: {
       witch: {
-        healingPotions: setup.witchHealingPotions ?? 1,
-        poisonPotions: setup.witchPoisonPotions ?? 1,
+        healingPotions:
+          setup?.witchHealingPotions ??
+          setup?.settings?.witchHealingPotions ??
+          1,
+        poisonPotions:
+          setup?.witchPoisonPotions ??
+          setup?.settings?.witchPoisonPotions ??
+          1,
       },
       doctor: {
         lastProtectedId: null,
@@ -104,6 +110,7 @@ export function createInitialGameState({ assignments = [], setup = {} }) {
       },
       fox: {
         usesRemaining: 2,
+        powerLost: false,
         history: [],
       },
       bear: {
@@ -119,8 +126,14 @@ export function createInitialGameState({ assignments = [], setup = {} }) {
       },
       threeFaced: {
         lastProtectedId: null,
-        healingPotions: setup.witchHealingPotions ?? 1,
-        poisonPotions: setup.witchPoisonPotions ?? 1,
+        healingPotions:
+          setup?.threeFacedHealingPotions ??
+          setup?.settings?.threeFacedHealingPotions ??
+          1,
+        poisonPotions:
+          setup?.threeFacedPoisonPotions ??
+          setup?.settings?.threeFacedPoisonPotions ??
+          1,
       },
     },
     currentNightActions: [],
@@ -538,6 +551,7 @@ export function submitNightAction(state, payload = {}) {
             const investigation = { targets: payload.targets, result };
             nextState.roleState.fox = {
               usesRemaining,
+              powerLost: Boolean(nextState.roleState.fox?.powerLost || hasWolf),
               history: [...(nextState.roleState.fox.history || []), investigation],
             };
             nextState.nightResults.foxResult = investigation;
@@ -1487,6 +1501,7 @@ export function submitPassPlayNightAction(state, playerId, payload = {}, options
       const investigation = { targets: payload.foxTargets, result };
       nextState.roleState.fox = {
         usesRemaining,
+        powerLost: Boolean(nextState.roleState.fox?.powerLost || hasWolf),
         history: [...(nextState.roleState.fox.history || []), investigation],
       };
       nextState.nightResults.foxResult = investigation;
@@ -1632,4 +1647,109 @@ export function submitPassPlayVote(state, voterId, targetId) {
   // All votes collected -> Automatically resolve voting!
   const resolved = resolveVoting(nextState);
   return { success: true, state: resolved };
+}
+
+/**
+ * Computes remaining limited ability counts for a role strictly from `gameState.roleState`.
+ */
+export function getRoleRemainingAbilities(gameState, roleId) {
+  if (!gameState?.roleState) return null;
+  const rs = gameState.roleState;
+  switch (roleId) {
+    case "witch":
+      return {
+        witchHeal: Math.max(0, rs.witch?.healingPotions ?? 0),
+        witchPoison: Math.max(0, rs.witch?.poisonPotions ?? 0),
+      };
+    case "threeFaced":
+      return {
+        threeFacedHeal: Math.max(0, rs.threeFaced?.healingPotions ?? 0),
+        threeFacedPoison: Math.max(0, rs.threeFaced?.poisonPotions ?? 0),
+      };
+    case "fox":
+      return {
+        foxInvestigation: rs.fox?.powerLost
+          ? 0
+          : Math.max(0, rs.fox?.usesRemaining ?? 0),
+      };
+    case "priest":
+      return {
+        priestHolyWater: rs.priest?.holyWaterUsed ? 0 : 1,
+      };
+    case "fatherWolf":
+      return {
+        fatherWolfInfection: rs.fatherWolf?.infectionUsed ? 0 : 1,
+      };
+    case "bear":
+      return {
+        bearWarning: rs.bear?.checked ? 0 : 1,
+      };
+    default:
+      return null;
+  }
+}
+
+/**
+ * Applies a manual Narrator adjustment (+1/-1) directly to `gameState.roleState`,
+ * keeping engine state as the single source of truth for ability counts.
+ */
+export function adjustRoleStateAbility(gameState, roleId, abilityId, delta) {
+  if (!gameState?.roleState || !delta) return gameState;
+  const rs = { ...gameState.roleState };
+
+  if (roleId === "witch" || abilityId === "witchHeal" || abilityId === "witchPoison") {
+    const witch = { ...(rs.witch || {}) };
+    if (abilityId === "witchHeal") {
+      witch.healingPotions = Math.max(0, (witch.healingPotions ?? 0) + delta);
+    } else if (abilityId === "witchPoison") {
+      witch.poisonPotions = Math.max(0, (witch.poisonPotions ?? 0) + delta);
+    }
+    rs.witch = witch;
+  } else if (
+    roleId === "threeFaced" ||
+    abilityId === "threeFacedHeal" ||
+    abilityId === "threeFacedPoison"
+  ) {
+    const tf = { ...(rs.threeFaced || {}) };
+    if (abilityId === "threeFacedHeal") {
+      tf.healingPotions = Math.max(0, (tf.healingPotions ?? 0) + delta);
+    } else if (abilityId === "threeFacedPoison") {
+      tf.poisonPotions = Math.max(0, (tf.poisonPotions ?? 0) + delta);
+    }
+    rs.threeFaced = tf;
+  } else if (abilityId === "foxInvestigation") {
+    const current = rs.fox?.powerLost ? 0 : (rs.fox?.usesRemaining ?? 2);
+    const nextUses = Math.max(0, current + delta);
+    rs.fox = {
+      ...(rs.fox || {}),
+      usesRemaining: nextUses,
+      powerLost: nextUses === 0,
+    };
+  } else if (abilityId === "priestHolyWater") {
+    const current = rs.priest?.holyWaterUsed ? 0 : 1;
+    const nextUses = Math.max(0, current + delta);
+    rs.priest = {
+      ...(rs.priest || {}),
+      holyWaterUsed: nextUses === 0,
+    };
+  } else if (abilityId === "fatherWolfInfection") {
+    const current = rs.fatherWolf?.infectionUsed ? 0 : 1;
+    const nextUses = Math.max(0, current + delta);
+    rs.fatherWolf = {
+      ...(rs.fatherWolf || {}),
+      infectionUsed: nextUses === 0,
+    };
+  } else if (abilityId === "bearWarning") {
+    const current = rs.bear?.checked ? 0 : 1;
+    const nextUses = Math.max(0, current + delta);
+    rs.bear = {
+      ...(rs.bear || {}),
+      checked: nextUses === 0,
+    };
+  }
+
+  return {
+    ...gameState,
+    roleState: rs,
+  };
 }
