@@ -35,9 +35,11 @@ export function getScopedPlayerView(gameState, playerId) {
   const mayorOption = gameState.mayorOption || "elected";
   const isMayorRevealed =
     mayorOption === "role"
-      ? gameState.revealedMayorId === player.id ||
+      ? hasStatus(player, PLAYER_STATUS.REVEALED_MAYOR, gameState) ||
+        gameState.revealedMayorId === player.id ||
         (Boolean(gameState.roleState?.mayor?.revealed) && gameState.mayorPlayerId === player.id)
-      : gameState.mayorPlayerId === player.id;
+      : hasStatus(player, PLAYER_STATUS.ELECTED_MAYOR, gameState) ||
+        gameState.mayorPlayerId === player.id;
 
   const scoped = {
     id: player.id,

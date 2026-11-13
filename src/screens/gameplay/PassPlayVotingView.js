@@ -222,7 +222,14 @@ export default function PassPlayVotingView({
         {livingPlayers.map((player) => {
           const isSelected = selectedCandidateId === player.id;
           const isSelf = player.id === currentVoter.id;
-          const isMayor = player.id === (gameState.mayorPlayerId || gameState.mayorId);
+          const isMayor =
+            hasStatus(player, PLAYER_STATUS.ELECTED_MAYOR, gameState) ||
+            hasStatus(player, PLAYER_STATUS.REVEALED_MAYOR, gameState) ||
+            player.id ===
+              (gameState.revealedMayorId ||
+                ((gameState.mayorOption || "elected") !== "role"
+                  ? gameState.mayorPlayerId || gameState.mayorId
+                  : null));
           const isSilenced =
             hasStatus(player, PLAYER_STATUS.SILENCED, gameState) ||
             player.id === gameState.silencedPlayerId;

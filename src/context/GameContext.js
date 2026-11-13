@@ -47,7 +47,11 @@ import {
   getRoleRemainingAbilities,
   adjustRoleStateAbility,
 } from "../game/engine/GameEngine.js";
-import { migrateSnapshotStatuses, syncGamePlayerStatuses } from "../game/engine/PlayerStatusSystem.js";
+import {
+  migrateSnapshotStatuses,
+  removeStatusesOnDeath,
+  syncGamePlayerStatuses,
+} from "../game/engine/PlayerStatusSystem.js";
 import { GAME_MODES, GAME_PHASES, TEAMS } from "../game/engine/constants.js";
 import { getPlayerTeam } from "../game/engine/roleRegistry.js";
 import { checkWinCondition } from "../game/engine/WinCondition.js";
@@ -1000,7 +1004,7 @@ export function GameProvider({ children }) {
     });
     setGameState((prev) => {
       if (!prev) return prev;
-      const next = {
+      let next = {
         ...prev,
         players: prev.players.map((p) =>
           p.id === playerId
@@ -1014,6 +1018,9 @@ export function GameProvider({ children }) {
             : p,
         ),
       };
+      if (!alive) {
+        next = removeStatusesOnDeath(next, playerId);
+      }
       const win = checkWinCondition(next);
       if (win.ended) {
         return syncGamePlayerStatuses({

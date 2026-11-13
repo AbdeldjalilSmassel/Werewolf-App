@@ -996,7 +996,7 @@ export function resolveMayorElection(state, options = {}) {
   // Single candidate with max votes -> Winner elected!
   if (tiedCandidateIds.length === 1) {
     const winnerId = tiedCandidateIds[0];
-    return syncGamePlayerStatuses({
+    let nextState = {
       ...state,
       mayorPlayerId: winnerId,
       mayorId: winnerId,
@@ -1009,7 +1009,13 @@ export function resolveMayorElection(state, options = {}) {
         electedMayorId: winnerId,
         resolved: true,
       },
+    };
+    nextState = addStatus(nextState, winnerId, {
+      type: PLAYER_STATUS.ELECTED_MAYOR,
+      sourceRole: "mayor",
+      sourcePlayerId: winnerId,
     });
+    return syncGamePlayerStatuses(nextState);
   }
 
   // Tie! Start revote between tied candidates
@@ -1080,7 +1086,7 @@ export function revealMayor(state, targetPlayerId = null) {
   if (!mayorPlayer) {
     return { success: false, error: "No living Option 2 Mayor player found to reveal.", state };
   }
-  const nextState = syncGamePlayerStatuses({
+  let nextState = {
     ...state,
     revealedMayorId: mayorPlayer.id,
     mayorPlayerId: mayorPlayer.id,
@@ -1089,8 +1095,15 @@ export function revealMayor(state, targetPlayerId = null) {
       ...state.roleState,
       mayor: { ...(state.roleState?.mayor || {}), revealed: true },
     },
+  };
+  nextState = removeStatus(nextState, mayorPlayer.id, PLAYER_STATUS.MAYOR);
+  nextState = addStatus(nextState, mayorPlayer.id, {
+    type: PLAYER_STATUS.REVEALED_MAYOR,
+    sourceRole: "mayor",
+    sourcePlayerId: mayorPlayer.id,
+    metadata: { option: "role", revealed: true },
   });
-  return { success: true, state: nextState };
+  return { success: true, state: syncGamePlayerStatuses(nextState) };
 }
 
 export function proceedFromMayorElection(state) {

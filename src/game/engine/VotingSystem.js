@@ -10,12 +10,16 @@ export function getPlayerVoteWeight(playerId, gameState) {
 
   if (mayorOption === "role") {
     const isRevealedMayor =
+      hasStatus(player, PLAYER_STATUS.REVEALED_MAYOR, gameState) ||
       gameState.revealedMayorId === playerId ||
       (Boolean(gameState.roleState?.mayor?.revealed) && gameState.mayorPlayerId === playerId);
     if (isRevealedMayor) {
       weight += 2;
     }
-  } else if (gameState.mayorPlayerId && gameState.mayorPlayerId === playerId) {
+  } else if (
+    hasStatus(player, PLAYER_STATUS.ELECTED_MAYOR, gameState) ||
+    (gameState.mayorPlayerId && gameState.mayorPlayerId === playerId)
+  ) {
     weight += 1;
   }
 
