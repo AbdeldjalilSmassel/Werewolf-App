@@ -30,7 +30,16 @@ import {
   getPendingWerewolfAttack,
 } from "./roleRegistry.js";
 import { normalizeGameSettings } from "../settings.js";
-import { syncGamePlayerStatuses, isOption2MayorImmune } from "./PlayerStatusSystem.js";
+import {
+  PLAYER_STATUS,
+  STATUS_EXPIRATION,
+  addStatus,
+  removeStatus,
+  hasStatus,
+  expireStatuses,
+  syncGamePlayerStatuses,
+  isOption2MayorImmune,
+} from "./PlayerStatusSystem.js";
 import { getEligibleNightActions } from "./NightOrder.js";
 import {
   validateNightAction,
@@ -359,6 +368,7 @@ export function submitNightAction(state, payload = {}) {
 
   let nextState = {
     ...state,
+    players: state.players.map((p) => ({ ...p })),
     roleState: {
       ...state.roleState,
       witch: { ...state.roleState?.witch },
@@ -510,6 +520,11 @@ export function submitNightAction(state, payload = {}) {
           targetPlayer.team = TEAMS.WEREWOLF;
           targetPlayer.secondaryRoleId = "werewolf";
           targetPlayer.roles = Array.from(new Set([targetPlayer.roleId, "werewolf"]));
+          nextState = addStatus(nextState, payload.targetId, {
+            type: PLAYER_STATUS.INFECTED,
+            sourceRole: "fatherWolf",
+            sourcePlayerId: currentAction?.playerIds?.[0] || null,
+          });
           nextState.roleState.fatherWolf.infectionUsed = true;
           nextState.roleState.fatherWolf.infectedPlayerId = payload.targetId;
           nextState.pendingNightActions.fatherWolfChoice = "infect";
@@ -1315,6 +1330,7 @@ export function submitPassPlayNightAction(state, playerId, payload = {}, options
 
   let nextState = {
     ...state,
+    players: state.players.map((p) => ({ ...p })),
     roleState: {
       ...state.roleState,
       witch: { ...state.roleState?.witch },
@@ -1356,6 +1372,11 @@ export function submitPassPlayNightAction(state, playerId, payload = {}, options
         targetPlayer.team = TEAMS.WEREWOLF;
         targetPlayer.secondaryRoleId = "werewolf";
         targetPlayer.roles = Array.from(new Set([targetPlayer.roleId, "werewolf"]));
+        nextState = addStatus(nextState, targetPlayer.id, {
+          type: PLAYER_STATUS.INFECTED,
+          sourceRole: "fatherWolf",
+          sourcePlayerId: player.id,
+        });
         nextState.roleState.fatherWolf.infectionUsed = true;
         nextState.roleState.fatherWolf.infectedPlayerId = targetPlayer.id;
         nextState.pendingNightActions.fatherWolfChoice = "infect";

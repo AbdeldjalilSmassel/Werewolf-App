@@ -1,4 +1,5 @@
 import { TEAMS, ACTION_TYPES, NIGHT_AVAILABILITY } from "./constants.js";
+import { PLAYER_STATUS, hasStatus } from "./PlayerStatusSystem.js";
 
 export const ROLE_DEFINITIONS = {
   // Phase 1 (Night 1 only)
@@ -201,7 +202,12 @@ export function getPlayerTeam(player) {
  */
 export function getSeerVisibleTeam(player) {
   if (!player) return TEAMS.VILLAGE;
-  if (player.infected || player.roleId === "infectedWolf" || player.roleId === "lycan") {
+  if (
+    hasStatus(player, PLAYER_STATUS.INFECTED) ||
+    player.infected ||
+    player.roleId === "infectedWolf" ||
+    player.roleId === "lycan"
+  ) {
     return TEAMS.WEREWOLF;
   }
   return getActualTeam(player);
@@ -212,7 +218,12 @@ export function getSeerVisibleTeam(player) {
  */
 export function getFoxVisibleTeam(player) {
   if (!player) return TEAMS.VILLAGE;
-  if (player.infected || player.roleId === "infectedWolf" || player.roleId === "lycan") {
+  if (
+    hasStatus(player, PLAYER_STATUS.INFECTED) ||
+    player.infected ||
+    player.roleId === "infectedWolf" ||
+    player.roleId === "lycan"
+  ) {
     return TEAMS.WEREWOLF;
   }
   return getActualTeam(player);
