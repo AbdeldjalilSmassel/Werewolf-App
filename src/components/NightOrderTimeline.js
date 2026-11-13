@@ -8,6 +8,7 @@ import {
   PHASE_1_NIGHT_ONE_ORDER,
   PHASE_2_EVERY_NIGHT_ORDER,
 } from "../game/engine/NightOrder";
+import { GAME_PHASES, NIGHT_ACTION_STATUS } from "../game/engine/constants";
 import RoleCard from "./RoleCard";
 import GothicCard from "./GothicCard";
 import GothicIcon from "./GothicIcon";
@@ -302,6 +303,23 @@ export default function NightOrderTimeline({
     }
   }
 
+  // Three-Faced rotation persona: N1 Doctor, N2 Seer, N3 Witch
+  const cycleIndex = Math.max(0, (currentNight || 1) - 1) % 3;
+  const livingThreeFacedPersona = isThreeFacedAlive
+    ? cycleIndex === 0
+      ? "doctor"
+      : cycleIndex === 1
+      ? "seer"
+      : "witch"
+    : null;
+  const activeThreeFacedSlot = hasThreeFaced
+    ? cycleIndex === 0
+      ? "doctor"
+      : cycleIndex === 1
+      ? "seer"
+      : "witch"
+    : null;
+
   // 3. Filter roles included in this game
   const nightOneEligible = isNightOne
     ? PHASE_1_NIGHT_ONE_ORDER.filter((id) => activeRoleIds.has(id))
@@ -309,7 +327,8 @@ export default function NightOrderTimeline({
 
   const everyNightEligible = PHASE_2_EVERY_NIGHT_ORDER.filter((id) => {
     if (id === "werewolf") return hasWolfTeam;
-    return activeRoleIds.has(id);
+    if (activeRoleIds.has(id)) return true;
+    return Boolean(activeThreeFacedSlot && activeThreeFacedSlot === id);
   });
 
   if (!nightOneEligible.length && !everyNightEligible.length) {
@@ -320,64 +339,95 @@ export default function NightOrderTimeline({
   const currentNightActions = gameState?.currentNightActions || [];
   const currentNightActionIndex = gameState?.currentNightActionIndex ?? 0;
   const isNightActive = Boolean(gameState && currentNightActions.length > 0);
+  const isNightResolvedFlag = Boolean(
+    gameState?.nightResolved || gameState?.nightCompleted
+  );
+  const isNightActionPhase = gameState?.phase === GAME_PHASES.NIGHT_ACTION;
   const isSequenceComplete =
-    isNightActive && currentNightActionIndex >= currentNightActions.length;
+    isNightResolvedFlag ||
+    (isNightActive && currentNightActionIndex >= currentNightActions.length);
 
-  const activeAction = isNightActive && !isSequenceComplete
-    ? currentNightActions[currentNightActionIndex]
-    : null;
+  const activeAction =
+    isNightActive && isNightActionPhase && !isSequenceComplete
+      ? currentNightActions[currentNightActionIndex]
+      : null;
 
-  const nextAction = isNightActive && !isSequenceComplete && currentNightActionIndex + 1 < currentNightActions.length
-    ? currentNightActions[currentNightActionIndex + 1]
-    : null;
-
-  // Three-Faced rotation persona: N1 Doctor, N2 Seer, N3 Witch
-  const cycleIndex = (currentNight - 1) % 3;
-  const livingThreeFacedPersona = isThreeFacedAlive
-    ? cycleIndex === 0
-      ? "doctor"
-      : cycleIndex === 1
-      ? "seer"
-      : "witch"
-    : null;
+  const nextAction =
+    isNightActive &&
+    isNightActionPhase &&
+    !isSequenceComplete &&
+    currentNightActionIndex + 1 < currentNightActions.length
+      ? currentNightActions[currentNightActionIndex + 1]
+      : null;
 
   // Status lookup function
   const getStatusForRole = (roleId) => {
     if (!gameState || !isNightActive) return "pending";
 
-    // Check if role is dead or exhausted
-    const isAlive =
+    // Find matching night action(s) recorded for this night (including Three-Faced slot)
+    const matchingEntries = currentNightActions
+      .map((action, idx) => ({ action, idx }))
+      .filter(
+        ({ action }) =>
+          action.roleId === roleId ||
+          (action.roleId === "threeFaced" && action.persona === roleId)
+      );
+
+    const isRoleAlive =
       roleId === "werewolf"
         ? playerList.some((p) => p.alive !== false && isPlayerWolfTeam(p))
-        : livingRoleIds.has(roleId);
+        : livingRoleIds.has(roleId) ||
+          Boolean(livingThreeFacedPersona && livingThreeFacedPersona === roleId);
 
-    if (!isAlive) return "skipped";
-
-    // Check role-specific exhaustion
-    if (roleId === "witch") {
-      const witchState = gameState.roleState?.witch;
-      const h = witchState?.healingPotions ?? 1;
-      const p = witchState?.poisonPotions ?? 1;
-      if (h <= 0 && p <= 0) return "skipped";
+    if (matchingEntries.length === 0) {
+      if (!isRoleAlive) return "skipped";
+      if (roleId === "witch") {
+        const witchState = gameState.roleState?.witch;
+        const h = witchState?.healingPotions ?? 1;
+        const p = witchState?.poisonPotions ?? 1;
+        const tfState = gameState.roleState?.threeFaced;
+        const tfH = tfState?.healingPotions ?? 1;
+        const tfP = tfState?.poisonPotions ?? 1;
+        const hasWitchLiving = livingRoleIds.has("witch") && (h > 0 || p > 0);
+        const hasTFLiving = livingThreeFacedPersona === "witch" && (tfH > 0 || tfP > 0);
+        if (!hasWitchLiving && !hasTFLiving) return "skipped";
+      }
+      if (roleId === "fox") {
+        const foxState = gameState.roleState?.fox;
+        if ((foxState?.usesRemaining ?? 2) <= 0 || foxState?.powerLost) {
+          return "skipped";
+        }
+      }
+      if (roleId === "priest") {
+        if (gameState.roleState?.priest?.holyWaterUsed) return "skipped";
+      }
+      return "skipped";
     }
-    if (roleId === "fox") {
-      const foxState = gameState.roleState?.fox;
-      if ((foxState?.usesRemaining ?? 2) <= 0 || foxState?.powerLost) return "skipped";
-    }
-    if (roleId === "priest") {
-      if (gameState.roleState?.priest?.holyWaterUsed) return "skipped";
+
+    if (isSequenceComplete) {
+      return "done";
     }
 
-    if (isSequenceComplete) return "done";
+    if (!isNightActionPhase) {
+      return "pending";
+    }
 
-    // Check where this role stands in currentNightActions
-    const actionIndex = currentNightActions.findIndex(
-      (a) => a.roleId === roleId || (roleId === "werewolf" && a.roleId === "werewolf")
+    const isAnyActive = matchingEntries.some(({ action, idx }) => {
+      const done =
+        action.status === NIGHT_ACTION_STATUS.COMPLETED ||
+        action.status === NIGHT_ACTION_STATUS.SKIPPED;
+      return !done && idx === currentNightActionIndex;
+    });
+    if (isAnyActive) return "active";
+
+    const areAllDone = matchingEntries.every(
+      ({ action, idx }) =>
+        action.status === NIGHT_ACTION_STATUS.COMPLETED ||
+        action.status === NIGHT_ACTION_STATUS.SKIPPED ||
+        idx < currentNightActionIndex
     );
+    if (areAllDone) return "done";
 
-    if (actionIndex === -1) return "skipped";
-    if (actionIndex < currentNightActionIndex) return "done";
-    if (actionIndex === currentNightActionIndex) return "active";
     return "pending";
   };
 
