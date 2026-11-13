@@ -351,6 +351,7 @@ export default function GameplayScreen({ navigation }) {
             />
           ) : (
             <DeathTriggerView
+              key={gameState.activeDeathTrigger?.hunterId || "trigger"}
               gameState={gameState}
               activeTrigger={gameState.activeDeathTrigger}
               onSubmitDeathTrigger={engineSubmitDeathTrigger}

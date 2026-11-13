@@ -280,7 +280,7 @@ export default function DaybreakView({ gameState, onProceedToDiscussion }) {
       </GothicCard>
 
       {/* Seer investigation announcement card */}
-      {investigation?.resultTeam && (
+      {investigation?.resultTeam && gameState?.settings?.seerResultAnnouncement !== "only_seer" && (
         <GothicCard
           variant={investigation.resultTeam === TEAMS.WEREWOLF ? "crimson" : "gold"}
           elevated
