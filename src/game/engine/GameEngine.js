@@ -510,6 +510,21 @@ export function submitNightAction(state, payload = {}) {
         const targetB = payload.targetB || payload.targets?.[1];
         nextState.lovers = [targetA, targetB];
         nextState.pendingNightActions.cupidTargets = [targetA, targetB];
+        const cupidId = currentAction?.playerIds?.[0] || null;
+        if (targetA && targetB) {
+          nextState = addStatus(nextState, targetA, {
+            type: PLAYER_STATUS.LOVER,
+            sourceRole: "cupid",
+            sourcePlayerId: cupidId,
+            metadata: { partnerId: targetB },
+          });
+          nextState = addStatus(nextState, targetB, {
+            type: PLAYER_STATUS.LOVER,
+            sourceRole: "cupid",
+            sourcePlayerId: cupidId,
+            metadata: { partnerId: targetA },
+          });
+        }
         break;
       }
 
@@ -607,6 +622,11 @@ export function submitNightAction(state, payload = {}) {
         if (payload.fatherId) {
           nextState.roleState.wildChild.fatherId = payload.fatherId;
           nextState.pendingNightActions.wildChildFatherId = payload.fatherId;
+          nextState = addStatus(nextState, payload.fatherId, {
+            type: PLAYER_STATUS.ROLE_MODEL,
+            sourceRole: "wildChild",
+            sourcePlayerId: currentAction?.playerIds?.[0] || null,
+          });
         }
         break;
       }
@@ -1538,6 +1558,18 @@ export function submitPassPlayNightAction(state, playerId, payload = {}, options
     }
   } else if (player.roleId === "cupid" && payload.targetA && payload.targetB) {
     nextState.lovers = [payload.targetA, payload.targetB];
+    nextState = addStatus(nextState, payload.targetA, {
+      type: PLAYER_STATUS.LOVER,
+      sourceRole: "cupid",
+      sourcePlayerId: player.id,
+      metadata: { partnerId: payload.targetB },
+    });
+    nextState = addStatus(nextState, payload.targetB, {
+      type: PLAYER_STATUS.LOVER,
+      sourceRole: "cupid",
+      sourcePlayerId: player.id,
+      metadata: { partnerId: payload.targetA },
+    });
   } else if (player.roleId === "bear" && state.nightNumber === 1) {
     const bearIndex = nextState.players.findIndex((p) => p.id === player.id);
     if (bearIndex >= 0) {
@@ -1554,6 +1586,11 @@ export function submitPassPlayNightAction(state, playerId, payload = {}, options
   } else if (player.roleId === "wildChild" && state.nightNumber === 1 && payload.fatherId) {
     nextState.roleState.wildChild.fatherId = payload.fatherId;
     nextState.pendingNightActions.wildChildFatherId = payload.fatherId;
+    nextState = addStatus(nextState, payload.fatherId, {
+      type: PLAYER_STATUS.ROLE_MODEL,
+      sourceRole: "wildChild",
+      sourcePlayerId: player.id,
+    });
   } else if (player.roleId === "fox" && payload.foxTargets && payload.foxTargets.length === 3) {
     const foxUses = nextState.roleState.fox?.usesRemaining ?? 2;
     if (foxUses > 0) {

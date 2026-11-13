@@ -1,5 +1,6 @@
 import { WINNERS, TEAMS } from "./constants.js";
 import { getPlayerTeam } from "./roleRegistry.js";
+import { PLAYER_STATUS, hasStatus } from "./PlayerStatusSystem.js";
 
 /**
  * Counts living werewolves and village-side members.
@@ -79,14 +80,17 @@ export function checkWinCondition(gameStateOrPlayers) {
 
   // 2. Lovers Victory check:
   // If exactly 2 players are alive and they are lovers
-  if (
-    livingPlayers.length === 2 &&
-    lovers &&
-    lovers.length === 2
-  ) {
-    const [loverA, loverB] = lovers;
+  if (livingPlayers.length === 2) {
     const livingIds = new Set(livingPlayers.map((p) => p.id));
-    if (livingIds.has(loverA) && livingIds.has(loverB)) {
+    const hasLegacyLovers =
+      lovers &&
+      lovers.length === 2 &&
+      livingIds.has(lovers[0]) &&
+      livingIds.has(lovers[1]);
+    const hasStatusLovers = livingPlayers.every((p) =>
+      hasStatus(p, PLAYER_STATUS.LOVER, gameStateOrPlayers),
+    );
+    if (hasLegacyLovers || hasStatusLovers) {
       return {
         ended: true,
         winner: WINNERS.LOVERS,
