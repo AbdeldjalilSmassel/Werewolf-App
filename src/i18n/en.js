@@ -213,6 +213,8 @@ export default {
   loversWins: "Lovers Victory!",
   drawGame: "Game Draw!",
   playAgain: "Play Again (Same Roles)",
+  playAgainRandomize: "Play Again (Randomize Roles)",
+  playAgainManual: "Play Again (Assign Roles Manually)",
   exitToRoster: "View Narrator Roster",
 
   // Mayor Election

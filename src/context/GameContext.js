@@ -7,6 +7,7 @@ import React, {
   useState,
 } from "react";
 import { countAssignedRoles, generateDistribution } from "../game/distribution";
+import { prepareReplayConfig } from "../game/replay";
 import {
   ASSIGNMENT_MODES,
   applyMayorOptionToSetup,
@@ -960,6 +961,42 @@ export function GameProvider({ children }) {
     setDraftSelections({});
   }, []);
 
+  const playAgainRandomize = useCallback(() => {
+    const replay = prepareReplayConfig({
+      setup,
+      assignments,
+      assignmentMode: ASSIGNMENT_MODES.RANDOM,
+    });
+    setSessionId(generateSessionId());
+    setSetup(replay.setup);
+    setAssignments(replay.assignments);
+    setAbilityState(
+      (replay.assignments || []).map((a) => createAbilityState(a.roleId, replay.setup)),
+    );
+    setCurrentPlayerIndex(0);
+    setNarratorHandoffConfirmed(false);
+    setSecretWordState("");
+    setGameState(null);
+    setDraftSelections({});
+  }, [setup, assignments]);
+
+  const playAgainManual = useCallback(() => {
+    const replay = prepareReplayConfig({
+      setup,
+      assignments,
+      assignmentMode: ASSIGNMENT_MODES.MANUAL,
+    });
+    setSessionId(null);
+    setSetup(replay.setup);
+    setAssignments(null);
+    setAbilityState(null);
+    setCurrentPlayerIndex(0);
+    setNarratorHandoffConfirmed(false);
+    setSecretWordState("");
+    setGameState(null);
+    setDraftSelections({});
+  }, [setup, assignments]);
+
   // Full reset back to defaults (used by "Return to Main Screen").
   const resetSetup = useCallback(() => {
     setSessionId(null);
@@ -1037,6 +1074,8 @@ export function GameProvider({ children }) {
       setPlayerAlive,
       advanceToNextPlayer,
       resetGame,
+      playAgainRandomize,
+      playAgainManual,
       resetSetup,
       sessionId,
       ensureSessionId,
@@ -1110,6 +1149,8 @@ export function GameProvider({ children }) {
       advanceToNextPlayer,
       confirmNarratorHandoff,
       resetGame,
+      playAgainRandomize,
+      playAgainManual,
       resetSetup,
       sessionId,
       ensureSessionId,

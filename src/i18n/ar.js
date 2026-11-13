@@ -206,6 +206,8 @@ export default {
   loversWins: "فوز العاشقين!",
   drawGame: "تعادل!",
   playAgain: "إعادة اللعب (نفس الأدوار)",
+  playAgainRandomize: "إعادة اللعب (توزيع عشوائي جديد)",
+  playAgainManual: "إعادة اللعب (توزيع الأدوار يدويًا)",
   // Mayor Election
   mayorElectionTitle: "انتخاب العمدة",
   mayorElectionDesc: "في اليوم الأول، يجب على القرية انتخاب عمدة.",

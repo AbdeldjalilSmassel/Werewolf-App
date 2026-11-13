@@ -199,6 +199,8 @@ export default {
   loversWins: "Victoire des Amoureux !",
   drawGame: "Match nul !",
   playAgain: "Rejouer (mêmes rôles)",
+  playAgainRandomize: "Rejouer (rôles aléatoires)",
+  playAgainManual: "Rejouer (attribution manuelle)",
   // Mayor Election
   mayorElectionTitle: "Élection du Maire",
   mayorElectionDesc: "Le premier jour, le village doit élire un Maire.",

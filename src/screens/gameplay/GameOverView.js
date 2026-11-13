@@ -16,6 +16,8 @@ import RoleCard from "../../components/RoleCard";
 export default function GameOverView({
   gameState,
   onPlayAgain,
+  onPlayAgainRandomize,
+  onPlayAgainManual,
   onViewRoster,
   onReturnHome,
 }) {
@@ -237,13 +239,23 @@ export default function GameOverView({
       {/* Action Buttons */}
       <View style={styles.actions}>
         <GameButton
-          label={t("playAgain").toUpperCase()}
+          label={(t("playAgainRandomize") || t("playAgain")).toUpperCase()}
           icon="swords"
-          onPress={onPlayAgain}
+          onPress={onPlayAgainRandomize || onPlayAgain}
           variant="crimson"
           size="large"
           hasOrnaments
         />
+        {onPlayAgainManual && (
+          <GameButton
+            label={(t("playAgainManual") || "Play Again (Assign Roles Manually)").toUpperCase()}
+            icon="scroll"
+            onPress={onPlayAgainManual}
+            variant="gold"
+            size="large"
+            hasOrnaments
+          />
+        )}
         <GameButton
           label={t("exitToRoster").toUpperCase()}
           icon="scroll"

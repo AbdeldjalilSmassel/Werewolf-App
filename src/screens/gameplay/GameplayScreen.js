@@ -61,6 +61,8 @@ export default function GameplayScreen({ navigation }) {
     draftSelections,
     updateDraftSelection,
     clearDraftSelection,
+    playAgainRandomize,
+    playAgainManual,
     resetSetup,
   } = useGame();
 
@@ -123,9 +125,14 @@ export default function GameplayScreen({ navigation }) {
     navigation.reset({ index: 0, routes: [{ name: "Main" }] });
   };
 
-  const handlePlayAgain = () => {
-    initGameplay();
-    engineStartNight();
+  const handlePlayAgainRandomize = () => {
+    playAgainRandomize();
+    navigation.reset({ index: 1, routes: [{ name: "Main" }, { name: "RoleReveal" }] });
+  };
+
+  const handlePlayAgainManual = () => {
+    playAgainManual();
+    navigation.reset({ index: 1, routes: [{ name: "Main" }, { name: "ManualRoleAssignment" }] });
   };
 
   const handleViewRoster = () => {
@@ -354,7 +361,9 @@ export default function GameplayScreen({ navigation }) {
         {phase === GAME_PHASES.GAME_OVER && (
           <GameOverView
             gameState={gameState}
-            onPlayAgain={handlePlayAgain}
+            onPlayAgain={handlePlayAgainRandomize}
+            onPlayAgainRandomize={handlePlayAgainRandomize}
+            onPlayAgainManual={handlePlayAgainManual}
             onViewRoster={handleViewRoster}
             onReturnHome={handleConfirmLeave}
           />
