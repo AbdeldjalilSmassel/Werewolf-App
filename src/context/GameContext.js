@@ -4,6 +4,7 @@ import React, {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
 import { countAssignedRoles, generateDistribution } from "../game/distribution";
@@ -118,6 +119,35 @@ function createAbilityState(roleId, setup) {
   }, {});
 }
 
+function areArraysEqual(a, b) {
+  if (a === b) return true;
+  if (!Array.isArray(a) || !Array.isArray(b)) return false;
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) {
+    if (a[i] !== b[i]) return false;
+  }
+  return true;
+}
+
+function areDraftsEqual(a, b) {
+  if (a === b) return true;
+  if (!a || !b || typeof a !== "object" || typeof b !== "object") return false;
+  const keysA = Object.keys(a);
+  const keysB = Object.keys(b);
+  if (keysA.length !== keysB.length) return false;
+  for (const key of keysA) {
+    if (!Object.prototype.hasOwnProperty.call(b, key)) return false;
+    const va = a[key];
+    const vb = b[key];
+    if (Array.isArray(va) || Array.isArray(vb)) {
+      if (!areArraysEqual(va, vb)) return false;
+    } else if (va !== vb) {
+      return false;
+    }
+  }
+  return true;
+}
+
 const GameContext = createContext(null);
 
 export function GameProvider({ children }) {
@@ -130,6 +160,8 @@ export function GameProvider({ children }) {
   const [abilityState, setAbilityState] = useState(null);
   const [secretWord, setSecretWordState] = useState("");
   const [gameState, setGameState] = useState(null);
+  const gameStateRef = useRef(gameState);
+  gameStateRef.current = gameState;
   const [narratorHandoffConfirmed, setNarratorHandoffConfirmed] = useState(false);
   const [sessionId, setSessionId] = useState(null);
   const [customPresets, setCustomPresets] = useState([]);
@@ -137,10 +169,13 @@ export function GameProvider({ children }) {
 
   const updateDraftSelection = useCallback((actionKey, draft) => {
     if (!actionKey) return;
-    setDraftSelections((prev) => ({
-      ...prev,
-      [actionKey]: draft,
-    }));
+    setDraftSelections((prev) => {
+      if (areDraftsEqual(prev[actionKey], draft)) return prev;
+      return {
+        ...prev,
+        [actionKey]: draft,
+      };
+    });
   }, []);
 
   const clearDraftSelection = useCallback((actionKey) => {
@@ -301,8 +336,10 @@ export function GameProvider({ children }) {
           };
         }),
       });
+      gameStateRef.current = normalizedGameState;
       setGameState(normalizedGameState);
     } else {
+      gameStateRef.current = null;
       setGameState(null);
     }
     return true;
@@ -321,23 +358,52 @@ export function GameProvider({ children }) {
     setAssignments((prev) => {
       if (!prev) return prev;
       const playerMap = new Map(nextState.players.map((p) => [p.id, p]));
-      return prev.map((a) => {
+      let changed = false;
+      const next = prev.map((a) => {
         const p = playerMap.get(a.playerId);
         if (!p) return a;
+        const nextAlive = p.alive !== false;
+        const nextInfected = Boolean(p.infected);
+        const nextTeam = p.team || a.team;
+        const nextSecondaryRoleId = p.secondaryRoleId || (p.infected ? "werewolf" : null);
+        const nextRoles = p.roles || (p.infected ? [a.roleId, "werewolf"] : [a.roleId]);
+        const nextTransformed = Boolean(p.transformed);
+        const nextStatuses = p.statuses || a.statuses || [];
+        const nextDeathReason = p.deathReason || null;
+        const nextDeathPhase = p.deathPhase || null;
+        const nextDeathRound = p.deathRound || null;
+
+        if (
+          a.alive === nextAlive &&
+          Boolean(a.infected) === nextInfected &&
+          a.team === nextTeam &&
+          (a.secondaryRoleId || null) === nextSecondaryRoleId &&
+          areArraysEqual(a.roles, nextRoles) &&
+          Boolean(a.transformed) === nextTransformed &&
+          areArraysEqual(a.statuses || [], nextStatuses) &&
+          (a.deathReason || null) === nextDeathReason &&
+          (a.deathPhase || null) === nextDeathPhase &&
+          (a.deathRound || null) === nextDeathRound
+        ) {
+          return a;
+        }
+
+        changed = true;
         return {
           ...a,
-          alive: p.alive !== false,
-          infected: Boolean(p.infected),
-          team: p.team || a.team,
-          secondaryRoleId: p.secondaryRoleId || (p.infected ? "werewolf" : null),
-          roles: p.roles || (p.infected ? [a.roleId, "werewolf"] : [a.roleId]),
-          transformed: Boolean(p.transformed),
-          statuses: p.statuses || a.statuses || [],
-          deathReason: p.deathReason || null,
-          deathPhase: p.deathPhase || null,
-          deathRound: p.deathRound || null,
+          alive: nextAlive,
+          infected: nextInfected,
+          team: nextTeam,
+          secondaryRoleId: nextSecondaryRoleId,
+          roles: nextRoles,
+          transformed: nextTransformed,
+          statuses: nextStatuses,
+          deathReason: nextDeathReason,
+          deathPhase: nextDeathPhase,
+          deathRound: nextDeathRound,
         };
       });
+      return changed ? next : prev;
     });
   }, []);
 
@@ -364,134 +430,150 @@ export function GameProvider({ children }) {
       assignments,
       setup: buildEffectiveSetupForEngine(),
     });
+    gameStateRef.current = initial;
     setGameState(initial);
     return initial;
   }, [assignments, buildEffectiveSetupForEngine]);
 
   const engineStartNight = useCallback(() => {
-    setGameState((prev) => {
-      const current =
-        prev ||
-        createInitialGameState({
-          assignments,
-          setup: buildEffectiveSetupForEngine(),
-        });
-      if (
-        (current.phase === GAME_PHASES.NIGHT_INTRO || current.phase === GAME_PHASES.NIGHT_ACTION) &&
-        !current.nightResolved &&
-        current.nightNumber > 0
-      ) {
-        return current;
-      }
-      const next = startNight(current);
-      syncAssignmentsFromGameState(next);
-      return next;
-    });
+    const current =
+      gameStateRef.current ||
+      createInitialGameState({
+        assignments,
+        setup: buildEffectiveSetupForEngine(),
+      });
+    if (
+      (current.phase === GAME_PHASES.NIGHT_INTRO || current.phase === GAME_PHASES.NIGHT_ACTION) &&
+      !current.nightResolved &&
+      current.nightNumber > 0
+    ) {
+      return current;
+    }
+    const next = startNight(current);
+    gameStateRef.current = next;
+    setGameState(next);
+    syncAssignmentsFromGameState(next);
+    return next;
   }, [assignments, buildEffectiveSetupForEngine, syncAssignmentsFromGameState]);
 
   const engineProceedFromNightIntro = useCallback(() => {
-    setGameState((prev) => (prev ? proceedFromNightIntro(prev) : prev));
+    const current = gameStateRef.current;
+    if (!current) return null;
+    const next = proceedFromNightIntro(current);
+    gameStateRef.current = next;
+    setGameState(next);
+    return next;
   }, []);
 
   const engineSubmitNightAction = useCallback(
     (payload) => {
-      let result = { success: false, error: "No active game" };
-      setGameState((prev) => {
-        if (!prev) return prev;
-        result = submitNightAction(prev, payload);
-        if (result.success) {
-          syncAssignmentsFromGameState(result.state);
-          return result.state;
-        }
-        return prev;
-      });
+      const current = gameStateRef.current;
+      if (!current) return { success: false, error: "No active game" };
+      const result = submitNightAction(current, payload);
+      if (result.success) {
+        gameStateRef.current = result.state;
+        setGameState(result.state);
+        syncAssignmentsFromGameState(result.state);
+      }
       return result;
     },
     [syncAssignmentsFromGameState],
   );
 
   const engineProceedToDiscussion = useCallback(() => {
-    setGameState((prev) => (prev ? proceedToDiscussion(prev) : prev));
+    const current = gameStateRef.current;
+    if (!current) return null;
+    const next = proceedToDiscussion(current);
+    gameStateRef.current = next;
+    setGameState(next);
+    return next;
   }, []);
 
   const engineProceedToVoting = useCallback(() => {
-    setGameState((prev) => (prev ? proceedToVoting(prev) : prev));
+    const current = gameStateRef.current;
+    if (!current) return null;
+    const next = proceedToVoting(current);
+    gameStateRef.current = next;
+    setGameState(next);
+    return next;
   }, []);
 
   const engineSubmitVote = useCallback((vote) => {
-    let result = { success: false, error: "No active game" };
-    setGameState((prev) => {
-      if (!prev) return prev;
-      result = submitVote(prev, vote);
-      if (result.success) {
-        return result.state;
-      }
-      return prev;
-    });
+    const current = gameStateRef.current;
+    if (!current) return { success: false, error: "No active game" };
+    const result = submitVote(current, vote);
+    if (result.success) {
+      gameStateRef.current = result.state;
+      setGameState(result.state);
+    }
     return result;
   }, []);
 
   const engineResolveVoting = useCallback(() => {
-    setGameState((prev) => {
-      if (!prev) return prev;
-      const next = resolveVoting(prev);
-      syncAssignmentsFromGameState(next);
-      return next;
-    });
+    const current = gameStateRef.current;
+    if (!current) return null;
+    const next = resolveVoting(current);
+    gameStateRef.current = next;
+    setGameState(next);
+    syncAssignmentsFromGameState(next);
+    return next;
   }, [syncAssignmentsFromGameState]);
 
   const engineSubmitDeathTrigger = useCallback(
     (payload) => {
-      let result = { success: false, error: "No active game" };
-      setGameState((prev) => {
-        if (!prev) return prev;
-        result = submitDeathTrigger(prev, payload);
-        if (result.success) {
-          syncAssignmentsFromGameState(result.state);
-          return result.state;
-        }
-        return prev;
-      });
+      const current = gameStateRef.current;
+      if (!current) return { success: false, error: "No active game" };
+      const result = submitDeathTrigger(current, payload);
+      if (result.success) {
+        gameStateRef.current = result.state;
+        setGameState(result.state);
+        syncAssignmentsFromGameState(result.state);
+      }
       return result;
     },
     [syncAssignmentsFromGameState],
   );
 
   const engineProceedToNextNight = useCallback(() => {
-    setGameState((prev) => {
-      if (!prev) return prev;
-      const next = proceedToNextNight(prev);
-      syncAssignmentsFromGameState(next);
-      return next;
-    });
+    const current = gameStateRef.current;
+    if (!current) return null;
+    const next = proceedToNextNight(current);
+    gameStateRef.current = next;
+    setGameState(next);
+    syncAssignmentsFromGameState(next);
+    return next;
   }, [syncAssignmentsFromGameState]);
 
   const engineSetPassPlayHandoffStage = useCallback((stage) => {
-    setGameState((prev) => (prev ? setPassPlayHandoffStage(prev, stage) : prev));
+    const current = gameStateRef.current;
+    if (!current) return null;
+    const next = setPassPlayHandoffStage(current, stage);
+    gameStateRef.current = next;
+    setGameState(next);
+    return next;
   }, []);
 
   const engineInvestigatePassPlayTarget = useCallback((seerId, targetId) => {
-    let result = { success: false, error: "No active game" };
-    setGameState((prev) => {
-      if (!prev) return prev;
-      result = investigatePassPlayTarget(prev, seerId, targetId);
-      return result.success ? result.state : prev;
-    });
+    const current = gameStateRef.current;
+    if (!current) return { success: false, error: "No active game" };
+    const result = investigatePassPlayTarget(current, seerId, targetId);
+    if (result.success) {
+      gameStateRef.current = result.state;
+      setGameState(result.state);
+    }
     return result;
   }, []);
 
   const engineSubmitPassPlayNightAction = useCallback(
     (playerId, payload) => {
-      let result = { success: false, error: "No active game" };
-      setGameState((prev) => {
-        if (!prev) return prev;
-        result = submitPassPlayNightAction(prev, playerId, payload);
-        if (result.success) {
-          syncAssignmentsFromGameState(result.state);
-          return result.state;
-        }
-        return prev;
-      });
+      const current = gameStateRef.current;
+      if (!current) return { success: false, error: "No active game" };
+      const result = submitPassPlayNightAction(current, playerId, payload);
+      if (result.success) {
+        gameStateRef.current = result.state;
+        setGameState(result.state);
+        syncAssignmentsFromGameState(result.state);
+      }
       return result;
     },
     [syncAssignmentsFromGameState],
@@ -499,60 +581,76 @@ export function GameProvider({ children }) {
 
   const engineSubmitPassPlayVote = useCallback(
     (voterId, targetId) => {
-      let result = { success: false, error: "No active game" };
-      setGameState((prev) => {
-        if (!prev) return prev;
-        result = submitPassPlayVote(prev, voterId, targetId);
-        if (result.success) {
-          syncAssignmentsFromGameState(result.state);
-          return result.state;
-        }
-        return prev;
-      });
+      const current = gameStateRef.current;
+      if (!current) return { success: false, error: "No active game" };
+      const result = submitPassPlayVote(current, voterId, targetId);
+      if (result.success) {
+        gameStateRef.current = result.state;
+        setGameState(result.state);
+        syncAssignmentsFromGameState(result.state);
+      }
       return result;
     },
     [syncAssignmentsFromGameState],
   );
 
   const engineStartMayorElection = useCallback((options = {}) => {
-    setGameState((prev) => (prev ? startMayorElection(prev, options) : prev));
+    const current = gameStateRef.current;
+    if (!current) return null;
+    const next = startMayorElection(current, options);
+    gameStateRef.current = next;
+    setGameState(next);
+    return next;
   }, []);
 
   const engineSubmitMayorVote = useCallback((voterId, targetId) => {
-    let result = { success: false, error: "No active game" };
-    setGameState((prev) => {
-      if (!prev) return prev;
-      result = submitMayorVote(prev, voterId, targetId);
-      return result.success ? result.state : prev;
-    });
+    const current = gameStateRef.current;
+    if (!current) return { success: false, error: "No active game" };
+    const result = submitMayorVote(current, voterId, targetId);
+    if (result.success) {
+      gameStateRef.current = result.state;
+      setGameState(result.state);
+    }
     return result;
   }, []);
 
   const engineSubmitPassPlayMayorVote = useCallback((voterId, targetId, options = {}) => {
-    let result = { success: false, error: "No active game" };
-    setGameState((prev) => {
-      if (!prev) return prev;
-      result = submitPassPlayMayorVote(prev, voterId, targetId, options);
-      return result.success ? result.state : prev;
-    });
+    const current = gameStateRef.current;
+    if (!current) return { success: false, error: "No active game" };
+    const result = submitPassPlayMayorVote(current, voterId, targetId, options);
+    if (result.success) {
+      gameStateRef.current = result.state;
+      setGameState(result.state);
+    }
     return result;
   }, []);
 
   const engineResolveMayorElection = useCallback((options = {}) => {
-    setGameState((prev) => (prev ? resolveMayorElection(prev, options) : prev));
+    const current = gameStateRef.current;
+    if (!current) return null;
+    const next = resolveMayorElection(current, options);
+    gameStateRef.current = next;
+    setGameState(next);
+    return next;
   }, []);
 
   const engineProceedFromMayorElection = useCallback(() => {
-    setGameState((prev) => (prev ? proceedFromMayorElection(prev) : prev));
+    const current = gameStateRef.current;
+    if (!current) return null;
+    const next = proceedFromMayorElection(current);
+    gameStateRef.current = next;
+    setGameState(next);
+    return next;
   }, []);
 
   const engineRevealMayor = useCallback((targetPlayerId = null) => {
-    let result = { success: false, error: "No active game" };
-    setGameState((prev) => {
-      if (!prev) return prev;
-      result = revealMayor(prev, targetPlayerId);
-      return result.state;
-    });
+    const current = gameStateRef.current;
+    if (!current) return { success: false, error: "No active game" };
+    const result = revealMayor(current, targetPlayerId);
+    if (result.success && result.state) {
+      gameStateRef.current = result.state;
+      setGameState(result.state);
+    }
     return result;
   }, []);
 
@@ -957,6 +1055,7 @@ export function GameProvider({ children }) {
     setCurrentPlayerIndex(0);
     setNarratorHandoffConfirmed(false);
     setSecretWordState("");
+    gameStateRef.current = null;
     setGameState(null);
     setDraftSelections({});
   }, []);
@@ -976,6 +1075,7 @@ export function GameProvider({ children }) {
     setCurrentPlayerIndex(0);
     setNarratorHandoffConfirmed(false);
     setSecretWordState("");
+    gameStateRef.current = null;
     setGameState(null);
     setDraftSelections({});
   }, [setup, assignments]);
@@ -993,6 +1093,7 @@ export function GameProvider({ children }) {
     setCurrentPlayerIndex(0);
     setNarratorHandoffConfirmed(false);
     setSecretWordState("");
+    gameStateRef.current = null;
     setGameState(null);
     setDraftSelections({});
   }, [setup, assignments]);
@@ -1006,7 +1107,9 @@ export function GameProvider({ children }) {
     setCurrentPlayerIndex(0);
     setNarratorHandoffConfirmed(false);
     setSecretWordState("");
+    gameStateRef.current = null;
     setGameState(null);
+    setDraftSelections({});
   }, []);
 
   const totalPlayers = setup.playerCount;
