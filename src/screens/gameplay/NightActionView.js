@@ -209,6 +209,29 @@ export default function NightActionView({
   };
 
   const draftTimerRef = useRef(null);
+  const hasDirtyDraftRef = useRef(false);
+  const onDraftChangeRef = useRef(onDraftChange);
+  onDraftChangeRef.current = onDraftChange;
+  const onSubmitActionRef = useRef(onSubmitAction);
+  onSubmitActionRef.current = onSubmitAction;
+  const onReturnToHallRef = useRef(onReturnToHall);
+  onReturnToHallRef.current = onReturnToHall;
+
+  const submitActionCleanly = useCallback((payload) => {
+    if (draftTimerRef.current) {
+      clearTimeout(draftTimerRef.current);
+      draftTimerRef.current = null;
+    }
+    const wasDirty = hasDirtyDraftRef.current;
+    hasDirtyDraftRef.current = false;
+    const res = onSubmitActionRef.current
+      ? onSubmitActionRef.current(payload)
+      : undefined;
+    if (res && res.success === false) {
+      hasDirtyDraftRef.current = wasDirty;
+    }
+    return res;
+  }, []);
 
   // Notify parent of draft updates (debounced to avoid mid-interaction context re-render thrashing)
   const notifyDraft = useCallback((patch) => {
@@ -217,38 +240,49 @@ export default function NightActionView({
       ...patch,
     };
     draftStateRef.current = nextDraft;
-    if (onDraftChange) {
+    hasDirtyDraftRef.current = true;
+    if (onDraftChangeRef.current) {
       if (draftTimerRef.current) {
         clearTimeout(draftTimerRef.current);
       }
       draftTimerRef.current = setTimeout(() => {
-        onDraftChange(draftStateRef.current);
+        draftTimerRef.current = null;
+        if (hasDirtyDraftRef.current && onDraftChangeRef.current) {
+          hasDirtyDraftRef.current = false;
+          onDraftChangeRef.current(draftStateRef.current);
+        }
       }, 400);
     }
-  }, [onDraftChange]);
+  }, []);
 
   const handleReturnToHall = useCallback(() => {
     if (draftTimerRef.current) {
       clearTimeout(draftTimerRef.current);
+      draftTimerRef.current = null;
     }
-    if (onDraftChange && draftStateRef.current) {
-      onDraftChange(draftStateRef.current);
+    if (hasDirtyDraftRef.current && onDraftChangeRef.current && draftStateRef.current) {
+      hasDirtyDraftRef.current = false;
+      onDraftChangeRef.current(draftStateRef.current);
     }
-    if (onReturnToHall) {
-      onReturnToHall();
+    if (onReturnToHallRef.current) {
+      onReturnToHallRef.current();
     }
-  }, [onDraftChange, onReturnToHall]);
+  }, []);
 
+  // Unmount-only cleanup: clear pending timer and flush unsaved dirty drafts without
+  // re-running on prop function identity changes (which would trigger an update loop).
   useEffect(() => {
     return () => {
       if (draftTimerRef.current) {
         clearTimeout(draftTimerRef.current);
+        draftTimerRef.current = null;
       }
-      if (onDraftChange && draftStateRef.current) {
-        onDraftChange(draftStateRef.current);
+      if (hasDirtyDraftRef.current && onDraftChangeRef.current && draftStateRef.current) {
+        hasDirtyDraftRef.current = false;
+        onDraftChangeRef.current(draftStateRef.current);
       }
     };
-  }, [onDraftChange]);
+  }, []);
 
   // Helper for single player selection
   const handleSelectTarget = useCallback((targetId) => {
@@ -357,14 +391,14 @@ export default function NightActionView({
 
   const handleSeerFinish = useCallback(() => {
     setSeerPrivateResult(null);
-    onSubmitAction({
+    submitActionCleanly({
       actionType:
         actionType === ACTION_TYPES.THREE_FACED_CYCLE
           ? ACTION_TYPES.THREE_FACED_CYCLE
           : ACTION_TYPES.SEER_INVESTIGATE,
       targetId: selectedTargetId,
     });
-  }, [actionType, onSubmitAction, selectedTargetId]);
+  }, [actionType, submitActionCleanly, selectedTargetId]);
 
   // Mystic Wolf inspection submit & reveal modal
   const handleMysticInspect = useCallback(() => {
@@ -383,11 +417,11 @@ export default function NightActionView({
 
   const handleMysticFinish = useCallback(() => {
     setMysticPrivateResult(null);
-    onSubmitAction({
+    submitActionCleanly({
       actionType: ACTION_TYPES.MYSTIC_INVESTIGATE,
       targetId: selectedTargetId,
     });
-  }, [onSubmitAction, selectedTargetId]);
+  }, [submitActionCleanly, selectedTargetId]);
 
   // Fox investigation submit & modal
   const handleFoxInvestigate = useCallback(() => {
@@ -410,11 +444,11 @@ export default function NightActionView({
 
   const handleFoxFinish = useCallback(() => {
     setFoxModalResult(null);
-    onSubmitAction({
+    submitActionCleanly({
       actionType: ACTION_TYPES.FOX_INVESTIGATE,
       targets: foxSelection,
     });
-  }, [onSubmitAction, foxSelection]);
+  }, [submitActionCleanly, foxSelection]);
 
   // General Action Confirmation
   const handleConfirm = useCallback(() => {
@@ -432,13 +466,13 @@ export default function NightActionView({
         }
 
         if (wolfActionChoice === "infect") {
-          const res = onSubmitAction({
+          const res = submitActionCleanly({
             actionType: ACTION_TYPES.FATHER_WOLF_INFECT,
             targetId: selectedTargetId,
           });
           if (res && !res.success) setErrorMsg(res.error);
         } else {
-          const res = onSubmitAction({
+          const res = submitActionCleanly({
             actionType: ACTION_TYPES.WEREWOLF_KILL,
             targetId: selectedTargetId,
           });
@@ -452,7 +486,7 @@ export default function NightActionView({
           setErrorMsg(t("doctorProtectPrompt") || "Choose a player to protect.");
           return;
         }
-        const res = onSubmitAction({
+        const res = submitActionCleanly({
           actionType: ACTION_TYPES.DOCTOR_PROTECT,
           targetId: selectedTargetId,
         });
@@ -461,7 +495,7 @@ export default function NightActionView({
       }
 
       case ACTION_TYPES.WITCH_ACT: {
-        const res = onSubmitAction({
+        const res = submitActionCleanly({
           actionType: ACTION_TYPES.WITCH_ACT,
           heal: witchHeal,
           poisonTargetId: witchPoisonId,
@@ -475,7 +509,7 @@ export default function NightActionView({
           setErrorMsg(t("cupidSelectTwo") || "Select exactly two players to bind as Lovers.");
           return;
         }
-        const res = onSubmitAction({
+        const res = submitActionCleanly({
           actionType: ACTION_TYPES.CUPID_LINK,
           targets: cupidSelection,
         });
@@ -488,7 +522,7 @@ export default function NightActionView({
           setErrorMsg(t("wildChildSelectRoleModel") || "Select a living player as your role model.");
           return;
         }
-        const res = onSubmitAction({
+        const res = submitActionCleanly({
           actionType: ACTION_TYPES.WILD_CHILD_CHOOSE,
           fatherId: selectedTargetId,
         });
@@ -497,7 +531,7 @@ export default function NightActionView({
       }
 
       case ACTION_TYPES.BEAR_CHECK: {
-        const res = onSubmitAction({
+        const res = submitActionCleanly({
           actionType: ACTION_TYPES.BEAR_CHECK,
         });
         if (res && !res.success) setErrorMsg(res.error);
@@ -509,7 +543,7 @@ export default function NightActionView({
           setErrorMsg(t("blackWolfPrompt") || "Select a player to silence or pass.");
           return;
         }
-        const res = onSubmitAction({
+        const res = submitActionCleanly({
           actionType: ACTION_TYPES.BLACK_WOLF_SILENCE,
           targetId: selectedTargetId,
         });
@@ -522,7 +556,7 @@ export default function NightActionView({
           setErrorMsg(t("priestTarget") || "Select a player for Holy Water or pass.");
           return;
         }
-        const res = onSubmitAction({
+        const res = submitActionCleanly({
           actionType: ACTION_TYPES.PRIEST_HOLY_WATER,
           targetId: selectedTargetId,
         });
@@ -537,7 +571,7 @@ export default function NightActionView({
             setErrorMsg(t("doctorProtectPrompt") || "Select a player to protect.");
             return;
           }
-          const res = onSubmitAction({
+          const res = submitActionCleanly({
             actionType: ACTION_TYPES.THREE_FACED_CYCLE,
             targetId: selectedTargetId,
           });
@@ -550,7 +584,7 @@ export default function NightActionView({
           handleSeerInvestigate();
         } else {
           // Witch cycle
-          const res = onSubmitAction({
+          const res = submitActionCleanly({
             actionType: ACTION_TYPES.THREE_FACED_CYCLE,
             heal: witchHeal,
             poisonTargetId: witchPoisonId,
@@ -561,7 +595,7 @@ export default function NightActionView({
       }
 
       default: {
-        onSubmitAction({ actionType: ACTION_TYPES.PASS });
+        submitActionCleanly({ actionType: ACTION_TYPES.PASS });
         break;
       }
     }
@@ -574,22 +608,22 @@ export default function NightActionView({
     cupidSelection,
     persona,
     gameState.nightNumber,
-    onSubmitAction,
+    submitActionCleanly,
     handleSeerInvestigate,
     t,
   ]);
 
   const handlePass = useCallback(() => {
     if (actionType === ACTION_TYPES.BLACK_WOLF_SILENCE) {
-      onSubmitAction({ actionType: ACTION_TYPES.BLACK_WOLF_SILENCE, targetId: null });
+      submitActionCleanly({ actionType: ACTION_TYPES.BLACK_WOLF_SILENCE, targetId: null });
     } else if (actionType === ACTION_TYPES.WITCH_ACT) {
-      onSubmitAction({ actionType: ACTION_TYPES.WITCH_ACT });
+      submitActionCleanly({ actionType: ACTION_TYPES.WITCH_ACT });
     } else if (actionType === ACTION_TYPES.THREE_FACED_CYCLE && threeFacedPersona === "witch") {
-      onSubmitAction({ actionType: ACTION_TYPES.THREE_FACED_CYCLE });
+      submitActionCleanly({ actionType: ACTION_TYPES.THREE_FACED_CYCLE });
     } else {
-      onSubmitAction({ actionType: ACTION_TYPES.PASS });
+      submitActionCleanly({ actionType: ACTION_TYPES.PASS });
     }
-  }, [actionType, threeFacedPersona, onSubmitAction]);
+  }, [actionType, threeFacedPersona, submitActionCleanly]);
 
   // Bear neighbor danger calculation for display
   const renderBearStatus = () => {
