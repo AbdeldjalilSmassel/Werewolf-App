@@ -486,3 +486,42 @@ test("MAYOR ROLE: definition, max-1 cap, Option 1 lock/removal, Option 2 selecta
     assert.ok(ar[key] && ar[key].trim().length > 0, `Missing AR key: ${key}`);
   }
 });
+
+test("SPLIT SETUP: setup normalization, Mayor sync, and manual reconciliation are strictly idempotent", () => {
+  // 1. normalizeGameSettings(f(x)) === f(x)
+  const rawSettingsCases = [
+    {},
+    undefined,
+    { witchVictimInfo: "invalid", voteTiePolicy: "mayor", wolvesCanTargetOwnTeam: false },
+    { mayorTieBreaker: "none", mayorWeight: 2 },
+  ];
+  for (const raw of rawSettingsCases) {
+    const once = normalizeGameSettings(raw);
+    const twice = normalizeGameSettings(once);
+    assert.deepStrictEqual(twice, once, "normalizeGameSettings must be idempotent");
+  }
+
+  // 2. applyMayorOptionToSetup(f(setup, opt).setup, opt) === f(setup, opt) and no-ops when unchanged
+  const baseSetup = {
+    playerCount: 8,
+    mayorOption: MAYOR_OPTIONS.ROLE,
+    roleQuantities: { werewolf: 2, seer: 1, mayor: 1 },
+    manualRoleIds: ["werewolf", "werewolf", "seer", "mayor", null, null, null, null],
+  };
+  for (const option of [MAYOR_OPTIONS.ELECTED, MAYOR_OPTIONS.ROLE, MAYOR_OPTIONS.NONE]) {
+    const first = applyMayorOptionToSetup(baseSetup, option);
+    const second = applyMayorOptionToSetup(first.setup, option);
+    assert.deepStrictEqual(second.setup, first.setup, `applyMayorOptionToSetup(${option}) must be idempotent`);
+    assert.equal(second.mayorRemoved, false, `Re-applying active option ${option} must not remove Mayor again`);
+  }
+
+  // 3. reconcileManualAssignments(f(ids, setup), setup) === f(ids, setup)
+  const manualSetup = {
+    playerCount: 6,
+    roleQuantities: { werewolf: 2, seer: 1 },
+  };
+  const dirtyManualIds = ["werewolf", "werewolf", "werewolf", "seer", "mayor", "witch", null];
+  const reconciledOnce = reconcileManualAssignments(dirtyManualIds, manualSetup);
+  const reconciledTwice = reconcileManualAssignments(reconciledOnce, manualSetup);
+  assert.deepStrictEqual(reconciledTwice, reconciledOnce, "reconcileManualAssignments must be idempotent");
+});
