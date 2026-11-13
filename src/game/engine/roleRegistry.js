@@ -197,30 +197,22 @@ export function getPlayerTeam(player) {
 
 /**
  * Seer sees ONLY whether target belongs to Village or Werewolf team.
- * An Infected Wolf is ALWAYS seen as Village by the Seer.
- * Lycan is seen as Werewolf.
+ * Infected players, Werewolves, and Lycan appear as Werewolf.
  */
 export function getSeerVisibleTeam(player) {
   if (!player) return TEAMS.VILLAGE;
-  if (player.infected || player.roleId === "infectedWolf") {
-    return TEAMS.VILLAGE;
-  }
-  if (player.roleId === "lycan") {
+  if (player.infected || player.roleId === "infectedWolf" || player.roleId === "lycan") {
     return TEAMS.WEREWOLF;
   }
   return getActualTeam(player);
 }
 
 /**
- * Fox detection considers Infected Wolf as Village.
- * Lycan is detected as Werewolf.
+ * Fox detection considers Werewolves, infected players, and Lycan as Werewolf.
  */
 export function getFoxVisibleTeam(player) {
   if (!player) return TEAMS.VILLAGE;
-  if (player.infected || player.roleId === "infectedWolf") {
-    return TEAMS.VILLAGE;
-  }
-  if (player.roleId === "lycan") {
+  if (player.infected || player.roleId === "infectedWolf" || player.roleId === "lycan") {
     return TEAMS.WEREWOLF;
   }
   return getActualTeam(player);

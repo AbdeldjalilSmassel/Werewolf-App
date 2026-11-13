@@ -1085,7 +1085,7 @@ test("TEST 28: Witch revival before Doctor action preserves revival and prevents
   assert.equal(state.players.find((p) => p.id === "p4").alive, true);
 });
 
-test("TEST 29: Day phase announces Seer vision (Wolf vs Innocent) without leaking identity, and treats infected wolves as village", () => {
+test("TEST 29: Day phase announces Seer vision (Wolf vs Innocent) without leaking identity, and treats infected players as werewolf", () => {
   // getInvestigativeTeam checks:
   assert.equal(
     getInvestigativeTeam({ roleId: "werewolf" }),
@@ -1101,11 +1101,11 @@ test("TEST 29: Day phase announces Seer vision (Wolf vs Innocent) without leakin
   );
   assert.equal(
     getInvestigativeTeam({ roleId: "werewolf", infected: true }),
-    TEAMS.VILLAGE, // Infected wolf appears as village
+    TEAMS.WEREWOLF, // Infected player appears as werewolf
   );
   assert.equal(
     getInvestigativeTeam({ roleId: "infectedWolf" }),
-    TEAMS.VILLAGE, // infectedWolf role appears as village
+    TEAMS.WEREWOLF, // infectedWolf role appears as werewolf
   );
 
   // Pass & Play investigation test
@@ -1127,12 +1127,12 @@ test("TEST 29: Day phase announces Seer vision (Wolf vs Innocent) without leakin
   assert.equal(res.investigation.resultTeam, TEAMS.WEREWOLF);
   assert.equal(res.state.nightResults.investigation.resultTeam, TEAMS.WEREWOLF);
 
-  // Seer investigates infected wolf
+  // Seer investigates infected player
   const infectedPlayer = { id: "p5", name: "Infected Player", roleId: "villager", infected: true, alive: true };
   state.players.push(infectedPlayer);
   const resInfected = investigatePassPlayTarget(state, "p1", "p5");
   assert.equal(resInfected.success, true);
-  assert.equal(resInfected.investigation.resultTeam, TEAMS.VILLAGE);
+  assert.equal(resInfected.investigation.resultTeam, TEAMS.WEREWOLF);
 });
 
 test("TEST 30: Sequential wolf discussion & messaging enforce strict progressive privacy and prevent leakage", () => {
@@ -1534,7 +1534,7 @@ test("TEST 34: Pass & Play Mayor election: handoff queue, secret voting, revote 
   assert.equal(discState.mayorPlayerId, "p2");
 });
 
-test("TEST 35: Seer: infected wolf seen as village, lycan seen as werewolf, repeat inspections allowed, target hidden from public", () => {
+test("TEST 35: Seer: infected player seen as werewolf, lycan seen as werewolf, repeat inspections allowed, target hidden from public", () => {
   const state = createGame(["seer", "werewolf", "villager", "lycan"]);
   // 1. Regular werewolf appears as Werewolf team
   const wolfPlayer = state.players.find((p) => p.roleId === "werewolf");
@@ -1549,10 +1549,10 @@ test("TEST 35: Seer: infected wolf seen as village, lycan seen as werewolf, repe
   assert.equal(lycan.team, TEAMS.VILLAGE);
   assert.equal(getSeerVisibleTeam(lycan), TEAMS.WEREWOLF);
 
-  // 4. Infected player appears as Village team (even though actual team is Werewolf)
+  // 4. Infected player appears as Werewolf team
   const infectedPlayer = { id: "p5", name: "Infected Villager", roleId: "villager", team: TEAMS.WEREWOLF, infected: true, alive: true };
   assert.equal(getActualTeam(infectedPlayer), TEAMS.WEREWOLF);
-  assert.equal(getSeerVisibleTeam(infectedPlayer), TEAMS.VILLAGE);
+  assert.equal(getSeerVisibleTeam(infectedPlayer), TEAMS.WEREWOLF);
 
   // 5. Repeat inspections allowed across nights
   let n1State = startNight(state);
@@ -1811,7 +1811,7 @@ test("TEST 41: Wild Child: father selection on Night 1; transforms into Werewolf
   assert.equal(isPlayerWolfTeam(transformedWc), true);
 });
 
-test("TEST 42: Father Wolf: infection on Night 1/2 cancels wolf kill; target joins Werewolves; infected hidden from Seer & Fox; Mystic Wolf sees exact role", () => {
+test("TEST 42: Father Wolf: infection on Night 1/2 cancels wolf kill; target joins Werewolves; Seer & Fox see infected as Werewolf; Mystic Wolf sees exact role", () => {
   let state = createGame(["fatherWolf", "villager", "seer", "mysticWolf", "fox", "villager"]);
   state.gameMode = GAME_MODES.PASS_AND_PLAY;
   state.nightNumber = 1;
@@ -1834,11 +1834,11 @@ test("TEST 42: Father Wolf: infection on Night 1/2 cancels wolf kill; target joi
   // Normal wolf kill was cancelled
   assert.equal(nextState.pendingNightActions.werewolfTarget, null);
 
-  // 2. Seer inspects infected victim -> seen as VILLAGE team
-  assert.equal(getSeerVisibleTeam(infectedVictim), TEAMS.VILLAGE);
+  // 2. Seer inspects infected victim -> seen as WEREWOLF team
+  assert.equal(getSeerVisibleTeam(infectedVictim), TEAMS.WEREWOLF);
 
-  // 3. Fox inspects infected victim -> seen as VILLAGE team
-  assert.equal(getFoxVisibleTeam(infectedVictim), TEAMS.VILLAGE);
+  // 3. Fox inspects infected victim -> seen as WEREWOLF team
+  assert.equal(getFoxVisibleTeam(infectedVictim), TEAMS.WEREWOLF);
 
   // 4. Mystic Wolf inspects infected victim -> sees exact original role (villager)
   assert.equal(getMysticVisibleRole(infectedVictim), "villager");
