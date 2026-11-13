@@ -3,6 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
+import crypto from "node:crypto";
 import { ROLES, getRoleById } from "../src/data/roles.js";
 import {
   ROLE_CARD_ASSETS,
@@ -223,4 +224,36 @@ test("ROLE CARD: obsolete 'i' flip-hint icon removed while flippable detail card
   // 4. Picker / row info buttons stay intact where tapping does not flip for details
   assert.match(setupPlayersSource, /RoleInfoModal/);
   assert.match(manualSource, /RoleInfoModal/);
+});
+
+test("CARD ASSETS: Mayor image exists, is registered, and is not byte-identical to any other card", () => {
+  const cardsDir = path.resolve("assets/cards");
+  const mayorPath = path.join(cardsDir, "mayor.jpg");
+  assert.ok(fs.existsSync(mayorPath), "assets/cards/mayor.jpg must exist");
+  assert.ok(ROLE_CARD_ASSETS.mayor, "ROLE_CARD_ASSETS.mayor must be registered");
+  assert.equal(getRoleCardMeta("mayor").backgroundColor, "#0E1323", "Mayor card metadata should match its dark gothic palette");
+
+  const hashFile = (filePath) =>
+    crypto.createHash("sha256").update(fs.readFileSync(filePath)).digest("hex");
+
+  const mayorHash = hashFile(mayorPath);
+  const allFiles = fs.readdirSync(cardsDir).filter((f) => !f.startsWith("."));
+  assert.ok(allFiles.length >= 19, "Expected all 19 role card files in assets/cards");
+
+  const seenHashes = new Map();
+  for (const file of allFiles) {
+    const fileHash = hashFile(path.join(cardsDir, file));
+    if (file !== "mayor.jpg") {
+      assert.notEqual(
+        fileHash,
+        mayorHash,
+        `mayor.jpg must not be byte-identical to ${file}`
+      );
+    }
+    assert.ok(
+      !seenHashes.has(fileHash),
+      `Duplicate card image detected: ${file} matches ${seenHashes.get(fileHash)}`
+    );
+    seenHashes.set(fileHash, file);
+  }
 });
