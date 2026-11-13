@@ -32,6 +32,7 @@ import GothicCard from "../components/GothicCard";
 import GothicIcon from "../components/GothicIcon";
 import ConfirmDialog from "../components/ConfirmDialog";
 import NarratorTimer from "../components/NarratorTimer";
+import NightMemoryCard from "../components/NightMemoryCard";
 import NightOrderTimeline from "../components/NightOrderTimeline";
 import RoleCard from "../components/RoleCard";
 
@@ -863,6 +864,8 @@ export default function CompletionScreen({ navigation }) {
         )}
 
         <NightOrderTimeline assignments={assignments} gameState={gameState} />
+
+        <NightMemoryCard gameState={gameState} />
 
         <View
           style={[
