@@ -227,6 +227,9 @@ export default function GameSetupScreen({ navigation }) {
 
     const mayorQuantity = Math.max(0, Math.floor((setup.roleQuantities && setup.roleQuantities.mayor) || 0));
     if (setup.mayorOption === MAYOR_OPTIONS.ROLE) {
+      if (mayorQuantity === 0) {
+        errors.push({ code: "MAYOR_ROLE_REQUIRED" });
+      }
       if (mayorQuantity > 1) {
         errors.push({ code: "MAYOR_MAX_EXCEEDED" });
       }
@@ -277,11 +280,22 @@ export default function GameSetupScreen({ navigation }) {
 
   const handleDecrementRole = useCallback(
     (roleId) => {
+      if (
+        roleId === "mayor" &&
+        setup.mayorOption === MAYOR_OPTIONS.ROLE &&
+        (setup.roleQuantities?.mayor || 0) <= 1
+      ) {
+        setMayorNotice({
+          scope: "mayorSwitch",
+          message: t("mayorLockedNotice"),
+        });
+        return;
+      }
       if (adjustRoleQuantity) {
         adjustRoleQuantity(roleId, -1);
       }
     },
-    [adjustRoleQuantity],
+    [adjustRoleQuantity, setup.mayorOption, setup.roleQuantities, t],
   );
 
   const handleLockedMayorPress = useCallback(() => {
@@ -295,17 +309,31 @@ export default function GameSetupScreen({ navigation }) {
         ((Number(setup.roleQuantities?.mayor) || 0) > 0 ||
           (Array.isArray(setup.manualRoleIds) && setup.manualRoleIds.includes("mayor")));
 
+      const rolesWithoutMayor = { ...(setup.roleQuantities || {}) };
+      delete rolesWithoutMayor.mayor;
+      const assignedWithoutMayor = countAssignedRoles(rolesWithoutMayor);
+      const availableVillagers = Math.max(0, (setup.playerCount || 0) - assignedWithoutMayor);
+      const mayorBlockedNoVillager =
+        option === MAYOR_OPTIONS.ROLE &&
+        !(Number(setup.roleQuantities?.mayor) > 0) &&
+        availableVillagers < 1;
+
       if (option === MAYOR_OPTIONS.ELECTED && hadMayor) {
         setMayorNotice({
           scope: "mayorSwitch",
           message: t("mayorRemovedOnSwitchNotice"),
+        });
+      } else if (mayorBlockedNoVillager) {
+        setMayorNotice({
+          scope: "mayorSwitch",
+          message: t("mayorRequiresVillagerNotice"),
         });
       } else {
         setMayorNotice(null);
       }
       setMayorOption(option);
     },
-    [setup.mayorOption, setup.roleQuantities, setup.manualRoleIds, setMayorOption, t],
+    [setup.mayorOption, setup.playerCount, setup.roleQuantities, setup.manualRoleIds, setMayorOption, t],
   );
 
   const handleSelectPreset = useCallback(
@@ -318,11 +346,33 @@ export default function GameSetupScreen({ navigation }) {
         Boolean(preset) &&
         setup.mayorOption !== MAYOR_OPTIONS.ROLE &&
         (Number(preset?.roleQuantities?.mayor) || 0) > 0;
+      const hasExplicitMayor = (Number(preset?.roleQuantities?.mayor) || 0) > 0;
+      const presetNonVillagerNoMayor = Object.entries(preset?.roleQuantities || {}).reduce(
+        (sum, [rId, q]) =>
+          rId === "mayor" || rId === "villager"
+            ? sum
+            : sum + Math.max(0, Math.floor(Number(q) || 0)),
+        0,
+      );
+      const presetAvailableVillagers = Math.max(
+        0,
+        (preset?.playerCount || 0) - presetNonVillagerNoMayor,
+      );
+      const blockedNoVillager =
+        Boolean(preset) &&
+        setup.mayorOption === MAYOR_OPTIONS.ROLE &&
+        !hasExplicitMayor &&
+        presetAvailableVillagers < 1;
 
       if (dropsMayor) {
         setMayorNotice({
           scope: "preset",
           message: t("mayorDroppedFromPresetNotice"),
+        });
+      } else if (blockedNoVillager) {
+        setMayorNotice({
+          scope: "preset",
+          message: t("mayorRequiresVillagerNotice"),
         });
       } else {
         setMayorNotice(null);

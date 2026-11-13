@@ -117,13 +117,14 @@ test("SPLIT SETUP: dynamic visibility rules based on active role pool", () => {
   assert.equal(isSettingVisible("priestAlphaInteraction", { ...basePool, priest: 1, fatherWolf: 1 }), true);
 });
 
-test("SPLIT SETUP: Mayor Option 2 keeps Mayor optional when applying presets without forcing it", () => {
+test("SPLIT SETUP: Mayor Option 2 adds mandatory Mayor replacing 1 Villager when applying presets", () => {
   const preset8 = GAME_PRESETS.find((p) => p.playerCount === 8);
   assert.ok(preset8);
 
-  // When mayorOption is "role", presets without Mayor do NOT force-add Mayor
+  // When mayorOption is "role", presets replace 1 Villager with 1 mandatory Mayor
   const setupWithMayorRole = applyPresetToSetup({ mayorOption: MAYOR_OPTIONS.ROLE }, preset8.id);
-  assert.equal(setupWithMayorRole.roleQuantities.mayor, undefined);
+  assert.equal(setupWithMayorRole.roleQuantities.mayor, 1);
+  assert.equal(setupWithMayorRole.roleQuantities.villager, 3);
   assert.equal(setupWithMayorRole.mayorOption, MAYOR_OPTIONS.ROLE);
   assert.equal(setupWithMayorRole.playerCount, 8);
 
@@ -358,13 +359,14 @@ test("MAYOR ROLE: definition, max-1 cap, Option 1 lock/removal, Option 2 selecta
   assert.equal(mayorRole.category, "village", "Mayor faction must be Village");
   assert.equal(getMaxQuantityForRole("mayor"), 1, "Mayor maxQuantity is 1");
 
-  // 2. Option 2 (Role): Mayor is selectable like a normal role (0 or 1), capped at 1
+  // 2. Option 2 (Role): Mayor is mandatory (requires 1, capped at 1)
   const opt2WithoutMayor = validateSetup({
     playerCount: 8,
     roleQuantities: { werewolf: 2 },
     mayorOption: MAYOR_OPTIONS.ROLE,
   });
-  assert.equal(opt2WithoutMayor.valid, true, "Setup without Mayor passes under Option 2");
+  assert.equal(opt2WithoutMayor.valid, false, "Setup without Mayor must fail under Option 2");
+  assert.ok(opt2WithoutMayor.errors.some((e) => e.code === "MAYOR_ROLE_REQUIRED"));
 
   const opt2WithMayor = validateSetup({
     playerCount: 8,
@@ -417,7 +419,7 @@ test("MAYOR ROLE: definition, max-1 cap, Option 1 lock/removal, Option 2 selecta
   assert.deepEqual(switchResult.setup.roleQuantities, { werewolf: 2, seer: 1 });
   assert.equal(switchResult.setup.manualRoleIds[2], null, "Manual Mayor slot cleared on Option 1 switch");
 
-  // Switching Option 1 -> Option 2 does NOT force-add Mayor
+  // Switching Option 1 -> Option 2 auto-adds Mayor by replacing 1 Villager when a Villager slot exists
   const switchToOpt2 = applyMayorOptionToSetup(
     {
       playerCount: 8,
@@ -428,9 +430,31 @@ test("MAYOR ROLE: definition, max-1 cap, Option 1 lock/removal, Option 2 selecta
     MAYOR_OPTIONS.ROLE
   );
   assert.equal(switchToOpt2.mayorRemoved, false);
-  assert.equal(switchToOpt2.setup.roleQuantities.mayor, undefined, "Option 2 does not auto-force Mayor");
+  assert.equal(switchToOpt2.mayorBlockedNoVillager, false);
+  assert.equal(switchToOpt2.setup.roleQuantities.mayor, 1, "Option 2 replaces 1 Villager with Mayor");
+  assert.equal(switchToOpt2.setup.roleQuantities.werewolf, 2);
+  assert.equal(switchToOpt2.setup.roleQuantities.seer, 1);
 
-  // 5. Presets: applying preset under Option 1 drops Mayor; under Option 2 preserves (max 1) without auto-adding
+  // Switching Option 1 -> Option 2 with 0 Villager slots does NOT drop special roles
+  const switchFullToOpt2 = applyMayorOptionToSetup(
+    {
+      playerCount: 4,
+      mayorOption: MAYOR_OPTIONS.ELECTED,
+      roleQuantities: { werewolf: 1, seer: 1, witch: 1, hunter: 1 },
+      manualRoleIds: [],
+    },
+    MAYOR_OPTIONS.ROLE
+  );
+  assert.equal(switchFullToOpt2.mayorBlockedNoVillager, true);
+  assert.equal(switchFullToOpt2.setup.roleQuantities.mayor, undefined);
+  assert.deepEqual(switchFullToOpt2.setup.roleQuantities, {
+    werewolf: 1,
+    seer: 1,
+    witch: 1,
+    hunter: 1,
+  });
+
+  // 5. Presets: Option 1 drops Mayor; Option 2 preserves/adds Mayor by replacing 1 Villager
   const presetWithMayor = {
     id: "test_custom_mayor",
     name: "Mayor Preset",
@@ -464,7 +488,41 @@ test("MAYOR ROLE: definition, max-1 cap, Option 1 lock/removal, Option 2 selecta
     "test_custom_no_mayor",
     [presetWithoutMayor]
   );
-  assert.equal(appliedUnderOpt2.roleQuantities.mayor, undefined, "Plain preset stays without Mayor under Option 2");
+  assert.equal(appliedUnderOpt2.roleQuantities.mayor, 1, "Preset without Mayor adds 1 Mayor replacing 1 Villager under Option 2");
+  assert.equal(appliedUnderOpt2.playerCount, 8);
+  assert.equal(appliedUnderOpt2.roleQuantities.werewolf, 2);
+  assert.equal(appliedUnderOpt2.roleQuantities.seer, 1);
+
+  // Built-in presets (8, 10, 15) under Option 2 replace 1 Villager with 1 Mayor while keeping total players & special roles
+  for (const builtinId of ["preset-8-players", "preset-10-players", "preset-15-players"]) {
+    const opt1Preset = applyPresetToSetup({ mayorOption: MAYOR_OPTIONS.ELECTED }, builtinId);
+    const opt2Preset = applyPresetToSetup({ mayorOption: MAYOR_OPTIONS.ROLE }, builtinId);
+    assert.equal(opt2Preset.playerCount, opt1Preset.playerCount);
+    assert.equal(opt2Preset.roleQuantities.mayor, 1, `${builtinId} must include 1 Mayor under Option 2`);
+    const opt1Pool = buildRolePool(opt1Preset.roleQuantities, opt1Preset.playerCount);
+    const opt2Pool = buildRolePool(opt2Preset.roleQuantities, opt2Preset.playerCount);
+    assert.equal(opt2Pool.length, opt1Pool.length, `${builtinId} must preserve total player count`);
+    assert.equal(
+      opt2Pool.filter((r) => r === "villager").length,
+      opt1Pool.filter((r) => r === "villager").length - 1,
+      `${builtinId} replaces 1 Villager with 1 Mayor`
+    );
+  }
+
+  // Preset with 0 Villager slots keeps special roles intact without crashing
+  const fullSpecialPreset = {
+    id: "test_full_no_villagers",
+    name: "No Villagers Preset",
+    playerCount: 4,
+    roleQuantities: { werewolf: 1, seer: 1, witch: 1, doctor: 1 },
+  };
+  const appliedFullUnderOpt2 = applyPresetToSetup(
+    { mayorOption: MAYOR_OPTIONS.ROLE },
+    "test_full_no_villagers",
+    [fullSpecialPreset]
+  );
+  assert.equal(appliedFullUnderOpt2.roleQuantities.mayor, undefined);
+  assert.deepEqual(appliedFullUnderOpt2.roleQuantities, fullSpecialPreset.roleQuantities);
 
   // 6. Pool & i18n checks for Mayor
   const pool = buildRolePool({ werewolf: 2, mayor: 1 }, 6);
@@ -476,6 +534,8 @@ test("MAYOR ROLE: definition, max-1 cap, Option 1 lock/removal, Option 2 selecta
     "mayorOption1LockedWarning",
     "mayorRemovedOnSwitchNotice",
     "mayorDroppedFromPresetNotice",
+    "mayorRequiresVillagerNotice",
+    "errorMayorRoleRequired",
     "errorMayorRoleDisallowed",
     "errorMayorMaxExceeded",
     "roleMaxOne",

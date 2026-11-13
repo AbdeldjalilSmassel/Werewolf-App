@@ -513,6 +513,9 @@ export default {
   mayorDroppedFromPresetNotice:
     "تمت إزالة دور العمدة من «{preset}» لأن خيار العمدة مضبوط على «عمدة منتخب».",
   // needs native review
+  mayorRequiresVillagerNotice:
+    "تعذّر إضافة العمدة الإلزامي تلقائيًا لعدم توفر خانة قروي. قلّل دورًا آخر أو زد عدد اللاعبين.",
+  // needs native review
   errorMayorRoleRequired: "يتطلب دور العمدة نسخة واحدة.",
   // needs native review
   errorMayorRoleDisallowed:

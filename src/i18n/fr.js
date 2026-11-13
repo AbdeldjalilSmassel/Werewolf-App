@@ -501,6 +501,8 @@ export default {
     "Le rôle de Maire a été retiré car l'option du Maire est passée à « Maire Élu ».",
   mayorDroppedFromPresetNotice:
     "Le rôle de Maire dans « {preset} » a été retiré car l'option du Maire est sur « Maire Élu ».",
+  mayorRequiresVillagerNotice:
+    "Impossible d'ajouter automatiquement le Maire obligatoire car aucun emplacement de Villageois n'est disponible. Retirez un autre rôle ou augmentez le nombre de joueurs.",
   errorMayorRoleRequired: "Le rôle de Maire nécessite 1 exemplaire.",
   errorMayorRoleDisallowed:
     "Le rôle de Maire ne peut pas être utilisé lorsque l'option est sur « Maire Élu ».",

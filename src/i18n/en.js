@@ -515,6 +515,8 @@ export default {
     "The Mayor role was removed because the Mayor option was switched to 'Elected'.",
   mayorDroppedFromPresetNotice:
     "The Mayor role in \"{preset}\" was removed because the Mayor option is set to 'Elected'.",
+  mayorRequiresVillagerNotice:
+    "Cannot add the mandatory Mayor automatically because no Villager slot is available. Reduce another role by 1 or increase player count.",
   errorMayorRoleRequired: "Mayor role requires 1 copy.",
   errorMayorRoleDisallowed:
     "The Mayor role cannot be used when the Mayor option is set to 'Elected'.",

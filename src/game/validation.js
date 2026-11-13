@@ -56,6 +56,9 @@ export function validateSetup({
   if (mayorOption === "elected" && mayorCount > 0) {
     errors.push({ code: "MAYOR_ROLE_DISALLOWED" });
   }
+  if (mayorOption === "role" && mayorCount === 0) {
+    errors.push({ code: "MAYOR_ROLE_REQUIRED" });
+  }
   if (mayorCount > 1) {
     errors.push({ code: "MAYOR_MAX_EXCEEDED" });
   }
@@ -160,6 +163,9 @@ export function validateManualAssignments({
   const mayorCount = manualRoleIds.slice(0, count).filter((id) => id === "mayor").length;
   if (mayorOption === "elected" && mayorCount > 0) {
     errors.push({ code: "MAYOR_ROLE_DISALLOWED" });
+  }
+  if (mayorOption === "role" && mayorCount === 0) {
+    errors.push({ code: "MAYOR_ROLE_REQUIRED" });
   }
   if (mayorCount > 1) {
     errors.push({ code: "MAYOR_MAX_EXCEEDED" });
@@ -288,13 +294,15 @@ export function clampRoleQuantity(roleId, quantity, mayorOption = "elected") {
   return Number.isFinite(cap) ? Math.min(normalized, cap) : normalized;
 }
 
-// Applies a Mayor mode switch without forcing Mayor into Option 2, and removes any
-// existing Mayor role when switching back to Option 1 while preserving other roles.
+// Applies a Mayor mode switch:
+// - Switching to Option 1 ("elected") removes any Mayor role while preserving other roles.
+// - Switching to Option 2 ("role") enforces 1 Mayor by replacing 1 Villager if available,
+//   or preserves special roles without dropping any when no Villager slot exists.
 export function applyMayorOptionToSetup(setup, option) {
   const nextOption = option === "role" ? "role" : "elected";
-  if (!setup) return { setup, mayorRemoved: false };
+  if (!setup) return { setup, mayorRemoved: false, mayorBlockedNoVillager: false };
   if (setup.mayorOption === nextOption) {
-    return { setup, mayorRemoved: false };
+    return { setup, mayorRemoved: false, mayorBlockedNoVillager: false };
   }
 
   const nextRoles = { ...(setup.roleQuantities || {}) };
@@ -314,14 +322,27 @@ export function applyMayorOptionToSetup(setup, option) {
         manualRoleIds: reconcileManualAssignments(setup.manualRoleIds, nextSetup),
       },
       mayorRemoved: hadMayor,
+      mayorBlockedNoVillager: false,
     };
   }
 
-  if ((Number(nextRoles.mayor) || 0) > 1) {
+  const currentMayor = Math.max(0, Math.floor(Number(nextRoles.mayor) || 0));
+  let mayorBlockedNoVillager = false;
+  if (currentMayor >= 1) {
     nextRoles.mayor = 1;
-  } else if (!nextRoles.mayor) {
-    delete nextRoles.mayor;
+  } else {
+    const rolesWithoutMayor = { ...nextRoles };
+    delete rolesWithoutMayor.mayor;
+    const assignedWithoutMayor = countAssignedRoles(rolesWithoutMayor);
+    const availableVillagers = Math.max(0, (setup.playerCount || 0) - assignedWithoutMayor);
+    if (availableVillagers >= 1) {
+      nextRoles.mayor = 1;
+    } else {
+      delete nextRoles.mayor;
+      mayorBlockedNoVillager = true;
+    }
   }
+
   const nextSetup = {
     ...setup,
     mayorOption: "role",
@@ -333,5 +354,6 @@ export function applyMayorOptionToSetup(setup, option) {
       manualRoleIds: reconcileManualAssignments(setup.manualRoleIds, nextSetup),
     },
     mayorRemoved: false,
+    mayorBlockedNoVillager,
   };
 }
