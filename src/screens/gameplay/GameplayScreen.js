@@ -36,6 +36,7 @@ export default function GameplayScreen({ navigation }) {
   const type = getTypography(isRTL);
 
   const {
+    setup,
     gameState,
     initGameplay,
     engineStartNight,
@@ -254,6 +255,7 @@ export default function GameplayScreen({ navigation }) {
               actionKey={actionKey}
               gameState={gameState}
               currentActionDef={currentActionDef}
+              witchVictimInfo={gameState?.settings?.witchVictimInfo || setup?.settings?.witchVictimInfo || "full"}
               initialDraft={draftSelections?.[actionKey]}
               onDraftChange={(draft) => updateDraftSelection(actionKey, draft)}
               onSubmitAction={(payload) => {
