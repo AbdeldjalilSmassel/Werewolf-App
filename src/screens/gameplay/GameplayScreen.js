@@ -64,6 +64,9 @@ export default function GameplayScreen({ navigation }) {
 
   const [leaveModalVisible, setLeaveModalVisible] = useState(false);
 
+  const phase = gameState?.phase;
+  const isPassPlay = gameState?.gameMode === GAME_MODES.PASS_AND_PLAY;
+
   // Initialize gameplay on first mount if not already present
   useEffect(() => {
     if (!gameState) {
@@ -72,9 +75,14 @@ export default function GameplayScreen({ navigation }) {
     }
   }, [gameState, initGameplay, engineStartNight]);
 
-  // Auto-return to Narrator Hall when night is resolved in Narrator Mode
+  // Auto-return to Narrator Hall once night finishes resolving into Daybreak
   useEffect(() => {
-    if (!isPassPlay && gameState?.nightResolved && phase !== GAME_PHASES.GAME_OVER) {
+    if (
+      !isPassPlay &&
+      gameState?.nightResolved &&
+      phase === GAME_PHASES.DAYBREAK &&
+      (typeof navigation.isFocused !== "function" || navigation.isFocused())
+    ) {
       navigation.navigate("Completion");
     }
   }, [isPassPlay, gameState?.nightResolved, phase, navigation]);
@@ -99,9 +107,8 @@ export default function GameplayScreen({ navigation }) {
     );
   }
 
-  const { phase, nightNumber, dayNumber, players } = gameState;
+  const { nightNumber, dayNumber, players } = gameState;
   const livingCount = players.filter((p) => p.alive).length;
-  const isPassPlay = gameState.gameMode === GAME_MODES.PASS_AND_PLAY;
   const currentActionDef =
     gameState.currentNightActions?.[gameState.currentNightActionIndex];
   const actionKey = currentActionDef
