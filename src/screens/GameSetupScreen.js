@@ -284,6 +284,10 @@ export default function GameSetupScreen({ navigation }) {
     [adjustRoleQuantity],
   );
 
+  const handleLockedMayorPress = useCallback(() => {
+    setMayorLockDialogVisible(true);
+  }, []);
+
   const handleSelectMayorOption = useCallback(
     (option) => {
       const hadMayor =
@@ -831,7 +835,7 @@ export default function GameSetupScreen({ navigation }) {
                         quantity={qty}
                         locked={isMayorLocked}
                         lockedWarning={isMayorLocked ? t("mayorOption1LockedWarning") : null}
-                        onLockedPress={isMayorLocked ? () => setMayorLockDialogVisible(true) : undefined}
+                        onLockedPress={isMayorLocked ? handleLockedMayorPress : undefined}
                         maxQuantity={maxForRole}
                         onIncrementRole={handleIncrementRole}
                         onDecrementRole={handleDecrementRole}
