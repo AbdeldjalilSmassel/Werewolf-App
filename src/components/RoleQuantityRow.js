@@ -19,6 +19,9 @@ function RoleQuantityRow({
   cardWidth: propCardWidth,
   isAutoFallback = false,
   locked = false,
+  lockedWarning = null,
+  onLockedPress,
+  maxQuantity = Infinity,
   onIncrement,
   onDecrement,
   onIncrementRole,
@@ -33,11 +36,15 @@ function RoleQuantityRow({
   const cardWidth =
     propCardWidth || Math.floor((availableWidth - COLUMN_GAP) / 2);
 
-  const isSelected = locked || quantity > 0;
+  const isSelected = !locked && quantity > 0;
   const isWolf =
     role?.category === "werewolf" || role?.category === "werewolves";
   const activeBorder = isWolf ? "#E04F4B" : "#D4AF37";
-  const idleBorder = isWolf ? "rgba(158, 42, 43, 0.55)" : "rgba(150, 115, 65, 0.55)";
+  const idleBorder = locked
+    ? "rgba(148, 163, 184, 0.25)"
+    : isWolf
+    ? "rgba(158, 42, 43, 0.55)"
+    : "rgba(150, 115, 65, 0.55)";
   const activeBg = isWolf ? "#261216" : "#221C12";
   const activeBadgeBg = isWolf ? "#7A181C" : "#33270F";
 
@@ -73,8 +80,8 @@ function RoleQuantityRow({
         width={cardWidth}
         flippable={true}
         selected={isSelected}
-        disabled={false}
-        badge={locked ? "×1" : isSelected ? `×${quantity}` : null}
+        disabled={locked}
+        badge={isSelected ? `×${quantity}` : null}
       />
 
       {/* Collectible card pedestal & deck quantity bar */}
@@ -83,48 +90,67 @@ function RoleQuantityRow({
           styles.controlBar,
           {
             flexDirection: isRTL ? "row-reverse" : "row",
-            backgroundColor: isSelected ? activeBg : "#111626",
+            backgroundColor: locked ? "#111420" : isSelected ? activeBg : "#111626",
             borderColor: isSelected ? activeBorder : idleBorder,
+            opacity: locked ? 0.72 : 1,
           },
         ]}
       >
         {locked ? (
-          <View
+          <Pressable
+            onPress={onLockedPress}
+            disabled={!onLockedPress}
+            accessibilityRole="button"
+            accessibilityLabel={lockedWarning || t("roleLocked")}
             style={[
-              styles.autoFallbackBar,
+              styles.lockedStepperRow,
               { flexDirection: isRTL ? "row-reverse" : "row" },
             ]}
           >
-            <Text
-              style={[
-                styles.autoLabel,
-                type.caption,
-                { color: "#E5C168" },
-              ]}
-              numberOfLines={1}
-            >
-              🔒 {t("roleLocked")}
-            </Text>
             <View
               style={[
-                styles.countBadge,
+                styles.stepBtn,
                 {
-                  backgroundColor: activeBadgeBg,
-                  borderColor: activeBorder,
+                  backgroundColor: "#181F34",
+                  borderColor: colors.border,
+                  opacity: 0.35,
                 },
               ]}
             >
-              <Text
-                style={[
-                  styles.countText,
-                  type.card,
-                  { color: "#FDE68A" },
-                ]}
-              >
-                ×1
+              <Text style={[styles.stepBtnText, { color: colors.textMuted }]}>
+                –
               </Text>
             </View>
-          </View>
+            <View style={styles.countCenter}>
+              <View
+                style={[
+                  styles.countBadge,
+                  {
+                    backgroundColor: "#151B2D",
+                    borderColor: colors.border,
+                  },
+                ]}
+              >
+                <Text style={[styles.countText, type.card, { color: colors.textMuted }]}>
+                  🔒
+                </Text>
+              </View>
+            </View>
+            <View
+              style={[
+                styles.stepBtn,
+                {
+                  backgroundColor: "#181F34",
+                  borderColor: colors.border,
+                  opacity: 0.35,
+                },
+              ]}
+            >
+              <Text style={[styles.stepBtnText, { color: colors.textMuted }]}>
+                +
+              </Text>
+            </View>
+          </Pressable>
         ) : isAutoFallback ? (
           <View
             style={[
@@ -247,6 +273,36 @@ function RoleQuantityRow({
           </>
         )}
       </View>
+
+      {locked && lockedWarning ? (
+        <Pressable
+          onPress={onLockedPress}
+          disabled={!onLockedPress}
+          accessibilityRole="button"
+          style={styles.lockedWarningWrap}
+        >
+          <Text
+            style={[
+              styles.lockedWarningText,
+              type.caption,
+              { textAlign: "center" },
+            ]}
+            numberOfLines={3}
+          >
+            {lockedWarning}
+          </Text>
+        </Pressable>
+      ) : !locked && maxQuantity === 1 ? (
+        <Text
+          style={[
+            styles.maxOneHint,
+            type.caption,
+            { color: colors.textMuted },
+          ]}
+        >
+          {t("roleMaxOne")}
+        </Text>
+      ) : null}
     </View>
   );
 }
@@ -315,5 +371,26 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: "900",
     letterSpacing: 0.5,
+  },
+  lockedStepperRow: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  lockedWarningWrap: {
+    marginTop: 5,
+    paddingHorizontal: 4,
+  },
+  lockedWarningText: {
+    color: "#E5C168",
+    fontSize: 10,
+    lineHeight: 13,
+    fontWeight: "600",
+  },
+  maxOneHint: {
+    marginTop: 4,
+    fontSize: 10,
+    fontWeight: "700",
+    letterSpacing: 0.3,
   },
 });
