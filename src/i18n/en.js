@@ -171,6 +171,8 @@ export default {
   privateResult: "Private Result (Seer Only)",
   investigationResultTeam: "{name} belongs to the {team} side.",
   closePrivateResult: "Close & Put Seer to Sleep",
+  seerResultWerewolfBadge: "WEREWOLF",
+  seerResultVillageBadge: "VILLAGE — INNOCENT",
   protectPlayer: "Protect Player",
   witchVictimNotification: "The werewolves targeted: {name}",
   witchVictimPartialNotification: "The werewolves attacked someone tonight (victim hidden).",

@@ -27,6 +27,7 @@ import GameButton from "../../components/GameButton";
 import GothicCard from "../../components/GothicCard";
 import RoleCard from "../../components/RoleCard";
 import GothicIcon from "../../components/GothicIcon";
+import SeerResultCard from "../../components/SeerResultCard";
 
 const SelectablePlayerRow = memo(function SelectablePlayerRow({
   id,
@@ -1403,42 +1404,22 @@ export default function NightActionView({
         onRequestClose={handleSeerFinish}
       >
         <View style={styles.modalOverlay}>
-          <GothicCard variant="gold" elevated style={styles.modalCard}>
-            <View style={styles.modalIconWrap}>
-              <RoleCard role="seer" size="compact" selected showName={false} />
-            </View>
-            <Text
-              style={[
-                styles.modalTitle,
-                type.card,
-                { color: colors.primary, textAlign: "center" },
-              ]}
-            >
-              ◈ {t("privateResult") || "SEER VISION"} ◈
-            </Text>
-            <Text
-              style={[
-                styles.modalBody,
-                type.body,
-                { color: colors.textPrimary, textAlign: "center" },
-              ]}
-            >
-              {seerPrivateResult
-                ? t("investigationResultTeam", {
-                    name: seerPrivateResult.name,
-                    team: seerPrivateResult.team,
-                  }) || `${seerPrivateResult.name} aligns with the ${seerPrivateResult.team}.`
-                : ""}
-            </Text>
-            <GameButton
-              label={t("closePrivateResult") || "Confirm and Continue"}
-              onPress={handleSeerFinish}
-              variant="gold"
-              size="large"
-              hasOrnaments
-              style={{ marginTop: spacing.md }}
+          {seerPrivateResult && (
+            <SeerResultCard
+              targetName={seerPrivateResult.name}
+              resultTeam={seerPrivateResult.teamId}
+              footer={
+                <GameButton
+                  label={t("closePrivateResult") || "Confirm and Continue"}
+                  onPress={handleSeerFinish}
+                  variant={seerPrivateResult.teamId === TEAMS.WEREWOLF ? "crimson" : "gold"}
+                  size="large"
+                  hasOrnaments
+                  style={{ marginTop: spacing.sm }}
+                />
+              }
             />
-          </GothicCard>
+          )}
         </View>
       </Modal>
 

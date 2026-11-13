@@ -29,6 +29,7 @@ import GameButton from "../../components/GameButton";
 import GothicCard from "../../components/GothicCard";
 import RoleCard from "../../components/RoleCard";
 import GothicIcon from "../../components/GothicIcon";
+import SeerResultCard from "../../components/SeerResultCard";
 
 export default function PassPlayNightView({
   gameState,
@@ -865,44 +866,11 @@ export default function PassPlayNightView({
           </Text>
 
           {investigationCard && (
-            <View
-              style={[
-                styles.investigationResultBox,
-                {
-                  backgroundColor:
-                    investigationCard.resultTeam === TEAMS.WEREWOLF
-                      ? "rgba(239, 68, 68, 0.15)"
-                      : "rgba(16, 185, 129, 0.15)",
-                  borderColor:
-                    investigationCard.resultTeam === TEAMS.WEREWOLF
-                      ? colors.error
-                      : colors.accent,
-                },
-              ]}
-            >
-              <Text
-                style={[
-                  styles.investigationText,
-                  type.body,
-                  {
-                    color:
-                      investigationCard.resultTeam === TEAMS.WEREWOLF
-                        ? colors.error
-                        : colors.accent,
-                    fontWeight: "700",
-                    textAlign: "center",
-                  },
-                ]}
-              >
-                {t("seerInvestigationResult", {
-                  name: investigationCard.targetName,
-                  team:
-                    investigationCard.resultTeam === TEAMS.WEREWOLF
-                      ? t("teamWerewolf")
-                      : t("teamVillage"),
-                })}
-              </Text>
-            </View>
+            <SeerResultCard
+              compact
+              targetName={investigationCard.targetName}
+              resultTeam={investigationCard.resultTeam}
+            />
           )}
 
           <View style={styles.targetsList}>
@@ -1517,44 +1485,11 @@ export default function PassPlayNightView({
                 {t("seerWakePrompt")}
               </Text>
               {investigationCard && (
-                <View
-                  style={[
-                    styles.investigationResultBox,
-                    {
-                      backgroundColor:
-                        investigationCard.resultTeam === TEAMS.WEREWOLF
-                          ? "rgba(239, 68, 68, 0.15)"
-                          : "rgba(16, 185, 129, 0.15)",
-                      borderColor:
-                        investigationCard.resultTeam === TEAMS.WEREWOLF
-                          ? colors.error
-                          : colors.accent,
-                    },
-                  ]}
-                >
-                  <Text
-                    style={[
-                      styles.investigationText,
-                      type.body,
-                      {
-                        color:
-                          investigationCard.resultTeam === TEAMS.WEREWOLF
-                            ? colors.error
-                            : colors.accent,
-                        fontWeight: "700",
-                        textAlign: "center",
-                      },
-                    ]}
-                  >
-                    {t("seerInvestigationResult", {
-                      name: investigationCard.targetName,
-                      team:
-                        investigationCard.resultTeam === TEAMS.WEREWOLF
-                          ? t("teamWerewolf")
-                          : t("teamVillage"),
-                    })}
-                  </Text>
-                </View>
+                <SeerResultCard
+                  compact
+                  targetName={investigationCard.targetName}
+                  resultTeam={investigationCard.resultTeam}
+                />
               )}
               <View style={styles.targetsList}>
                 {scopedView.livingTargets?.filter((target) => target.id !== currentPlayer.id).map((target) => {

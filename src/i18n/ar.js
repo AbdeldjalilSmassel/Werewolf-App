@@ -164,6 +164,8 @@ export default {
   privateResult: "نتيجة سرية (للعرافة فقط)",
   investigationResultTeam: "{name} ينتمي إلى فريق {team}.",
   closePrivateResult: "إغلاق وإعادة العرافة للنوم",
+  seerResultWerewolfBadge: "مستذئب",
+  seerResultVillageBadge: "قروي — بريء",
   protectPlayer: "حماية اللاعب",
   witchVictimNotification: "استهدف المستذئبون: {name}",
   witchVictimPartialNotification: "هاجم المستذئبون أحد اللاعبين الليلة (الضحية مخفية).",

@@ -157,6 +157,8 @@ export default {
   privateResult: "Résultat secret (Voyante uniquement)",
   investigationResultTeam: "{name} appartient au camp {team}.",
   closePrivateResult: "Fermer & Rendormir la Voyante",
+  seerResultWerewolfBadge: "LOUP-GAROU",
+  seerResultVillageBadge: "VILLAGE — INNOCENT",
   protectPlayer: "Protéger le joueur",
   witchVictimNotification: "Les loups-garous ont ciblé : {name}",
   witchVictimPartialNotification: "Les loups-garous ont attaqué quelqu'un cette nuit (victime cachée).",
