@@ -210,6 +210,10 @@ export default function NightActionView({
 
   const draftTimerRef = useRef(null);
   const hasDirtyDraftRef = useRef(false);
+  const submittedStepRef = useRef(null);
+  const currentStepSig = `${gameState?.nightNumber ?? 0}_${gameState?.currentNightActionIndex ?? 0}_${roleId}_${actionType}`;
+  const currentStepSigRef = useRef(currentStepSig);
+  currentStepSigRef.current = currentStepSig;
   const onDraftChangeRef = useRef(onDraftChange);
   onDraftChangeRef.current = onDraftChange;
   const onSubmitActionRef = useRef(onSubmitAction);
@@ -218,17 +222,22 @@ export default function NightActionView({
   onReturnToHallRef.current = onReturnToHall;
 
   const submitActionCleanly = useCallback((payload) => {
+    if (submittedStepRef.current === currentStepSigRef.current) {
+      return undefined;
+    }
     if (draftTimerRef.current) {
       clearTimeout(draftTimerRef.current);
       draftTimerRef.current = null;
     }
     const wasDirty = hasDirtyDraftRef.current;
     hasDirtyDraftRef.current = false;
+    submittedStepRef.current = currentStepSigRef.current;
     const res = onSubmitActionRef.current
       ? onSubmitActionRef.current(payload)
       : undefined;
     if (res && res.success === false) {
       hasDirtyDraftRef.current = wasDirty;
+      submittedStepRef.current = null;
     }
     return res;
   }, []);
