@@ -9,6 +9,8 @@ import React, {
 import { countAssignedRoles, generateDistribution } from "../game/distribution";
 import {
   ASSIGNMENT_MODES,
+  applyMayorOptionToSetup,
+  clampRoleQuantity,
   deriveRoleQuantitiesFromManualIds,
   reconcileManualAssignments,
   fillRemainingWithVillagers,
@@ -513,8 +515,7 @@ export function GameProvider({ children }) {
   const setPlayerCount = useCallback((count) => {
     const nextPlayerCount = clampPlayerCount(count);
     setSetup((prev) => {
-      const lockedRole = prev.mayorOption === MAYOR_OPTIONS.ROLE ? "mayor" : null;
-      const nextRoles = limitRoleQuantities(prev.roleQuantities, nextPlayerCount, lockedRole);
+      const nextRoles = limitRoleQuantities(prev.roleQuantities, nextPlayerCount);
       const intermediate = {
         ...prev,
         playerCount: nextPlayerCount,
@@ -529,38 +530,8 @@ export function GameProvider({ children }) {
     });
   }, []);
 
-    const setMayorOption = useCallback((option) => {
-    setSetup((prev) => {
-      const nextOption =
-        option === MAYOR_OPTIONS.ROLE ? MAYOR_OPTIONS.ROLE : MAYOR_OPTIONS.ELECTED;
-      if (prev.mayorOption === nextOption) return prev;
-
-      const nextRoles = { ...prev.roleQuantities };
-      if (nextOption === MAYOR_OPTIONS.ROLE) {
-        nextRoles.mayor = 1;
-        const limited = limitRoleQuantities(nextRoles, prev.playerCount, "mayor");
-        const nextSetup = {
-          ...prev,
-          mayorOption: MAYOR_OPTIONS.ROLE,
-          roleQuantities: limited,
-        };
-        return {
-          ...nextSetup,
-          manualRoleIds: reconcileManualAssignments(prev.manualRoleIds, nextSetup),
-        };
-      } else {
-        delete nextRoles.mayor;
-        const nextSetup = {
-          ...prev,
-          mayorOption: MAYOR_OPTIONS.ELECTED,
-          roleQuantities: nextRoles,
-        };
-        return {
-          ...nextSetup,
-          manualRoleIds: reconcileManualAssignments(prev.manualRoleIds, nextSetup),
-        };
-      }
-    });
+  const setMayorOption = useCallback((option) => {
+    setSetup((prev) => applyMayorOptionToSetup(prev, option).setup);
   }, []);
 
   const updateGameSettings = useCallback((partial) => {
@@ -608,67 +579,43 @@ export function GameProvider({ children }) {
     }));
   }, []);
 
-  const setRoleQuantity = useCallback((roleId, quantity) => {
-    setSetup((prev) => {
-      if (roleId === "mayor") return prev;
-      const currentQuantity = Math.max(
-        0,
-        Math.floor(Number(prev.roleQuantities[roleId]) || 0),
-      );
-      const otherRolesTotal =
-        countAssignedRoles(prev.roleQuantities) - currentQuantity;
-      const availableSlots = Math.max(0, prev.playerCount - otherRolesTotal);
-      const nextQuantity = Math.min(
-        availableSlots,
-        Math.max(0, Math.floor(Number(quantity) || 0)),
-      );
+  const applyRoleQuantityUpdate = useCallback((prev, roleId, computeTarget, skipIfUnchanged = false) => {
+    if (roleId === "mayor" && prev.mayorOption !== MAYOR_OPTIONS.ROLE) {
+      return prev;
+    }
+    const currentQuantity = Math.max(
+      0,
+      Math.floor(Number(prev.roleQuantities[roleId]) || 0),
+    );
+    const otherRolesTotal =
+      countAssignedRoles(prev.roleQuantities) - currentQuantity;
+    const availableSlots = Math.max(0, prev.playerCount - otherRolesTotal);
+    const clamped = clampRoleQuantity(roleId, computeTarget(currentQuantity), prev.mayorOption);
+    const nextQuantity = Math.min(availableSlots, clamped);
 
-      const nextSetup = {
-        ...prev,
-        selectedPresetId: "custom",
-        roleQuantities: {
-          ...prev.roleQuantities,
-          [roleId]: nextQuantity,
-        },
-      };
-      return {
-        ...nextSetup,
-        manualRoleIds: reconcileManualAssignments(prev.manualRoleIds, nextSetup),
-      };
-    });
+    if (skipIfUnchanged && nextQuantity === currentQuantity) return prev;
+
+    const nextSetup = {
+      ...prev,
+      selectedPresetId: "custom",
+      roleQuantities: {
+        ...prev.roleQuantities,
+        [roleId]: nextQuantity,
+      },
+    };
+    return {
+      ...nextSetup,
+      manualRoleIds: reconcileManualAssignments(prev.manualRoleIds, nextSetup),
+    };
   }, []);
+
+  const setRoleQuantity = useCallback((roleId, quantity) => {
+    setSetup((prev) => applyRoleQuantityUpdate(prev, roleId, () => quantity, false));
+  }, [applyRoleQuantityUpdate]);
 
   const adjustRoleQuantity = useCallback((roleId, delta) => {
-    setSetup((prev) => {
-      if (roleId === "mayor") return prev;
-      const currentQuantity = Math.max(
-        0,
-        Math.floor(Number(prev.roleQuantities[roleId]) || 0),
-      );
-      const otherRolesTotal =
-        countAssignedRoles(prev.roleQuantities) - currentQuantity;
-      const availableSlots = Math.max(0, prev.playerCount - otherRolesTotal);
-      const nextQuantity = Math.min(
-        availableSlots,
-        Math.max(0, currentQuantity + delta),
-      );
-
-      if (nextQuantity === currentQuantity) return prev;
-
-      const nextSetup = {
-        ...prev,
-        selectedPresetId: "custom",
-        roleQuantities: {
-          ...prev.roleQuantities,
-          [roleId]: nextQuantity,
-        },
-      };
-      return {
-        ...nextSetup,
-        manualRoleIds: reconcileManualAssignments(prev.manualRoleIds, nextSetup),
-      };
-    });
-  }, []);
+    setSetup((prev) => applyRoleQuantityUpdate(prev, roleId, (curr) => curr + delta, true));
+  }, [applyRoleQuantityUpdate]);
 
   const setWitchPotionQuantity = useCallback((key, quantity) => {
     setSetup((prev) => ({
