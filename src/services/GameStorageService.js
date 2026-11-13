@@ -1,5 +1,6 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { normalizeGameSettings } from "../game/settings.js";
+import { migrateSnapshotStatuses } from "../game/engine/PlayerStatusSystem.js";
 
 export const STORAGE_KEY = "@werewolf_app/recent_games_v1";
 export const MAX_RECENT_GAMES = 3;
@@ -57,15 +58,17 @@ export class GameStorageService {
       return parsed
         .filter((g) => g && typeof g === "object" && g.id)
         .map((g) => {
-          if (!g.setup) return g;
-          return {
-            ...g,
-            setup: {
-              ...g.setup,
-              mayorOption: g.setup.mayorOption || "elected",
-              settings: normalizeGameSettings(g.setup.settings),
-            },
-          };
+          const normalized = g.setup
+            ? {
+                ...g,
+                setup: {
+                  ...g.setup,
+                  mayorOption: g.setup.mayorOption || "elected",
+                  settings: normalizeGameSettings(g.setup.settings),
+                },
+              }
+            : g;
+          return migrateSnapshotStatuses(normalized);
         })
         .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))
         .slice(0, MAX_RECENT_GAMES);

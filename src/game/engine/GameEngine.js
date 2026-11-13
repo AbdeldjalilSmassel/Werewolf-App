@@ -30,6 +30,7 @@ import {
   getPendingWerewolfAttack,
 } from "./roleRegistry.js";
 import { normalizeGameSettings } from "../settings.js";
+import { syncGamePlayerStatuses, isOption2MayorImmune } from "./PlayerStatusSystem.js";
 import { getEligibleNightActions } from "./NightOrder.js";
 import {
   validateNightAction,
@@ -67,7 +68,7 @@ export function createInitialGameState({ assignments = [], setup = {} }) {
     roles: a.roles || (a.infected ? [a.roleId, "werewolf"] : [a.roleId]),
   }));
 
-  return {
+  return syncGamePlayerStatuses({
     phase: GAME_PHASES.SETUP,
     mayorOption: setup?.mayorOption || "elected",
     settings: normalizeGameSettings(setup?.settings || {}),
@@ -79,6 +80,7 @@ export function createInitialGameState({ assignments = [], setup = {} }) {
     lovers: null,
     mayorPlayerId: null,
     mayorId: null,
+    revealedMayorId: null,
     mayorElection: null,
     silencedPlayerId: null,
     ravenTargetId: null,
@@ -124,6 +126,9 @@ export function createInitialGameState({ assignments = [], setup = {} }) {
       wildChild: {
         fatherId: null,
         transformed: false,
+      },
+      mayor: {
+        revealed: false,
       },
       raven: {
         targetId: null,
@@ -179,7 +184,7 @@ export function createInitialGameState({ assignments = [], setup = {} }) {
     winner: null,
     gameOver: false,
     winReason: null,
-  };
+  });
 }
 
 /**
@@ -308,7 +313,7 @@ export function startNight(state, options = {}) {
       handoffStage: HANDOFF_STAGES.HANDOFF,
     };
     nextState.phase = GAME_PHASES.NIGHT_ACTION;
-    return nextState;
+    return syncGamePlayerStatuses(nextState);
   }
 
   const eligibleActions = getEligibleNightActions(nextState).map((action) => ({
@@ -324,7 +329,7 @@ export function startNight(state, options = {}) {
   }
 
   nextState.phase = GAME_PHASES.NIGHT_INTRO;
-  return nextState;
+  return syncGamePlayerStatuses(nextState);
 }
 
 export function proceedFromNightIntro(state) {
@@ -500,7 +505,7 @@ export function submitNightAction(state, payload = {}) {
 
       case ACTION_TYPES.FATHER_WOLF_INFECT: {
         const targetPlayer = nextState.players.find((p) => p.id === payload.targetId);
-        if (targetPlayer) {
+        if (targetPlayer && !isOption2MayorImmune(targetPlayer, nextState)) {
           targetPlayer.infected = true;
           targetPlayer.team = TEAMS.WEREWOLF;
           targetPlayer.secondaryRoleId = "werewolf";
@@ -732,7 +737,7 @@ export function submitNightAction(state, payload = {}) {
   nextState.currentNightActions = updatedActions;
   const nextAction = nextState.currentNightActions[nextIndex];
   nextState.nightPhase = nextAction?.phaseKey || (nextState.nightNumber === 1 ? "phase_1" : "phase_2");
-  return { success: true, state: nextState };
+  return { success: true, state: syncGamePlayerStatuses(nextState) };
 }
 
 export function resolveNight(state) {
@@ -766,7 +771,7 @@ export function resolveNight(state) {
     const nextTriggers = [...nextState.pendingDeathTriggers];
     const activeTrigger = nextTriggers.shift();
     const isPassPlay = nextState.gameMode === GAME_MODES.PASS_AND_PLAY;
-    return {
+    return syncGamePlayerStatuses({
       ...nextState,
       phase: GAME_PHASES.DEATH_TRIGGER,
       pendingDeathTriggers: nextTriggers,
@@ -779,27 +784,36 @@ export function resolveNight(state) {
             handoffStage: HANDOFF_STAGES.HANDOFF,
           }
         : nextState.passPlay,
-    };
+    });
   }
 
   const win = checkWinCondition(nextState);
   if (win.ended) {
-    return {
+    return syncGamePlayerStatuses({
       ...nextState,
       phase: GAME_PHASES.GAME_OVER,
       gameOver: true,
       winner: win.winner,
       winReason: win.reason,
-    };
+    });
   }
 
-  return {
+  return syncGamePlayerStatuses({
     ...nextState,
     phase: GAME_PHASES.DAYBREAK,
-  };
+  });
 }
 
 export function startMayorElection(state, options = {}) {
+  // Option 2 ("role") deals a Mayor role card; skip Day 1 Mayor election cleanly
+  if ((state.mayorOption || "elected") === "role") {
+    return syncGamePlayerStatuses({
+      ...state,
+      phase: GAME_PHASES.DISCUSSION,
+      dayNumber: state.dayNumber || state.nightNumber || 1,
+      mayorElection: null,
+    });
+  }
   // Mayor election only occurs on the first day
   const isDay1 = state.nightNumber === 1 || state.dayNumber === 1;
   if (!isDay1) {
@@ -923,7 +937,7 @@ export function resolveMayorElection(state, options = {}) {
   // Single candidate with max votes -> Winner elected!
   if (tiedCandidateIds.length === 1) {
     const winnerId = tiedCandidateIds[0];
-    return {
+    return syncGamePlayerStatuses({
       ...state,
       mayorPlayerId: winnerId,
       mayorId: winnerId,
@@ -936,7 +950,7 @@ export function resolveMayorElection(state, options = {}) {
         electedMayorId: winnerId,
         resolved: true,
       },
-    };
+    });
   }
 
   // Tie! Start revote between tied candidates
@@ -995,6 +1009,29 @@ export function submitPassPlayMayorVote(state, voterId, targetId, options = {}) 
   // All living voters have voted! Auto-resolve mayor election
   const resolved = resolveMayorElection(nextState, options);
   return { success: true, state: resolved };
+}
+
+export function revealMayor(state, targetPlayerId = null) {
+  if (!state || (state.mayorOption || "elected") !== "role") {
+    return { success: false, error: "Reveal Mayor is only available under Mayor Role Option 2.", state };
+  }
+  const mayorPlayer = targetPlayerId
+    ? state.players.find((p) => p.id === targetPlayerId && p.alive && p.roleId === "mayor")
+    : state.players.find((p) => p.alive && p.roleId === "mayor");
+  if (!mayorPlayer) {
+    return { success: false, error: "No living Option 2 Mayor player found to reveal.", state };
+  }
+  const nextState = syncGamePlayerStatuses({
+    ...state,
+    revealedMayorId: mayorPlayer.id,
+    mayorPlayerId: mayorPlayer.id,
+    mayorId: mayorPlayer.id,
+    roleState: {
+      ...state.roleState,
+      mayor: { ...(state.roleState?.mayor || {}), revealed: true },
+    },
+  });
+  return { success: true, state: nextState };
 }
 
 export function proceedFromMayorElection(state) {
@@ -1093,7 +1130,7 @@ export function resolveVoting(state) {
     const nextTriggers = [...nextState.pendingDeathTriggers];
     const activeTrigger = nextTriggers.shift();
     const isPassPlay = nextState.gameMode === GAME_MODES.PASS_AND_PLAY;
-    return {
+    return syncGamePlayerStatuses({
       ...nextState,
       phase: GAME_PHASES.DEATH_TRIGGER,
       pendingDeathTriggers: nextTriggers,
@@ -1106,24 +1143,24 @@ export function resolveVoting(state) {
             handoffStage: HANDOFF_STAGES.HANDOFF,
           }
         : nextState.passPlay,
-    };
+    });
   }
 
   const win = checkWinCondition(nextState);
   if (win.ended) {
-    return {
+    return syncGamePlayerStatuses({
       ...nextState,
       phase: GAME_PHASES.GAME_OVER,
       gameOver: true,
       winner: win.winner,
       winReason: win.reason,
-    };
+    });
   }
 
-  return {
+  return syncGamePlayerStatuses({
     ...nextState,
     phase: GAME_PHASES.VOTE_RESOLUTION,
-  };
+  });
 }
 
 export function submitDeathTrigger(state, payload = {}) {
@@ -1171,14 +1208,14 @@ export function submitDeathTrigger(state, payload = {}) {
   if (win.ended) {
     return {
       success: true,
-      state: {
+      state: syncGamePlayerStatuses({
         ...nextState,
         activeDeathTrigger: null,
         phase: GAME_PHASES.GAME_OVER,
         gameOver: true,
         winner: win.winner,
         winReason: win.reason,
-      },
+      }),
     };
   }
 
@@ -1189,7 +1226,7 @@ export function submitDeathTrigger(state, payload = {}) {
     const isPassPlay = nextState.gameMode === GAME_MODES.PASS_AND_PLAY;
     return {
       success: true,
-      state: {
+      state: syncGamePlayerStatuses({
         ...nextState,
         pendingDeathTriggers: nextTriggers,
         activeDeathTrigger: nextActive,
@@ -1200,17 +1237,17 @@ export function submitDeathTrigger(state, payload = {}) {
               handoffStage: HANDOFF_STAGES.HANDOFF,
             }
           : nextState.passPlay,
-      },
+      }),
     };
   }
 
   return {
     success: true,
-    state: {
+    state: syncGamePlayerStatuses({
       ...nextState,
       activeDeathTrigger: null,
       phase: state.phaseReturnAfterDeathTrigger,
-    },
+    }),
   };
 }
 
@@ -1311,6 +1348,9 @@ export function submitPassPlayNightAction(state, playerId, payload = {}, options
   if (player.roleId === "fatherWolf") {
     if (payload.fatherWolfAction === "infect" && payload.infectTargetId) {
       const targetPlayer = nextState.players.find((p) => p.id === payload.infectTargetId);
+      if (isOption2MayorImmune(targetPlayer, nextState)) {
+        return { success: false, error: "The Mayor is immune to infection.", state };
+      }
       if (targetPlayer && getActualTeam(targetPlayer) !== TEAMS.WEREWOLF) {
         targetPlayer.infected = true;
         targetPlayer.team = TEAMS.WEREWOLF;
@@ -1618,7 +1658,7 @@ export function submitPassPlayNightAction(state, playerId, payload = {}, options
   if (nextIndex < state.passPlay.handoffQueue.length) {
     nextState.passPlay.handoffIndex = nextIndex;
     nextState.passPlay.handoffStage = HANDOFF_STAGES.HANDOFF;
-    return { success: true, state: nextState };
+    return { success: true, state: syncGamePlayerStatuses(nextState) };
   }
 
   // All players done -> Automatically resolve night!

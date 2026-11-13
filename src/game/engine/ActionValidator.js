@@ -1,5 +1,6 @@
 import { GAME_PHASES, ACTION_TYPES, TEAMS } from "./constants.js";
 import { getPlayerTeam, getPendingWerewolfAttack } from "./roleRegistry.js";
+import { isOption2MayorImmune } from "./PlayerStatusSystem.js";
 
 export function validateNightAction(gameState, currentActionDef, payload = {}) {
   if (gameState.phase !== GAME_PHASES.NIGHT_ACTION) {
@@ -158,6 +159,9 @@ export function validateNightAction(gameState, currentActionDef, payload = {}) {
       const targetPlayer = livingPlayersMap.get(targetId);
       if (getPlayerTeam(targetPlayer) === TEAMS.WEREWOLF) {
         return { valid: false, error: "Cannot infect a player who is already a Werewolf." };
+      }
+      if (isOption2MayorImmune(targetPlayer, gameState)) {
+        return { valid: false, error: "The Mayor is immune to infection." };
       }
       return { valid: true };
     }

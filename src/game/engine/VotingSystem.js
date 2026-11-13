@@ -5,9 +5,16 @@ export function getPlayerVoteWeight(playerId, gameState) {
   if (!player || !player.alive) return 0;
 
   let weight = 1;
+  const mayorOption = gameState.mayorOption || "elected";
 
-  // Mayor bonus (configurable, default +1 vote)
-  if (gameState.mayorPlayerId && gameState.mayorPlayerId === playerId) {
+  if (mayorOption === "role") {
+    const isRevealedMayor =
+      gameState.revealedMayorId === playerId ||
+      (Boolean(gameState.roleState?.mayor?.revealed) && gameState.mayorPlayerId === playerId);
+    if (isRevealedMayor) {
+      weight += 2;
+    }
+  } else if (gameState.mayorPlayerId && gameState.mayorPlayerId === playerId) {
     weight += 1;
   }
 

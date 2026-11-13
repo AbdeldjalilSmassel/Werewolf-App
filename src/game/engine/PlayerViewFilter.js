@@ -6,6 +6,7 @@ import {
   getActualRole,
   getPendingWerewolfAttack,
 } from "./roleRegistry.js";
+import { getPublicStatusesForPlayer } from "./PlayerStatusSystem.js";
 
 /**
  * Returns a strictly scoped, private view of the game state for a single player.
@@ -18,10 +19,21 @@ export function getScopedPlayerView(gameState, playerId) {
   const roleDef = getRoleDefinition(player.roleId);
   const actualTeam = getActualTeam(player);
 
-  // Living players list contains ONLY public info: id and name
+  // Living players list contains ONLY public info: id, name, and filtered public statuses
   const livingTargets = gameState.players
     .filter((p) => p.alive)
-    .map((p) => ({ id: p.id, name: p.name }));
+    .map((p) => ({
+      id: p.id,
+      name: p.name,
+      statuses: getPublicStatusesForPlayer(p, gameState, player.id),
+    }));
+
+  const mayorOption = gameState.mayorOption || "elected";
+  const isMayorRevealed =
+    mayorOption === "role"
+      ? gameState.revealedMayorId === player.id ||
+        (Boolean(gameState.roleState?.mayor?.revealed) && gameState.mayorPlayerId === player.id)
+      : gameState.mayorPlayerId === player.id;
 
   const scoped = {
     id: player.id,
@@ -33,6 +45,8 @@ export function getScopedPlayerView(gameState, playerId) {
     nightNumber: gameState.nightNumber,
     dayNumber: gameState.dayNumber,
     isSilenced: gameState.silencedPlayerId === player.id,
+    isMayorRevealed,
+    statuses: getPublicStatusesForPlayer(player, gameState, player.id),
   };
 
   // 1. Werewolf team information
