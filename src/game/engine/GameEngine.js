@@ -6,6 +6,7 @@ import {
   GAME_MODES,
   HANDOFF_STAGES,
   TEAMS,
+  NIGHT_ACTION_STATUS,
 } from "./constants.js";
 function shuffle(array) {
   const result = array.slice();
@@ -293,7 +294,10 @@ export function startNight(state, options = {}) {
     return nextState;
   }
 
-  const eligibleActions = getEligibleNightActions(nextState);
+  const eligibleActions = getEligibleNightActions(nextState).map((action) => ({
+    ...action,
+    status: NIGHT_ACTION_STATUS.NOT_STARTED,
+  }));
   nextState.currentNightActions = eligibleActions;
   nextState.currentNightActionIndex = 0;
   nextState.nightPhase = eligibleActions[0]?.phaseKey || (nextState.nightNumber === 1 ? "phase_1" : "phase_2");
@@ -309,10 +313,17 @@ export function startNight(state, options = {}) {
 export function proceedFromNightIntro(state) {
   if (state.phase !== GAME_PHASES.NIGHT_INTRO) return state;
 
+  const updatedActions = (state.currentNightActions || []).map((action, idx) =>
+    idx === 0 && (!action.status || action.status === NIGHT_ACTION_STATUS.NOT_STARTED)
+      ? { ...action, status: NIGHT_ACTION_STATUS.IN_PROGRESS }
+      : action,
+  );
+
   return {
     ...state,
     phase: GAME_PHASES.NIGHT_ACTION,
     currentNightActionIndex: 0,
+    currentNightActions: updatedActions,
   };
 }
 
@@ -673,13 +684,34 @@ export function submitNightAction(state, payload = {}) {
     }
   }
 
+  const updatedActions = (nextState.currentNightActions || []).map((action, idx) => {
+    if (idx === state.currentNightActionIndex) {
+      return {
+        ...action,
+        status:
+          payload.actionType === ACTION_TYPES.PASS || payload.skip
+            ? NIGHT_ACTION_STATUS.SKIPPED
+            : NIGHT_ACTION_STATUS.COMPLETED,
+      };
+    }
+    return action;
+  });
+
   const nextIndex = state.currentNightActionIndex + 1;
-  if (nextIndex >= state.currentNightActions.length) {
+  nextState.currentNightActionIndex = nextIndex;
+  if (nextIndex >= updatedActions.length) {
+    nextState.currentNightActions = updatedActions;
     // All night actions collected -> resolve night
     return { success: true, state: resolveNight(nextState) };
   }
 
-  nextState.currentNightActionIndex = nextIndex;
+  if (updatedActions[nextIndex]) {
+    updatedActions[nextIndex] = {
+      ...updatedActions[nextIndex],
+      status: NIGHT_ACTION_STATUS.IN_PROGRESS,
+    };
+  }
+  nextState.currentNightActions = updatedActions;
   const nextAction = nextState.currentNightActions[nextIndex];
   nextState.nightPhase = nextAction?.phaseKey || (nextState.nightNumber === 1 ? "phase_1" : "phase_2");
   return { success: true, state: nextState };
@@ -687,8 +719,19 @@ export function submitNightAction(state, payload = {}) {
 
 export function resolveNight(state) {
   const resolution = resolveNightDeaths(state);
+  const finalizedActions = (state.currentNightActions || []).map((action) => {
+    if (
+      action.status === NIGHT_ACTION_STATUS.COMPLETED ||
+      action.status === NIGHT_ACTION_STATUS.SKIPPED
+    ) {
+      return action;
+    }
+    return { ...action, status: NIGHT_ACTION_STATUS.COMPLETED };
+  });
   let nextState = {
     ...state,
+    currentNightActions: finalizedActions,
+    currentNightActionIndex: finalizedActions.length,
     players: resolution.updatedPlayers,
     roleState: resolution.updatedRoleState || state.roleState,
     nightResults: {
