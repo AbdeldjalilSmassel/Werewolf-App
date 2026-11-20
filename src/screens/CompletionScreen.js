@@ -1,4 +1,4 @@
-import React, { memo, useCallback, useEffect, useState } from "react";
+import React, { memo, useCallback, useEffect, useMemo, useState } from "react";
 import { View, Text, StyleSheet, ScrollView, Pressable, BackHandler } from "react-native";
 import {
   useTheme,
@@ -35,6 +35,8 @@ import NarratorTimer from "../components/NarratorTimer";
 import NightMemoryCard from "../components/NightMemoryCard";
 import NightOrderTimeline from "../components/NightOrderTimeline";
 import RoleCard from "../components/RoleCard";
+
+const EMPTY_ARRAY = Object.freeze([]);
 
 function formatGameTimestamp(timestamp) {
   if (!timestamp) return "";
@@ -601,24 +603,81 @@ export default function CompletionScreen({ navigation }) {
     adjustAbilityRemaining(idx, abilityId, delta);
   }, [adjustAbilityRemaining]);
 
-  const aliveAssignments = (assignments || []).filter((assignment) => assignment.alive);
-  const deadAssignments = (assignments || []).filter((assignment) => !assignment.alive);
+  const aliveAssignments = useMemo(
+    () => (assignments || []).filter((assignment) => assignment.alive),
+    [assignments],
+  );
+  const deadAssignments = useMemo(
+    () => (assignments || []).filter((assignment) => !assignment.alive),
+    [assignments],
+  );
+
+  const playersById = useMemo(
+    () => new Map((gameState?.players || []).map((p) => [p.id, p])),
+    [gameState?.players],
+  );
+
+  const assignmentIndexById = useMemo(
+    () => new Map((assignments || []).map((a, idx) => [a.playerId, idx])),
+    [assignments],
+  );
+
+  const rosterStatusByPlayerId = useMemo(() => {
+    const map = new Map();
+    if (!Array.isArray(assignments)) return map;
+    for (const assignment of assignments) {
+      const enginePlayer = playersById.get(assignment.playerId);
+      if (enginePlayer) {
+        if (enginePlayer.alive === false) {
+          map.set(assignment.playerId, {
+            statuses: EMPTY_ARRAY,
+            statusRecords: EMPTY_ARRAY,
+          });
+        } else if (
+          Array.isArray(enginePlayer.statuses) &&
+          Array.isArray(enginePlayer.statusRecords)
+        ) {
+          map.set(assignment.playerId, {
+            statuses: enginePlayer.statuses.length ? enginePlayer.statuses : EMPTY_ARRAY,
+            statusRecords: enginePlayer.statusRecords.length
+              ? enginePlayer.statusRecords
+              : EMPTY_ARRAY,
+          });
+        } else {
+          const statusRecords = getPlayerStatusRecords(enginePlayer, gameState);
+          map.set(assignment.playerId, {
+            statuses: statusRecords.length
+              ? statusRecords.map((r) => r.type)
+              : EMPTY_ARRAY,
+            statusRecords: statusRecords.length ? statusRecords : EMPTY_ARRAY,
+          });
+        }
+      } else {
+        const statuses = getPlayerStatuses(assignment, gameState);
+        const statusRecords = getPlayerStatusRecords(assignment, gameState);
+        map.set(assignment.playerId, {
+          statuses: statuses.length ? statuses : EMPTY_ARRAY,
+          statusRecords: statusRecords.length ? statusRecords : EMPTY_ARRAY,
+        });
+      }
+    }
+    return map;
+  }, [assignments, gameState, playersById]);
 
   const getRoleTrackNote = useCallback(
     (assignment) => {
       if (!gameState) return null;
-      const byId = new Map((gameState.players || []).map((p) => [p.id, p]));
       if (assignment.roleId === "cupid" && Array.isArray(gameState.lovers) && gameState.lovers.length === 2) {
-        const aName = byId.get(gameState.lovers[0])?.name || "";
-        const bName = byId.get(gameState.lovers[1])?.name || "";
+        const aName = playersById.get(gameState.lovers[0])?.name || "";
+        const bName = playersById.get(gameState.lovers[1])?.name || "";
         return t("roleTrackLoversLinked", { a: aName, b: bName });
       }
       if (assignment.roleId === "doctor" && gameState.roleState?.doctor?.lastProtectedId) {
-        const targetName = byId.get(gameState.roleState.doctor.lastProtectedId)?.name;
+        const targetName = playersById.get(gameState.roleState.doctor.lastProtectedId)?.name;
         return targetName ? t("roleTrackLastProtected", { name: targetName }) : null;
       }
       if (assignment.roleId === "threeFaced" && gameState.roleState?.threeFaced?.lastProtectedId) {
-        const targetName = byId.get(gameState.roleState.threeFaced.lastProtectedId)?.name;
+        const targetName = playersById.get(gameState.roleState.threeFaced.lastProtectedId)?.name;
         return targetName ? t("roleTrackLastProtected", { name: targetName }) : null;
       }
       if (assignment.roleId === "fox" && gameState.roleState?.fox?.powerLost) {
@@ -632,14 +691,14 @@ export default function CompletionScreen({ navigation }) {
       }
       return null;
     },
-    [gameState, t],
+    [gameState, playersById, t],
   );
 
   const renderRosterCard = (assignment) => {
-    const originalIndex = assignments.indexOf(assignment);
-    const enginePlayer = gameState?.players?.find((p) => p.id === assignment.playerId);
-    const statuses = getPlayerStatuses(enginePlayer || assignment, gameState);
-    const statusRecords = getPlayerStatusRecords(enginePlayer || assignment, gameState);
+    const originalIndex = assignmentIndexById.get(assignment.playerId) ?? -1;
+    const statusBundle = rosterStatusByPlayerId.get(assignment.playerId);
+    const statuses = statusBundle?.statuses || EMPTY_ARRAY;
+    const statusRecords = statusBundle?.statusRecords || EMPTY_ARRAY;
     const canRevealMayor =
       Boolean(gameState) &&
       assignment.alive &&
