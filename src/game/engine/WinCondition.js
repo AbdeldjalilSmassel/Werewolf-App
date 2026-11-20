@@ -1,6 +1,11 @@
 import { WINNERS, TEAMS } from "./constants.js";
 import { getActualRole, getPlayerTeam, getRoleDefinition } from "./roleRegistry.js";
 import { PLAYER_STATUS, hasStatus } from "./PlayerStatusSystem.js";
+import {
+  DEFAULT_WOLF_WIN_CONDITION,
+  WOLF_WIN_CONDITIONS,
+  normalizeWolfWinCondition,
+} from "./winConditionConfig.js";
 
 /**
  * Computes the starting count of Werewolf-team players in the dealt roster.
@@ -22,18 +27,28 @@ export function computeInitialWolfCount(players = []) {
 }
 
 /**
- * Counts living werewolves and village-side members.
- * Dead players are strictly excluded.
- * Only living players are counted.
+ * Determines whether a living player belongs to the Werewolf team for victory counting.
+ * Includes infected players and transformed Wild Child alongside base wolf roles.
  */
-export function getLivingTeamCounts(players = []) {
+function isLivingWolf(player, gameState = null) {
+  if (!player) return false;
+  return (
+    getPlayerTeam(player) === TEAMS.WEREWOLF ||
+    Boolean(player.infected) ||
+    Boolean(player.transformed) ||
+    hasStatus(player, PLAYER_STATUS.INFECTED, gameState) ||
+    hasStatus(player, PLAYER_STATUS.TRANSFORMED, gameState)
+  );
+}
+
+/**
+ * Counts living Werewolf-team players vs all other living players (Village + Neutral).
+ * Dead players are strictly excluded.
+ */
+export function getLivingTeamCounts(players = [], gameState = null) {
   const livingPlayers = players.filter((p) => p.alive);
-  const livingWerewolves = livingPlayers.filter(
-    (p) => getPlayerTeam(p) === TEAMS.WEREWOLF,
-  );
-  const livingVillagers = livingPlayers.filter(
-    (p) => getPlayerTeam(p) !== TEAMS.WEREWOLF,
-  );
+  const livingWerewolves = livingPlayers.filter((p) => isLivingWolf(p, gameState));
+  const livingVillagers = livingPlayers.filter((p) => !isLivingWolf(p, gameState));
   return {
     livingPlayers,
     livingWerewolves,
@@ -45,10 +60,58 @@ export function getLivingTeamCounts(players = []) {
 }
 
 /**
- * Validates initial setup composition against win conditions.
- * Prevents starting games where a victory condition is already satisfied.
+ * Option 1 (Default — Parity): Werewolves win when living Wolves >= living Villagers,
+ * OR when exactly 1 Wolf and 2 Villagers remain.
  */
-export function checkInitialComposition({ werewolfCount, villagerCount }) {
+export function checkParityWin({ werewolfCount, villagerCount }) {
+  if (werewolfCount <= 0) return false;
+  return werewolfCount >= villagerCount || (werewolfCount === 1 && villagerCount === 2);
+}
+
+/**
+ * Option 2 (Total elimination): Werewolves win only when all non-wolves are dead.
+ */
+export function checkTotalEliminationWin({ werewolfCount, villagerCount }) {
+  return werewolfCount > 0 && villagerCount === 0;
+}
+
+/**
+ * Option 3 (Initial count): Werewolves win when living non-wolves <= initialWolfCount,
+ * AND at least one Wolf is still alive.
+ */
+export function checkInitialCountWin({ werewolfCount, villagerCount, initialWolfCount }) {
+  if (werewolfCount <= 0) return false;
+  const threshold = Math.max(0, Number(initialWolfCount) || 0);
+  return villagerCount <= threshold;
+}
+
+function evaluateWolfVictory({
+  werewolfCount,
+  villagerCount,
+  initialWolfCount,
+  wolfWinCondition,
+}) {
+  const mode = normalizeWolfWinCondition(wolfWinCondition || DEFAULT_WOLF_WIN_CONDITION);
+  switch (mode) {
+    case WOLF_WIN_CONDITIONS.TOTAL_ELIMINATION:
+      return checkTotalEliminationWin({ werewolfCount, villagerCount });
+    case WOLF_WIN_CONDITIONS.INITIAL_COUNT:
+      return checkInitialCountWin({ werewolfCount, villagerCount, initialWolfCount });
+    case WOLF_WIN_CONDITIONS.PARITY:
+    default:
+      return checkParityWin({ werewolfCount, villagerCount });
+  }
+}
+
+/**
+ * Validates initial setup composition against the chosen Werewolf win condition.
+ * Prevents starting games where a victory condition is already satisfied on Turn 0.
+ */
+export function checkInitialComposition({
+  werewolfCount,
+  villagerCount,
+  wolfWinCondition,
+}) {
   if (werewolfCount < 1) {
     return {
       valid: false,
@@ -57,12 +120,25 @@ export function checkInitialComposition({ werewolfCount, villagerCount }) {
     };
   }
 
-  if (werewolfCount >= villagerCount || (werewolfCount === 1 && villagerCount <= 2)) {
+  const mode = normalizeWolfWinCondition(wolfWinCondition || DEFAULT_WOLF_WIN_CONDITION);
+  let alreadyWins = false;
+
+  if (mode === WOLF_WIN_CONDITIONS.TOTAL_ELIMINATION) {
+    alreadyWins = villagerCount === 0;
+  } else if (mode === WOLF_WIN_CONDITIONS.INITIAL_COUNT) {
+    // At game start, initialWolfCount === werewolfCount
+    alreadyWins = villagerCount <= werewolfCount;
+  } else {
+    alreadyWins = checkParityWin({ werewolfCount, villagerCount }) || (werewolfCount === 1 && villagerCount <= 2);
+  }
+
+  if (alreadyWins) {
     return {
       valid: false,
       code: "WOLVES_ALREADY_WIN",
       winner: WINNERS.WEREWOLF,
-      reason: "Werewolves already satisfy their victory condition with this composition.",
+      wolfWinCondition: mode,
+      reason: "Too many Werewolves for this win condition. Add Villagers or remove Werewolves.",
     };
   }
 
@@ -70,23 +146,23 @@ export function checkInitialComposition({ werewolfCount, villagerCount }) {
     valid: true,
     code: null,
     winner: null,
+    wolfWinCondition: mode,
     reason: null,
   };
 }
 
 export function checkWinCondition(gameStateOrPlayers) {
-  const players = Array.isArray(gameStateOrPlayers)
-    ? gameStateOrPlayers
-    : gameStateOrPlayers?.players || [];
-  const lovers = Array.isArray(gameStateOrPlayers)
-    ? null
-    : gameStateOrPlayers?.lovers;
+  const isStateObject = Boolean(gameStateOrPlayers && !Array.isArray(gameStateOrPlayers));
+  const players = isStateObject
+    ? gameStateOrPlayers?.players || []
+    : gameStateOrPlayers || [];
+  const lovers = isStateObject ? gameStateOrPlayers?.lovers : null;
 
   const {
     livingPlayers,
     werewolfCount,
     villagerCount,
-  } = getLivingTeamCounts(players);
+  } = getLivingTeamCounts(players, isStateObject ? gameStateOrPlayers : null);
 
   // 1. Draw if all are dead
   if (livingPlayers.length === 0) {
@@ -118,7 +194,7 @@ export function checkWinCondition(gameStateOrPlayers) {
     }
   }
 
-  // 3. Village Victory: All werewolves eliminated
+  // 3. Village Victory (priority check): All werewolves eliminated
   if (werewolfCount === 0) {
     return {
       ended: true,
@@ -127,12 +203,29 @@ export function checkWinCondition(gameStateOrPlayers) {
     };
   }
 
-  // 4. Werewolf Victory: Parity (werewolves >= villagers)
-  if (werewolfCount >= villagerCount) {
+  // 4. Werewolf Victory according to configured win condition option
+  const wolfWinCondition = normalizeWolfWinCondition(
+    isStateObject ? gameStateOrPlayers : DEFAULT_WOLF_WIN_CONDITION,
+  );
+  const initialWolfCount =
+    isStateObject &&
+    typeof gameStateOrPlayers.initialWolfCount === "number" &&
+    Number.isFinite(gameStateOrPlayers.initialWolfCount)
+      ? gameStateOrPlayers.initialWolfCount
+      : computeInitialWolfCount(players);
+
+  if (
+    evaluateWolfVictory({
+      werewolfCount,
+      villagerCount,
+      initialWolfCount,
+      wolfWinCondition,
+    })
+  ) {
     return {
       ended: true,
       winner: WINNERS.WEREWOLF,
-      reason: "Werewolves have reached parity with the village.",
+      reason: "Werewolves have satisfied their victory condition.",
     };
   }
 

@@ -203,7 +203,7 @@ test("TEST 4: Seer investigates Werewolf -> Seer receives Werewolf-side result",
 });
 
 test("TEST 5: Witch saves werewolf victim -> victim survives -> potion becomes unavailable", () => {
-  let state = createGame(["werewolf", "witch", "villager", "villager", "villager"]);
+  let state = createGame(["werewolf", "witch", "villager", "villager", "villager", "villager"]);
   state = startNight(state);
   state = proceedFromNightIntro(state);
 
@@ -231,7 +231,7 @@ test("TEST 5: Witch saves werewolf victim -> victim survives -> potion becomes u
 });
 
 test("TEST 6: Witch poisons player -> player dies -> poison becomes unavailable", () => {
-  let state = createGame(["werewolf", "witch", "villager", "villager", "villager"]);
+  let state = createGame(["werewolf", "witch", "villager", "villager", "villager", "villager"]);
   state = startNight(state);
   state = proceedFromNightIntro(state);
 
@@ -561,7 +561,7 @@ test("TEST 16: Complete End-to-End Playthrough Simulation (Night 1 to Village Vi
 });
 
 test("TEST 17: Doctor consecutive protection restriction is enforced by engine", () => {
-  let state = createGame(["doctor", "werewolf", "villager", "villager"]);
+  let state = createGame(["doctor", "werewolf", "villager", "villager", "villager"]);
   state = startNight(state);
   state = proceedFromNightIntro(state);
 
@@ -695,7 +695,7 @@ test("TEST 20: Pass & Play: All living players queued for night; privacy filter 
 });
 
 test("TEST 21: Pass & Play: Full night cycle completes via handoffs and auto-resolves to Daybreak", () => {
-  const roles = ["werewolf", "doctor", "seer", "villager"];
+  const roles = ["werewolf", "doctor", "seer", "villager", "villager"];
   const assignments = roles.map((r, i) => ({
     playerId: `p${i + 1}`,
     playerName: `Player ${i + 1}`,
@@ -738,6 +738,11 @@ test("TEST 21: Pass & Play: Full night cycle completes via handoffs and auto-res
 
   // Player 4 (Villager) takes phone, sees sleeping text, passes
   res = submitPassPlayNightAction(state, "p4", {});
+  assert.equal(res.success, true);
+  state = res.state;
+
+  // Player 5 (Villager) takes phone and passes -> triggers auto-resolve
+  res = submitPassPlayNightAction(state, "p5", {});
   assert.equal(res.success, true);
   state = res.state;
 
@@ -904,14 +909,14 @@ test("TEST 25: Wolf & Village win conditions (parity between living wolves and v
   assert.equal(result.ended, false);
   assert.equal(result.winner, null);
 
-  // 1 wolf + 2 villagers -> no win yet during gameplay (parity not reached)
+  // 1 wolf + 2 villagers -> under Option 1 Parity (1W vs 2V), Werewolves win!
   result = checkWinCondition([
     { id: "p1", roleId: "werewolf", alive: true },
     { id: "p2", roleId: "villager", alive: true },
     { id: "p3", roleId: "villager", alive: true },
   ]);
-  assert.equal(result.ended, false);
-  assert.equal(result.winner, null);
+  assert.equal(result.ended, true);
+  assert.equal(result.winner, WINNERS.WEREWOLF);
 
   // 0 living wolves -> village wins
   result = checkWinCondition([
@@ -920,12 +925,13 @@ test("TEST 25: Wolf & Village win conditions (parity between living wolves and v
   ]);
   assert.equal(result.winner, WINNERS.VILLAGE);
 
-  // Dead wolves excluded: 2 wolves (1 dead, 1 alive) + 2 villagers (both alive) -> 1 living wolf vs 2 village -> null
+  // Dead wolves excluded: 2 wolves (1 dead, 1 alive) + 3 villagers (all alive) -> 1 living wolf vs 3 village -> null
   result = checkWinCondition([
     { id: "p1", roleId: "werewolf", alive: true },
     { id: "p2", roleId: "werewolf", alive: false },
     { id: "p3", roleId: "villager", alive: true },
     { id: "p4", roleId: "villager", alive: true },
+    { id: "p5", roleId: "villager", alive: true },
   ]);
   assert.equal(result.ended, false);
   assert.equal(result.winner, null);
@@ -937,11 +943,12 @@ test("TEST 25: Wolf & Village win conditions (parity between living wolves and v
   ]);
   assert.equal(result.winner, WINNERS.WEREWOLF);
 
-  // 1 wolf + 1 doctor + 1 witch -> 1 wolf vs 2 village -> null
+  // 1 wolf + 1 doctor + 1 witch + 1 seer -> 1 wolf vs 3 village -> null
   result = checkWinCondition([
     { id: "p1", roleId: "werewolf", alive: true },
     { id: "p2", roleId: "doctor", alive: true },
     { id: "p3", roleId: "witch", alive: true },
+    { id: "p4", roleId: "seer", alive: true },
   ]);
   assert.equal(result.ended, false);
   assert.equal(result.winner, null);
