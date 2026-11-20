@@ -48,6 +48,15 @@ import SetupStepIndicator from "../components/SetupStepIndicator";
 
 const SETUP_MIN_PLAYERS = 4;
 const SETUP_MAX_PLAYERS = 24;
+const CONFIGURABLE_ROLES_SET = new Set(CONFIGURABLE_ROLES);
+const CONFIGURABLE_ROLES_BY_CATEGORY = Object.freeze(
+  Object.fromEntries(
+    CATEGORY_ORDER.map((category) => [
+      category,
+      getRolesByCategory(category).filter((role) => CONFIGURABLE_ROLES_SET.has(role)),
+    ]),
+  ),
+);
 
 function errorKeyFor(code) {
   switch (code) {
@@ -282,12 +291,14 @@ export default function GameSetupScreen({ navigation }) {
     [adjustRoleQuantity],
   );
 
+  const mayorQuantity = Number(setup.roleQuantities?.mayor) || 0;
+
   const handleDecrementRole = useCallback(
     (roleId) => {
       if (
         roleId === "mayor" &&
         setup.mayorOption === MAYOR_OPTIONS.ROLE &&
-        (setup.roleQuantities?.mayor || 0) <= 1
+        mayorQuantity <= 1
       ) {
         setMayorNotice({
           scope: "mayorSwitch",
@@ -299,7 +310,7 @@ export default function GameSetupScreen({ navigation }) {
         adjustRoleQuantity(roleId, -1);
       }
     },
-    [adjustRoleQuantity, setup.mayorOption, setup.roleQuantities, t],
+    [adjustRoleQuantity, setup.mayorOption, mayorQuantity, t],
   );
 
   const handleLockedMayorPress = useCallback(() => {
@@ -856,9 +867,8 @@ export default function GameSetupScreen({ navigation }) {
 
           {/* 5. Role Selection */}
           {CATEGORY_ORDER.map((category) => {
-            const rolesInCategory = getRolesByCategory(category).filter((role) =>
-              CONFIGURABLE_ROLES.includes(role),
-            );
+            const rolesInCategory =
+              CONFIGURABLE_ROLES_BY_CATEGORY[category] || [];
             if (rolesInCategory.length === 0) {
               return null;
             }

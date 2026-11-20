@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import {
   View,
   Text,
@@ -34,10 +34,87 @@ export default function RoleInformationScreen({ navigation }) {
   const availableWidth = Math.max(280, screenWidth - spacing.lg * 2);
   const cardColumnWidth = Math.floor((availableWidth - COLUMN_GAP) / 2);
 
-  const visibleCategories =
-    activeFilter === "all"
-      ? CATEGORY_ORDER
-      : CATEGORY_ORDER.filter((cat) => cat === activeFilter);
+  const visibleCategories = useMemo(
+    () =>
+      activeFilter === "all"
+        ? CATEGORY_ORDER
+        : CATEGORY_ORDER.filter((cat) => cat === activeFilter),
+    [activeFilter],
+  );
+
+  const renderedCategorySections = useMemo(
+    () =>
+      visibleCategories.map((category) => {
+        const rolesInCategory = getRolesByCategory(category);
+        if (!rolesInCategory.length) return null;
+        const isWolfCat = category === "werewolf";
+
+        return (
+          <View key={category} style={styles.categorySection}>
+            <View
+              style={[
+                styles.categoryHeaderRow,
+                { flexDirection: isRTL ? "row-reverse" : "row" },
+              ]}
+            >
+              <GothicIcon
+                name={isWolfCat ? "wolf" : "shield"}
+                size={24}
+                medallion
+                variant={isWolfCat ? "crimson" : "gold"}
+              />
+              <Text
+                style={[
+                  styles.categoryTitle,
+                  type.caption,
+                  {
+                    color: isWolfCat ? "#F08C89" : colors.primary,
+                    textAlign: isRTL ? "right" : "left",
+                  },
+                ]}
+              >
+                {t(`category_${category}`).toUpperCase()} (
+                {rolesInCategory.length})
+              </Text>
+              <View
+                style={[
+                  styles.categoryLine,
+                  {
+                    backgroundColor: isWolfCat
+                      ? "rgba(224, 79, 75, 0.35)"
+                      : "rgba(212, 175, 55, 0.35)",
+                  },
+                ]}
+              />
+            </View>
+
+            <View
+              style={[
+                styles.cardGrid,
+                { flexDirection: isRTL ? "row-reverse" : "row" },
+              ]}
+            >
+              {rolesInCategory.map((role) => (
+                <View
+                  key={role.id}
+                  style={[styles.gridItem, { width: cardColumnWidth }]}
+                >
+                  <RoleCard
+                    role={role}
+                    width={cardColumnWidth}
+                    flippable={true}
+                    selected={true}
+                    onScrollBeginDrag={() => setScreenScrollEnabled(false)}
+                    onScrollEndDrag={() => setScreenScrollEnabled(true)}
+                  />
+                </View>
+              ))}
+            </View>
+          </View>
+        );
+      }),
+    [visibleCategories, isRTL, type, colors.primary, t, cardColumnWidth],
+  );
 
   return (
     <ScreenContainer phase="twilight">
@@ -217,75 +294,7 @@ export default function RoleInformationScreen({ navigation }) {
           </Text>
         </View>
 
-        {visibleCategories.map((category) => {
-          const rolesInCategory = getRolesByCategory(category);
-          if (!rolesInCategory.length) return null;
-          const isWolfCat = category === "werewolf";
-
-          return (
-            <View key={category} style={styles.categorySection}>
-              <View
-                style={[
-                  styles.categoryHeaderRow,
-                  { flexDirection: isRTL ? "row-reverse" : "row" },
-                ]}
-              >
-                <GothicIcon
-                  name={isWolfCat ? "wolf" : "shield"}
-                  size={24}
-                  medallion
-                  variant={isWolfCat ? "crimson" : "gold"}
-                />
-                <Text
-                  style={[
-                    styles.categoryTitle,
-                    type.caption,
-                    {
-                      color: isWolfCat ? "#F08C89" : colors.primary,
-                      textAlign: isRTL ? "right" : "left",
-                    },
-                  ]}
-                >
-                  {t(`category_${category}`).toUpperCase()} (
-                  {rolesInCategory.length})
-                </Text>
-                <View
-                  style={[
-                    styles.categoryLine,
-                    {
-                      backgroundColor: isWolfCat
-                        ? "rgba(224, 79, 75, 0.35)"
-                        : "rgba(212, 175, 55, 0.35)",
-                    },
-                  ]}
-                />
-              </View>
-
-              <View
-                style={[
-                  styles.cardGrid,
-                  { flexDirection: isRTL ? "row-reverse" : "row" },
-                ]}
-              >
-                {rolesInCategory.map((role) => (
-                  <View
-                    key={role.id}
-                    style={[styles.gridItem, { width: cardColumnWidth }]}
-                  >
-                    <RoleCard
-                      role={role}
-                      width={cardColumnWidth}
-                      flippable={true}
-                      selected={true}
-                      onScrollBeginDrag={() => setScreenScrollEnabled(false)}
-                      onScrollEndDrag={() => setScreenScrollEnabled(true)}
-                    />
-                  </View>
-                ))}
-              </View>
-            </View>
-          );
-        })}
+        {renderedCategorySections}
       </ScrollView>
     </ScreenContainer>
   );
