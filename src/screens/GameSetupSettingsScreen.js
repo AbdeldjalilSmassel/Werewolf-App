@@ -18,6 +18,7 @@ import {
 import { useI18n } from "../i18n";
 import { useGame } from "../context/GameContext";
 import {
+  CATEGORIES,
   FALLBACK_ROLE,
   MAYOR_ROLE,
   getRoleById,
@@ -25,6 +26,11 @@ import {
 import { countAssignedRoles } from "../game/distribution";
 import { ASSIGNMENT_MODES } from "../game/validation";
 import { GAME_MODES } from "../game/engine/constants";
+import { checkInitialComposition } from "../game/engine/WinCondition";
+import {
+  WOLF_WIN_CONDITION_OPTIONS,
+  normalizeWolfWinCondition,
+} from "../game/engine/winConditionConfig";
 import {
   MAYOR_OPTIONS,
   isSettingVisible,
@@ -149,14 +155,39 @@ export default function GameSetupSettingsScreen({ navigation }) {
     return list;
   }, [configuredPool]);
 
-  // Validate pre-game settings
+  const selectedWolfWinCondition = normalizeWolfWinCondition(setup.settings);
+
+  const rosterTeamCounts = useMemo(() => {
+    let werewolfCount = 0;
+    poolRolesList.forEach(({ role, quantity }) => {
+      if (role?.category === CATEGORIES.WEREWOLF) {
+        werewolfCount += quantity;
+      }
+    });
+    const villagerCount = Math.max(0, (setup.playerCount || 0) - werewolfCount);
+    return { werewolfCount, villagerCount };
+  }, [poolRolesList, setup.playerCount]);
+
+  // Validate pre-game settings & roster composition against chosen win condition
   const settingsValidation = useMemo(
     () => validateGameSettings(setup.settings, setup.roleQuantities),
     [setup.settings, setup.roleQuantities],
   );
 
+  const compositionCheck = useMemo(
+    () =>
+      checkInitialComposition({
+        werewolfCount: rosterTeamCounts.werewolfCount,
+        villagerCount: rosterTeamCounts.villagerCount,
+        wolfWinCondition: selectedWolfWinCondition,
+      }),
+    [rosterTeamCounts, selectedWolfWinCondition],
+  );
+
+  const canStartGame = settingsValidation.valid && compositionCheck.valid;
+
   const handleStartGame = useCallback(() => {
-    if (!settingsValidation.valid || startLockRef.current) return;
+    if (!canStartGame || startLockRef.current) return;
     startLockRef.current = true;
 
     if (setup.assignmentMode === ASSIGNMENT_MODES.MANUAL) {
@@ -166,7 +197,7 @@ export default function GameSetupSettingsScreen({ navigation }) {
     }
     navigation.replace("RoleReveal");
   }, [
-    settingsValidation.valid,
+    canStartGame,
     setup.assignmentMode,
     setup.manualRoleIds,
     startManualDistribution,
@@ -404,54 +435,112 @@ export default function GameSetupSettingsScreen({ navigation }) {
           />
         </View>
 
-        {/* Setting: Werewolf Win Condition (REQUIRED, NO DEFAULT) */}
-        {isSettingVisible("werewolfWinCondition", setup.roleQuantities) && (
-          <GothicCard
-            variant={
-              !setup.settings?.werewolfWinCondition ? "crimson" : "iron"
-            }
-            style={styles.settingCard}
-          >
+        {/* Setting: Werewolf Win Condition (3 Options, Option 1 Default) */}
+        {isSettingVisible("wolfWinCondition", setup.roleQuantities) && (
+          <GothicCard variant="iron" style={styles.settingCard}>
             <View
               style={[
                 styles.settingHeaderRow,
                 { flexDirection: isRTL ? "row-reverse" : "row" },
               ]}
             >
-              <Text style={[styles.settingTitle, type.card, { color: colors.textPrimary }]}>
+              <Text
+                style={[
+                  styles.settingTitle,
+                  type.card,
+                  {
+                    color: colors.textPrimary,
+                    textAlign: isRTL ? "right" : "left",
+                  },
+                ]}
+              >
                 {t("setting_werewolfWinCondition")}
               </Text>
-              <View style={styles.requiredBadge}>
-                <Text style={styles.requiredBadgeText}>
-                  * {t("requiredSettingBadge")}
-                </Text>
-              </View>
             </View>
-            <Text style={[styles.settingDesc, type.helper, { color: colors.textSecondary }]}>
-              {t("setting_werewolfWinCondition_desc")}
-            </Text>
-            <View
+            <Text
               style={[
-                styles.chipsContainer,
-                { flexDirection: isRTL ? "row-reverse" : "row" },
+                styles.settingDesc,
+                type.helper,
+                {
+                  color: colors.textSecondary,
+                  textAlign: isRTL ? "right" : "left",
+                },
               ]}
             >
-              {renderOptionChip(
-                t("setting_werewolfWinCondition_option_1"),
-                setup.settings?.werewolfWinCondition === "option_1",
-                () => updateGameSettings({ werewolfWinCondition: "option_1" }),
-              )}
-              {renderOptionChip(
-                t("setting_werewolfWinCondition_option_2"),
-                setup.settings?.werewolfWinCondition === "option_2",
-                () => updateGameSettings({ werewolfWinCondition: "option_2" }),
-              )}
+              {t("setting_werewolfWinCondition_desc")}
+            </Text>
+            <View style={styles.winConditionList}>
+              {WOLF_WIN_CONDITION_OPTIONS.map((opt) => {
+                const active = selectedWolfWinCondition === opt.id;
+                return (
+                  <Pressable
+                    key={opt.id}
+                    testID={`wolf-win-option-${opt.id}`}
+                    onPress={() => updateGameSettings({ wolfWinCondition: opt.id })}
+                    style={({ pressed }) => [
+                      styles.winConditionOption,
+                      {
+                        backgroundColor: active ? "#231C11" : colors.surface,
+                        borderColor: active ? colors.primary : colors.border,
+                      },
+                      active && gothicElevation.goldGlow,
+                      pressed && { opacity: 0.85 },
+                    ]}
+                  >
+                    <View
+                      style={[
+                        styles.winConditionHeaderRow,
+                        { flexDirection: isRTL ? "row-reverse" : "row" },
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          styles.winConditionTitle,
+                          type.caption,
+                          {
+                            color: active ? "#FDE68A" : colors.textPrimary,
+                            textAlign: isRTL ? "right" : "left",
+                          },
+                        ]}
+                      >
+                        {t(opt.titleKey)}
+                      </Text>
+                      {opt.isDefault && (
+                        <View style={styles.defaultBadge}>
+                          <Text style={styles.defaultBadgeText}>
+                            {t("defaultBadge")}
+                          </Text>
+                        </View>
+                      )}
+                    </View>
+                    <Text
+                      style={[
+                        styles.winConditionDesc,
+                        type.helper,
+                        {
+                          color: colors.textSecondary,
+                          textAlign: isRTL ? "right" : "left",
+                        },
+                      ]}
+                    >
+                      {t(opt.descKey)}
+                    </Text>
+                    <Text
+                      style={[
+                        styles.winConditionExample,
+                        type.caption,
+                        {
+                          color: active ? "#E5C158" : colors.textMuted || colors.textSecondary,
+                          textAlign: isRTL ? "right" : "left",
+                        },
+                      ]}
+                    >
+                      {t(opt.exampleKey)}
+                    </Text>
+                  </Pressable>
+                );
+              })}
             </View>
-            {!setup.settings?.werewolfWinCondition && (
-              <Text style={styles.inlineSettingError}>
-                • {t("errorWinConditionRequired")}
-              </Text>
-            )}
           </GothicCard>
         )}
 
@@ -959,16 +1048,40 @@ export default function GameSetupSettingsScreen({ navigation }) {
           },
         ]}
       >
-        {!settingsValidation.valid && (
-          <View style={styles.footerWarningBox}>
+        {(!settingsValidation.valid || !compositionCheck.valid) && (
+          <View
+            style={[
+              styles.footerWarningBox,
+              { flexDirection: isRTL ? "row-reverse" : "row" },
+            ]}
+          >
             <GothicIcon name="warning" size={18} color="#F08C89" />
             <View style={{ flex: 1 }}>
-              {settingsValidation.errors.map((err) => (
-                <Text key={err.code} style={styles.footerWarningText}>
+              {!compositionCheck.valid && (
+                <Text
+                  style={[
+                    styles.footerWarningText,
+                    { textAlign: isRTL ? "right" : "left" },
+                  ]}
+                >
                   •{" "}
-                  {err.code === "WIN_CONDITION_REQUIRED"
-                    ? t("errorWinConditionRequired")
-                    : t("errorRavenNapRequired")}
+                  {compositionCheck.code === "NO_WEREWOLF"
+                    ? t("errorNoWerewolf")
+                    : t("errorWolvesAlreadyWin", {
+                        werewolfCount: rosterTeamCounts.werewolfCount,
+                        villagerCount: rosterTeamCounts.villagerCount,
+                      })}
+                </Text>
+              )}
+              {settingsValidation.errors.map((err) => (
+                <Text
+                  key={err.code}
+                  style={[
+                    styles.footerWarningText,
+                    { textAlign: isRTL ? "right" : "left" },
+                  ]}
+                >
+                  • {t("errorRavenNapRequired")}
                 </Text>
               ))}
             </View>
@@ -990,10 +1103,10 @@ export default function GameSetupSettingsScreen({ navigation }) {
           />
           <GameButton
             label={`⚔️ ${t("startGame").toUpperCase()}`}
-            icon={settingsValidation.valid ? "swords" : undefined}
+            icon={canStartGame ? "swords" : undefined}
             onPress={handleStartGame}
-            disabled={!settingsValidation.valid}
-            variant={settingsValidation.valid ? "crimson" : "iron"}
+            disabled={!canStartGame}
+            variant={canStartGame ? "crimson" : "iron"}
             size="large"
             hasOrnaments={true}
             style={{ flex: 2 }}
@@ -1170,6 +1283,48 @@ const styles = StyleSheet.create({
   },
   chipBtnText: {
     fontSize: 12,
+  },
+  winConditionList: {
+    gap: 8,
+  },
+  winConditionOption: {
+    borderWidth: 1.2,
+    borderRadius: radii.sm,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
+    gap: 3,
+  },
+  winConditionHeaderRow: {
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 8,
+  },
+  winConditionTitle: {
+    fontSize: 13,
+    fontWeight: "900",
+    flex: 1,
+  },
+  defaultBadge: {
+    backgroundColor: "rgba(212, 175, 55, 0.18)",
+    borderColor: "rgba(212, 175, 55, 0.55)",
+    borderWidth: 1,
+    borderRadius: 4,
+    paddingHorizontal: 6,
+    paddingVertical: 1,
+  },
+  defaultBadgeText: {
+    color: "#FDE68A",
+    fontSize: 10,
+    fontWeight: "800",
+  },
+  winConditionDesc: {
+    fontSize: 12,
+    lineHeight: 17,
+  },
+  winConditionExample: {
+    fontSize: 11,
+    lineHeight: 15,
+    fontStyle: "italic",
   },
   inlineSettingError: {
     color: "#F08C89",
