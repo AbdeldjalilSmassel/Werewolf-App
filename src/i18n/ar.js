@@ -47,7 +47,9 @@ export default {
     "لقد حددت {assigned} دورًا لعدد {players} لاعبين فقط. قم بإزالة {over} دور.",
   errorNoWerewolf: "أضف مستذئبًا واحدًا على الأقل لبدء اللعبة.",
   errorWolvesAlreadyWin:
-    "لا يمكن بدء اللعبة: المستذئبون يحققون شرط الفوز بالفعل بهذه التشكيلة ({werewolfCount} مستذئب، {villagerCount} قروي). أضف المزيد من القرويين.",
+    "عدد المستذئبين كبير جدًا لشرط الفوز هذا ({werewolfCount} مستذئب، {villagerCount} قروي). أضف قرويين أو أزل مستذئبين.",
+  errorWolvesAlreadyWinSimple:
+    "عدد المستذئبين كبير جدًا لشرط الفوز هذا. أضف قرويين أو أزل مستذئبين.",
   errorPlayerNamesRequired: "أدخل اسمًا لكل لاعب أو أوقف خيار أسماء اللاعبين.",
   errorPlayerNamesDuplicate: "يجب أن يكون لكل لاعب اسم مختلف.",
   configReady: "الإعداد جاهز.",
@@ -640,9 +642,19 @@ export default {
   setting_mysticWolfRevealAnnouncement_only_mystic_wolf: "للذئب الساحر فقط: استطلاع خاص به",
 
   setting_werewolfWinCondition: "شرط فوز المستذئبين",
-  setting_werewolfWinCondition_desc: "الشرط المطلوب لتحقيق فوز المستذئبين (مطلوب).",
-  setting_werewolfWinCondition_option_1: "الخيار 1: عدد المستذئبين الأحياء يساوي أو يفوق القرويين",
-  setting_werewolfWinCondition_option_2: "الخيار 2: القضاء على جميع أفراد القرية",
+  setting_werewolfWinCondition_desc: "اختر الطريقة التي يحقق بها فريق المستذئبين الفوز.",
+  defaultBadge: "افتراضي",
+  setting_wolfWinCondition_parity_title: "الخيار 1: التكافؤ",
+  setting_wolfWinCondition_parity_desc: "يفوز المستذئبون عندما يتساوى عددهم مع القرية، أو عندما يتبقى ذئب واحد ضد قرويَّين.",
+  setting_wolfWinCondition_parity_example: "مثال: 3 ذئاب ضد 3 قرويين، أو ذئب واحد ضد قرويَّين ← فوز الذئاب.",
+  setting_wolfWinCondition_total_elimination_title: "الخيار 2: القضاء التام",
+  setting_wolfWinCondition_total_elimination_desc: "يفوز المستذئبون فقط عندما يموت جميع القرويين.",
+  setting_wolfWinCondition_total_elimination_example: "مثال: 5 ذئاب ضد قروي واحد تستمر حتى لا يتبقى أي قروي.",
+  setting_wolfWinCondition_initial_count_title: "الخيار 3: العدد الابتدائي",
+  setting_wolfWinCondition_initial_count_desc: "يفوز المستذئبون عندما ينخفض القرويون الأحياء إلى عدد الذئاب الابتدائي أو أقل (مع بقاء ذئب واحد حيًا على الأقل).",
+  setting_wolfWinCondition_initial_count_example: "مثال: بدأت اللعبة بـ 3 ذئاب ← بقاء ذئب واحد ضد 3 قرويين يعني فوز الذئاب.",
+  setting_werewolfWinCondition_option_1: "الخيار 1: التكافؤ (افتراضي)",
+  setting_werewolfWinCondition_option_2: "الخيار 2: القضاء التام",
 
   setting_ravenNapTiming: "توقيت قيلولة الغراب",
   setting_ravenNapTiming_desc: "توقيت تطبيق لعنة الغراب بالنسبة لتصويت المحكمة (مطلوب).",

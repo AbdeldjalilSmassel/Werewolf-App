@@ -56,7 +56,9 @@ export default {
     "{assigned} rôles pour seulement {players} joueurs. Retirez-en {over}.",
   errorNoWerewolf: "Ajoutez au moins un Loup-garou.",
   errorWolvesAlreadyWin:
-    "Impossible de commencer : les Loups-garous remplissent déjà leur condition de victoire avec cette composition ({werewolfCount} Loups / {villagerCount} Village). Ajoutez plus de villageois.",
+    "Trop de Loups-Garous pour cette condition de victoire ({werewolfCount} Loups, {villagerCount} Villageois). Ajoutez des Villageois ou retirez des Loups.",
+  errorWolvesAlreadyWinSimple:
+    "Trop de Loups-Garous pour cette condition de victoire. Ajoutez des Villageois ou retirez des Loups.",
   errorPlayerNamesRequired: "Saisissez un nom pour chaque joueur ou désactivez cette option.",
   errorPlayerNamesDuplicate: "Chaque joueur doit avoir un nom différent.",
   configReady: "Configuration prête.",
@@ -624,9 +626,19 @@ export default {
   setting_mysticWolfRevealAnnouncement_only_mystic_wolf: "Privé au Loup Mystique",
 
   setting_werewolfWinCondition: "Condition de Victoire des Loups-Garous",
-  setting_werewolfWinCondition_desc: "Condition requise pour la victoire de la meute de Loups-Garous (Requis).",
-  setting_werewolfWinCondition_option_1: "Option 1 : Loups vivants supérieurs ou égaux au Village",
-  setting_werewolfWinCondition_option_2: "Option 2 : Tous les membres du Village éliminés",
+  setting_werewolfWinCondition_desc: "Choisissez comment l'équipe des Loups-Garous remporte la partie.",
+  defaultBadge: "Par défaut",
+  setting_wolfWinCondition_parity_title: "Option 1 : Parité",
+  setting_wolfWinCondition_parity_desc: "Les Loups gagnent quand ils égalent le Village, ou à 1 contre 2.",
+  setting_wolfWinCondition_parity_example: "Exemple : 3 Loups contre 3 Villageois, ou 1 Loup contre 2 → les Loups gagnent.",
+  setting_wolfWinCondition_total_elimination_title: "Option 2 : Élimination totale",
+  setting_wolfWinCondition_total_elimination_desc: "Les Loups gagnent uniquement quand tous les Villageois sont morts.",
+  setting_wolfWinCondition_total_elimination_example: "Exemple : 5 Loups contre 1 Villageois continue jusqu'à 0 Villageois.",
+  setting_wolfWinCondition_initial_count_title: "Option 3 : Nombre initial",
+  setting_wolfWinCondition_initial_count_desc: "Les Loups gagnent quand les Villageois tombent au nombre initial de Loups ou moins (avec au moins 1 Loup vivant).",
+  setting_wolfWinCondition_initial_count_example: "Exemple : Partie lancée avec 3 Loups → 1 Loup contre 3 Villageois = victoire des Loups.",
+  setting_werewolfWinCondition_option_1: "Option 1 : Parité (Par défaut)",
+  setting_werewolfWinCondition_option_2: "Option 2 : Élimination totale",
 
   setting_ravenNapTiming: "Moment de la Sieste du Corbeau",
   setting_ravenNapTiming_desc: "Quand la malédiction du Corbeau s'applique par rapport au vote (Requis).",

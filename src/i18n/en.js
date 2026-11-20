@@ -49,7 +49,9 @@ export default {
     "You assigned {assigned} roles for only {players} players. Remove {over} role(s).",
   errorNoWerewolf: "Add at least one Werewolf to start the game.",
   errorWolvesAlreadyWin:
-    "Cannot start: Werewolves already satisfy their victory condition with this composition ({werewolfCount} Werewolf, {villagerCount} Village). Add more villagers.",
+    "Too many Werewolves for this win condition ({werewolfCount} Wolves, {villagerCount} Villagers). Add Villagers or remove Werewolves.",
+  errorWolvesAlreadyWinSimple:
+    "Too many Werewolves for this win condition. Add Villagers or remove Werewolves.",
   errorPlayerNamesRequired: "Enter a name for every player, or turn off player names.",
   errorPlayerNamesDuplicate: "Each player needs a different name.",
   configReady: "Your configuration is ready.",
@@ -638,9 +640,19 @@ export default {
   setting_mysticWolfRevealAnnouncement_only_mystic_wolf: "Only the Mystic Wolf: Private inspection",
 
   setting_werewolfWinCondition: "Werewolf Win Condition",
-  setting_werewolfWinCondition_desc: "Victory threshold required for the Werewolves to win the game (Required).",
-  setting_werewolfWinCondition_option_1: "Option 1: Living Werewolves equal or exceed Village",
-  setting_werewolfWinCondition_option_2: "Option 2: All Village members eliminated",
+  setting_werewolfWinCondition_desc: "Choose how the Werewolf team achieves victory.",
+  defaultBadge: "Default",
+  setting_wolfWinCondition_parity_title: "Option 1: Parity",
+  setting_wolfWinCondition_parity_desc: "Werewolves win when they equal the Village in number, or when it is 1 against 2.",
+  setting_wolfWinCondition_parity_example: "Example: 3 Wolves vs 3 Villagers, or 1 Wolf vs 2 Villagers → Wolves win.",
+  setting_wolfWinCondition_total_elimination_title: "Option 2: Total Elimination",
+  setting_wolfWinCondition_total_elimination_desc: "Werewolves win only when every Villager is dead.",
+  setting_wolfWinCondition_total_elimination_example: "Example: 5 Wolves vs 1 Villager continues until 0 Villagers remain.",
+  setting_wolfWinCondition_initial_count_title: "Option 3: Initial Count",
+  setting_wolfWinCondition_initial_count_desc: "Werewolves win when living Villagers drop to the starting Wolf count or fewer (with at least 1 Wolf alive).",
+  setting_wolfWinCondition_initial_count_example: "Example: Started with 3 Wolves → 1 Wolf vs 3 Villagers means Wolves win.",
+  setting_werewolfWinCondition_option_1: "Option 1: Parity (Default)",
+  setting_werewolfWinCondition_option_2: "Option 2: Total Elimination",
 
   setting_ravenNapTiming: "Raven's Nap Timing",
   setting_ravenNapTiming_desc: "When the Raven's bonus curse applies relative to the tribunal vote (Required).",
