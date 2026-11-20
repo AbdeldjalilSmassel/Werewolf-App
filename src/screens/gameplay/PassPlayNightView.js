@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import {
   View,
   Text,
@@ -88,15 +88,18 @@ export default function PassPlayNightView({
     setRavenTargetId(null);
   }, [currentHandoffPlayerId]);
 
+  // Scoped view ONLY accessible in ACTIVE stage (memoized so local target taps don't recompute)
+  const scopedView = useMemo(
+    () =>
+      currentPlayer && stage === HANDOFF_STAGES.ACTIVE
+        ? getScopedPlayerView(gameState, currentPlayer.id)
+        : null,
+    [gameState, currentPlayer, stage],
+  );
+
   if (!currentPlayer) {
     return null;
   }
-
-  // Scoped view ONLY accessible in ACTIVE stage
-  const scopedView =
-    stage === HANDOFF_STAGES.ACTIVE
-      ? getScopedPlayerView(gameState, currentPlayer.id)
-      : null;
 
   // Role metadata
   const roleDef = scopedView ? getRoleById(scopedView.roleId) : null;

@@ -244,46 +244,180 @@ export function isOption2MayorImmune(player, gameState) {
   return Array.isArray(player.statuses) && player.statuses.includes(PLAYER_STATUS.MAYOR);
 }
 
+const EMPTY_RECORDS = Object.freeze([]);
+const EMPTY_STATUSES = Object.freeze([]);
+
+function buildStatusLookupContext(gameState) {
+  const players = gameState?.players || [];
+  const byId = new Map();
+  let fatherWolfId = null;
+  let cupidId = null;
+  let wildChildId = null;
+  let blackWolfId = null;
+  let ravenId = null;
+
+  for (let i = 0; i < players.length; i++) {
+    const p = players[i];
+    if (!p) continue;
+    byId.set(p.id, p);
+    if (!fatherWolfId && p.roleId === "fatherWolf") fatherWolfId = p.id;
+    else if (!cupidId && p.roleId === "cupid") cupidId = p.id;
+    else if (!wildChildId && p.roleId === "wildChild") wildChildId = p.id;
+    else if (!blackWolfId && p.roleId === "blackWolf") blackWolfId = p.id;
+    else if (!ravenId && p.roleId === "raven") ravenId = p.id;
+  }
+
+  const nightProtections = gameState?.pendingNightActions?.doctorProtections;
+  let protectionsByTarget = null;
+  if (Array.isArray(nightProtections) && nightProtections.length > 0) {
+    protectionsByTarget = new Map();
+    for (let i = 0; i < nightProtections.length; i++) {
+      const entry = nightProtections[i];
+      if (!entry?.targetId) continue;
+      const list = protectionsByTarget.get(entry.targetId);
+      if (list) list.push(entry);
+      else protectionsByTarget.set(entry.targetId, [entry]);
+    }
+  }
+
+  const lovers = Array.isArray(gameState?.lovers) && gameState.lovers.length > 0 ? gameState.lovers : null;
+
+  return {
+    byId,
+    fatherWolfId,
+    cupidId,
+    wildChildId,
+    blackWolfId,
+    ravenId,
+    protectionsByTarget,
+    lovers,
+  };
+}
+
+function areStatusRecordListsEqual(a, b) {
+  if (a === b) return true;
+  if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) {
+    const ra = a[i];
+    const rb = b[i];
+    if (
+      ra.type !== rb.type ||
+      ra.scope !== rb.scope ||
+      ra.expiresAt !== rb.expiresAt ||
+      ra.sourceRole !== rb.sourceRole ||
+      ra.sourcePlayerId !== rb.sourcePlayerId
+    ) {
+      return false;
+    }
+    const ma = ra.metadata;
+    const mb = rb.metadata;
+    const keysA = ma ? Object.keys(ma) : EMPTY_STATUSES;
+    const keysB = mb ? Object.keys(mb) : EMPTY_STATUSES;
+    if (keysA.length !== keysB.length) return false;
+    for (let k = 0; k < keysA.length; k++) {
+      const key = keysA[k];
+      if (ma[key] !== mb[key]) {
+        if (JSON.stringify(ma[key]) !== JSON.stringify(mb[key])) return false;
+      }
+    }
+  }
+  return true;
+}
+
 /**
  * Computes canonical structured status records for a single player from authoritative game state.
  */
-export function computePlayerStatusRecords(player, gameState) {
+export function computePlayerStatusRecords(player, gameState, lookupContext = null) {
   if (!player || !gameState) return [];
   if (player.alive === false) return [];
 
   const mayorOption = gameState.mayorOption || "elected";
   const playerId = player.id || player.playerId;
+  const rawRecords = Array.isArray(player.statusRecords) && player.statusRecords.length > 0
+    ? player.statusRecords
+    : null;
+
+  let existingMap = null;
+  if (rawRecords) {
+    existingMap = new Map();
+    for (let i = 0; i < rawRecords.length; i++) {
+      const rec = normalizeStatusRecord(rawRecords[i], gameState);
+      if (rec) existingMap.set(rec.type, rec);
+    }
+  }
 
   const isRevealedMayor =
     mayorOption === "role" &&
     (gameState.revealedMayorId === playerId ||
       Boolean(gameState.roleState?.mayor?.revealed && gameState.mayorPlayerId === playerId) ||
-      (Array.isArray(player.statusRecords) &&
-        player.statusRecords.some((r) => r.type === PLAYER_STATUS.REVEALED_MAYOR)));
+      Boolean(existingMap && existingMap.has(PLAYER_STATUS.REVEALED_MAYOR)));
 
   const isElectedMayor =
     mayorOption !== "role" &&
     (gameState.mayorPlayerId === playerId ||
       gameState.mayorId === playerId ||
-      (Array.isArray(player.statusRecords) &&
-        player.statusRecords.some((r) => r.type === PLAYER_STATUS.ELECTED_MAYOR)));
+      Boolean(existingMap && existingMap.has(PLAYER_STATUS.ELECTED_MAYOR)));
 
   const isHiddenMayorRole =
     mayorOption === "role" &&
     !isRevealedMayor &&
     (player.roleId === "mayor" || player.originalRoleId === "mayor");
 
-  let records = [];
-  const existingMap = new Map();
-  if (Array.isArray(player.statusRecords)) {
-    for (const raw of player.statusRecords) {
-      const rec = normalizeStatusRecord(raw, gameState);
-      if (rec) existingMap.set(rec.type, rec);
-    }
+  const hasInfected =
+    Boolean(existingMap && existingMap.has(PLAYER_STATUS.INFECTED)) ||
+    Boolean(player.infected) ||
+    gameState.roleState?.fatherWolf?.infectedPlayerId === playerId;
+
+  const wildChildTransformed =
+    Boolean(existingMap && existingMap.has(PLAYER_STATUS.TRANSFORMED)) ||
+    Boolean(player.transformed) ||
+    (player.roleId === "wildChild" && Boolean(gameState.roleState?.wildChild?.transformed));
+
+  const lovers = lookupContext ? lookupContext.lovers : (Array.isArray(gameState.lovers) && gameState.lovers.length > 0 ? gameState.lovers : null);
+  const inLoversArray = Boolean(lovers && lovers.includes(playerId));
+  const hasLover = Boolean(existingMap && existingMap.has(PLAYER_STATUS.LOVER)) || inLoversArray;
+
+  const isLegacyRoleModel = gameState.roleState?.wildChild?.fatherId === playerId;
+  const hasRoleModel = Boolean(existingMap && existingMap.has(PLAYER_STATUS.ROLE_MODEL)) || isLegacyRoleModel;
+
+  const matchingProtections = lookupContext
+    ? (lookupContext.protectionsByTarget?.get(playerId) || EMPTY_RECORDS)
+    : (gameState.pendingNightActions?.doctorProtections || EMPTY_RECORDS).filter((p) => p.targetId === playerId);
+  const isProtectedTonight =
+    !gameState.nightResolved &&
+    (Boolean(existingMap && existingMap.has(PLAYER_STATUS.PROTECTED)) ||
+      gameState.pendingNightActions?.doctorTarget === playerId ||
+      matchingProtections.length > 0 ||
+      Boolean(gameState.pendingNightActions?.playerNightStatus?.[playerId]?.protected));
+
+  const hasSilenced =
+    Boolean(existingMap && existingMap.has(PLAYER_STATUS.SILENCED)) ||
+    gameState.silencedPlayerId === playerId;
+
+  const hasMarked =
+    Boolean(existingMap && existingMap.has(PLAYER_STATUS.MARKED)) ||
+    gameState.ravenTargetId === playerId;
+
+  // Fast path: living player with zero active statuses (most players in a 24-player game)
+  if (
+    !isRevealedMayor &&
+    !isElectedMayor &&
+    !isHiddenMayorRole &&
+    !hasInfected &&
+    !wildChildTransformed &&
+    !hasLover &&
+    !hasRoleModel &&
+    !isProtectedTonight &&
+    !hasSilenced &&
+    !hasMarked
+  ) {
+    return [];
   }
 
+  let records = [];
+
   const pushType = (type, fallbackFields = {}) => {
-    const existing = existingMap.get(type);
+    const existing = existingMap ? existingMap.get(type) : null;
     const merged = normalizeStatusRecord(
       {
         type,
@@ -320,23 +454,16 @@ export function computePlayerStatusRecords(player, gameState) {
     });
   }
 
-  const hasInfectedRecord = existingMap.has(PLAYER_STATUS.INFECTED);
-  if (
-    hasInfectedRecord ||
-    player.infected ||
-    gameState.roleState?.fatherWolf?.infectedPlayerId === playerId
-  ) {
-    const fatherWolf = (gameState.players || []).find((p) => p.roleId === "fatherWolf");
+  if (hasInfected) {
+    const fatherWolfId = lookupContext
+      ? lookupContext.fatherWolfId
+      : (gameState.players || []).find((p) => p.roleId === "fatherWolf")?.id || null;
     pushType(PLAYER_STATUS.INFECTED, {
       sourceRole: "fatherWolf",
-      sourcePlayerId: fatherWolf?.id || null,
+      sourcePlayerId: fatherWolfId,
     });
   }
 
-  const wildChildTransformed =
-    existingMap.has(PLAYER_STATUS.TRANSFORMED) ||
-    Boolean(player.transformed) ||
-    (player.roleId === "wildChild" && Boolean(gameState.roleState?.wildChild?.transformed));
   if (wildChildTransformed) {
     pushType(PLAYER_STATUS.TRANSFORMED, {
       sourceRole: "wildChild",
@@ -344,49 +471,46 @@ export function computePlayerStatusRecords(player, gameState) {
     });
   }
 
-  const inLoversArray = Array.isArray(gameState.lovers) && gameState.lovers.includes(playerId);
-  if (existingMap.has(PLAYER_STATUS.LOVER) || inLoversArray) {
+  if (hasLover) {
     const partnerId = inLoversArray
-      ? gameState.lovers.find((id) => id !== playerId) || null
-      : existingMap.get(PLAYER_STATUS.LOVER)?.metadata?.partnerId || null;
-    const cupid = (gameState.players || []).find((p) => p.roleId === "cupid");
+      ? lovers.find((id) => id !== playerId) || null
+      : existingMap?.get(PLAYER_STATUS.LOVER)?.metadata?.partnerId || null;
+    const cupidId = lookupContext
+      ? lookupContext.cupidId
+      : (gameState.players || []).find((p) => p.roleId === "cupid")?.id || null;
     pushType(PLAYER_STATUS.LOVER, {
       sourceRole: "cupid",
-      sourcePlayerId: cupid?.id || null,
+      sourcePlayerId: cupidId,
       metadata: { partnerId },
     });
   }
 
-  const isLegacyRoleModel = gameState.roleState?.wildChild?.fatherId === playerId;
-  if (existingMap.has(PLAYER_STATUS.ROLE_MODEL) || isLegacyRoleModel) {
-    const wildChild = (gameState.players || []).find((p) => p.roleId === "wildChild");
+  if (hasRoleModel) {
+    const wildChildId = lookupContext
+      ? lookupContext.wildChildId
+      : (gameState.players || []).find((p) => p.roleId === "wildChild")?.id || null;
     pushType(PLAYER_STATUS.ROLE_MODEL, {
       sourceRole: "wildChild",
-      sourcePlayerId: wildChild?.id || null,
-      metadata: wildChild?.id ? { wildChildIds: [wildChild.id] } : {},
+      sourcePlayerId: wildChildId,
+      metadata: wildChildId ? { wildChildIds: [wildChildId] } : {},
     });
   }
 
-  const nightProtections = gameState.pendingNightActions?.doctorProtections || [];
-  const matchingProtections = nightProtections.filter((p) => p.targetId === playerId);
-  const isProtectedTonight =
-    !gameState.nightResolved &&
-    (existingMap.has(PLAYER_STATUS.PROTECTED) ||
-      gameState.pendingNightActions?.doctorTarget === playerId ||
-      matchingProtections.length > 0 ||
-      Boolean(gameState.pendingNightActions?.playerNightStatus?.[playerId]?.protected));
   if (isProtectedTonight) {
     const sources = [];
-    for (const p of matchingProtections) {
+    for (let i = 0; i < matchingProtections.length; i++) {
+      const p = matchingProtections[i];
       const actor = p.doctorId
-        ? (gameState.players || []).find((pl) => pl.id === p.doctorId)
+        ? lookupContext
+          ? lookupContext.byId.get(p.doctorId)
+          : (gameState.players || []).find((pl) => pl.id === p.doctorId)
         : null;
       sources.push({
         roleId: p.sourceRole || actor?.roleId || "doctor",
         playerId: p.doctorId || null,
       });
     }
-    const existingProt = existingMap.get(PLAYER_STATUS.PROTECTED);
+    const existingProt = existingMap ? existingMap.get(PLAYER_STATUS.PROTECTED) : null;
     pushType(PLAYER_STATUS.PROTECTED, {
       sourceRole:
         existingProt?.sourceRole || sources[0]?.roleId || "doctor",
@@ -395,19 +519,23 @@ export function computePlayerStatusRecords(player, gameState) {
     });
   }
 
-  if (existingMap.has(PLAYER_STATUS.SILENCED) || gameState.silencedPlayerId === playerId) {
-    const blackWolf = (gameState.players || []).find((p) => p.roleId === "blackWolf");
+  if (hasSilenced) {
+    const blackWolfId = lookupContext
+      ? lookupContext.blackWolfId
+      : (gameState.players || []).find((p) => p.roleId === "blackWolf")?.id || null;
     pushType(PLAYER_STATUS.SILENCED, {
       sourceRole: "blackWolf",
-      sourcePlayerId: blackWolf?.id || null,
+      sourcePlayerId: blackWolfId,
     });
   }
 
-  if (existingMap.has(PLAYER_STATUS.MARKED) || gameState.ravenTargetId === playerId) {
-    const raven = (gameState.players || []).find((p) => p.roleId === "raven");
+  if (hasMarked) {
+    const ravenId = lookupContext
+      ? lookupContext.ravenId
+      : (gameState.players || []).find((p) => p.roleId === "raven")?.id || null;
     pushType(PLAYER_STATUS.MARKED, {
       sourceRole: "raven",
-      sourcePlayerId: raven?.id || null,
+      sourcePlayerId: ravenId,
       metadata: { bonusVotes: 2 },
     });
   }
@@ -653,22 +781,43 @@ export function syncGamePlayerStatuses(gameState) {
     revealedMayorId = gameState.mayorPlayerId;
   }
 
-  const normalizedState = {
-    ...gameState,
-    mayorOption,
-    revealedMayorId,
-  };
+  const normalizedState =
+    gameState.mayorOption === mayorOption &&
+    (gameState.revealedMayorId || null) === revealedMayorId
+      ? gameState
+      : {
+          ...gameState,
+          mayorOption,
+          revealedMayorId,
+        };
+
+  const lookupContext = buildStatusLookupContext(normalizedState);
+  let anyPlayerChanged = false;
+  const nextPlayers = normalizedState.players.map((p) => {
+    const statusRecords = computePlayerStatusRecords(p, normalizedState, lookupContext);
+    if (
+      Array.isArray(p.statusRecords) &&
+      Array.isArray(p.statuses) &&
+      p.statuses.length === statusRecords.length &&
+      areStatusRecordListsEqual(p.statusRecords, statusRecords)
+    ) {
+      return p;
+    }
+    anyPlayerChanged = true;
+    return {
+      ...p,
+      statusRecords,
+      statuses: statusRecords.length ? statusRecords.map((r) => r.type) : [],
+    };
+  });
+
+  if (!anyPlayerChanged && normalizedState === gameState) {
+    return gameState;
+  }
 
   return {
     ...normalizedState,
-    players: normalizedState.players.map((p) => {
-      const statusRecords = computePlayerStatusRecords(p, normalizedState);
-      return {
-        ...p,
-        statusRecords,
-        statuses: statusRecords.map((r) => r.type),
-      };
-    }),
+    players: anyPlayerChanged ? nextPlayers : normalizedState.players,
   };
 }
 
