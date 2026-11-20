@@ -96,6 +96,258 @@ const StageDivider = memo(function StageDivider({ icon, title, accent = "gold", 
   );
 });
 
+const PlayerNameInputRow = memo(function PlayerNameInputRow({
+  index,
+  value,
+  errorText,
+  placeholder,
+  isRTL,
+  colors,
+  onChangeName,
+}) {
+  const type = getTypography(isRTL);
+  const handleChangeText = useCallback(
+    (nextValue) => {
+      onChangeName(index, nextValue);
+    },
+    [index, onChangeName],
+  );
+
+  return (
+    <View style={styles.nameRowContainer}>
+      <View
+        style={[
+          styles.nameInputRow,
+          { flexDirection: isRTL ? "row-reverse" : "row" },
+        ]}
+      >
+        <View style={styles.seatIndexBadge}>
+          <Text style={styles.seatIndexText}>{index + 1}</Text>
+        </View>
+        <TextInput
+          value={value}
+          onChangeText={handleChangeText}
+          placeholder={placeholder}
+          placeholderTextColor={colors.textTertiary}
+          autoCorrect={false}
+          multiline={false}
+          numberOfLines={1}
+          textAlignVertical="center"
+          style={[
+            styles.nameInput,
+            type.body,
+            {
+              color: colors.textPrimary,
+              backgroundColor: colors.surfaceElevated,
+              borderColor: errorText ? colors.danger : colors.border,
+              textAlign: isRTL ? "right" : "left",
+            },
+          ]}
+        />
+      </View>
+      {errorText ? (
+        <Text
+          style={[
+            styles.fieldErrorText,
+            type.helper,
+            {
+              color: "#FF858D",
+              textAlign: isRTL ? "right" : "left",
+            },
+          ]}
+        >
+          • {errorText}
+        </Text>
+      ) : null}
+    </View>
+  );
+});
+
+const ManualPlayerAssignmentRow = memo(function ManualPlayerAssignmentRow({
+  index,
+  label,
+  roleId,
+  isRTL,
+  colors,
+  localize,
+  unassignedLabelText,
+  tapToChooseText,
+  changeRoleText,
+  onSelectPlayer,
+  onOpenInfo,
+}) {
+  const type = getTypography(isRTL);
+  const role = roleId ? getRoleById(roleId) : null;
+  const isWerewolf =
+    role?.category === "werewolf" || role?.category === "werewolves";
+
+  const handlePress = useCallback(() => {
+    onSelectPlayer(index);
+  }, [index, onSelectPlayer]);
+
+  const handleInfoPress = useCallback(() => {
+    if (role) onOpenInfo(role);
+  }, [role, onOpenInfo]);
+
+  return (
+    <Pressable
+      onPress={handlePress}
+      delayPressIn={50}
+      style={({ pressed }) => [
+        styles.playerRow,
+        {
+          flexDirection: isRTL ? "row-reverse" : "row",
+          backgroundColor: role
+            ? isWerewolf
+              ? "#261216"
+              : "#231C11"
+            : colors.surface,
+          borderColor: role
+            ? isWerewolf
+              ? "#E04F4B"
+              : colors.primary
+            : colors.borderStrong,
+          borderStyle: role ? "solid" : "dashed",
+        },
+        pressed && styles.pressed,
+      ]}
+    >
+      <RoleCard
+        role={role}
+        faceDown={!role}
+        size="roster"
+        selected={!!role}
+        showName={!!role}
+        showFaction={false}
+      />
+
+      <View style={styles.playerInfoColumn}>
+        <View
+          style={[
+            styles.playerHeaderLine,
+            { flexDirection: isRTL ? "row-reverse" : "row" },
+          ]}
+        >
+          <View
+            style={[
+              styles.indexBadge,
+              {
+                backgroundColor: colors.surfaceElevated,
+                borderColor: colors.borderStrong,
+              },
+            ]}
+          >
+            <Text style={[type.caption, { color: colors.primary }]}>
+              #{index + 1}
+            </Text>
+          </View>
+          <Text
+            style={[
+              styles.playerName,
+              type.card,
+              {
+                color: colors.textPrimary,
+                textAlign: isRTL ? "right" : "left",
+              },
+            ]}
+            numberOfLines={1}
+          >
+            {label}
+          </Text>
+        </View>
+
+        {role ? (
+          <>
+            <Text
+              style={[
+                styles.assignedRoleTitle,
+                type.card,
+                {
+                  color: isWerewolf ? "#F08C89" : colors.primary,
+                  textAlign: isRTL ? "right" : "left",
+                },
+              ]}
+            >
+              ◈ {localize(role.names).toUpperCase()} ◈
+            </Text>
+            <Text
+              style={[
+                styles.roleDesc,
+                type.caption,
+                {
+                  color: colors.textSecondary,
+                  textAlign: isRTL ? "right" : "left",
+                },
+              ]}
+              numberOfLines={2}
+            >
+              {localize(role.descriptions)}
+            </Text>
+          </>
+        ) : (
+          <Text
+            style={[
+              styles.unassignedLabel,
+              type.helper,
+              {
+                color: colors.warning || colors.primary,
+                textAlign: isRTL ? "right" : "left",
+              },
+            ]}
+          >
+            {unassignedLabelText} — {tapToChooseText}
+          </Text>
+        )}
+
+        <View
+          style={[
+            styles.rowActionLine,
+            { flexDirection: isRTL ? "row-reverse" : "row" },
+          ]}
+        >
+          <View
+            style={[
+              styles.choosePill,
+              {
+                backgroundColor: role ? colors.surface : colors.primary,
+                borderColor: colors.primary,
+              },
+            ]}
+          >
+            <Text
+              style={[
+                type.caption,
+                {
+                  color: role ? colors.primary : colors.onPrimary,
+                  fontWeight: "900",
+                },
+              ]}
+            >
+              {role ? changeRoleText : tapToChooseText}
+            </Text>
+          </View>
+
+          {role && (
+            <Pressable
+              onPress={handleInfoPress}
+              hitSlop={8}
+              style={[
+                styles.infoBtn,
+                {
+                  backgroundColor: colors.surface,
+                  borderColor: colors.borderStrong,
+                },
+              ]}
+            >
+              <Text style={styles.infoBtnText}>i</Text>
+            </Pressable>
+          )}
+        </View>
+      </View>
+    </Pressable>
+  );
+});
+
 export default function GameSetupPlayersScreen({ navigation }) {
   const { colors } = useTheme();
   const { t, localize, isRTL } = useI18n();
@@ -285,6 +537,14 @@ export default function GameSetupPlayersScreen({ navigation }) {
     manualRoleIds,
     setup.settings,
   ]);
+
+  const handleSelectPlayerIndex = useCallback((index) => {
+    setSelectedPlayerIndex(index);
+  }, []);
+
+  const handleOpenRoleInfo = useCallback((role) => {
+    setInfoRole(role);
+  }, []);
 
   const handleNext = useCallback(() => {
     if (!validation.valid || navLockRef.current) return;
@@ -547,52 +807,16 @@ export default function GameSetupPlayersScreen({ navigation }) {
               {Array.from({ length: setup.playerCount }, (_, index) => {
                 const errorKey = validation.fieldErrors[index];
                 return (
-                  <View key={`name-input-${index}`} style={styles.nameRowContainer}>
-                    <View
-                      style={[
-                        styles.nameInputRow,
-                        { flexDirection: isRTL ? "row-reverse" : "row" },
-                      ]}
-                    >
-                      <View style={styles.seatIndexBadge}>
-                        <Text style={styles.seatIndexText}>{index + 1}</Text>
-                      </View>
-                      <TextInput
-                        value={setup.playerNames[index] || ""}
-                        onChangeText={(value) => setPlayerNameAt(index, value)}
-                        placeholder={t("playerNameNumber", { number: index + 1 })}
-                        placeholderTextColor={colors.textTertiary}
-                        autoCorrect={false}
-                        multiline={false}
-                        numberOfLines={1}
-                        textAlignVertical="center"
-                        style={[
-                          styles.nameInput,
-                          type.body,
-                          {
-                            color: colors.textPrimary,
-                            backgroundColor: colors.surfaceElevated,
-                            borderColor: errorKey ? colors.danger : colors.border,
-                            textAlign: isRTL ? "right" : "left",
-                          },
-                        ]}
-                      />
-                    </View>
-                    {errorKey && (
-                      <Text
-                        style={[
-                          styles.fieldErrorText,
-                          type.helper,
-                          {
-                            color: "#FF858D",
-                            textAlign: isRTL ? "right" : "left",
-                          },
-                        ]}
-                      >
-                        • {t(errorKey)}
-                      </Text>
-                    )}
-                  </View>
+                  <PlayerNameInputRow
+                    key={`name-input-${index}`}
+                    index={index}
+                    value={setup.playerNames[index] || ""}
+                    errorText={errorKey ? t(errorKey) : null}
+                    placeholder={t("playerNameNumber", { number: index + 1 })}
+                    isRTL={isRTL}
+                    colors={colors}
+                    onChangeName={setPlayerNameAt}
+                  />
                 );
               })}
             </GothicCard>
@@ -696,174 +920,22 @@ export default function GameSetupPlayersScreen({ navigation }) {
                       ? setup.playerNames[index].trim()
                       : t("playerSeatNumber", { number: index + 1 });
                   const roleId = manualRoleIds[index];
-                  const role = roleId ? getRoleById(roleId) : null;
-                  const isWerewolf =
-                    role?.category === "werewolf" ||
-                    role?.category === "werewolves";
 
                   return (
-                    <Pressable
+                    <ManualPlayerAssignmentRow
                       key={`manual-player-${index}`}
-                      onPress={() => setSelectedPlayerIndex(index)}
-                      delayPressIn={50}
-                      style={({ pressed }) => [
-                        styles.playerRow,
-                        {
-                          flexDirection: isRTL ? "row-reverse" : "row",
-                          backgroundColor: role
-                            ? isWerewolf
-                              ? "#261216"
-                              : "#231C11"
-                            : colors.surface,
-                          borderColor: role
-                            ? isWerewolf
-                              ? "#E04F4B"
-                              : colors.primary
-                            : colors.borderStrong,
-                          borderStyle: role ? "solid" : "dashed",
-                        },
-                        pressed && styles.pressed,
-                      ]}
-                    >
-                      <RoleCard
-                        role={role}
-                        faceDown={!role}
-                        size="roster"
-                        selected={!!role}
-                        showName={!!role}
-                        showFaction={false}
-                      />
-
-                      <View style={styles.playerInfoColumn}>
-                        <View
-                          style={[
-                            styles.playerHeaderLine,
-                            { flexDirection: isRTL ? "row-reverse" : "row" },
-                          ]}
-                        >
-                          <View
-                            style={[
-                              styles.indexBadge,
-                              {
-                                backgroundColor: colors.surfaceElevated,
-                                borderColor: colors.borderStrong,
-                              },
-                            ]}
-                          >
-                            <Text
-                              style={[type.caption, { color: colors.primary }]}
-                            >
-                              #{index + 1}
-                            </Text>
-                          </View>
-                          <Text
-                            style={[
-                              styles.playerName,
-                              type.card,
-                              {
-                                color: colors.textPrimary,
-                                textAlign: isRTL ? "right" : "left",
-                              },
-                            ]}
-                            numberOfLines={1}
-                          >
-                            {label}
-                          </Text>
-                        </View>
-
-                        {role ? (
-                          <>
-                            <Text
-                              style={[
-                                styles.assignedRoleTitle,
-                                type.card,
-                                {
-                                  color: isWerewolf
-                                    ? "#F08C89"
-                                    : colors.primary,
-                                  textAlign: isRTL ? "right" : "left",
-                                },
-                              ]}
-                            >
-                              ◈ {localize(role.names).toUpperCase()} ◈
-                            </Text>
-                            <Text
-                              style={[
-                                styles.roleDesc,
-                                type.caption,
-                                {
-                                  color: colors.textSecondary,
-                                  textAlign: isRTL ? "right" : "left",
-                                },
-                              ]}
-                              numberOfLines={2}
-                            >
-                              {localize(role.descriptions)}
-                            </Text>
-                          </>
-                        ) : (
-                          <Text
-                            style={[
-                              styles.unassignedLabel,
-                              type.helper,
-                              {
-                                color: colors.warning || colors.primary,
-                                textAlign: isRTL ? "right" : "left",
-                              },
-                            ]}
-                          >
-                            {t("unassignedRole")} — {t("tapToChooseRole")}
-                          </Text>
-                        )}
-
-                        <View
-                          style={[
-                            styles.rowActionLine,
-                            { flexDirection: isRTL ? "row-reverse" : "row" },
-                          ]}
-                        >
-                          <View
-                            style={[
-                              styles.choosePill,
-                              {
-                                backgroundColor: role
-                                  ? colors.surface
-                                  : colors.primary,
-                                borderColor: colors.primary,
-                              },
-                            ]}
-                          >
-                            <Text
-                              style={[
-                                type.caption,
-                                {
-                                  color: role ? colors.primary : colors.onPrimary,
-                                  fontWeight: "900",
-                                },
-                              ]}
-                            >
-                              {role ? t("changeRoleCard") : t("tapToChooseRole")}
-                            </Text>
-                          </View>
-
-                          {role && (
-                            <Pressable
-                              onPress={() => setInfoRole(role)}
-                              hitSlop={8}
-                              style={[
-                                styles.infoBtn,
-                                {
-                                  backgroundColor: colors.surface,
-                                  borderColor: colors.borderStrong,
-                                },
-                              ]}
-                            >
-                              <Text style={styles.infoBtnText}>i</Text>
-                            </Pressable>
-                          )}
-                        </View>
-                      </View>
-                    </Pressable>
+                      index={index}
+                      label={label}
+                      roleId={roleId}
+                      isRTL={isRTL}
+                      colors={colors}
+                      localize={localize}
+                      unassignedLabelText={t("unassignedRole")}
+                      tapToChooseText={t("tapToChooseRole")}
+                      changeRoleText={t("changeRoleCard")}
+                      onSelectPlayer={handleSelectPlayerIndex}
+                      onOpenInfo={handleOpenRoleInfo}
+                    />
                   );
                 })}
               </View>
