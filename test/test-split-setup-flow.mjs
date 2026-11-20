@@ -5,6 +5,7 @@ import fs from "fs";
 
 import {
   MAYOR_OPTIONS,
+  WOLF_WIN_CONDITIONS,
   DEFAULT_GAME_SETTINGS,
   normalizeGameSettings,
   isSettingVisible,
@@ -37,7 +38,8 @@ test("SPLIT SETUP: settings defaults and normalization logic", () => {
   assert.equal(normalized.foxResultAnnouncement, "announced");
   assert.equal(normalized.bearWarningAnnouncement, "announced");
   assert.equal(normalized.mysticWolfRevealAnnouncement, "announced");
-  assert.equal(normalized.werewolfWinCondition, null);
+  assert.equal(normalized.wolfWinCondition, WOLF_WIN_CONDITIONS.PARITY);
+  assert.equal(normalized.werewolfWinCondition, undefined);
   assert.equal(normalized.ravenNapTiming, null);
   assert.equal(normalized.priestAlphaInteraction, "target_dies");
   assert.equal(normalized.witchHealingPotions, 1);
@@ -47,15 +49,15 @@ test("SPLIT SETUP: settings defaults and normalization logic", () => {
   assert.equal(normalized.discussionTimer, "none");
 });
 
-test("SPLIT SETUP: validation requires werewolf win condition and raven nap timing", () => {
-  // 1. Unselected win condition must fail validation
+test("SPLIT SETUP: validation defaults wolf win condition to parity and requires raven nap timing", () => {
+  // 1. Empty settings pass when Raven is absent (wolfWinCondition defaults to parity)
   const res1 = validateGameSettings({}, { werewolf: 2, villager: 6 });
-  assert.equal(res1.valid, false);
-  assert.ok(res1.errors.some((e) => e.code === "WIN_CONDITION_REQUIRED"));
+  assert.equal(res1.valid, true);
+  assert.equal(res1.errors.length, 0);
 
   // 2. Selected win condition passes when raven is absent
   const res2 = validateGameSettings(
-    { werewolfWinCondition: "option_1" },
+    { wolfWinCondition: WOLF_WIN_CONDITIONS.PARITY },
     { werewolf: 2, seer: 1, villager: 5 },
   );
   assert.equal(res2.valid, true);
@@ -63,7 +65,7 @@ test("SPLIT SETUP: validation requires werewolf win condition and raven nap timi
 
   // 3. When Raven is present, ravenNapTiming is required
   const res3 = validateGameSettings(
-    { werewolfWinCondition: "option_1" },
+    { wolfWinCondition: WOLF_WIN_CONDITIONS.PARITY },
     { werewolf: 2, raven: 1, villager: 5 },
   );
   assert.equal(res3.valid, false);
@@ -71,7 +73,7 @@ test("SPLIT SETUP: validation requires werewolf win condition and raven nap timi
 
   // 4. When both are selected, passes
   const res4 = validateGameSettings(
-    { werewolfWinCondition: "option_2", ravenNapTiming: "before_votes" },
+    { wolfWinCondition: WOLF_WIN_CONDITIONS.TOTAL_ELIMINATION, ravenNapTiming: "before_votes" },
     { werewolf: 2, raven: 1, villager: 5 },
   );
   assert.equal(res4.valid, true);
@@ -81,7 +83,7 @@ test("SPLIT SETUP: dynamic visibility rules based on active role pool", () => {
   const basePool = { werewolf: 2, villager: 6 };
 
   // Common settings are always visible
-  assert.equal(isSettingVisible("werewolfWinCondition", basePool), true);
+  assert.equal(isSettingVisible("wolfWinCondition", basePool), true);
   assert.equal(isSettingVisible("deathRoleReveal", basePool), true);
   assert.equal(isSettingVisible("voteTiePolicy", basePool), true);
   assert.equal(isSettingVisible("wolvesCanTargetOwnTeam", basePool), true);
@@ -278,7 +280,9 @@ test("SPLIT SETUP: isSettingsDefault accurately detects default vs customized st
   assert.equal(isSettingsDefault(null, {}), true);
 
   // Modified werewolf win condition
-  assert.equal(isSettingsDefault({ ...DEFAULT_GAME_SETTINGS, werewolfWinCondition: "option_1" }, {}), false);
+  assert.equal(isSettingsDefault({ ...DEFAULT_GAME_SETTINGS, wolfWinCondition: WOLF_WIN_CONDITIONS.TOTAL_ELIMINATION }, {}), false);
+  assert.equal(isSettingsDefault({ ...DEFAULT_GAME_SETTINGS, wolfWinCondition: WOLF_WIN_CONDITIONS.INITIAL_COUNT }, {}), false);
+  assert.equal(isSettingsDefault({ ...DEFAULT_GAME_SETTINGS, wolfWinCondition: WOLF_WIN_CONDITIONS.PARITY }, {}), true);
 
   // Modified raven nap timing
   assert.equal(isSettingsDefault({ ...DEFAULT_GAME_SETTINGS, ravenNapTiming: "before_votes" }, {}), false);
@@ -307,7 +311,7 @@ test("SPLIT SETUP: reset pre-game settings restores defaults without altering ga
     witchPoisonPotions: 3,
     settings: {
       ...DEFAULT_GAME_SETTINGS,
-      werewolfWinCondition: "option_2",
+      wolfWinCondition: WOLF_WIN_CONDITIONS.TOTAL_ELIMINATION,
       ravenNapTiming: "before_votes",
       witchVictimInfo: "partial",
       deathRoleReveal: "none",
@@ -328,7 +332,7 @@ test("SPLIT SETUP: reset pre-game settings restores defaults without altering ga
 
   // Verify settings are back to defaults
   assert.equal(isSettingsDefault(resetSetup.settings, resetSetup), true);
-  assert.equal(resetSetup.settings.werewolfWinCondition, null, "Required win condition returns to null");
+  assert.equal(resetSetup.settings.wolfWinCondition, WOLF_WIN_CONDITIONS.PARITY, "Win condition resets to Option 1 (parity)");
   assert.equal(resetSetup.settings.ravenNapTiming, null, "Required raven nap timing returns to null");
   assert.equal(resetSetup.settings.witchVictimInfo, "full");
   assert.equal(resetSetup.settings.deathRoleReveal, "role");
@@ -553,6 +557,8 @@ test("SPLIT SETUP: setup normalization, Mayor sync, and manual reconciliation ar
     {},
     undefined,
     { witchVictimInfo: "invalid", voteTiePolicy: "mayor", wolvesCanTargetOwnTeam: false },
+    { werewolfWinCondition: "option_2" },
+    { werewolfWinCondition: null, wolfWinCondition: "initial_count" },
     { mayorTieBreaker: "none", mayorWeight: 2 },
   ];
   for (const raw of rawSettingsCases) {

@@ -1,6 +1,7 @@
 import { countAssignedRoles } from "./distribution.js";
 import { CATEGORIES, CONFIGURABLE_ROLES, FALLBACK_ROLE, getMaxQuantityForRole, getRoleById } from "../data/roles.js";
 import { checkInitialComposition } from "./engine/WinCondition.js";
+import { normalizeWolfWinCondition } from "./engine/winConditionConfig.js";
 
 export const MIN_PLAYERS = 3;
 export const MAX_PLAYERS = 40;
@@ -33,6 +34,8 @@ export function validateSetup({
   collectPlayerNames = false,
   playerNames = [],
   mayorOption,
+  settings,
+  wolfWinCondition,
 }) {
   const errors = [];
   const count = Number(playerCount) || 0;
@@ -73,7 +76,14 @@ export function validateSetup({
   );
 
   const villagerCount = Math.max(0, count - werewolfCount);
-  const compositionCheck = checkInitialComposition({ werewolfCount, villagerCount });
+  const resolvedWinCondition = normalizeWolfWinCondition(
+    wolfWinCondition !== undefined ? wolfWinCondition : settings,
+  );
+  const compositionCheck = checkInitialComposition({
+    werewolfCount,
+    villagerCount,
+    wolfWinCondition: resolvedWinCondition,
+  });
   if (!compositionCheck.valid) {
     if (compositionCheck.code === "NO_WEREWOLF") {
       errors.push({ code: "NO_WEREWOLF" });
@@ -121,6 +131,8 @@ export function validateManualAssignments({
   playerNames = [],
   manualRoleIds = [],
   mayorOption,
+  settings,
+  wolfWinCondition,
 }) {
   const errors = [];
   const count = Number(playerCount) || 0;
@@ -178,9 +190,13 @@ export function validateManualAssignments({
       params: { unassigned: unassignedCount, assigned: assignedCount, players: count },
     });
   } else if (count >= MIN_PLAYERS) {
+    const resolvedWinCondition = normalizeWolfWinCondition(
+      wolfWinCondition !== undefined ? wolfWinCondition : settings,
+    );
     const compositionCheck = checkInitialComposition({
       werewolfCount,
       villagerCount,
+      wolfWinCondition: resolvedWinCondition,
     });
     if (!compositionCheck.valid) {
       if (compositionCheck.code === "NO_WEREWOLF") {

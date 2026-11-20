@@ -246,7 +246,11 @@ export default function GameSetupPlayersScreen({ navigation }) {
       }
 
       if (assignedCount === setup.playerCount) {
-        const comp = checkInitialComposition({ werewolfCount, villagerCount });
+        const comp = checkInitialComposition({
+          werewolfCount,
+          villagerCount,
+          wolfWinCondition: setup.settings?.wolfWinCondition ?? setup.settings?.werewolfWinCondition,
+        });
         if (!comp.valid) {
           if (comp.code === "NO_WEREWOLF") {
             errors.push({ code: "NO_WEREWOLF" });
@@ -279,6 +283,7 @@ export default function GameSetupPlayersScreen({ navigation }) {
     setup.playerCount,
     isManualMode,
     manualRoleIds,
+    setup.settings,
   ]);
 
   const handleNext = useCallback(() => {

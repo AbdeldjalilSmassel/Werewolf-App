@@ -97,8 +97,10 @@ export default function ManualRoleAssignmentScreen({ navigation }) {
         playerCount: setup.playerCount,
         playerNames: setup.playerNames,
         manualRoleIds,
+        mayorOption: setup.mayorOption,
+        settings: setup.settings,
       }),
-    [setup.playerCount, setup.playerNames, manualRoleIds],
+    [setup.playerCount, setup.playerNames, manualRoleIds, setup.mayorOption, setup.settings],
   );
 
   // Tally how many times each role is currently assigned

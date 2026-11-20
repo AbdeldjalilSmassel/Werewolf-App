@@ -3,6 +3,14 @@
 // Pure JavaScript logic (no React / React Native dependencies)
 // ---------------------------------------------------------------------------
 
+import {
+  DEFAULT_WOLF_WIN_CONDITION,
+  WOLF_WIN_CONDITIONS,
+  normalizeWolfWinCondition,
+} from "./engine/winConditionConfig.js";
+
+export { WOLF_WIN_CONDITIONS, DEFAULT_WOLF_WIN_CONDITION };
+
 export const MAYOR_OPTIONS = {
   ELECTED: "elected",
   ROLE: "role",
@@ -17,7 +25,7 @@ export const DEFAULT_GAME_SETTINGS = {
   foxResultAnnouncement: "announced", // "announced" | "only_fox"
   bearWarningAnnouncement: "announced", // "announced" | "only_bear"
   mysticWolfRevealAnnouncement: "announced", // "announced" | "only_mystic_wolf"
-  werewolfWinCondition: null, // "option_1" | "option_2" (Required: NO default)
+  wolfWinCondition: DEFAULT_WOLF_WIN_CONDITION, // "parity" | "total_elimination" | "initial_count"
   ravenNapTiming: null, // "before_votes" | "after_votes" (Required if Raven present: NO default)
   priestAlphaInteraction: "target_dies",
   infectedPriestImportantRoles: ["doctor", "witch", "seer"],
@@ -29,7 +37,10 @@ export const DEFAULT_GAME_SETTINGS = {
 };
 
 export function normalizeGameSettings(settings = {}) {
-  const merged = { ...DEFAULT_GAME_SETTINGS, ...(settings || {}) };
+  const raw = settings || {};
+  const merged = { ...DEFAULT_GAME_SETTINGS, ...raw };
+  merged.wolfWinCondition = normalizeWolfWinCondition(raw);
+  delete merged.werewolfWinCondition;
   // Ensure infectedPriestImportantRoles is always an array
   if (!Array.isArray(merged.infectedPriestImportantRoles)) {
     merged.infectedPriestImportantRoles = ["doctor", "witch", "seer"];
@@ -57,6 +68,7 @@ export function isSettingVisible(settingKey, roleQuantities = {}) {
 
   switch (settingKey) {
     case "wolvesCanTargetOwnTeam":
+    case "wolfWinCondition":
     case "werewolfWinCondition":
     case "deathRoleReveal":
     case "voteTiePolicy":
@@ -96,20 +108,13 @@ export function isSettingVisible(settingKey, roleQuantities = {}) {
 
 /**
  * Validates pre-game settings before starting the game.
- * Settings that have NO default (Win Condition, and Raven's Nap if Raven is active)
+ * Settings that have NO default (Raven's Nap if Raven is active)
  * must be explicitly selected by the player.
  */
 export function validateGameSettings(settings, roleQuantities = {}) {
   const normalized = normalizeGameSettings(settings);
   const errors = [];
   const hasRole = (roleId) => Math.max(0, Math.floor(Number(roleQuantities?.[roleId]) || 0)) > 0;
-
-  if (!normalized.werewolfWinCondition) {
-    errors.push({
-      code: "WIN_CONDITION_REQUIRED",
-      settingKey: "werewolfWinCondition",
-    });
-  }
 
   if (hasRole("raven") && !normalized.ravenNapTiming) {
     errors.push({
@@ -130,6 +135,12 @@ export function isSettingsDefault(settings = {}, setup = {}) {
     if (key === "infectedPriestImportantRoles") {
       const arr = Array.isArray(current[key]) ? current[key] : defaultVal;
       if (arr.length !== defaultVal.length || !arr.every((v, i) => v === defaultVal[i])) {
+        return false;
+      }
+      continue;
+    }
+    if (key === "wolfWinCondition") {
+      if (normalizeWolfWinCondition(current) !== defaultVal) {
         return false;
       }
       continue;
