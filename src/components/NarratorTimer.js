@@ -17,6 +17,7 @@ import WheelPicker from "./WheelPicker";
 const DEFAULT_MINUTES = 3;
 const DEFAULT_SECONDS = 0;
 const INITIAL_TOTAL_SECONDS = DEFAULT_MINUTES * 60 + DEFAULT_SECONDS; // 180
+const NOOP = () => {};
 
 function formatTime(totalSeconds) {
   const safeTotal = Math.max(0, totalSeconds || 0);
@@ -114,7 +115,7 @@ const TimerActions = React.memo(function TimerActions({
   );
 });
 
-export default function NarratorTimer({ variant = "pill" }) {
+function NarratorTimer({ variant = "pill" }) {
   const { colors } = useTheme();
   const { t, isRTL } = useI18n();
   const type = getTypography(isRTL);
@@ -126,6 +127,8 @@ export default function NarratorTimer({ variant = "pill" }) {
   const [running, setRunning] = useState(false);
 
   const endTimeRef = useRef(null);
+  const remainingRef = useRef(remaining);
+  remainingRef.current = remaining;
   const selectedMinutesRef = useRef(selectedMinutes);
   const selectedSecondsRef = useRef(selectedSeconds);
   selectedMinutesRef.current = selectedMinutes;
@@ -158,11 +161,14 @@ export default function NarratorTimer({ variant = "pill" }) {
   useEffect(() => {
     if (!running) return undefined;
 
-    endTimeRef.current = Date.now() + remaining * 1000;
+    endTimeRef.current = Date.now() + remainingRef.current * 1000;
     const interval = setInterval(() => {
       const msLeft = endTimeRef.current - Date.now();
       const secondsLeft = Math.max(0, Math.ceil(msLeft / 1000));
-      setRemaining(secondsLeft);
+      if (secondsLeft !== remainingRef.current) {
+        remainingRef.current = secondsLeft;
+        setRemaining(secondsLeft);
+      }
       if (secondsLeft <= 0) {
         setRunning(false);
       }
@@ -177,16 +183,17 @@ export default function NarratorTimer({ variant = "pill" }) {
       return;
     }
 
-    if (remaining === 0) {
+    if (remainingRef.current === 0) {
       const dur = selectedMinutesRef.current * 60 + selectedSecondsRef.current;
       if (dur > 0) {
+        remainingRef.current = dur;
         setRemaining(dur);
         setRunning(true);
       }
       return;
     }
     setRunning(true);
-  }, [running, remaining]);
+  }, [running]);
 
   const handleReset = useCallback(() => {
     setRunning(false);
@@ -370,7 +377,7 @@ export default function NarratorTimer({ variant = "pill" }) {
                 borderColor: colors.borderStrong,
               },
             ]}
-            onPress={() => {}}
+            onPress={NOOP}
           >
             <TimerHeader
               title={t("narratorTimer")}
@@ -472,6 +479,8 @@ export default function NarratorTimer({ variant = "pill" }) {
     </>
   );
 }
+
+export default React.memo(NarratorTimer);
 
 const styles = StyleSheet.create({
   trigger: {
