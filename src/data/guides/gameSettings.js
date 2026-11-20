@@ -233,24 +233,24 @@ export const GAME_SETTINGS_GUIDES = [
       ar: "شرط فوز المستذئبين",
     },
     whatItDoes: {
-      en: "Specifies the numerical threshold required for the Werewolves to achieve total victory.",
-      ar: "يحدد العتبة الرقمية المطلوبة ليحقق المستذئبون النصر الكامل.",
+      en: "Specifies how the Werewolf team achieves victory. Infected and transformed players count as Wolves; Neutral roles count as non-Wolves.",
+      ar: "يحدد الطريقة التي يحقق بها فريق المستذئبين الفوز. يُحسب المصابون بالعدوى والطفل البري المتحول كذئاب؛ ويُحسب المحايدون ضمن غير الذئاب.",
     },
     options: {
-      en: "Option 1 (Original Wolf Count) or Option 2 (Parity / Outnumber)",
-      ar: "الخيار 1 (عدد الذئاب الابتدائي) أو الخيار 2 (التكافؤ والعدد)",
+      en: "Option 1: Parity (Default), Option 2: Total Elimination, or Option 3: Initial Count",
+      ar: "الخيار 1: التكافؤ (الافتراضي)، الخيار 2: القضاء التام، أو الخيار 3: العدد الابتدائي",
     },
     defaultValue: {
-      en: "Must choose (no default)",
-      ar: "اختيار إلزامي (لا يوجد افتراضي)",
+      en: "Option 1 (Parity)",
+      ar: "الخيار 1 (التكافؤ)",
     },
     whyItExists: {
-      en: "Balances match difficulty: Option 1 sets a strict attrition target; Option 2 triggers victory when wolves control the voting majority.",
-      ar: "يوازن صعوبة المباراة: الخيار 1 يحدد هدف استنزاف دقيق؛ بينما يحسم الخيار 2 النصر بمجرد سيطرة الذئاب على أغلبية التصويت.",
+      en: "Lets your group pick the match length and tension: standard Parity ends when Wolves tie voting weight or reach 1v2; Total Elimination plays to the last survivor; Initial Count rewards attrition.",
+      ar: "يتيح للمجموعة اختيار وتيرة المباراة: التكافؤ القياسي ينهي اللعب عند تساوي الأصوات أو بقاء 1 ضد 2؛ القضاء التام يستمر حتى آخر ناجٍ؛ والعدد الابتدائي يكافئ الاستنزاف.",
     },
     details: {
-      en: "• Option 1: Werewolves win when living non-Werewolves (Neutrals included) fall to the number of Werewolves the game started with. If an Alpha Wolf is in the game, that number counts one extra Werewolf for the potential infection. A Wild Child does not count. Example: An Alpha Wolf and 1 regular Werewolf give a starting threshold of 3.\n• Option 2: Werewolves win when they equal or outnumber all living non-wolves. In addition, 1 living Werewolf against 2 other players is an immediate Werewolf victory.",
-      ar: "• الخيار 1: يفوز المستذئبون عندما ينخفض عدد غير الذئاب الأحياء (بما في ذلك المحايدون) إلى عدد الذئاب الذي بدأت به اللعبة. وإذا كان ذئب ألفا مشاركًا، يُحسب ذئب إضافي تحسبًا للعدوى المحتملة. ولا يُحسب الطفل البري مسبقًا. مثال: ذئب ألفا ومستذئب عادي يعطيان عتبة ابتدائية تساوي 3.\n• الخيار 2: يفوز المستذئبون عندما يتساوى عددهم مع باقي الأحياء أو يتفوقون عليهم. بالإضافة إلى ذلك، فإن بقاء مستذئب واحد ضد لاعبين اثنين يعد فوزًا فوريًا للذئاب.",
+      en: "• Option 1 — Parity (Default): Werewolves win when living Wolves equal or outnumber living non-Wolves, OR when exactly 1 Wolf and 2 Villagers remain. Example: 3 Wolves vs 3 Villagers, or 1 Wolf vs 2 Villagers → Wolves win.\n• Option 2 — Total Elimination: Werewolves win only when all non-Wolves are dead (0 living Villagers). Example: 5 Wolves vs 1 Villager still continues.\n• Option 3 — Initial Count: Werewolves win when living non-Wolves drop to the starting Wolf count or fewer, while at least 1 Wolf is alive. An Alpha Wolf counts as 1 normal Wolf (no extra +1 for infection), and infections or Wild Child transformation never increase the starting count. Example: Started with 3 Wolves → 1 Wolf vs 3 Villagers means Wolves win; if 0 Wolves survive, the Village wins.",
+      ar: "• الخيار 1 — التكافؤ (الافتراضي): يفوز المستذئبون عندما يساوي عددهم الأحياء غير الذئاب أو يفوقهم، أو عندما يتبقى ذئب واحد ضد قرويَّين. مثال: 3 ذئاب ضد 3 قرويين، أو ذئب واحد ضد قرويَّين ← فوز الذئاب.\n• الخيار 2 — القضاء التام: يفوز المستذئبون فقط عندما يموت جميع غير الذئاب (0 قرويين أحياء). مثال: 5 ذئاب ضد قروي واحد تستمر اللعبة.\n• الخيار 3 — العدد الابتدائي: يفوز المستذئبون عندما ينخفض غير الذئاب الأحياء إلى عدد الذئاب الابتدائي أو أقل، مع بقاء ذئب واحد حيًا على الأقل. يُحسب ذئب ألفا كذئب واحد فقط (دون +1 إضافي للعدوى)، ولا تزيد العدوى أو تحول الطفل البري من العدد الابتدائي. مثال: بدأت اللعبة بـ 3 ذئاب ← بقاء ذئب واحد ضد 3 قرويين يعني فوز الذئاب؛ وإذا لم يبقَ أي ذئب، تفوز القرية.",
     },
   },
   {

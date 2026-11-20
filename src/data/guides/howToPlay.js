@@ -48,8 +48,8 @@ export const HOW_TO_PLAY_SECTIONS = [
         ar: "• القرية: تفوز عند موت جميع المستذئبين، بما في ذلك أي لاعبين مصابين بالعدوى.",
       },
       {
-        en: "• Werewolf Team: Wins based on the configured win condition (see Settings). Infected players become full members of the Werewolf team.",
-        ar: "• فريق المستذئبين: يفوز وفقًا لشرط الفوز المحدد في الإعدادات. اللاعبون المصابون بالعدوى يصبحون أعضاء كاملين في فريق المستذئبين.",
+        en: "• Werewolf Team: Includes starting Werewolves plus any infected or transformed Wild Child players. Wins based on the selected Settings option — Option 1 Parity (Default: Wolves >= Villagers or 1 Wolf vs 2 Villagers, e.g., 3 vs 3), Option 2 Total Elimination (0 living Villagers remain), or Option 3 Initial Count (living Villagers <= starting Wolf count with >= 1 Wolf alive; e.g., started with 3 Wolves, 1 Wolf vs 3 Villagers wins). If all Wolves die, Village victory takes priority.",
+        ar: "• فريق المستذئبين: يشمل المستذئبين الأساسيين وأي مصاب بالعدوى أو طفل بري متحول. يفوز حسب الخيار المحدد في الإعدادات — الخيار 1 التكافؤ (الافتراضي: الذئاب ≥ القرويين أو 1 ضد 2، مثال 3 ضد 3)، الخيار 2 القضاء التام (لا يتبقى أي قروي حي)، أو الخيار 3 العدد الابتدائي (ينخفض القرويون الأحياء إلى عدد الذئاب الابتدائي أو أقل مع بقاء ذئب حي واحد على الأقل؛ مثال: عند البدء بـ 3 ذئاب يفوز ذئب واحد ضد 3 قرويين). وإذا مات جميع الذئاب، تفوز القرية أولًا.",
       },
       {
         en: "• Neutral: Roles with their own standalone objectives (none currently active in base decks).",
