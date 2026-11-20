@@ -19,6 +19,7 @@ import "./test-guides.mjs";
 import "./test-narrator-improvements.mjs";
 import "./test-narrator-render-stability.mjs";
 import "./test-phase8-status-and-night-memory.mjs";
+import "./test-wolf-win-conditions.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
