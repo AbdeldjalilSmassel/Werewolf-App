@@ -1,4 +1,4 @@
-import React, { memo, useCallback, useEffect, useRef, useState } from "react";
+import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   View,
   Text,
@@ -244,7 +244,7 @@ function RoleCard({
   const scrollRef = useRef(null);
   const [contentHeight, setContentHeight] = useState(0);
   const [visibleHeight, setVisibleHeight] = useState(0);
-  const [scrollY, setScrollY] = useState(0);
+  const scrollYRef = useRef(0);
   const [isAtBottom, setIsAtBottom] = useState(false);
 
   // Gesture discrimination refs
@@ -258,7 +258,7 @@ function RoleCard({
   // Reset scroll position to top when role or player changes
   useEffect(() => {
     scrollRef.current?.scrollTo({ y: 0, animated: false });
-    setScrollY(0);
+    scrollYRef.current = 0;
     setIsAtBottom(false);
   }, [resolvedRoleId, playerId, resetKey]);
 
@@ -266,7 +266,7 @@ function RoleCard({
   useEffect(() => {
     if (faceDown) {
       scrollRef.current?.scrollTo({ y: 0, animated: false });
-      setScrollY(0);
+      scrollYRef.current = 0;
       setIsAtBottom(false);
     }
   }, [faceDown]);
@@ -693,7 +693,7 @@ function RoleCard({
 
   const handleScroll = useCallback((e) => {
     const y = Math.round(e.nativeEvent?.contentOffset?.y ?? 0);
-    setScrollY((prev) => (Math.abs(prev - y) < 1 ? prev : y));
+    scrollYRef.current = y;
     if (isDraggingRef.current) {
       lastScrollActivityRef.current = Date.now();
     }
@@ -795,6 +795,20 @@ function RoleCard({
       handleToggleFlip();
     },
     [handleToggleFlip]
+  );
+
+  const formattedRoleMechanics = useMemo(
+    () =>
+      canFlip
+        ? renderFormattedRoleMechanics(
+            roleDescription,
+            isRTL,
+            isWerewolf,
+            numericWidth,
+            type,
+          )
+        : null,
+    [canFlip, roleDescription, isRTL, isWerewolf, numericWidth, type],
   );
 
   // Reverse Lore/Description side for flippable role cards
@@ -935,13 +949,7 @@ function RoleCard({
           onTouchEnd={handleTouchEnd}
         >
           <View style={styles.loreBodyPressable}>
-            {renderFormattedRoleMechanics(
-              roleDescription,
-              isRTL,
-              isWerewolf,
-              numericWidth,
-              type
-            )}
+            {formattedRoleMechanics}
           </View>
         </ScrollView>
 
