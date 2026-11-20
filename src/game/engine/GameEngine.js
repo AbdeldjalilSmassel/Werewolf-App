@@ -58,7 +58,7 @@ import {
   resolveDeathTriggerElimination,
 } from "./DeathSystem.js";
 import { resolveVoteResult } from "./VotingSystem.js";
-import { checkWinCondition } from "./WinCondition.js";
+import { checkWinCondition, computeInitialWolfCount } from "./WinCondition.js";
 import { tallyWolfVotes, resolveWolfKillTarget } from "./WolfVoteResolver.js";
 
 export { tallyWolfVotes, resolveWolfKillTarget };
@@ -91,6 +91,7 @@ export function createInitialGameState({ assignments = [], setup = {} }) {
     dayNumber: 0,
     nightResolved: false,
     nightCompleted: false,
+    initialWolfCount: computeInitialWolfCount(players),
     players,
     lovers: null,
     mayorPlayerId: null,

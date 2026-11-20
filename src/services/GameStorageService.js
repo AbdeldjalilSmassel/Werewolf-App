@@ -1,6 +1,7 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { normalizeGameSettings } from "../game/settings.js";
 import { migrateSnapshotStatuses } from "../game/engine/PlayerStatusSystem.js";
+import { computeInitialWolfCount } from "../game/engine/WinCondition.js";
 
 export const STORAGE_KEY = "@werewolf_app/recent_games_v1";
 export const MAX_RECENT_GAMES = 3;
@@ -58,17 +59,31 @@ export class GameStorageService {
       return parsed
         .filter((g) => g && typeof g === "object" && g.id)
         .map((g) => {
-          const normalized = g.setup
+          const normalizedSetup = g.setup
             ? {
-                ...g,
-                setup: {
-                  ...g.setup,
-                  mayorOption: g.setup.mayorOption || "elected",
-                  settings: normalizeGameSettings(g.setup.settings),
-                },
+                ...g.setup,
+                mayorOption: g.setup.mayorOption || "elected",
+                settings: normalizeGameSettings(g.setup.settings),
               }
-            : g;
-          return migrateSnapshotStatuses(normalized);
+            : g.setup;
+          const normalizedGameState = g.gameState
+            ? {
+                ...g.gameState,
+                settings: normalizeGameSettings(
+                  g.gameState.settings || normalizedSetup?.settings,
+                ),
+                initialWolfCount:
+                  typeof g.gameState.initialWolfCount === "number" &&
+                  Number.isFinite(g.gameState.initialWolfCount)
+                    ? g.gameState.initialWolfCount
+                    : computeInitialWolfCount(g.gameState.players),
+              }
+            : g.gameState;
+          return migrateSnapshotStatuses({
+            ...g,
+            setup: normalizedSetup,
+            gameState: normalizedGameState,
+          });
         })
         .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))
         .slice(0, MAX_RECENT_GAMES);
@@ -207,6 +222,14 @@ export class GameStorageService {
       gameState: snapshot.gameState
         ? {
             ...snapshot.gameState,
+            settings: normalizeGameSettings(
+              snapshot.gameState.settings || snapshot.setup?.settings,
+            ),
+            initialWolfCount:
+              typeof snapshot.gameState.initialWolfCount === "number" &&
+              Number.isFinite(snapshot.gameState.initialWolfCount)
+                ? snapshot.gameState.initialWolfCount
+                : computeInitialWolfCount(snapshot.gameState.players),
             players: (snapshot.gameState.players || []).map((p) => ({
               ...p,
               alive: p.alive !== false,

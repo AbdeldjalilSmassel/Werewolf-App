@@ -54,7 +54,7 @@ import {
 } from "../game/engine/PlayerStatusSystem.js";
 import { GAME_MODES, GAME_PHASES, TEAMS } from "../game/engine/constants.js";
 import { getPlayerTeam } from "../game/engine/roleRegistry.js";
-import { checkWinCondition } from "../game/engine/WinCondition.js";
+import { checkWinCondition, computeInitialWolfCount } from "../game/engine/WinCondition.js";
 import gameStorageService, { generateSessionId } from "../services/GameStorageService.js";
 import customPresetService from "../services/CustomPresetService.js";
 import { DEFAULT_GAME_SETTINGS, MAYOR_OPTIONS, normalizeGameSettings } from "../game/settings.js";
@@ -316,6 +316,20 @@ export function GameProvider({ children }) {
         : true,
     );
     if (savedSession.gameState) {
+      const restoredPlayers = (savedSession.gameState.players || []).map((p) => {
+        const infected = Boolean(p.infected || p.secondaryRoleId === "werewolf");
+        return {
+          ...p,
+          alive: p.alive !== false,
+          infected,
+          team: p.team || (infected ? TEAMS.WEREWOLF : getPlayerTeam(p)),
+          secondaryRoleId: p.secondaryRoleId || (infected ? "werewolf" : null),
+          roles: p.roles || (infected ? [p.roleId, "werewolf"] : [p.roleId]),
+          deathReason: p.deathReason || null,
+          deathPhase: p.deathPhase || null,
+          deathRound: p.deathRound || null,
+        };
+      });
       const normalizedGameState = syncGamePlayerStatuses({
         ...savedSession.gameState,
         mayorOption:
@@ -325,20 +339,12 @@ export function GameProvider({ children }) {
         settings: normalizeGameSettings(
           savedSession.gameState.settings || savedSession.setup?.settings,
         ),
-        players: (savedSession.gameState.players || []).map((p) => {
-          const infected = Boolean(p.infected || p.secondaryRoleId === "werewolf");
-          return {
-            ...p,
-            alive: p.alive !== false,
-            infected,
-            team: p.team || (infected ? TEAMS.WEREWOLF : getPlayerTeam(p)),
-            secondaryRoleId: p.secondaryRoleId || (infected ? "werewolf" : null),
-            roles: p.roles || (infected ? [p.roleId, "werewolf"] : [p.roleId]),
-            deathReason: p.deathReason || null,
-            deathPhase: p.deathPhase || null,
-            deathRound: p.deathRound || null,
-          };
-        }),
+        initialWolfCount:
+          typeof savedSession.gameState.initialWolfCount === "number" &&
+          Number.isFinite(savedSession.gameState.initialWolfCount)
+            ? savedSession.gameState.initialWolfCount
+            : computeInitialWolfCount(restoredPlayers),
+        players: restoredPlayers,
       });
       gameStateRef.current = normalizedGameState;
       setGameState(normalizedGameState);

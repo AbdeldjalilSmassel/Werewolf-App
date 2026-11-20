@@ -1,6 +1,25 @@
 import { WINNERS, TEAMS } from "./constants.js";
-import { getPlayerTeam } from "./roleRegistry.js";
+import { getActualRole, getPlayerTeam, getRoleDefinition } from "./roleRegistry.js";
 import { PLAYER_STATUS, hasStatus } from "./PlayerStatusSystem.js";
+
+/**
+ * Computes the starting count of Werewolf-team players in the dealt roster.
+ * Alpha Wolf counts as 1 wolf (no extra +1); Wild Child and uninfected/untransformed
+ * Village/Neutral roles count as 0. Works safely even on mid-game snapshots after
+ * infections or transformations because it checks each player's initial role.
+ */
+export function computeInitialWolfCount(players = []) {
+  if (!Array.isArray(players)) return 0;
+  return players.filter((p) => {
+    const initialRoleId = getActualRole(p);
+    if (initialRoleId) {
+      const def = getRoleDefinition(initialRoleId);
+      if (def?.team === TEAMS.WEREWOLF) return true;
+      if (def?.team && def.team !== TEAMS.WEREWOLF) return false;
+    }
+    return !p?.infected && !p?.transformed && p?.team === TEAMS.WEREWOLF;
+  }).length;
+}
 
 /**
  * Counts living werewolves and village-side members.
