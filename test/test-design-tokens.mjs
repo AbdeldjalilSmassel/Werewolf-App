@@ -329,3 +329,35 @@ test("GROUP 3 ROLE REVEAL & HANDOFF: Zero hard-coded colors, Night Indigo pages,
   assert.ok(narratorRoleSrc.includes("STORYBOOK_MODES.NIGHT"), "NarratorRoleRevealScreen uses Night Indigo storybook mode");
   assert.ok(narratorRoleSrc.includes("narratorHandoffConfirmed"), "NarratorRoleRevealScreen preserves narrator handoff privacy guard");
 });
+
+test("GROUP 4 NARRATOR HALL: Zero hard-coded colors, localized timer/hall labels, and storybook StatusChips", () => {
+  const hallFiles = [
+    "src/components/AbilityCounter.js",
+    "src/components/WheelPicker.js",
+    "src/components/NarratorTimer.js",
+    "src/components/NightMemoryCard.js",
+    "src/components/NightOrderTimeline.js",
+    "src/screens/CompletionScreen.js",
+  ];
+
+  for (const relPath of hallFiles) {
+    const src = fs.readFileSync(path.resolve(relPath), "utf8");
+    const hexes = src.match(/#[0-9a-fA-F]{3,8}\b/g) || [];
+    const rgbas = src.match(/rgba?\([^)]+\)/g) || [];
+    assert.deepStrictEqual(hexes, [], `${relPath} must not hard-code hex colors (found: ${hexes.join(", ")})`);
+    assert.deepStrictEqual(rgbas, [], `${relPath} must not hard-code rgba colors (found: ${rgbas.join(", ")})`);
+  }
+
+  const completionSrc = fs.readFileSync(path.resolve("src/screens/CompletionScreen.js"), "utf8");
+  const timerSrc = fs.readFileSync(path.resolve("src/components/NarratorTimer.js"), "utf8");
+
+  assert.equal(completionSrc.includes("VILLAGE ARCHIVES & GRIMOIRE"), false, "CompletionScreen localizes Narrator Hall kicker");
+  assert.ok(completionSrc.includes("<StatusChip"), "CompletionScreen replaces neon pills with storybook StatusChip");
+  assert.ok(completionSrc.includes("<Dialog"), "CompletionScreen uses storybook Dialog for confirmations");
+  assert.ok(completionSrc.includes("CollapsibleSectionHeader"), "CompletionScreen provides collapsible Alive/Fallen/Archives sections");
+
+  assert.equal(timerSrc.includes('"DELIBERATING"'), false, "NarratorTimer localizes DELIBERATING label");
+  assert.equal(timerSrc.includes('"TAP TO ADJUST"'), false, "NarratorTimer localizes TAP TO ADJUST label");
+  assert.ok(timerSrc.includes('t("timerDeliberating")'), "NarratorTimer uses timerDeliberating i18n key");
+  assert.ok(timerSrc.includes('t("timerStop")'), "NarratorTimer uses timerStop i18n key");
+});
