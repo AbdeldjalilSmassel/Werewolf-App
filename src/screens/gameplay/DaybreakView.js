@@ -9,6 +9,7 @@ import {
 } from "../../theme";
 import { useI18n } from "../../i18n";
 import { GAME_MODES, TEAMS } from "../../game/engine/constants";
+import { PLAYER_STATUS, hasStatus } from "../../game/engine/PlayerStatusSystem";
 import GameButton from "../../components/GameButton";
 import GothicCard from "../../components/GothicCard";
 import RoleCard from "../../components/RoleCard";
@@ -280,7 +281,7 @@ export default function DaybreakView({ gameState, onProceedToDiscussion }) {
       </GothicCard>
 
       {/* Seer investigation announcement card */}
-      {investigation?.resultTeam && (
+      {investigation?.resultTeam && gameState?.settings?.seerResultAnnouncement !== "only_seer" && (
         <GothicCard
           variant={investigation.resultTeam === TEAMS.WEREWOLF ? "crimson" : "gold"}
           elevated
@@ -329,8 +330,13 @@ export default function DaybreakView({ gameState, onProceedToDiscussion }) {
       )}
 
       {/* Silenced player announcement card */}
-      {gameState.silencedPlayerId && (() => {
-        const silencedPlayer = gameState.players.find((p) => p.id === gameState.silencedPlayerId);
+      {(() => {
+        const silencedPlayer = gameState.players.find(
+          (p) =>
+            hasStatus(p, PLAYER_STATUS.SILENCED, gameState) ||
+            p.id === gameState.silencedPlayerId,
+        );
+        if (!silencedPlayer && !gameState.silencedPlayerId) return null;
         return (
           <GothicCard
             variant="crimson"

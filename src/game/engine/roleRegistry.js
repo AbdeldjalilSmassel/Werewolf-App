@@ -1,4 +1,5 @@
 import { TEAMS, ACTION_TYPES, NIGHT_AVAILABILITY } from "./constants.js";
+import { PLAYER_STATUS, hasStatus } from "./PlayerStatusSystem.js";
 
 export const ROLE_DEFINITIONS = {
   // Phase 1 (Night 1 only)
@@ -144,6 +145,10 @@ export const ROLE_DEFINITIONS = {
     id: "villager",
     team: TEAMS.VILLAGE,
   },
+  mayor: {
+    id: "mayor",
+    team: TEAMS.VILLAGE,
+  },
   lycan: {
     id: "lycan",
     team: TEAMS.VILLAGE,
@@ -193,30 +198,32 @@ export function getPlayerTeam(player) {
 
 /**
  * Seer sees ONLY whether target belongs to Village or Werewolf team.
- * An Infected Wolf is ALWAYS seen as Village by the Seer.
- * Lycan is seen as Werewolf.
+ * Infected players, Werewolves, and Lycan appear as Werewolf.
  */
 export function getSeerVisibleTeam(player) {
   if (!player) return TEAMS.VILLAGE;
-  if (player.infected || player.roleId === "infectedWolf") {
-    return TEAMS.VILLAGE;
-  }
-  if (player.roleId === "lycan") {
+  if (
+    hasStatus(player, PLAYER_STATUS.INFECTED) ||
+    player.infected ||
+    player.roleId === "infectedWolf" ||
+    player.roleId === "lycan"
+  ) {
     return TEAMS.WEREWOLF;
   }
   return getActualTeam(player);
 }
 
 /**
- * Fox detection considers Infected Wolf as Village.
- * Lycan is detected as Werewolf.
+ * Fox detection considers Werewolves, infected players, and Lycan as Werewolf.
  */
 export function getFoxVisibleTeam(player) {
   if (!player) return TEAMS.VILLAGE;
-  if (player.infected || player.roleId === "infectedWolf") {
-    return TEAMS.VILLAGE;
-  }
-  if (player.roleId === "lycan") {
+  if (
+    hasStatus(player, PLAYER_STATUS.INFECTED) ||
+    player.infected ||
+    player.roleId === "infectedWolf" ||
+    player.roleId === "lycan"
+  ) {
     return TEAMS.WEREWOLF;
   }
   return getActualTeam(player);
@@ -237,4 +244,55 @@ export function getInvestigativeTeam(player) {
 
 export function isPlayerWolfTeam(player) {
   return getActualTeam(player) === TEAMS.WEREWOLF;
+}
+
+/**
+ * Resolves the current pending Werewolf night attack, distinguishing an initial
+ * attack from an actual pending death (accounting for Doctor / Three-Faced
+ * protection, Alpha Wolf infection, and Witch revival).
+ */
+export function getPendingWerewolfAttack(gameState) {
+  const pending = gameState?.pendingNightActions || {};
+  const wolfTargetId = pending.werewolfTarget || null;
+  if (!wolfTargetId) {
+    return {
+      wolfTargetId: null,
+      victim: null,
+      wasAttacked: false,
+      isProtected: false,
+      isInfected: false,
+      isRevived: false,
+      hasPendingDeath: false,
+    };
+  }
+
+  const victim = gameState.players?.find((p) => p.id === wolfTargetId) || null;
+  const isProtected = Boolean(
+    pending.doctorTarget === wolfTargetId ||
+    pending.doctorProtections?.some((p) => p.targetId === wolfTargetId) ||
+    pending.playerNightStatus?.[wolfTargetId]?.protected ||
+    hasStatus(victim, PLAYER_STATUS.PROTECTED, gameState),
+  );
+  const isInfected = Boolean(
+    pending.fatherWolfChoice === "infect" &&
+    pending.fatherWolfInfectionTarget === wolfTargetId,
+  );
+  const isRevived = Boolean(
+    pending.witchHeal ||
+    pending.witchRevivals?.some((r) => r.targetId === wolfTargetId) ||
+    pending.playerNightStatus?.[wolfTargetId]?.revived,
+  );
+  const hasPendingDeath = Boolean(
+    victim && victim.alive !== false && !isProtected && !isInfected && !isRevived,
+  );
+
+  return {
+    wolfTargetId,
+    victim,
+    wasAttacked: true,
+    isProtected,
+    isInfected,
+    isRevived,
+    hasPendingDeath,
+  };
 }

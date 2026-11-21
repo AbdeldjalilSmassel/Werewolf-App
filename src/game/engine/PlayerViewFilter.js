@@ -4,7 +4,13 @@ import {
   getPlayerTeam,
   getActualTeam,
   getActualRole,
+  getPendingWerewolfAttack,
 } from "./roleRegistry.js";
+import {
+  PLAYER_STATUS,
+  getPublicStatusesForPlayer,
+  hasStatus,
+} from "./PlayerStatusSystem.js";
 
 /**
  * Returns a strictly scoped, private view of the game state for a single player.
@@ -17,10 +23,23 @@ export function getScopedPlayerView(gameState, playerId) {
   const roleDef = getRoleDefinition(player.roleId);
   const actualTeam = getActualTeam(player);
 
-  // Living players list contains ONLY public info: id and name
+  // Living players list contains ONLY public info: id, name, and filtered public statuses
   const livingTargets = gameState.players
     .filter((p) => p.alive)
-    .map((p) => ({ id: p.id, name: p.name }));
+    .map((p) => ({
+      id: p.id,
+      name: p.name,
+      statuses: getPublicStatusesForPlayer(p, gameState, player.id),
+    }));
+
+  const mayorOption = gameState.mayorOption || "elected";
+  const isMayorRevealed =
+    mayorOption === "role"
+      ? hasStatus(player, PLAYER_STATUS.REVEALED_MAYOR, gameState) ||
+        gameState.revealedMayorId === player.id ||
+        (Boolean(gameState.roleState?.mayor?.revealed) && gameState.mayorPlayerId === player.id)
+      : hasStatus(player, PLAYER_STATUS.ELECTED_MAYOR, gameState) ||
+        gameState.mayorPlayerId === player.id;
 
   const scoped = {
     id: player.id,
@@ -31,7 +50,11 @@ export function getScopedPlayerView(gameState, playerId) {
     livingTargets,
     nightNumber: gameState.nightNumber,
     dayNumber: gameState.dayNumber,
-    isSilenced: gameState.silencedPlayerId === player.id,
+    isSilenced:
+      hasStatus(player, PLAYER_STATUS.SILENCED, gameState) ||
+      gameState.silencedPlayerId === player.id,
+    isMayorRevealed,
+    statuses: getPublicStatusesForPlayer(player, gameState, player.id),
   };
 
   // 1. Werewolf team information
@@ -118,26 +141,10 @@ export function getScopedPlayerView(gameState, playerId) {
 
     // The Witch is told WHETHER the wolves successfully killed someone.
     // The Witch is NOT told the identity of the victim!
-    const wolfTarget = gameState.pendingNightActions?.werewolfTarget;
-    const isProtected = Boolean(
-      wolfTarget && (
-        gameState.pendingNightActions?.doctorTarget === wolfTarget ||
-        gameState.pendingNightActions?.doctorProtections?.some((p) => p.targetId === wolfTarget) ||
-        gameState.pendingNightActions?.playerNightStatus?.[wolfTarget]?.protected
-      ),
-    );
-    const isRevived = Boolean(
-      wolfTarget && (
-        gameState.pendingNightActions?.witchHeal ||
-        gameState.pendingNightActions?.witchRevivals?.some((r) => r.targetId === wolfTarget) ||
-        gameState.pendingNightActions?.playerNightStatus?.[wolfTarget]?.revived
-      ),
-    );
-
-    const hasSuccessfulWolfKill = Boolean(wolfTarget && !isProtected && !isRevived);
-    scoped.hasSuccessfulWolfKill = hasSuccessfulWolfKill;
+    const { wolfTargetId, hasPendingDeath } = getPendingWerewolfAttack(gameState);
+    scoped.hasSuccessfulWolfKill = hasPendingDeath;
     // Do NOT expose victim name to the Witch!
-    scoped.werewolfVictim = hasSuccessfulWolfKill ? { id: wolfTarget } : null;
+    scoped.werewolfVictim = hasPendingDeath ? { id: wolfTargetId } : null;
   }
 
   // 5. Cupid private information (Night 1 only)
@@ -213,23 +220,9 @@ export function getScopedPlayerView(gameState, playerId) {
     } else if (activePersona === "witch") {
       scoped.healingPotions = tfState.healingPotions ?? 1;
       scoped.poisonPotions = tfState.poisonPotions ?? 1;
-      const wolfTarget = gameState.pendingNightActions?.werewolfTarget;
-      const isProtected = Boolean(
-        wolfTarget && (
-          gameState.pendingNightActions?.doctorTarget === wolfTarget ||
-          gameState.pendingNightActions?.doctorProtections?.some((p) => p.targetId === wolfTarget) ||
-          gameState.pendingNightActions?.playerNightStatus?.[wolfTarget]?.protected
-        ),
-      );
-      const isRevived = Boolean(
-        wolfTarget && (
-          gameState.pendingNightActions?.witchHeal ||
-          gameState.pendingNightActions?.witchRevivals?.some((r) => r.targetId === wolfTarget) ||
-          gameState.pendingNightActions?.playerNightStatus?.[wolfTarget]?.revived
-        ),
-      );
-      scoped.hasSuccessfulWolfKill = Boolean(wolfTarget && !isProtected && !isRevived);
-      scoped.werewolfVictim = scoped.hasSuccessfulWolfKill ? { id: wolfTarget } : null;
+      const { wolfTargetId, hasPendingDeath } = getPendingWerewolfAttack(gameState);
+      scoped.hasSuccessfulWolfKill = hasPendingDeath;
+      scoped.werewolfVictim = hasPendingDeath ? { id: wolfTargetId } : null;
     }
   }
 

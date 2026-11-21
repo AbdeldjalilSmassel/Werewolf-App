@@ -23,7 +23,7 @@ export function buildRolePool(roleQuantities, playerCount) {
   const pool = [];
 
   CONFIGURABLE_ROLES.forEach((role) => {
-    const quantity = Math.max(0, Math.floor(roleQuantities[role.id] || 0));
+    const quantity = Math.max(0, Math.floor((roleQuantities && roleQuantities[role.id]) || 0));
     for (let i = 0; i < quantity; i += 1) {
       pool.push(role.id);
     }
@@ -52,7 +52,7 @@ export function generateDistribution(roleQuantities, playerCount) {
 // (i.e. excluding the auto-filled Villagers).
 export function countAssignedRoles(roleQuantities) {
   return CONFIGURABLE_ROLES.reduce((sum, role) => {
-    const quantity = Math.max(0, Math.floor(roleQuantities[role.id] || 0));
+    const quantity = Math.max(0, Math.floor((roleQuantities && roleQuantities[role.id]) || 0));
     return sum + quantity;
   }, 0);
 }

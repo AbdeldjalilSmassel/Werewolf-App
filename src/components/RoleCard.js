@@ -1,4 +1,4 @@
-import React, { memo, useCallback, useEffect, useRef, useState } from "react";
+import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   View,
   Text,
@@ -197,7 +197,6 @@ function RoleCard({
   flipped: controlledFlipped,
   defaultFlipped = false,
   onFlipChange,
-  showFlipBadge = true,
   showShortDescription = false,
   onScrollBeginDrag: externalOnScrollBeginDrag,
   onScrollEndDrag: externalOnScrollEndDrag,
@@ -245,7 +244,7 @@ function RoleCard({
   const scrollRef = useRef(null);
   const [contentHeight, setContentHeight] = useState(0);
   const [visibleHeight, setVisibleHeight] = useState(0);
-  const [scrollY, setScrollY] = useState(0);
+  const scrollYRef = useRef(0);
   const [isAtBottom, setIsAtBottom] = useState(false);
 
   // Gesture discrimination refs
@@ -259,7 +258,7 @@ function RoleCard({
   // Reset scroll position to top when role or player changes
   useEffect(() => {
     scrollRef.current?.scrollTo({ y: 0, animated: false });
-    setScrollY(0);
+    scrollYRef.current = 0;
     setIsAtBottom(false);
   }, [resolvedRoleId, playerId, resetKey]);
 
@@ -267,7 +266,7 @@ function RoleCard({
   useEffect(() => {
     if (faceDown) {
       scrollRef.current?.scrollTo({ y: 0, animated: false });
-      setScrollY(0);
+      scrollYRef.current = 0;
       setIsAtBottom(false);
     }
   }, [faceDown]);
@@ -483,36 +482,8 @@ function RoleCard({
     ? "rgba(212, 175, 55, 0.65)"
     : "rgba(150, 115, 65, 0.42)";
 
-  // Built-in subtle flip affordance badge when flippable and no custom statusBadge is provided
   const resolvedStatusBadge =
-    statusBadge !== undefined && statusBadge !== null ? (
-      statusBadge
-    ) : canFlip && showFlipBadge && !isSmallCard ? (
-      <View
-        pointerEvents="none"
-        style={[
-          styles.flipHintPill,
-          {
-            borderColor: isWerewolf
-              ? selected
-                ? "#E04F4B"
-                : "#9E2A2B"
-              : selected
-              ? "#D4AF37"
-              : "#967341",
-          },
-        ]}
-      >
-        <Text
-          style={[
-            styles.flipHintPillText,
-            { color: isWerewolf ? "#F08C89" : "#FDE68A" },
-          ]}
-        >
-          i
-        </Text>
-      </View>
-    ) : null;
+    statusBadge !== undefined && statusBadge !== null ? statusBadge : null;
 
   const frontFaceContent = (
     <View
@@ -721,23 +692,25 @@ function RoleCard({
   const canScroll = Boolean(visibleHeight > 0 && contentHeight > visibleHeight + 4);
 
   const handleScroll = useCallback((e) => {
-    const y = e.nativeEvent?.contentOffset?.y ?? 0;
-    setScrollY(y);
+    const y = Math.round(e.nativeEvent?.contentOffset?.y ?? 0);
+    scrollYRef.current = y;
     if (isDraggingRef.current) {
       lastScrollActivityRef.current = Date.now();
     }
     const layoutH = e.nativeEvent?.layoutMeasurement?.height ?? visibleHeight;
     const contentH = e.nativeEvent?.contentSize?.height ?? contentHeight;
     const atBottom = y >= contentH - layoutH - 8;
-    setIsAtBottom(atBottom);
+    setIsAtBottom((prev) => (prev === atBottom ? prev : atBottom));
   }, [visibleHeight, contentHeight]);
 
   const handleContentSizeChange = useCallback((_w, h) => {
-    setContentHeight(h);
+    const next = Math.round(Number(h) || 0);
+    setContentHeight((prev) => (Math.abs(prev - next) < 1 ? prev : next));
   }, []);
 
   const handleScrollViewLayout = useCallback((e) => {
-    setVisibleHeight(e.nativeEvent.layout.height);
+    const next = Math.round(Number(e?.nativeEvent?.layout?.height) || 0);
+    setVisibleHeight((prev) => (Math.abs(prev - next) < 1 ? prev : next));
   }, []);
 
   const handleScrollBeginDrag = useCallback(
@@ -822,6 +795,20 @@ function RoleCard({
       handleToggleFlip();
     },
     [handleToggleFlip]
+  );
+
+  const formattedRoleMechanics = useMemo(
+    () =>
+      canFlip
+        ? renderFormattedRoleMechanics(
+            roleDescription,
+            isRTL,
+            isWerewolf,
+            numericWidth,
+            type,
+          )
+        : null,
+    [canFlip, roleDescription, isRTL, isWerewolf, numericWidth, type],
   );
 
   // Reverse Lore/Description side for flippable role cards
@@ -962,13 +949,7 @@ function RoleCard({
           onTouchEnd={handleTouchEnd}
         >
           <View style={styles.loreBodyPressable}>
-            {renderFormattedRoleMechanics(
-              roleDescription,
-              isRTL,
-              isWerewolf,
-              numericWidth,
-              type
-            )}
+            {formattedRoleMechanics}
           </View>
         </ScrollView>
 
@@ -1413,20 +1394,6 @@ const styles = StyleSheet.create({
     top: 7,
     left: 7,
     zIndex: 10,
-  },
-  flipHintPill: {
-    width: 22,
-    height: 22,
-    borderRadius: 6,
-    borderWidth: 1.2,
-    backgroundColor: "rgba(11, 15, 28, 0.88)",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  flipHintPillText: {
-    fontSize: 11.5,
-    fontWeight: "900",
-    fontStyle: "italic",
   },
   // Reverse Description Back styles
   loreBackOuter: {

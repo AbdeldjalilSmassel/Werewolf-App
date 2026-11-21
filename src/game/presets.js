@@ -104,11 +104,42 @@ export function applyPresetToSetup(setup, presetId, customPresets = []) {
   const preset = getPresetById(presetId, customPresets);
   if (!preset) return setup;
 
+  const nextQuantities = { ...preset.roleQuantities };
+  if (setup?.mayorOption === "role") {
+    const mayorCount = Math.max(0, Math.floor(Number(nextQuantities.mayor) || 0));
+    if (mayorCount >= 1) {
+      nextQuantities.mayor = 1;
+    } else {
+      const explicitVillagers = Math.max(0, Math.floor(Number(nextQuantities.villager) || 0));
+      const assignedNonVillagerWithoutMayor = Object.entries(nextQuantities).reduce(
+        (sum, [roleId, q]) =>
+          roleId === "mayor" || roleId === "villager"
+            ? sum
+            : sum + Math.max(0, Math.floor(Number(q) || 0)),
+        0,
+      );
+      const availableVillagers = Math.max(0, preset.playerCount - assignedNonVillagerWithoutMayor);
+      if (availableVillagers >= 1) {
+        if (explicitVillagers > 0) {
+          const nextVillagers = explicitVillagers - 1;
+          if (nextVillagers > 0) {
+            nextQuantities.villager = nextVillagers;
+          } else {
+            delete nextQuantities.villager;
+          }
+        }
+        nextQuantities.mayor = 1;
+      }
+    }
+  } else {
+    delete nextQuantities.mayor;
+  }
+
   return {
     ...setup,
     selectedPresetId: preset.id,
     playerCount: preset.playerCount,
-    roleQuantities: { ...preset.roleQuantities },
+    roleQuantities: nextQuantities,
     witchHealingPotions: preset.witchHealingPotions ?? 1,
     witchPoisonPotions: preset.witchPoisonPotions ?? 1,
     playerNames: (setup.playerNames || []).slice(0, preset.playerCount),

@@ -1,5 +1,12 @@
 import { TEAMS } from "./constants.js";
 import { checkWinCondition } from "./WinCondition.js";
+import {
+  PLAYER_STATUS,
+  addStatus,
+  getPlayerStatusRecord,
+  hasStatus,
+  removeStatusesOnDeath,
+} from "./PlayerStatusSystem.js";
 
 /**
  * Resolves a list of pending kills through lover links, wild child transformations, and death triggers.
@@ -9,6 +16,7 @@ function processDeathCascade(initialKills, gameState) {
   const visited = new Set();
   const queue = [...initialKills];
   const pendingDeathTriggers = [...(gameState.pendingDeathTriggers || [])];
+  const transformedTriggers = [];
 
   const playersMap = new Map(gameState.players.map((p) => [p.id, { ...p }]));
   const nextRoleState = {
@@ -36,18 +44,24 @@ function processDeathCascade(initialKills, gameState) {
       reason,
     });
 
-    // 1. Lover chain reaction
-    if (gameState.lovers && gameState.lovers.length === 2) {
+    // 1. Lover chain reaction (check both structured LOVER metadata and legacy lovers array)
+    let partnerId = null;
+    const loverRecord = getPlayerStatusRecord(player, PLAYER_STATUS.LOVER, gameState);
+    if (loverRecord?.metadata?.partnerId) {
+      partnerId = loverRecord.metadata.partnerId;
+    } else if (gameState.lovers && gameState.lovers.length === 2) {
       const [loverA, loverB] = gameState.lovers;
       if (playerId === loverA || playerId === loverB) {
-        const partnerId = playerId === loverA ? loverB : loverA;
-        const partner = playersMap.get(partnerId);
-        if (partner && partner.alive && !visited.has(partnerId)) {
-          queue.push({
-            playerId: partnerId,
-            reason: "heartbreak",
-          });
-        }
+        partnerId = playerId === loverA ? loverB : loverA;
+      }
+    }
+    if (partnerId) {
+      const partner = playersMap.get(partnerId);
+      if (partner && partner.alive && !visited.has(partnerId)) {
+        queue.push({
+          playerId: partnerId,
+          reason: "heartbreak",
+        });
       }
     }
 
@@ -64,20 +78,44 @@ function processDeathCascade(initialKills, gameState) {
     }
 
     // 3. Wild Child transformation trigger
-    if (nextRoleState.wildChild?.fatherId === playerId) {
+    const isRoleModel =
+      nextRoleState.wildChild?.fatherId === playerId ||
+      hasStatus(player, PLAYER_STATUS.ROLE_MODEL, gameState);
+    if (isRoleModel) {
       for (const p of playersMap.values()) {
         if (p.roleId === "wildChild" && p.alive && !p.transformed) {
           p.team = TEAMS.WEREWOLF;
           p.transformed = true;
           nextRoleState.wildChild.transformed = true;
+          transformedTriggers.push({ wildChildId: p.id, roleModelId: playerId });
         }
       }
     }
   }
 
-  const updatedPlayers = gameState.players.map((p) =>
+  let updatedPlayers = gameState.players.map((p) =>
     playersMap.has(p.id) ? playersMap.get(p.id) : p,
   );
+
+  let statusState = {
+    ...gameState,
+    players: updatedPlayers,
+    roleState: nextRoleState,
+  };
+
+  for (const trig of transformedTriggers) {
+    statusState = addStatus(statusState, trig.wildChildId, {
+      type: PLAYER_STATUS.TRANSFORMED,
+      sourceRole: "wildChild",
+      sourcePlayerId: trig.roleModelId,
+    });
+  }
+
+  for (const death of confirmedDeaths) {
+    statusState = removeStatusesOnDeath(statusState, death.playerId);
+  }
+
+  updatedPlayers = statusState.players;
 
   return {
     updatedPlayers,
@@ -104,10 +142,12 @@ export function resolveNightDeaths(gameState) {
 
   // Werewolf attack resolution (skip if wolves chose infection)
   if (wolfTarget && pendingNightActions?.fatherWolfChoice !== "infect" && !pendingNightActions?.fatherWolfInfectionTarget) {
+    const wolfVictim = gameState.players?.find((p) => p.id === wolfTarget) || null;
     const isProtected =
       (doctorTarget && doctorTarget === wolfTarget) ||
       doctorProtections.some((p) => p.targetId === wolfTarget) ||
-      playerNightStatus[wolfTarget]?.protected;
+      playerNightStatus[wolfTarget]?.protected ||
+      hasStatus(wolfVictim, PLAYER_STATUS.PROTECTED, gameState);
 
     const isRevived =
       witchHealed ||

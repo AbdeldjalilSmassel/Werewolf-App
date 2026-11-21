@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { View, Text, StyleSheet, BackHandler } from "react-native";
 import {
   useTheme,
@@ -36,6 +36,7 @@ export default function GameplayScreen({ navigation }) {
   const type = getTypography(isRTL);
 
   const {
+    setup,
     gameState,
     initGameplay,
     engineStartNight,
@@ -55,14 +56,49 @@ export default function GameplayScreen({ navigation }) {
     engineSubmitMayorVote,
     engineSubmitPassPlayMayorVote,
     engineResolveMayorElection,
+    engineRevealMayor,
     engineProceedFromMayorElection,
     draftSelections,
     updateDraftSelection,
     clearDraftSelection,
+    playAgainRandomize,
+    playAgainManual,
     resetSetup,
   } = useGame();
 
   const [leaveModalVisible, setLeaveModalVisible] = useState(false);
+
+  const phase = gameState?.phase;
+  const isPassPlay = gameState?.gameMode === GAME_MODES.PASS_AND_PLAY;
+  const currentActionDef =
+    gameState?.currentNightActions?.[gameState?.currentNightActionIndex];
+  const actionKey = currentActionDef
+    ? `${gameState.nightNumber}_${gameState.currentNightActionIndex}_${currentActionDef.roleId}_${currentActionDef.actionType}`
+    : "";
+
+  const handleNightDraftChange = useCallback(
+    (draft) => {
+      if (actionKey) {
+        updateDraftSelection(actionKey, draft);
+      }
+    },
+    [actionKey, updateDraftSelection],
+  );
+
+  const handleSubmitNightAction = useCallback(
+    (payload) => {
+      const res = engineSubmitNightAction(payload);
+      if (!res || res.success !== false) {
+        clearDraftSelection(actionKey);
+      }
+      return res;
+    },
+    [actionKey, clearDraftSelection, engineSubmitNightAction],
+  );
+
+  const handleReturnToHall = useCallback(() => {
+    navigation.navigate("Completion");
+  }, [navigation]);
 
   // Initialize gameplay on first mount if not already present
   useEffect(() => {
@@ -72,9 +108,14 @@ export default function GameplayScreen({ navigation }) {
     }
   }, [gameState, initGameplay, engineStartNight]);
 
-  // Auto-return to Narrator Hall when night is resolved in Narrator Mode
+  // Auto-return to Narrator Hall once night finishes resolving into Daybreak
   useEffect(() => {
-    if (!isPassPlay && gameState?.nightResolved && phase !== GAME_PHASES.GAME_OVER) {
+    if (
+      !isPassPlay &&
+      gameState?.nightResolved &&
+      phase === GAME_PHASES.DAYBREAK &&
+      (typeof navigation.isFocused !== "function" || navigation.isFocused())
+    ) {
       navigation.navigate("Completion");
     }
   }, [isPassPlay, gameState?.nightResolved, phase, navigation]);
@@ -99,14 +140,8 @@ export default function GameplayScreen({ navigation }) {
     );
   }
 
-  const { phase, nightNumber, dayNumber, players } = gameState;
+  const { nightNumber, dayNumber, players } = gameState;
   const livingCount = players.filter((p) => p.alive).length;
-  const isPassPlay = gameState.gameMode === GAME_MODES.PASS_AND_PLAY;
-  const currentActionDef =
-    gameState.currentNightActions?.[gameState.currentNightActionIndex];
-  const actionKey = currentActionDef
-    ? `${gameState.nightNumber}_${gameState.currentNightActionIndex}_${currentActionDef.roleId}_${currentActionDef.actionType}`
-    : "";
 
   const handleConfirmLeave = () => {
     setLeaveModalVisible(false);
@@ -114,9 +149,14 @@ export default function GameplayScreen({ navigation }) {
     navigation.reset({ index: 0, routes: [{ name: "Main" }] });
   };
 
-  const handlePlayAgain = () => {
-    initGameplay();
-    engineStartNight();
+  const handlePlayAgainRandomize = () => {
+    playAgainRandomize();
+    navigation.reset({ index: 1, routes: [{ name: "Main" }, { name: "RoleReveal" }] });
+  };
+
+  const handlePlayAgainManual = () => {
+    playAgainManual();
+    navigation.reset({ index: 1, routes: [{ name: "Main" }, { name: "ManualRoleAssignment" }] });
   };
 
   const handleViewRoster = () => {
@@ -247,13 +287,11 @@ export default function GameplayScreen({ navigation }) {
               actionKey={actionKey}
               gameState={gameState}
               currentActionDef={currentActionDef}
+              witchVictimInfo={gameState?.settings?.witchVictimInfo || setup?.settings?.witchVictimInfo || "full"}
               initialDraft={draftSelections?.[actionKey]}
-              onDraftChange={(draft) => updateDraftSelection(actionKey, draft)}
-              onSubmitAction={(payload) => {
-                clearDraftSelection(actionKey);
-                return engineSubmitNightAction(payload);
-              }}
-              onReturnToHall={() => navigation.navigate("Completion")}
+              onDraftChange={handleNightDraftChange}
+              onSubmitAction={handleSubmitNightAction}
+              onReturnToHall={handleReturnToHall}
             />
           ) : null
         )}
@@ -263,6 +301,7 @@ export default function GameplayScreen({ navigation }) {
             gameState={gameState}
             onProceedToDiscussion={() => {
               if (
+                (gameState.mayorOption || "elected") !== "role" &&
                 (gameState.nightNumber === 1 || gameState.dayNumber === 1) &&
                 !gameState.mayorPlayerId
               ) {
@@ -296,6 +335,7 @@ export default function GameplayScreen({ navigation }) {
           <DiscussionView
             gameState={gameState}
             onProceedToVoting={engineProceedToVoting}
+            onRevealMayor={engineRevealMayor}
           />
         )}
 
@@ -311,6 +351,7 @@ export default function GameplayScreen({ navigation }) {
               gameState={gameState}
               onSubmitVote={engineSubmitVote}
               onResolveVoting={engineResolveVoting}
+              onRevealMayor={engineRevealMayor}
             />
           )
         )}
@@ -331,6 +372,7 @@ export default function GameplayScreen({ navigation }) {
             />
           ) : (
             <DeathTriggerView
+              key={gameState.activeDeathTrigger?.hunterId || "trigger"}
               gameState={gameState}
               activeTrigger={gameState.activeDeathTrigger}
               onSubmitDeathTrigger={engineSubmitDeathTrigger}
@@ -341,7 +383,9 @@ export default function GameplayScreen({ navigation }) {
         {phase === GAME_PHASES.GAME_OVER && (
           <GameOverView
             gameState={gameState}
-            onPlayAgain={handlePlayAgain}
+            onPlayAgain={handlePlayAgainRandomize}
+            onPlayAgainRandomize={handlePlayAgainRandomize}
+            onPlayAgainManual={handlePlayAgainManual}
             onViewRoster={handleViewRoster}
             onReturnHome={handleConfirmLeave}
           />

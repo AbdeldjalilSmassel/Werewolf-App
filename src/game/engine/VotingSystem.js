@@ -1,13 +1,25 @@
 import { TIE_BREAKERS } from "./constants.js";
+import { PLAYER_STATUS, hasStatus } from "./PlayerStatusSystem.js";
 
 export function getPlayerVoteWeight(playerId, gameState) {
   const player = gameState.players.find((p) => p.id === playerId);
   if (!player || !player.alive) return 0;
 
   let weight = 1;
+  const mayorOption = gameState.mayorOption || "elected";
 
-  // Mayor bonus (configurable, default +1 vote)
-  if (gameState.mayorPlayerId && gameState.mayorPlayerId === playerId) {
+  if (mayorOption === "role") {
+    const isRevealedMayor =
+      hasStatus(player, PLAYER_STATUS.REVEALED_MAYOR, gameState) ||
+      gameState.revealedMayorId === playerId ||
+      (Boolean(gameState.roleState?.mayor?.revealed) && gameState.mayorPlayerId === playerId);
+    if (isRevealedMayor) {
+      weight += 2;
+    }
+  } else if (
+    hasStatus(player, PLAYER_STATUS.ELECTED_MAYOR, gameState) ||
+    (gameState.mayorPlayerId && gameState.mayorPlayerId === playerId)
+  ) {
     weight += 1;
   }
 
@@ -33,9 +45,18 @@ export function tallyVotes(gameState, votes = {}) {
     voterList.push({ voterId, targetId, weight });
   }
 
-  // Also include raven bonus if present in gameState
+  // Also include Raven Marked bonus if present via gameState or unified status
+  const markedTargets = new Set();
   if (gameState.ravenTargetId && livingPlayersMap.has(gameState.ravenTargetId)) {
-    tally[gameState.ravenTargetId] = (tally[gameState.ravenTargetId] || 0) + 2;
+    markedTargets.add(gameState.ravenTargetId);
+  }
+  for (const [id, p] of livingPlayersMap.entries()) {
+    if (hasStatus(p, PLAYER_STATUS.MARKED, gameState)) {
+      markedTargets.add(id);
+    }
+  }
+  for (const markedId of markedTargets) {
+    tally[markedId] = (tally[markedId] || 0) + 2;
   }
 
   let maxVotes = 0;

@@ -16,12 +16,12 @@ const dictionaries = { en, fr, ar };
 
 const I18nContext = createContext(null);
 
+const PARAM_TOKEN_REGEX = /\{(\w+)\}/g;
+
 function interpolate(template, params) {
-  if (!params) return template;
-  return Object.keys(params).reduce(
-    (text, key) =>
-      text.replace(new RegExp(`{${key}}`, "g"), String(params[key])),
-    template,
+  if (!params || typeof template !== "string") return template;
+  return template.replace(PARAM_TOKEN_REGEX, (match, key) =>
+    Object.prototype.hasOwnProperty.call(params, key) ? String(params[key]) : match,
   );
 }
 

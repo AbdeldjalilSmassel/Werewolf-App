@@ -99,13 +99,15 @@ function ConfirmDialog({
               { flexDirection: isRTL ? "row-reverse" : "row" },
             ]}
           >
-            <GameButton
-              label={cancelLabel}
-              onPress={onCancel}
-              variant="iron"
-              size="regular"
-              style={styles.actionBtn}
-            />
+            {cancelLabel ? (
+              <GameButton
+                label={cancelLabel}
+                onPress={onCancel}
+                variant="iron"
+                size="regular"
+                style={styles.actionBtn}
+              />
+            ) : null}
             <GameButton
               label={confirmLabel}
               onPress={onConfirm}

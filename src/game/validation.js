@@ -1,6 +1,7 @@
 import { countAssignedRoles } from "./distribution.js";
-import { CATEGORIES, CONFIGURABLE_ROLES, FALLBACK_ROLE, getRoleById } from "../data/roles.js";
+import { CATEGORIES, CONFIGURABLE_ROLES, FALLBACK_ROLE, getMaxQuantityForRole, getRoleById } from "../data/roles.js";
 import { checkInitialComposition } from "./engine/WinCondition.js";
+import { normalizeWolfWinCondition } from "./engine/winConditionConfig.js";
 
 export const MIN_PLAYERS = 3;
 export const MAX_PLAYERS = 40;
@@ -32,6 +33,9 @@ export function validateSetup({
   roleQuantities,
   collectPlayerNames = false,
   playerNames = [],
+  mayorOption,
+  settings,
+  wolfWinCondition,
 }) {
   const errors = [];
   const count = Number(playerCount) || 0;
@@ -51,6 +55,17 @@ export function validateSetup({
     });
   }
 
+  const mayorCount = Math.max(0, Math.floor((roleQuantities && roleQuantities.mayor) || 0));
+  if (mayorOption === "elected" && mayorCount > 0) {
+    errors.push({ code: "MAYOR_ROLE_DISALLOWED" });
+  }
+  if (mayorOption === "role" && mayorCount === 0) {
+    errors.push({ code: "MAYOR_ROLE_REQUIRED" });
+  }
+  if (mayorCount > 1) {
+    errors.push({ code: "MAYOR_MAX_EXCEEDED" });
+  }
+
   const werewolfCount = CONFIGURABLE_ROLES.filter(
     (role) => role.category === CATEGORIES.WEREWOLF,
   ).reduce(
@@ -61,7 +76,14 @@ export function validateSetup({
   );
 
   const villagerCount = Math.max(0, count - werewolfCount);
-  const compositionCheck = checkInitialComposition({ werewolfCount, villagerCount });
+  const resolvedWinCondition = normalizeWolfWinCondition(
+    wolfWinCondition !== undefined ? wolfWinCondition : settings,
+  );
+  const compositionCheck = checkInitialComposition({
+    werewolfCount,
+    villagerCount,
+    wolfWinCondition: resolvedWinCondition,
+  });
   if (!compositionCheck.valid) {
     if (compositionCheck.code === "NO_WEREWOLF") {
       errors.push({ code: "NO_WEREWOLF" });
@@ -108,6 +130,9 @@ export function validateManualAssignments({
   playerCount,
   playerNames = [],
   manualRoleIds = [],
+  mayorOption,
+  settings,
+  wolfWinCondition,
 }) {
   const errors = [];
   const count = Number(playerCount) || 0;
@@ -147,6 +172,17 @@ export function validateManualAssignments({
     }
   }
 
+  const mayorCount = manualRoleIds.slice(0, count).filter((id) => id === "mayor").length;
+  if (mayorOption === "elected" && mayorCount > 0) {
+    errors.push({ code: "MAYOR_ROLE_DISALLOWED" });
+  }
+  if (mayorOption === "role" && mayorCount === 0) {
+    errors.push({ code: "MAYOR_ROLE_REQUIRED" });
+  }
+  if (mayorCount > 1) {
+    errors.push({ code: "MAYOR_MAX_EXCEEDED" });
+  }
+
   const unassignedCount = Math.max(0, count - assignedCount);
   if (unassignedCount > 0) {
     errors.push({
@@ -154,9 +190,13 @@ export function validateManualAssignments({
       params: { unassigned: unassignedCount, assigned: assignedCount, players: count },
     });
   } else if (count >= MIN_PLAYERS) {
+    const resolvedWinCondition = normalizeWolfWinCondition(
+      wolfWinCondition !== undefined ? wolfWinCondition : settings,
+    );
     const compositionCheck = checkInitialComposition({
       werewolfCount,
       villagerCount,
+      wolfWinCondition: resolvedWinCondition,
     });
     if (!compositionCheck.valid) {
       if (compositionCheck.code === "NO_WEREWOLF") {
@@ -213,4 +253,123 @@ export function reconcileManualAssignments(manualRoleIds, setup) {
     }
     return null;
   });
+}
+
+// Fills unassigned seats with the fallback role ("villager") ONLY up to the
+// quantity of villagers available in the setup pool that have not yet been assigned.
+// Never creates more villagers than the setup allows.
+export function fillRemainingWithVillagers(manualRoleIds = [], setup = {}) {
+  const count = Number(setup?.playerCount) || 0;
+  const current = Array.from(
+    { length: count },
+    (_, idx) => manualRoleIds?.[idx] || null,
+  );
+
+  const fallbackId = FALLBACK_ROLE?.id || "villager";
+  const roleQuantities = setup?.roleQuantities || {};
+  const assignedSpecialCount = countAssignedRoles(roleQuantities);
+  const backfilledVillagers = Math.max(0, count - assignedSpecialCount);
+  const totalVillagersInPool =
+    Math.max(0, Math.floor(Number(roleQuantities[fallbackId]) || 0)) +
+    backfilledVillagers;
+
+  const alreadyAssignedVillagers = current.filter(
+    (roleId) => roleId === fallbackId,
+  ).length;
+
+  const availableToFill = Math.max(
+    0,
+    totalVillagersInPool - alreadyAssignedVillagers,
+  );
+
+  let filledCount = 0;
+  const nextManualRoleIds = current.map((roleId) => {
+    if (!roleId && filledCount < availableToFill) {
+      filledCount += 1;
+      return fallbackId;
+    }
+    return roleId;
+  });
+
+  const remainingUnassigned = nextManualRoleIds.filter((roleId) => !roleId).length;
+
+  return {
+    manualRoleIds: nextManualRoleIds,
+    filledCount,
+    remainingUnassigned,
+    availableBeforeFill: availableToFill,
+  };
+}
+// Clamps a role quantity against per-role caps (e.g. max 1 Mayor) and Option 1 lock.
+export function clampRoleQuantity(roleId, quantity, mayorOption = "elected") {
+  const normalized = Math.max(0, Math.floor(Number(quantity) || 0));
+  if (roleId === "mayor" && mayorOption !== "role") {
+    return 0;
+  }
+  const cap = getMaxQuantityForRole(roleId);
+  return Number.isFinite(cap) ? Math.min(normalized, cap) : normalized;
+}
+
+// Applies a Mayor mode switch:
+// - Switching to Option 1 ("elected") removes any Mayor role while preserving other roles.
+// - Switching to Option 2 ("role") enforces 1 Mayor by replacing 1 Villager if available,
+//   or preserves special roles without dropping any when no Villager slot exists.
+export function applyMayorOptionToSetup(setup, option) {
+  const nextOption = option === "role" ? "role" : "elected";
+  if (!setup) return { setup, mayorRemoved: false, mayorBlockedNoVillager: false };
+  if (setup.mayorOption === nextOption) {
+    return { setup, mayorRemoved: false, mayorBlockedNoVillager: false };
+  }
+
+  const nextRoles = { ...(setup.roleQuantities || {}) };
+  if (nextOption === "elected") {
+    const hadMayor =
+      (Number(nextRoles.mayor) || 0) > 0 ||
+      (Array.isArray(setup.manualRoleIds) && setup.manualRoleIds.includes("mayor"));
+    delete nextRoles.mayor;
+    const nextSetup = {
+      ...setup,
+      mayorOption: "elected",
+      roleQuantities: nextRoles,
+    };
+    return {
+      setup: {
+        ...nextSetup,
+        manualRoleIds: reconcileManualAssignments(setup.manualRoleIds, nextSetup),
+      },
+      mayorRemoved: hadMayor,
+      mayorBlockedNoVillager: false,
+    };
+  }
+
+  const currentMayor = Math.max(0, Math.floor(Number(nextRoles.mayor) || 0));
+  let mayorBlockedNoVillager = false;
+  if (currentMayor >= 1) {
+    nextRoles.mayor = 1;
+  } else {
+    const rolesWithoutMayor = { ...nextRoles };
+    delete rolesWithoutMayor.mayor;
+    const assignedWithoutMayor = countAssignedRoles(rolesWithoutMayor);
+    const availableVillagers = Math.max(0, (setup.playerCount || 0) - assignedWithoutMayor);
+    if (availableVillagers >= 1) {
+      nextRoles.mayor = 1;
+    } else {
+      delete nextRoles.mayor;
+      mayorBlockedNoVillager = true;
+    }
+  }
+
+  const nextSetup = {
+    ...setup,
+    mayorOption: "role",
+    roleQuantities: nextRoles,
+  };
+  return {
+    setup: {
+      ...nextSetup,
+      manualRoleIds: reconcileManualAssignments(setup.manualRoleIds, nextSetup),
+    },
+    mayorRemoved: false,
+    mayorBlockedNoVillager,
+  };
 }

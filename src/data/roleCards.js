@@ -28,7 +28,12 @@ export const ROLE_CARD_SOURCE_FILES = {
   threeFaced: "design-assets/cards/Three faced.jpg",
   littleGirl: "design-assets/cards/Little Girl.jpg",
   villager: "design-assets/cards/Villager.jpg",
+  // TODO: replace with final Mayor artwork (AI-generated dark-gothic placeholder)
+  mayor: "assets/cards/mayor.jpg",
 };
+
+// TODO: replace with final Mayor artwork
+export const MAYOR_CARD_ASSET = require("../../assets/cards/mayor.jpg");
 
 export const ROLE_CARD_ASSETS = {
   werewolf: require("../../assets/cards/werewolf.jpg"),
@@ -49,6 +54,7 @@ export const ROLE_CARD_ASSETS = {
   threeFaced: require("../../assets/cards/three-faced.jpg"),
   littleGirl: require("../../assets/cards/little-girl.jpg"),
   villager: require("../../assets/cards/villager.jpg"),
+  mayor: MAYOR_CARD_ASSET,
 };
 
 // Aliases for compatibility with legacy role ids or aliases
@@ -77,6 +83,7 @@ export const ROLE_CARD_META = {
   threeFaced: { backgroundColor: "#6E140E", resizeMode: "contain", imageScale: 1 },
   littleGirl: { backgroundColor: "#3D2B1F", resizeMode: "contain", imageScale: 1 },
   villager: { backgroundColor: "#3A506B", resizeMode: "contain", imageScale: 1 },
+  mayor: { backgroundColor: "#0E1323", resizeMode: "contain", imageScale: 1 },
 };
 
 ROLE_CARD_META.protector = ROLE_CARD_META.doctor;

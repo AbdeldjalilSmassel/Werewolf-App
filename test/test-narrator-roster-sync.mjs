@@ -673,7 +673,7 @@ test("ROSTER SYNC 14: Win Condition Calculations with Infected Players", () => {
   assert.equal(winVillage.winner, WINNERS.VILLAGE);
 });
 
-test("ROSTER SYNC 15: Investigative Teams for Infected Players (Seer & Fox disguise, Mystic Wolf true role)", () => {
+test("ROSTER SYNC 15: Investigative Teams for Infected Players (Seer & Fox see Werewolf, Mystic Wolf true role)", () => {
   const { gameState } = createTestRosterGame([
     "fatherWolf",
     "seer",
@@ -689,11 +689,11 @@ test("ROSTER SYNC 15: Investigative Teams for Infected Players (Seer & Fox disgu
   target.secondaryRoleId = "werewolf";
   target.roles = ["villager", "werewolf"];
 
-  // 1. Seer investigates infected player -> SEEN AS VILLAGE!
-  assert.equal(getSeerVisibleTeam(target), TEAMS.VILLAGE);
+  // 1. Seer investigates infected player -> SEEN AS WEREWOLF!
+  assert.equal(getSeerVisibleTeam(target), TEAMS.WEREWOLF);
 
-  // 2. Fox investigates [p2 (Seer), p3 (Fox), p5 (Infected Villager)] -> SEEN AS ALL INNOCENT!
-  assert.equal(getFoxVisibleTeam(target), TEAMS.VILLAGE);
+  // 2. Fox investigates [p2 (Seer), p3 (Fox), p5 (Infected Villager)] -> DETECTS WEREWOLF!
+  assert.equal(getFoxVisibleTeam(target), TEAMS.WEREWOLF);
 
   // 3. Mystic Wolf inspects infected player -> SEES EXACT ROLE (villager)!
   assert.equal(getMysticVisibleRole(target), "villager");

@@ -37,7 +37,7 @@ export const ABILITIES = {
     id: "fatherWolfInfection",
     icon: "blood",
     limited: true,
-    maxUses: 2,
+    maxUses: 1,
   },
   BLACK_WOLF_SILENCE: { id: "blackWolfSilence", icon: "mute", limited: false },
   MYSTIC_INVESTIGATION: {
@@ -58,6 +58,18 @@ export const ABILITIES = {
     icon: "skull",
     limited: true,
     setupKey: "witchPoisonPotions",
+  },
+  THREE_FACED_HEAL: {
+    id: "threeFacedHeal",
+    icon: "potion",
+    limited: true,
+    setupKey: "threeFacedHealingPotions",
+  },
+  THREE_FACED_POISON: {
+    id: "threeFacedPoison",
+    icon: "skull",
+    limited: true,
+    setupKey: "threeFacedPoisonPotions",
   },
   HUNTER_SHOT: { id: "hunterShot", icon: "bow", limited: false },
   CUPID_LINK: { id: "cupidLink", icon: "heart", limited: false },
@@ -110,6 +122,20 @@ export const ABILITY_DEFINITIONS = {
   },
   witchPoison: {
     names: { en: "Poison Potions", fr: "Potions de poison", ar: "جرعات السم" },
+  },
+  threeFacedHeal: {
+    names: {
+      en: "Healing Potions (Three-Faced)",
+      fr: "Potions de soin (Trois-Visages)",
+      ar: "جرعات الشفاء (ثلاثي الوجوه)",
+    },
+  },
+  threeFacedPoison: {
+    names: {
+      en: "Poison Potions (Three-Faced)",
+      fr: "Potions de poison (Trois-Visages)",
+      ar: "جرعات السم (ثلاثي الوجوه)",
+    },
   },
   hunterShot: {
     names: { en: "Hunter shot", fr: "Tir du chasseur", ar: "طلقة الصياد" },
@@ -180,6 +206,7 @@ const role = (
     category,
     team: resolvedTeam,
     roleClassification: resolvedClassification,
+    emoji: typeof icon === "string" ? icon : resolvedOptions.emoji || null,
     icon: ROLE_CARD_ASSETS[id] || icon,
     card: ROLE_CARD_ASSETS[id] || null,
     names,
@@ -188,6 +215,11 @@ const role = (
     detailedDescriptions: resolvedDetailed,
     abilities: resolvedAbilities,
     isFallback: !!resolvedOptions.isFallback,
+    maxQuantity:
+      typeof resolvedOptions.maxQuantity === "number"
+        ? resolvedOptions.maxQuantity
+        : null,
+    physicalOnly: Boolean(resolvedOptions.physicalOnly),
     meta: resolvedOptions,
   };
 };
@@ -530,7 +562,12 @@ export const ROLES = [
       "Vous êtes un membre du Village. Vous suivez un cycle fixe de trois nuits. Chaque forme utilise exactement les pouvoirs et règles du rôle correspondant, y compris les paramètres d'annonce de la Voyante.\n- Nuits 1, 4, 7… : Docteur.\n- Nuits 2, 5, 8… : Voyante.\n- Nuits 3, 6, 9… : Sorcière.\n- Potions : Vous disposez de vos propres potions de soin et de poison, distinctes de la vraie Sorcière. Les potions non utilisées sont conservées pour vos futures nuits de Sorcière.\n- Passer son tour : Vous pouvez passer n'importe quelle nuit. Le cycle suit toujours le numéro de la nuit.\n- Si infecté : Vous conservez le cycle au service des Loups-garous. Chaque forme fonctionne comme la version infectée du rôle original.",
       "أنت فرد من القرية. تتبع دورة ثابتة من ثلاث ليالٍ. يستخدم كل شكل قدرات ذلك الدور وقواعده بدقة، بما في ذلك إعدادات إعلانات العرافة.\n- الليالي 1، 4، 7…: الطبيب.\n- الليالي 2، 5، 8…: العرافة.\n- الليالي 3، 6، 9…: الساحرة.\n- الجرعات: لديك جرعتا الشفاء والسم الخاصتان بك، منفصلتين عن الساحرة الحقيقية. وتنتقل الجرعات غير المستخدمة إلى ليالي الساحرة اللاحقة.\n- التخطي: يمكنك تخطي أي ليلة. تتبع الدورة دائمًا رقم الليلة.\n- إذا أصبت: تحتفظ بالدورة وتخدم فريق المستذئبين. ويعمل كل شكل مثل النسخة المصابة من الدور الأصلي."
     ),
-    [ABILITIES.PROTECT, ABILITIES.SEER_INVESTIGATION, ABILITIES.WITCH_HEAL],
+    [
+      ABILITIES.PROTECT,
+      ABILITIES.SEER_INVESTIGATION,
+      ABILITIES.THREE_FACED_HEAL,
+      ABILITIES.THREE_FACED_POISON,
+    ],
     {
       classification: text("The Shifting Mask", "Le Masque Changeant", "القناع المتحول"),
       aliases: ["Three-Faced", "threeFaced", "Three Faced"],
@@ -555,6 +592,34 @@ export const ROLES = [
     {
       classification: text("The Curious One", "La Curieuse", "الفضولية"),
       aliases: ["Little Girl", "littleGirl"],
+    }
+  ),
+  // Arabic text: needs native review
+  role(
+    "mayor",
+    CATEGORIES.VILLAGE,
+    "🎖️",
+    text("Mayor", "Maire", "العمدة"),
+    text(
+      "A leader in hiding, with pure blood in their veins. When the Mayor shows their face, the Village's voice grows stronger.",
+      "Un dirigeant caché, au sang pur dans les veines. Lorsque le Maire révèle son visage, la voix du Village devient plus forte.",
+      "قائد متخفٍ، يحمل دمًا نقيًا في عروقه. عندما يكشف العمدة عن وجهه، يصبح صوت القرية أقوى."
+    ),
+    text(
+      "You are a member of the Village.\n- Before revealing: You are a regular Villager and can be killed like one.\n- Reveal: At any time during the day or during voting (never at night), you may show your card to everyone. You are the only role allowed to do this. The reveal is permanent.\n- After revealing: You have three votes.\n- Infection: You are immune to the Alpha Wolf's infection.\n- Succession: If you die, there is no successor.",
+      "Vous êtes un membre du Village.\n- Avant la révélation : Vous êtes un Villageois ordinaire et pouvez être tué comme tel.\n- Révélation : À tout moment pendant la journée ou lors d'un vote (jamais la nuit), vous pouvez montrer votre carte à tous. Vous êtes le seul rôle autorisé à le faire. La révélation est définitive.\n- Après révélation : Vous disposez de trois voix.\n- Infection : Vous êtes immunisé contre l'infection du Loup Alpha.\n- Succession : Si vous mourez, il n'y a pas de successeur.",
+      "أنت فرد من القرية.\n- قبل الكشف: أنت قروي عادي ويمكن قتلك كأي قروي.\n- الكشف: في أي وقت خلال النهار أو أثناء التصويت (وليس في الليل أبدًا)، يمكنك إظهار بطاقتك للجميع. أنت الدور الوحيد المسموح له بذلك. الكشف دائم ولا رجعة فيه.\n- بعد الكشف: تمتلك ثلاثة أصوات.\n- العدوى: أنت محصن ضد عدوى ذئب ألفا.\n- الخلافة: إذا مت، فليس هناك خليفة."
+    ),
+    [],
+    {
+      maxQuantity: 1,
+      physicalOnly: false,
+      classification: text(
+        "The Pure Blood",
+        "Le Sang Pur",
+        "الدم النقي"
+      ),
+      aliases: ["mayor", "Mayor"],
     }
   ),
   role(
@@ -582,49 +647,31 @@ export const ROLES = [
 ];
 
 export const FALLBACK_ROLE = ROLES.find((role) => role.isFallback) || null;
-
-export const MAYOR_ROLE = role(
-  "mayor",
-  CATEGORIES.VILLAGE,
-  "👑",
-  text("Mayor", "Maire", "العمدة"),
-  text(
-    "A leader in hiding, with pure blood in their veins. When the Mayor shows their face, the Village's voice grows stronger.",
-    "Un dirigeant caché, au sang pur dans les veines. Lorsque le Maire révèle son visage, la voix du Village devient plus forte.",
-    "قائد متخفٍ يحمل دمًا نقيًا في عروقه. عندما يكشف العمدة عن وجهه، يصبح صوت القرية أقوى.",
-  ),
-  text(
-    "You are a member of the Village.\n- Before revealing: You are a regular Villager and can be killed like one.\n- Reveal: You may show your card to everyone. You are the only role allowed to do this.\n- After revealing: You have three votes.\n- Infection: You are immune to the Alpha Wolf's infection.\n- Succession: If you die, there is no successor.\n- If infected: You cannot be infected.",
-    "Vous êtes un membre du Village.\n- Avant la révélation : Vous êtes un Villageois ordinaire et pouvez être tué comme tel.\n- Révélation : Vous pouvez montrer votre carte à tous. Vous êtes le seul rôle autorisé à le faire.\n- Après révélation : Vous disposez de trois voix.\n- Infection : Vous êtes immunisé contre l'infection du Loup Alpha.\n- Succession : Si vous mourez, il n'y a pas de successeur.\n- Si infecté : Vous ne pouvez pas être infecté.",
-    "أنت فرد من القرية.\n- قبل الكشف: أنت قروي عادي ويمكن قتلك كأي قروي.\n- الكشف: يمكنك إظهار بطاقتك للجميع. أنت الدور الوحيد المسموح له بذلك.\n- بعد الكشف: تمتلك ثلاثة أصوات.\n- العدوى: أنت محصن ضد عدوى ذئب ألفا.\n- الخلافة: إذا مت، لا يوجد خليفة لك.\n- إذا أصبت: لا يمكن أن تصاب بالعدوى.",
-  ),
-  [],
-  {
-    classification: text(
-      "The Pure Blood",
-      "Le Sang Pur",
-      "الدم النقي",
-    ),
-    aliases: ["mayor", "Mayor"],
-  },
-);
-
-export const ALL_ROLES = [...ROLES, MAYOR_ROLE];
+export const MAYOR_ROLE = ROLES.find((role) => role.id === "mayor") || null;
+export const ALL_ROLES = ROLES;
 
 // Roles the user can explicitly set a quantity for in Game Setup.
 export const CONFIGURABLE_ROLES = ROLES.filter((role) => !role.isFallback);
 
+export function getMaxQuantityForRole(roleOrId) {
+  const role =
+    typeof roleOrId === "string" ? getRoleById(roleOrId) : roleOrId;
+  if (role && typeof role.maxQuantity === "number") {
+    return role.maxQuantity;
+  }
+  return Infinity;
+}
+
 export function getRoleById(id) {
   const direct = ROLES.find((role) => role.id === id);
   if (direct) return direct;
-  if (id === "mayor" || id === "Mayor") return MAYOR_ROLE;
   const normalized = String(id).toLowerCase();
   return (
     ROLES.find(
       (role) =>
         role.id.toLowerCase() === normalized ||
         role.meta?.aliases?.some((a) => a.toLowerCase() === normalized),
-    ) || (MAYOR_ROLE.id.toLowerCase() === normalized ? MAYOR_ROLE : null)
+    ) || null
   );
 }
 

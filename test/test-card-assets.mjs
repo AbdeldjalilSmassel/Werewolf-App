@@ -3,6 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
+import crypto from "node:crypto";
 import { ROLES, getRoleById } from "../src/data/roles.js";
 import {
   ROLE_CARD_ASSETS,
@@ -28,8 +29,8 @@ function getJpegDimensions(buf) {
   return null;
 }
 
-test("CARD ASSETS: All 18 roles are defined and map exclusively to card assets (no emoji icons)", () => {
-  assert.equal(ROLES.length, 18, "Expected exactly 18 roles defined in ROLES");
+test("CARD ASSETS: All 19 roles are defined and map exclusively to card assets (no emoji icons)", () => {
+  assert.equal(ROLES.length, 19, "Expected exactly 19 roles defined in ROLES (including Mayor)");
 
   const expectedRoleIds = [
     "werewolf",
@@ -49,6 +50,7 @@ test("CARD ASSETS: All 18 roles are defined and map exclusively to card assets (
     "raven",
     "threeFaced",
     "littleGirl",
+    "mayor",
     "villager",
   ];
 
@@ -66,6 +68,15 @@ test("CARD ASSETS: All 18 roles are defined and map exclusively to card assets (
     assert.ok(meta && meta.backgroundColor, `Role ${roleId} should have presentation metadata with backgroundColor`);
     assert.equal(meta.resizeMode, "contain", `Role ${roleId} metadata should specify contain resizeMode`);
   }
+
+  // Verify Mayor role also maps exclusively to its normalized card asset
+  const mayorRole = getRoleById("mayor");
+  assert.ok(mayorRole, "Mayor role should exist in role registry");
+  assert.ok(mayorRole.card, "Mayor role should have a mapped card asset");
+  assert.equal(mayorRole.icon, mayorRole.card, "Mayor role.icon should resolve to its card asset");
+  assert.ok(ROLE_CARD_SOURCE_FILES["mayor"], "Mayor should document its source card file");
+  const mayorMeta = getRoleCardMeta("mayor");
+  assert.ok(mayorMeta && mayorMeta.backgroundColor, "Mayor should have presentation metadata");
 });
 
 test("CARD ASSETS: Every normalized card file exists in assets/cards with valid JPEG header", () => {
@@ -91,6 +102,7 @@ test("CARD ASSETS: Every normalized card file exists in assets/cards with valid 
     "three-faced.jpg",
     "little-girl.jpg",
     "villager.jpg",
+    "mayor.jpg",
   ];
 
   for (const filename of expectedFiles) {
@@ -182,4 +194,66 @@ test("ROLE CARD: Flip animation and artwork sizing verify JS driver, outer press
     /loreBackOuter:\s*\{[\s\S]*?width:\s*"100%",\s*height:\s*"100%"/,
     "loreBackOuter must specify width: '100%' and height: '100%'"
   );
+});
+
+test("ROLE CARD: obsolete 'i' flip-hint icon removed while flippable detail cards and picker info buttons remain intact", () => {
+  const roleCardSource = fs.readFileSync(path.resolve("src/components/RoleCard.js"), "utf8");
+  const setupSource = fs.readFileSync(path.resolve("src/screens/GameSetupScreen.js"), "utf8");
+  const confirmSource = fs.readFileSync(path.resolve("src/screens/DistributionConfirmationScreen.js"), "utf8");
+  const rowSource = fs.readFileSync(path.resolve("src/components/RoleQuantityRow.js"), "utf8");
+  const setupPlayersSource = fs.readFileSync(path.resolve("src/screens/GameSetupPlayersScreen.js"), "utf8");
+  const manualSource = fs.readFileSync(path.resolve("src/screens/ManualRoleAssignmentScreen.js"), "utf8");
+
+  // 1. Flippable RoleCard no longer renders the redundant "i" badge
+  assert.doesNotMatch(roleCardSource, /flipHintPill/);
+  assert.doesNotMatch(roleCardSource, /showFlipBadge/);
+  assert.ok(roleCardSource.includes("handleToggleFlip"), "RoleCard still provides flip toggle handler");
+  assert.ok(roleCardSource.includes("statusBadge"), "RoleCard keeps statusBadge slot for non-flipping picker modals");
+
+  // 2. Dead RoleInfoModal wiring removed from screens where tapping flips cards
+  assert.doesNotMatch(setupSource, /RoleInfoModal/);
+  assert.doesNotMatch(setupSource, /onInfoPress/);
+  assert.doesNotMatch(confirmSource, /RoleInfoModal/);
+
+  // 3. Two-column grid & Option 1 lock warning remain intact in RoleQuantityRow
+  assert.match(rowSource, /lockedWarning/);
+  assert.match(rowSource, /onLockedPress/);
+  assert.ok(rowSource.includes("flippable={true}"), "RoleQuantityRow keeps flippable cards");
+  assert.ok(rowSource.includes("COLUMN_GAP"), "RoleQuantityRow preserves two-column grid gap");
+
+  // 4. Picker / row info buttons stay intact where tapping does not flip for details
+  assert.match(setupPlayersSource, /RoleInfoModal/);
+  assert.match(manualSource, /RoleInfoModal/);
+});
+
+test("CARD ASSETS: Mayor image exists, is registered, and is not byte-identical to any other card", () => {
+  const cardsDir = path.resolve("assets/cards");
+  const mayorPath = path.join(cardsDir, "mayor.jpg");
+  assert.ok(fs.existsSync(mayorPath), "assets/cards/mayor.jpg must exist");
+  assert.ok(ROLE_CARD_ASSETS.mayor, "ROLE_CARD_ASSETS.mayor must be registered");
+  assert.equal(getRoleCardMeta("mayor").backgroundColor, "#0E1323", "Mayor card metadata should match its dark gothic palette");
+
+  const hashFile = (filePath) =>
+    crypto.createHash("sha256").update(fs.readFileSync(filePath)).digest("hex");
+
+  const mayorHash = hashFile(mayorPath);
+  const allFiles = fs.readdirSync(cardsDir).filter((f) => !f.startsWith("."));
+  assert.ok(allFiles.length >= 19, "Expected all 19 role card files in assets/cards");
+
+  const seenHashes = new Map();
+  for (const file of allFiles) {
+    const fileHash = hashFile(path.join(cardsDir, file));
+    if (file !== "mayor.jpg") {
+      assert.notEqual(
+        fileHash,
+        mayorHash,
+        `mayor.jpg must not be byte-identical to ${file}`
+      );
+    }
+    assert.ok(
+      !seenHashes.has(fileHash),
+      `Duplicate card image detected: ${file} matches ${seenHashes.get(fileHash)}`
+    );
+    seenHashes.set(fileHash, file);
+  }
 });

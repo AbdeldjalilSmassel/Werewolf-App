@@ -224,3 +224,75 @@ test("STABILITY: RoleCard flippable backface avoids nested Pressable and button 
     "descriptionBackContent must not contain any nested <Pressable> elements",
   );
 });
+
+test("STABILITY: AST scanner verifies no useEffect/useLayoutEffect calls a state setter without a dependency array", async () => {
+  const parser = (await import("@babel/parser")).default || (await import("@babel/parser"));
+  const traverseModule = (await import("@babel/traverse")).default || (await import("@babel/traverse"));
+  const traverse = traverseModule.default || traverseModule;
+
+  function scanDir(dir) {
+    let files = [];
+    for (const item of fs.readdirSync(dir)) {
+      const fullPath = path.join(dir, item);
+      if (fs.statSync(fullPath).isDirectory()) {
+        files = files.concat(scanDir(fullPath));
+      } else if (/\.(js|jsx)$/.test(item)) {
+        files.push(fullPath);
+      }
+    }
+    return files;
+  }
+
+  const violations = [];
+
+  for (const file of scanDir("src")) {
+    const code = fs.readFileSync(file, "utf8");
+    let ast;
+    try {
+      ast = parser.parse(code, { sourceType: "module", plugins: ["jsx"] });
+    } catch {
+      continue;
+    }
+
+    traverse(ast, {
+      CallExpression(callPath) {
+        const { callee, arguments: args } = callPath.node;
+        const isEffectHook =
+          (callee.type === "Identifier" && (callee.name === "useEffect" || callee.name === "useLayoutEffect")) ||
+          (callee.type === "MemberExpression" &&
+            callee.object?.type === "Identifier" &&
+            callee.object.name === "React" &&
+            callee.property?.type === "Identifier" &&
+            (callee.property.name === "useEffect" || callee.property.name === "useLayoutEffect"));
+
+        if (!isEffectHook) return;
+        const hasDepsArray = args.length >= 2 && args[1]?.type === "ArrayExpression";
+        if (hasDepsArray) return;
+
+        let callsSetter = false;
+        callPath.get("arguments.0")?.traverse({
+          CallExpression(innerPath) {
+            const innerCallee = innerPath.node.callee;
+            if (innerCallee.type === "Identifier" && /^set[A-Z]/.test(innerCallee.name)) {
+              callsSetter = true;
+            }
+          },
+        });
+
+        if (callsSetter) {
+          violations.push({
+            file,
+            line: callPath.node.loc?.start?.line ?? 0,
+            hook: callee.type === "Identifier" ? callee.name : callee.property.name,
+          });
+        }
+      },
+    });
+  }
+
+  assert.deepStrictEqual(
+    violations,
+    [],
+    `Found useEffect/useLayoutEffect calling a state setter without a dependency array: ${JSON.stringify(violations)}`,
+  );
+});

@@ -31,7 +31,6 @@ import GothicCard from "../components/GothicCard";
 import GothicIcon from "../components/GothicIcon";
 import ConfirmDialog from "../components/ConfirmDialog";
 import RoleCard from "../components/RoleCard";
-import RoleInfoModal from "../components/RoleInfoModal";
 import IconButton from "../components/IconButton";
 import ParchmentBanner from "../components/ParchmentBanner";
 
@@ -71,7 +70,6 @@ export default function DistributionConfirmationScreen({ navigation }) {
   } = useGame();
 
   const [leaveVisible, setLeaveVisible] = useState(false);
-  const [infoRole, setInfoRole] = useState(null);
   const [pickerPlayerIndex, setPickerPlayerIndex] = useState(null);
   const { width: screenWidth } = useWindowDimensions();
 
@@ -956,11 +954,6 @@ export default function DistributionConfirmationScreen({ navigation }) {
         </View>
       </Modal>
 
-      <RoleInfoModal
-        role={infoRole}
-        visible={!!infoRole}
-        onClose={() => setInfoRole(null)}
-      />
 
       <ConfirmDialog
         visible={leaveVisible}

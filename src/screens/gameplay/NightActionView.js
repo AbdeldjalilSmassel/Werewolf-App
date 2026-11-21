@@ -18,13 +18,17 @@ import { ACTION_TYPES, TEAMS } from "../../game/engine/constants";
 import { getRoleById } from "../../data/roles";
 import {
   getInvestigativeTeam,
+  getFoxVisibleTeam,
   getActualTeam,
   isPlayerWolfTeam,
+  getPendingWerewolfAttack,
 } from "../../game/engine/roleRegistry";
+import { isOption2MayorImmune } from "../../game/engine/PlayerStatusSystem";
 import GameButton from "../../components/GameButton";
 import GothicCard from "../../components/GothicCard";
 import RoleCard from "../../components/RoleCard";
 import GothicIcon from "../../components/GothicIcon";
+import SeerResultCard from "../../components/SeerResultCard";
 
 const SelectablePlayerRow = memo(function SelectablePlayerRow({
   id,
@@ -104,6 +108,7 @@ const SelectablePlayerRow = memo(function SelectablePlayerRow({
 export default function NightActionView({
   gameState,
   currentActionDef,
+  witchVictimInfo = "full",
   initialDraft = null,
   onDraftChange = null,
   onSubmitAction,
@@ -123,10 +128,36 @@ export default function NightActionView({
     roleId === "blackWolf" ||
     roleId === "mysticWolf";
 
+  const threeFacedPersona =
+    actionType === ACTION_TYPES.THREE_FACED_CYCLE
+      ? persona ||
+        (gameState.nightNumber % 3 === 1
+          ? "doctor"
+          : gameState.nightNumber % 3 === 2
+            ? "seer"
+            : "witch")
+      : null;
+  const isDoctorTurn =
+    actionType === ACTION_TYPES.DOCTOR_PROTECT || threeFacedPersona === "doctor";
+  const isSeerTurn =
+    actionType === ACTION_TYPES.SEER_INVESTIGATE || threeFacedPersona === "seer";
+  const isWitchTurn =
+    actionType === ACTION_TYPES.WITCH_ACT || threeFacedPersona === "witch";
+  const threeFacedPersonaRole = threeFacedPersona
+    ? getRoleById(threeFacedPersona)
+    : null;
+  const threeFacedPersonaLabel = threeFacedPersonaRole
+    ? localize(threeFacedPersonaRole.names)
+    : threeFacedPersona || "";
+
   const livingPlayers = gameState.players.filter((p) => p.alive);
   const livingWolves = livingPlayers.filter((p) => isPlayerWolfTeam(p));
-  const wolfTargetId = gameState.pendingNightActions?.werewolfTarget;
-  const wolfVictim = gameState.players.find((p) => p.id === wolfTargetId);
+  const resolvedWitchVictimInfo =
+    gameState?.settings?.witchVictimInfo || witchVictimInfo || "full";
+  const pendingWolfAttack = getPendingWerewolfAttack(gameState);
+  const hasPendingWolfVictim = pendingWolfAttack.hasPendingDeath;
+  const wolfVictim = hasPendingWolfVictim ? pendingWolfAttack.victim : null;
+  const isWitchPartialVictim = resolvedWitchVictimInfo === "partial";
 
   // Father Wolf infection availability check (N1 or N2, Father Wolf alive, infection unused)
   const hasFatherWolf = livingPlayers.some((p) => p.roleId === "fatherWolf");
@@ -178,6 +209,38 @@ export default function NightActionView({
   };
 
   const draftTimerRef = useRef(null);
+  const hasDirtyDraftRef = useRef(false);
+  const submittedStepRef = useRef(null);
+  const currentStepSig = `${gameState?.nightNumber ?? 0}_${gameState?.currentNightActionIndex ?? 0}_${roleId}_${actionType}`;
+  const currentStepSigRef = useRef(currentStepSig);
+  currentStepSigRef.current = currentStepSig;
+  const onDraftChangeRef = useRef(onDraftChange);
+  onDraftChangeRef.current = onDraftChange;
+  const onSubmitActionRef = useRef(onSubmitAction);
+  onSubmitActionRef.current = onSubmitAction;
+  const onReturnToHallRef = useRef(onReturnToHall);
+  onReturnToHallRef.current = onReturnToHall;
+
+  const submitActionCleanly = useCallback((payload) => {
+    if (submittedStepRef.current === currentStepSigRef.current) {
+      return undefined;
+    }
+    if (draftTimerRef.current) {
+      clearTimeout(draftTimerRef.current);
+      draftTimerRef.current = null;
+    }
+    const wasDirty = hasDirtyDraftRef.current;
+    hasDirtyDraftRef.current = false;
+    submittedStepRef.current = currentStepSigRef.current;
+    const res = onSubmitActionRef.current
+      ? onSubmitActionRef.current(payload)
+      : undefined;
+    if (res && res.success === false) {
+      hasDirtyDraftRef.current = wasDirty;
+      submittedStepRef.current = null;
+    }
+    return res;
+  }, []);
 
   // Notify parent of draft updates (debounced to avoid mid-interaction context re-render thrashing)
   const notifyDraft = useCallback((patch) => {
@@ -186,38 +249,49 @@ export default function NightActionView({
       ...patch,
     };
     draftStateRef.current = nextDraft;
-    if (onDraftChange) {
+    hasDirtyDraftRef.current = true;
+    if (onDraftChangeRef.current) {
       if (draftTimerRef.current) {
         clearTimeout(draftTimerRef.current);
       }
       draftTimerRef.current = setTimeout(() => {
-        onDraftChange(draftStateRef.current);
+        draftTimerRef.current = null;
+        if (hasDirtyDraftRef.current && onDraftChangeRef.current) {
+          hasDirtyDraftRef.current = false;
+          onDraftChangeRef.current(draftStateRef.current);
+        }
       }, 400);
     }
-  }, [onDraftChange]);
+  }, []);
 
   const handleReturnToHall = useCallback(() => {
     if (draftTimerRef.current) {
       clearTimeout(draftTimerRef.current);
+      draftTimerRef.current = null;
     }
-    if (onDraftChange && draftStateRef.current) {
-      onDraftChange(draftStateRef.current);
+    if (hasDirtyDraftRef.current && onDraftChangeRef.current && draftStateRef.current) {
+      hasDirtyDraftRef.current = false;
+      onDraftChangeRef.current(draftStateRef.current);
     }
-    if (onReturnToHall) {
-      onReturnToHall();
+    if (onReturnToHallRef.current) {
+      onReturnToHallRef.current();
     }
-  }, [onDraftChange, onReturnToHall]);
+  }, []);
 
+  // Unmount-only cleanup: clear pending timer and flush unsaved dirty drafts without
+  // re-running on prop function identity changes (which would trigger an update loop).
   useEffect(() => {
     return () => {
       if (draftTimerRef.current) {
         clearTimeout(draftTimerRef.current);
+        draftTimerRef.current = null;
       }
-      if (onDraftChange && draftStateRef.current) {
-        onDraftChange(draftStateRef.current);
+      if (hasDirtyDraftRef.current && onDraftChangeRef.current && draftStateRef.current) {
+        hasDirtyDraftRef.current = false;
+        onDraftChangeRef.current(draftStateRef.current);
       }
     };
-  }, [onDraftChange]);
+  }, []);
 
   // Helper for single player selection
   const handleSelectTarget = useCallback((targetId) => {
@@ -319,17 +393,21 @@ export default function NightActionView({
     const team = getInvestigativeTeam(targetPlayer);
     setSeerPrivateResult({
       name: targetPlayer.name,
+      teamId: team,
       team: team === TEAMS.WEREWOLF ? t("teamWerewolf") : t("teamVillage"),
     });
   }, [selectedTargetId, gameState.players, t]);
 
   const handleSeerFinish = useCallback(() => {
     setSeerPrivateResult(null);
-    onSubmitAction({
-      actionType: ACTION_TYPES.SEER_INVESTIGATE,
+    submitActionCleanly({
+      actionType:
+        actionType === ACTION_TYPES.THREE_FACED_CYCLE
+          ? ACTION_TYPES.THREE_FACED_CYCLE
+          : ACTION_TYPES.SEER_INVESTIGATE,
       targetId: selectedTargetId,
     });
-  }, [onSubmitAction, selectedTargetId]);
+  }, [actionType, submitActionCleanly, selectedTargetId]);
 
   // Mystic Wolf inspection submit & reveal modal
   const handleMysticInspect = useCallback(() => {
@@ -348,11 +426,11 @@ export default function NightActionView({
 
   const handleMysticFinish = useCallback(() => {
     setMysticPrivateResult(null);
-    onSubmitAction({
+    submitActionCleanly({
       actionType: ACTION_TYPES.MYSTIC_INVESTIGATE,
       targetId: selectedTargetId,
     });
-  }, [onSubmitAction, selectedTargetId]);
+  }, [submitActionCleanly, selectedTargetId]);
 
   // Fox investigation submit & modal
   const handleFoxInvestigate = useCallback(() => {
@@ -362,7 +440,7 @@ export default function NightActionView({
     }
     const hasWolf = foxSelection.some((id) => {
       const p = gameState.players.find((pl) => pl.id === id);
-      return p && getActualTeam(p) === TEAMS.WEREWOLF;
+      return p && getFoxVisibleTeam(p) === TEAMS.WEREWOLF;
     });
 
     setFoxModalResult({
@@ -375,11 +453,11 @@ export default function NightActionView({
 
   const handleFoxFinish = useCallback(() => {
     setFoxModalResult(null);
-    onSubmitAction({
+    submitActionCleanly({
       actionType: ACTION_TYPES.FOX_INVESTIGATE,
       targets: foxSelection,
     });
-  }, [onSubmitAction, foxSelection]);
+  }, [submitActionCleanly, foxSelection]);
 
   // General Action Confirmation
   const handleConfirm = useCallback(() => {
@@ -397,13 +475,13 @@ export default function NightActionView({
         }
 
         if (wolfActionChoice === "infect") {
-          const res = onSubmitAction({
+          const res = submitActionCleanly({
             actionType: ACTION_TYPES.FATHER_WOLF_INFECT,
             targetId: selectedTargetId,
           });
           if (res && !res.success) setErrorMsg(res.error);
         } else {
-          const res = onSubmitAction({
+          const res = submitActionCleanly({
             actionType: ACTION_TYPES.WEREWOLF_KILL,
             targetId: selectedTargetId,
           });
@@ -417,7 +495,7 @@ export default function NightActionView({
           setErrorMsg(t("doctorProtectPrompt") || "Choose a player to protect.");
           return;
         }
-        const res = onSubmitAction({
+        const res = submitActionCleanly({
           actionType: ACTION_TYPES.DOCTOR_PROTECT,
           targetId: selectedTargetId,
         });
@@ -426,7 +504,7 @@ export default function NightActionView({
       }
 
       case ACTION_TYPES.WITCH_ACT: {
-        const res = onSubmitAction({
+        const res = submitActionCleanly({
           actionType: ACTION_TYPES.WITCH_ACT,
           heal: witchHeal,
           poisonTargetId: witchPoisonId,
@@ -440,7 +518,7 @@ export default function NightActionView({
           setErrorMsg(t("cupidSelectTwo") || "Select exactly two players to bind as Lovers.");
           return;
         }
-        const res = onSubmitAction({
+        const res = submitActionCleanly({
           actionType: ACTION_TYPES.CUPID_LINK,
           targets: cupidSelection,
         });
@@ -453,7 +531,7 @@ export default function NightActionView({
           setErrorMsg(t("wildChildSelectRoleModel") || "Select a living player as your role model.");
           return;
         }
-        const res = onSubmitAction({
+        const res = submitActionCleanly({
           actionType: ACTION_TYPES.WILD_CHILD_CHOOSE,
           fatherId: selectedTargetId,
         });
@@ -462,7 +540,7 @@ export default function NightActionView({
       }
 
       case ACTION_TYPES.BEAR_CHECK: {
-        const res = onSubmitAction({
+        const res = submitActionCleanly({
           actionType: ACTION_TYPES.BEAR_CHECK,
         });
         if (res && !res.success) setErrorMsg(res.error);
@@ -474,7 +552,7 @@ export default function NightActionView({
           setErrorMsg(t("blackWolfPrompt") || "Select a player to silence or pass.");
           return;
         }
-        const res = onSubmitAction({
+        const res = submitActionCleanly({
           actionType: ACTION_TYPES.BLACK_WOLF_SILENCE,
           targetId: selectedTargetId,
         });
@@ -487,7 +565,7 @@ export default function NightActionView({
           setErrorMsg(t("priestTarget") || "Select a player for Holy Water or pass.");
           return;
         }
-        const res = onSubmitAction({
+        const res = submitActionCleanly({
           actionType: ACTION_TYPES.PRIEST_HOLY_WATER,
           targetId: selectedTargetId,
         });
@@ -502,7 +580,7 @@ export default function NightActionView({
             setErrorMsg(t("doctorProtectPrompt") || "Select a player to protect.");
             return;
           }
-          const res = onSubmitAction({
+          const res = submitActionCleanly({
             actionType: ACTION_TYPES.THREE_FACED_CYCLE,
             targetId: selectedTargetId,
           });
@@ -515,7 +593,7 @@ export default function NightActionView({
           handleSeerInvestigate();
         } else {
           // Witch cycle
-          const res = onSubmitAction({
+          const res = submitActionCleanly({
             actionType: ACTION_TYPES.THREE_FACED_CYCLE,
             heal: witchHeal,
             poisonTargetId: witchPoisonId,
@@ -526,7 +604,7 @@ export default function NightActionView({
       }
 
       default: {
-        onSubmitAction({ actionType: ACTION_TYPES.PASS });
+        submitActionCleanly({ actionType: ACTION_TYPES.PASS });
         break;
       }
     }
@@ -539,20 +617,22 @@ export default function NightActionView({
     cupidSelection,
     persona,
     gameState.nightNumber,
-    onSubmitAction,
+    submitActionCleanly,
     handleSeerInvestigate,
     t,
   ]);
 
   const handlePass = useCallback(() => {
     if (actionType === ACTION_TYPES.BLACK_WOLF_SILENCE) {
-      onSubmitAction({ actionType: ACTION_TYPES.BLACK_WOLF_SILENCE, targetId: null });
+      submitActionCleanly({ actionType: ACTION_TYPES.BLACK_WOLF_SILENCE, targetId: null });
     } else if (actionType === ACTION_TYPES.WITCH_ACT) {
-      onSubmitAction({ actionType: ACTION_TYPES.WITCH_ACT });
+      submitActionCleanly({ actionType: ACTION_TYPES.WITCH_ACT });
+    } else if (actionType === ACTION_TYPES.THREE_FACED_CYCLE && threeFacedPersona === "witch") {
+      submitActionCleanly({ actionType: ACTION_TYPES.THREE_FACED_CYCLE });
     } else {
-      onSubmitAction({ actionType: ACTION_TYPES.PASS });
+      submitActionCleanly({ actionType: ACTION_TYPES.PASS });
     }
-  }, [actionType, onSubmitAction]);
+  }, [actionType, threeFacedPersona, submitActionCleanly]);
 
   // Bear neighbor danger calculation for display
   const renderBearStatus = () => {
@@ -637,10 +717,19 @@ export default function NightActionView({
     promptText = t("wakeRole", { role: role ? localize(role.names) : roleId });
   }
 
-  const lastProtectedId = gameState.roleState?.doctor?.lastProtectedId;
+  const lastProtectedId =
+    threeFacedPersona === "doctor"
+      ? gameState.roleState?.threeFaced?.lastProtectedId
+      : gameState.roleState?.doctor?.lastProtectedId;
   const lastSilencedId = gameState.roleState?.blackWolf?.lastSilencedId;
-  const witchHealingLeft = gameState.roleState?.witch?.healingPotions ?? 1;
-  const witchPoisonLeft = gameState.roleState?.witch?.poisonPotions ?? 1;
+  const witchHealingLeft =
+    threeFacedPersona === "witch"
+      ? gameState.roleState?.threeFaced?.healingPotions ?? 1
+      : gameState.roleState?.witch?.healingPotions ?? 1;
+  const witchPoisonLeft =
+    threeFacedPersona === "witch"
+      ? gameState.roleState?.threeFaced?.poisonPotions ?? 1
+      : gameState.roleState?.witch?.poisonPotions ?? 1;
   const foxUsesLeft = gameState.roleState?.fox?.usesRemaining ?? 2;
 
   return (
@@ -827,14 +916,23 @@ export default function NightActionView({
               .filter((p) => (wolfActionChoice === "infect" ? !isPlayerWolfTeam(p) : true))
               .map((p) => {
                 const isWolf = isPlayerWolfTeam(p);
+                const isInfectImmune =
+                  wolfActionChoice === "infect" && isOption2MayorImmune(p, gameState);
                 return (
                   <SelectablePlayerRow
                     key={p.id}
                     id={p.id}
                     name={p.name}
-                    subtitle={isWolf ? `(${t("werewolf") || "Wolf"})` : ""}
+                    subtitle={
+                      isInfectImmune
+                        ? `(${t("mayorImmuneToInfection") || "Immune to Infection (Mayor)"})`
+                        : isWolf
+                          ? `(${t("werewolf") || "Wolf"})`
+                          : ""
+                    }
                     iconName={isWolf ? "wolf" : "villager"}
                     selected={selectedTargetId === p.id}
+                    disabled={isInfectImmune}
                     badgeText={wolfActionChoice === "infect" ? t("infect") || "INFECT" : t("target") || "TARGET"}
                     badgeIcon="skull"
                     variant="crimson"
@@ -849,10 +947,26 @@ export default function NightActionView({
         </View>
       )}
 
+      {actionType === ACTION_TYPES.THREE_FACED_CYCLE && (
+        <View style={styles.section}>
+          <View style={[styles.sectionHeaderRow, { flexDirection: isRTL ? "row-reverse" : "row" }]}>
+            <GothicIcon
+              name={threeFacedPersona === "doctor" ? "shield" : threeFacedPersona === "seer" ? "eye" : "potion"}
+              size={18}
+              color={colors.primary}
+            />
+            <Text style={[styles.sectionTitle, { color: colors.primary }]}>
+              {t("threeFacedTurn", { persona: threeFacedPersonaLabel }) ||
+                `THREE-FACED: ${threeFacedPersonaLabel}`}
+            </Text>
+          </View>
+        </View>
+      )}
+
       {/* ============================================================ */}
-      {/* 2. WITCH MUTUALLY EXCLUSIVE ACTIONS                          */}
+      {/* 2. WITCH MUTUALLY EXCLUSIVE ACTIONS (AND THREE-FACED WITCH)  */}
       {/* ============================================================ */}
-      {actionType === ACTION_TYPES.WITCH_ACT && (
+      {isWitchTurn && (
         <View style={styles.section}>
           {/* Werewolf Victim Banner */}
           <View
@@ -882,8 +996,11 @@ export default function NightActionView({
               ]}
             >
               {wolfVictim
-                ? t("witchVictimNotification", { name: wolfVictim.name }) ||
-                  `Werewolf Victim Tonight: ${wolfVictim.name}`
+                ? isWitchPartialVictim
+                  ? t("witchVictimPartialNotification") ||
+                    "The werewolves attacked someone tonight (victim hidden)."
+                  : t("witchVictimNotification", { name: wolfVictim.name }) ||
+                    `Werewolf Victim Tonight: ${wolfVictim.name}`
                 : t("witchNoVictim") || "No player was attacked by Werewolves tonight."}
             </Text>
           </View>
@@ -924,9 +1041,13 @@ export default function NightActionView({
                         fontWeight: "800",
                       }}
                     >
-                      {witchHeal
-                        ? `✓ ${t("savingVictim") || "Reviving"} ${wolfVictim.name}`
-                        : `${t("saveVictim") || "Revive"} ${wolfVictim.name}`}
+                      {isWitchPartialVictim
+                        ? witchHeal
+                          ? `✓ ${t("savingVictimAnonymous") || "Reviving tonight's victim"}`
+                          : t("saveVictimAnonymous") || "Revive tonight's victim"
+                        : witchHeal
+                          ? `✓ ${t("savingVictim") || "Reviving"} ${wolfVictim.name}`
+                          : `${t("saveVictim") || "Revive"} ${wolfVictim.name}`}
                     </Text>
                   </Pressable>
                 ) : (
@@ -1137,9 +1258,9 @@ export default function NightActionView({
       )}
 
       {/* ============================================================ */}
-      {/* 8. DOCTOR PROTECT                                            */}
+      {/* 8. DOCTOR PROTECT (AND THREE-FACED DOCTOR)                   */}
       {/* ============================================================ */}
-      {actionType === ACTION_TYPES.DOCTOR_PROTECT && (
+      {isDoctorTurn && (
         <View style={styles.section}>
           <View style={[styles.sectionHeaderRow, { flexDirection: isRTL ? "row-reverse" : "row" }]}>
             <GothicIcon name="shield" size={18} color={colors.primary} />
@@ -1173,9 +1294,9 @@ export default function NightActionView({
       )}
 
       {/* ============================================================ */}
-      {/* 9. SEER INVESTIGATE                                          */}
+      {/* 9. SEER INVESTIGATE (AND THREE-FACED SEER)                   */}
       {/* ============================================================ */}
-      {actionType === ACTION_TYPES.SEER_INVESTIGATE && (
+      {isSeerTurn && (
         <View style={styles.section}>
           <View style={[styles.sectionHeaderRow, { flexDirection: isRTL ? "row-reverse" : "row" }]}>
             <GothicIcon name="eye" size={18} color={colors.primary} />
@@ -1265,41 +1386,9 @@ export default function NightActionView({
         </View>
       )}
 
-      {/* ============================================================ */}
-      {/* 12. THREE-FACED CYCLE (DOCTOR / SEER / WITCH)                */}
-      {/* ============================================================ */}
-      {actionType === ACTION_TYPES.THREE_FACED_CYCLE && (
-        <View style={styles.section}>
-          <View style={[styles.sectionHeaderRow, { flexDirection: isRTL ? "row-reverse" : "row" }]}>
-            <GothicIcon name="shield" size={18} color={colors.primary} />
-            <Text style={[styles.sectionTitle, { color: colors.primary }]}>
-              {t("threeFacedTurn", { persona: persona?.toUpperCase() || "ABILITY" }) ||
-                `THREE-FACED: ${persona?.toUpperCase() || "ACTION"}`}
-            </Text>
-          </View>
-          <View style={styles.playerList}>
-            {livingPlayers.map((p) => (
-              <SelectablePlayerRow
-                key={p.id}
-                id={p.id}
-                name={p.name}
-                iconName="target"
-                selected={selectedTargetId === p.id}
-                badgeText={`◈ ${t("target") || "TARGET"}`}
-                variant="gold"
-                colors={colors}
-                type={type}
-                isRTL={isRTL}
-                onPress={handleSelectTarget}
-              />
-            ))}
-          </View>
-        </View>
-      )}
-
       {/* Footer Action Buttons */}
       <View style={styles.footerButtons}>
-        {actionType === ACTION_TYPES.SEER_INVESTIGATE ? (
+        {isSeerTurn ? (
           <GameButton
             label={t("investigatePlayer") || "Investigate Player"}
             icon="eye"
@@ -1336,8 +1425,8 @@ export default function NightActionView({
           />
         )}
 
-        {(actionType === ACTION_TYPES.WITCH_ACT ||
-          actionType === ACTION_TYPES.DOCTOR_PROTECT ||
+        {(isWitchTurn ||
+          isDoctorTurn ||
           actionType === ACTION_TYPES.PRIEST_HOLY_WATER ||
           actionType === ACTION_TYPES.BLACK_WOLF_SILENCE ||
           actionType === ACTION_TYPES.FOX_INVESTIGATE) && (
@@ -1368,42 +1457,22 @@ export default function NightActionView({
         onRequestClose={handleSeerFinish}
       >
         <View style={styles.modalOverlay}>
-          <GothicCard variant="gold" elevated style={styles.modalCard}>
-            <View style={styles.modalIconWrap}>
-              <RoleCard role="seer" size="compact" selected showName={false} />
-            </View>
-            <Text
-              style={[
-                styles.modalTitle,
-                type.card,
-                { color: colors.primary, textAlign: "center" },
-              ]}
-            >
-              ◈ {t("privateResult") || "SEER VISION"} ◈
-            </Text>
-            <Text
-              style={[
-                styles.modalBody,
-                type.body,
-                { color: colors.textPrimary, textAlign: "center" },
-              ]}
-            >
-              {seerPrivateResult
-                ? t("investigationResultTeam", {
-                    name: seerPrivateResult.name,
-                    team: seerPrivateResult.team,
-                  }) || `${seerPrivateResult.name} aligns with the ${seerPrivateResult.team}.`
-                : ""}
-            </Text>
-            <GameButton
-              label={t("closePrivateResult") || "Confirm and Continue"}
-              onPress={handleSeerFinish}
-              variant="gold"
-              size="large"
-              hasOrnaments
-              style={{ marginTop: spacing.md }}
+          {seerPrivateResult && (
+            <SeerResultCard
+              targetName={seerPrivateResult.name}
+              resultTeam={seerPrivateResult.teamId}
+              footer={
+                <GameButton
+                  label={t("closePrivateResult") || "Confirm and Continue"}
+                  onPress={handleSeerFinish}
+                  variant={seerPrivateResult.teamId === TEAMS.WEREWOLF ? "crimson" : "gold"}
+                  size="large"
+                  hasOrnaments
+                  style={{ marginTop: spacing.sm }}
+                />
+              }
             />
-          </GothicCard>
+          )}
         </View>
       </Modal>
 

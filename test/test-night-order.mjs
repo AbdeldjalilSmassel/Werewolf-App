@@ -216,7 +216,7 @@ test("NIGHT ORDER: Three-Faced acts at the slot corresponding to its rotating ab
 
 test("NIGHT ORDER: Priest Holy Water purges Werewolf target and kills Priest on Village target", () => {
   const setup = {
-    playerCount: 5,
+    playerCount: 6,
     roleQuantities: { priest: 1, werewolf: 1, doctor: 1, seer: 1 },
   };
   const assignments = [
@@ -225,6 +225,7 @@ test("NIGHT ORDER: Priest Holy Water purges Werewolf target and kills Priest on 
     { playerId: "p3", roleId: "doctor", name: "Dr Smith", alive: true },
     { playerId: "p4", roleId: "seer", name: "Seer Clara", alive: true },
     { playerId: "p5", roleId: "villager", name: "Bob", alive: true },
+    { playerId: "p6", roleId: "villager", name: "Alice", alive: true },
   ];
 
   // 1. Holy water against werewolf target -> werewolf dies!

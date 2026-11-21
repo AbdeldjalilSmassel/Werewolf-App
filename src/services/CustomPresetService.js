@@ -154,10 +154,11 @@ export class CustomPresetService {
 
     const trimmedName = nameValidation.name;
 
-    // Clean role quantities
+    // Clean role quantities (respect per-role caps such as Mayor max 1)
     const cleanedQuantities = {};
     CONFIGURABLE_ROLES.forEach((r) => {
-      const val = Math.max(0, Math.floor(Number(presetData.roleQuantities?.[r.id]) || 0));
+      const rawVal = Math.max(0, Math.floor(Number(presetData.roleQuantities?.[r.id]) || 0));
+      const val = typeof r.maxQuantity === "number" ? Math.min(rawVal, r.maxQuantity) : rawVal;
       if (val > 0) {
         cleanedQuantities[r.id] = val;
       }

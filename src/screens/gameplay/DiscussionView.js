@@ -12,14 +12,25 @@ import GameButton from "../../components/GameButton";
 import GothicCard from "../../components/GothicCard";
 import NarratorTimer from "../../components/NarratorTimer";
 import GothicIcon from "../../components/GothicIcon";
+import { getPublicStatusesForPlayer, PLAYER_STATUS } from "../../game/engine/PlayerStatusSystem";
 
-export default function DiscussionView({ gameState, onProceedToVoting }) {
+export default function DiscussionView({ gameState, onProceedToVoting, onRevealMayor = null }) {
   const { colors } = useTheme();
   const { t, isRTL } = useI18n();
   const type = getTypography(isRTL);
 
   const livingPlayers = gameState.players.filter((p) => p.alive);
   const dayNumber = gameState.dayNumber || gameState.nightNumber || 1;
+  const canRevealOption2Mayor = Boolean(
+    onRevealMayor &&
+      (gameState?.mayorOption || "elected") === "role" &&
+      !gameState?.revealedMayorId &&
+      livingPlayers.some((p) => p.roleId === "mayor"),
+  );
+  const revealedMayorPlayer =
+    (gameState?.mayorOption || "elected") === "role" && gameState?.revealedMayorId
+      ? gameState.players.find((p) => p.id === gameState.revealedMayorId)
+      : null;
 
   return (
     <ScrollView
@@ -97,8 +108,17 @@ export default function DiscussionView({ gameState, onProceedToVoting }) {
 
         <View style={styles.rosterGrid}>
           {livingPlayers.map((player) => {
-            const isMayor = player.id === (gameState.mayorPlayerId || gameState.mayorId);
-            const isSilenced = player.id === gameState.silencedPlayerId;
+            const publicStatuses = getPublicStatusesForPlayer(player, gameState);
+            const isRevealedMayor = publicStatuses.includes(PLAYER_STATUS.REVEALED_MAYOR);
+            const isElectedMayor = publicStatuses.includes(PLAYER_STATUS.ELECTED_MAYOR);
+            const isMayor = isRevealedMayor || isElectedMayor;
+            const isSilenced = publicStatuses.includes(PLAYER_STATUS.SILENCED);
+            const isMarked = publicStatuses.includes(PLAYER_STATUS.MARKED);
+            const mayorLabel = isRevealedMayor
+              ? t("statusRevealedMayor") || "Revealed Mayor (3x)"
+              : isElectedMayor
+                ? t("statusElectedMayor") || "Elected Mayor (2x)"
+                : "";
             return (
               <View
                 key={player.id}
@@ -112,7 +132,7 @@ export default function DiscussionView({ gameState, onProceedToVoting }) {
                       : colors.surface,
                     borderColor: isMayor
                       ? colors.primary
-                      : isSilenced
+                      : isSilenced || isMarked
                       ? colors.danger
                       : colors.border,
                     flexDirection: isRTL ? "row-reverse" : "row",
@@ -125,7 +145,7 @@ export default function DiscussionView({ gameState, onProceedToVoting }) {
                   color={
                     isMayor
                       ? colors.primary
-                      : isSilenced
+                      : isSilenced || isMarked
                       ? colors.danger
                       : colors.textSecondary
                   }
@@ -144,14 +164,33 @@ export default function DiscussionView({ gameState, onProceedToVoting }) {
                   ]}
                 >
                   {player.name}
-                  {isMayor ? ` • ${t("mayorBadge") || "Mayor"}` : ""}
-                  {isSilenced ? " • Silenced" : ""}
+                  {mayorLabel ? ` • ${mayorLabel}` : ""}
+                  {isSilenced ? ` • ${t("silence") || "Silenced"}` : ""}
+                  {isMarked ? ` • ${t("statusMarked") || "Marked (+2)"}` : ""}
                 </Text>
               </View>
             );
           })}
         </View>
       </View>
+
+      {revealedMayorPlayer && (
+        <GothicCard variant="gold" elevated={false} style={styles.mayorBannerCard}>
+          <Text style={[type.body, { color: colors.primary, fontWeight: "800", textAlign: "center" }]}>
+            👑 {t("mayorRevealedNotice", { name: revealedMayorPlayer.name }) || `${revealedMayorPlayer.name} revealed as Mayor (3 votes)!`}
+          </Text>
+        </GothicCard>
+      )}
+
+      {canRevealOption2Mayor && (
+        <GameButton
+          label={t("revealMayorAction") || "Reveal Mayor (3 Votes)"}
+          icon="crown"
+          onPress={() => onRevealMayor()}
+          variant="gold"
+          size="regular"
+        />
+      )}
 
       <GameButton
         label={t("proceedToVoting").toUpperCase()}
@@ -234,5 +273,6 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
   },
   chipName: { fontWeight: "700", letterSpacing: 0.5 },
+  mayorBannerCard: { padding: spacing.md },
   proceedButton: { width: "100%", marginTop: spacing.md },
 });

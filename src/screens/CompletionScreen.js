@@ -1,4 +1,4 @@
-import React, { memo, useCallback, useEffect, useState } from "react";
+import React, { memo, useCallback, useEffect, useMemo, useState } from "react";
 import { View, Text, StyleSheet, ScrollView, Pressable, BackHandler } from "react-native";
 import {
   useTheme,
@@ -13,6 +13,13 @@ import { useGame } from "../context/GameContext";
 import { isNightInProgress, isNightResolved } from "../game/engine/GameEngine.js";
 import { TEAMS } from "../game/engine/constants.js";
 import {
+  getPlayerStatuses,
+  getPlayerStatusRecords,
+  getStatusScope,
+  PLAYER_STATUS,
+  STATUS_SCOPE,
+} from "../game/engine/PlayerStatusSystem.js";
+import {
   REVEAL_DESTINATIONS,
   canAccessNarratorHall,
   getRevealDestination,
@@ -25,8 +32,11 @@ import GothicCard from "../components/GothicCard";
 import GothicIcon from "../components/GothicIcon";
 import ConfirmDialog from "../components/ConfirmDialog";
 import NarratorTimer from "../components/NarratorTimer";
+import NightMemoryCard from "../components/NightMemoryCard";
 import NightOrderTimeline from "../components/NightOrderTimeline";
 import RoleCard from "../components/RoleCard";
+
+const EMPTY_ARRAY = Object.freeze([]);
 
 function formatGameTimestamp(timestamp) {
   if (!timestamp) return "";
@@ -43,12 +53,26 @@ function formatGameTimestamp(timestamp) {
   }
 }
 
+const STATUS_PILL_STYLE = {
+  [PLAYER_STATUS.INFECTED]: { bg: "rgba(224, 79, 75, 0.25)", border: "rgba(224, 79, 75, 0.72)", text: "#F08C89", icon: "🧬", scope: STATUS_SCOPE.PERMANENT },
+  [PLAYER_STATUS.TRANSFORMED]: { bg: "rgba(224, 79, 75, 0.22)", border: "rgba(224, 79, 75, 0.68)", text: "#FCA5A5", icon: "🌙", scope: STATUS_SCOPE.PERMANENT },
+  [PLAYER_STATUS.REVEALED_MAYOR]: { bg: "rgba(212, 175, 55, 0.25)", border: "rgba(212, 175, 55, 0.8)", text: "#FDE68A", icon: "👑", scope: STATUS_SCOPE.PERMANENT },
+  [PLAYER_STATUS.ELECTED_MAYOR]: { bg: "rgba(212, 175, 55, 0.2)", border: "rgba(212, 175, 55, 0.6)", text: "#FDE68A", icon: "🎖️", scope: STATUS_SCOPE.PERMANENT },
+  [PLAYER_STATUS.MAYOR]: { bg: "rgba(212, 175, 55, 0.12)", border: "rgba(212, 175, 55, 0.42)", text: "#E5C158", icon: "🪪", scope: STATUS_SCOPE.PERMANENT },
+  [PLAYER_STATUS.LOVER]: { bg: "rgba(244, 114, 182, 0.2)", border: "rgba(244, 114, 182, 0.6)", text: "#F472B6", icon: "💘", scope: STATUS_SCOPE.PERMANENT },
+  [PLAYER_STATUS.ROLE_MODEL]: { bg: "rgba(16, 185, 129, 0.18)", border: "rgba(16, 185, 129, 0.55)", text: "#6EE7B7", icon: "🧒", scope: STATUS_SCOPE.PERMANENT },
+  [PLAYER_STATUS.PROTECTED]: { bg: "rgba(56, 189, 248, 0.18)", border: "rgba(56, 189, 248, 0.6)", text: "#7DD3FC", icon: "🛡️", scope: STATUS_SCOPE.NIGHT },
+  [PLAYER_STATUS.SILENCED]: { bg: "rgba(156, 163, 175, 0.2)", border: "rgba(156, 163, 175, 0.55)", text: "#D1D5DB", icon: "🤐", scope: STATUS_SCOPE.DAY },
+  [PLAYER_STATUS.MARKED]: { bg: "rgba(245, 158, 11, 0.2)", border: "rgba(245, 158, 11, 0.6)", text: "#FCD34D", icon: "🏴", scope: STATUS_SCOPE.DAY },
+};
+
 const PlayerRosterCard = memo(function PlayerRosterCard({
   assignment,
   index,
-  isLover,
-  isMayor,
-  isSilenced,
+  statuses = [],
+  statusRecords = [],
+  roleTrackNote = null,
+  canRevealMayor = false,
   abilityValues,
   colors,
   t,
@@ -57,6 +81,7 @@ const PlayerRosterCard = memo(function PlayerRosterCard({
   type,
   onOpenPlayerReveal,
   onToggleAlive,
+  onRevealMayor,
   onAdjustAbility,
 }) {
   const originalRole = getRoleById(assignment.roleId);
@@ -79,6 +104,51 @@ const PlayerRosterCard = memo(function PlayerRosterCard({
   const handleToggleAlive = useCallback(() => {
     onToggleAlive(assignment.playerId, !assignment.alive);
   }, [onToggleAlive, assignment.playerId, assignment.alive]);
+
+  const handleRevealMayor = useCallback(() => {
+    if (onRevealMayor) onRevealMayor(assignment.playerId);
+  }, [onRevealMayor, assignment.playerId]);
+
+  const getStatusLabel = (status, record = null) => {
+    const baseLabel = (() => {
+      switch (status) {
+        case PLAYER_STATUS.INFECTED:
+          return t("badgeInfected").toUpperCase();
+        case PLAYER_STATUS.TRANSFORMED:
+          return (t("statusTransformed") || "Transformed").toUpperCase();
+        case PLAYER_STATUS.REVEALED_MAYOR:
+          return t("statusRevealedMayor") || "Revealed Mayor (3x)";
+        case PLAYER_STATUS.ELECTED_MAYOR:
+          return t("statusElectedMayor") || "Elected Mayor (2x)";
+        case PLAYER_STATUS.MAYOR:
+          return t("statusHiddenMayor") || "Hidden Mayor";
+        case PLAYER_STATUS.LOVER:
+          return t("statusLover");
+        case PLAYER_STATUS.ROLE_MODEL:
+          return t("statusRoleModel") || "Role Model";
+        case PLAYER_STATUS.PROTECTED:
+          return t("statusProtected") || "Protected";
+        case PLAYER_STATUS.SILENCED:
+          return t("statusSilenced") || t("silence");
+        case PLAYER_STATUS.MARKED:
+          return t("statusMarked") || "Marked (+2)";
+        default:
+          return status;
+      }
+    })();
+
+    if (status === PLAYER_STATUS.PROTECTED && record?.sourceRole === "threeFaced") {
+      return `${baseLabel} · ${t("statusSourceThreeFaced")}`;
+    }
+    return baseLabel;
+  };
+
+  const getScopeTag = (status, record = null) => {
+    const scope = record?.scope || STATUS_PILL_STYLE[status]?.scope || getStatusScope(status);
+    if (scope === STATUS_SCOPE.NIGHT) return t("statusScopeNight");
+    if (scope === STATUS_SCOPE.DAY) return t("statusScopeDay");
+    return t("statusScopePermanent");
+  };
 
   let roleTitle = originalRole ? localize(originalRole.names).toUpperCase() : "";
   if (assignment.infected && secondaryRole) {
@@ -250,37 +320,33 @@ const PlayerRosterCard = memo(function PlayerRosterCard({
                 </Text>
               </View>
 
-              {assignment.infected && (
-                <View style={styles.infectedPill}>
-                  <Text style={styles.infectedPillText}>
-                    🐺 {t("badgeInfected").toUpperCase()}
-                  </Text>
-                </View>
-              )}
-
-              {isMayor && (
-                <View style={styles.mayorPill}>
-                  <Text style={styles.mayorPillText}>
-                    👑 {t("mayorBadge")}
-                  </Text>
-                </View>
-              )}
-
-              {isLover && (
-                <View style={styles.loverPill}>
-                  <Text style={styles.loverPillText}>
-                    ❤️ {t("statusLover")}
-                  </Text>
-                </View>
-              )}
-
-              {isSilenced && (
-                <View style={styles.silencedPill}>
-                  <Text style={styles.silencedPillText}>
-                    🤐 {t("silence")}
-                  </Text>
-                </View>
-              )}
+              {statuses.map((status) => {
+                const cfg = STATUS_PILL_STYLE[status];
+                if (!cfg) return null;
+                const record = statusRecords.find((r) => r.type === status) || null;
+                const scope = record?.scope || cfg.scope || getStatusScope(status);
+                const isTemporary = scope !== STATUS_SCOPE.PERMANENT;
+                return (
+                  <View
+                    key={status}
+                    style={[
+                      styles.factionPill,
+                      {
+                        backgroundColor: cfg.bg,
+                        borderColor: cfg.border,
+                        borderStyle: isTemporary ? "dashed" : "solid",
+                      },
+                    ]}
+                  >
+                    <Text style={[styles.factionPillText, { color: cfg.text }]}>
+                      {cfg.icon} {getStatusLabel(status, record)}{" "}
+                      <Text style={styles.statusScopeTag}>
+                        [{getScopeTag(status, record)}]
+                      </Text>
+                    </Text>
+                  </View>
+                );
+              })}
             </View>
 
             <Text
@@ -340,14 +406,31 @@ const PlayerRosterCard = memo(function PlayerRosterCard({
               { alignItems: isRTL ? "flex-end" : "flex-start" },
             ]}
           >
-            <GameButton
-              label={assignment.alive ? t("markDead") : t("markAlive")}
-              icon={assignment.alive ? "skull" : "shield"}
-              onPress={handleToggleAlive}
-              variant={assignment.alive ? "crimson" : "gold"}
-              size="compact"
-              style={styles.actionButton}
-            />
+            <View style={[styles.actionButtonRow, { flexDirection: isRTL ? "row-reverse" : "row" }]}>
+              <GameButton
+                label={assignment.alive ? t("markDead") : t("markAlive")}
+                icon={assignment.alive ? "skull" : "shield"}
+                onPress={handleToggleAlive}
+                variant={assignment.alive ? "crimson" : "gold"}
+                size="compact"
+                style={styles.actionButton}
+              />
+              {canRevealMayor && onRevealMayor && (
+                <GameButton
+                  label={t("revealMayorAction") || "Reveal Mayor"}
+                  icon="crown"
+                  onPress={handleRevealMayor}
+                  variant="gold"
+                  size="compact"
+                  style={styles.actionButton}
+                />
+              )}
+            </View>
+            {roleTrackNote && (
+              <Text style={[type.caption, { color: colors.primary, marginTop: 4, textAlign: isRTL ? "right" : "left" }]}>
+                ◈ {roleTrackNote}
+              </Text>
+            )}
           </View>
         </View>
       </View>
@@ -403,6 +486,7 @@ export default function CompletionScreen({ navigation }) {
     gameState,
     initGameplay,
     engineStartNight,
+    engineRevealMayor,
     resumeGameSession,
     deleteGameSession,
     getRecentGameSessions,
@@ -519,8 +603,129 @@ export default function CompletionScreen({ navigation }) {
     adjustAbilityRemaining(idx, abilityId, delta);
   }, [adjustAbilityRemaining]);
 
-  const aliveAssignments = (assignments || []).filter((assignment) => assignment.alive);
-  const deadAssignments = (assignments || []).filter((assignment) => !assignment.alive);
+  const aliveAssignments = useMemo(
+    () => (assignments || []).filter((assignment) => assignment.alive),
+    [assignments],
+  );
+  const deadAssignments = useMemo(
+    () => (assignments || []).filter((assignment) => !assignment.alive),
+    [assignments],
+  );
+
+  const playersById = useMemo(
+    () => new Map((gameState?.players || []).map((p) => [p.id, p])),
+    [gameState?.players],
+  );
+
+  const assignmentIndexById = useMemo(
+    () => new Map((assignments || []).map((a, idx) => [a.playerId, idx])),
+    [assignments],
+  );
+
+  const rosterStatusByPlayerId = useMemo(() => {
+    const map = new Map();
+    if (!Array.isArray(assignments)) return map;
+    for (const assignment of assignments) {
+      const enginePlayer = playersById.get(assignment.playerId);
+      if (enginePlayer) {
+        if (enginePlayer.alive === false) {
+          map.set(assignment.playerId, {
+            statuses: EMPTY_ARRAY,
+            statusRecords: EMPTY_ARRAY,
+          });
+        } else if (
+          Array.isArray(enginePlayer.statuses) &&
+          Array.isArray(enginePlayer.statusRecords)
+        ) {
+          map.set(assignment.playerId, {
+            statuses: enginePlayer.statuses.length ? enginePlayer.statuses : EMPTY_ARRAY,
+            statusRecords: enginePlayer.statusRecords.length
+              ? enginePlayer.statusRecords
+              : EMPTY_ARRAY,
+          });
+        } else {
+          const statusRecords = getPlayerStatusRecords(enginePlayer, gameState);
+          map.set(assignment.playerId, {
+            statuses: statusRecords.length
+              ? statusRecords.map((r) => r.type)
+              : EMPTY_ARRAY,
+            statusRecords: statusRecords.length ? statusRecords : EMPTY_ARRAY,
+          });
+        }
+      } else {
+        const statuses = getPlayerStatuses(assignment, gameState);
+        const statusRecords = getPlayerStatusRecords(assignment, gameState);
+        map.set(assignment.playerId, {
+          statuses: statuses.length ? statuses : EMPTY_ARRAY,
+          statusRecords: statusRecords.length ? statusRecords : EMPTY_ARRAY,
+        });
+      }
+    }
+    return map;
+  }, [assignments, gameState, playersById]);
+
+  const getRoleTrackNote = useCallback(
+    (assignment) => {
+      if (!gameState) return null;
+      if (assignment.roleId === "cupid" && Array.isArray(gameState.lovers) && gameState.lovers.length === 2) {
+        const aName = playersById.get(gameState.lovers[0])?.name || "";
+        const bName = playersById.get(gameState.lovers[1])?.name || "";
+        return t("roleTrackLoversLinked", { a: aName, b: bName });
+      }
+      if (assignment.roleId === "doctor" && gameState.roleState?.doctor?.lastProtectedId) {
+        const targetName = playersById.get(gameState.roleState.doctor.lastProtectedId)?.name;
+        return targetName ? t("roleTrackLastProtected", { name: targetName }) : null;
+      }
+      if (assignment.roleId === "threeFaced" && gameState.roleState?.threeFaced?.lastProtectedId) {
+        const targetName = playersById.get(gameState.roleState.threeFaced.lastProtectedId)?.name;
+        return targetName ? t("roleTrackLastProtected", { name: targetName }) : null;
+      }
+      if (assignment.roleId === "fox" && gameState.roleState?.fox?.powerLost) {
+        return t("roleTrackFoxPowerLost");
+      }
+      if (assignment.roleId === "priest" && gameState.roleState?.priest?.holyWaterUsed) {
+        return t("roleTrackHolyWaterUsed");
+      }
+      if (assignment.roleId === "fatherWolf" && gameState.roleState?.fatherWolf?.infectionUsed) {
+        return t("roleTrackInfectionUsed");
+      }
+      return null;
+    },
+    [gameState, playersById, t],
+  );
+
+  const renderRosterCard = (assignment) => {
+    const originalIndex = assignmentIndexById.get(assignment.playerId) ?? -1;
+    const statusBundle = rosterStatusByPlayerId.get(assignment.playerId);
+    const statuses = statusBundle?.statuses || EMPTY_ARRAY;
+    const statusRecords = statusBundle?.statusRecords || EMPTY_ARRAY;
+    const canRevealMayor =
+      Boolean(gameState) &&
+      assignment.alive &&
+      (gameState.mayorOption || "elected") === "role" &&
+      statuses.includes(PLAYER_STATUS.MAYOR);
+    return (
+      <PlayerRosterCard
+        key={assignment.playerId}
+        assignment={assignment}
+        index={originalIndex}
+        statuses={statuses}
+        statusRecords={statusRecords}
+        roleTrackNote={getRoleTrackNote(assignment)}
+        canRevealMayor={canRevealMayor}
+        abilityValues={abilityState?.[originalIndex]}
+        colors={colors}
+        t={t}
+        localize={localize}
+        isRTL={isRTL}
+        type={type}
+        onOpenPlayerReveal={handleOpenPlayerReveal}
+        onToggleAlive={handleTogglePlayerAlive}
+        onRevealMayor={engineRevealMayor}
+        onAdjustAbility={handleAdjustAbility}
+      />
+    );
+  };
 
   // Determine Night state for Narrator Hall primary action
   const nightStarted = Boolean(gameState && gameState.nightNumber > 0);
@@ -719,6 +924,8 @@ export default function CompletionScreen({ navigation }) {
 
         <NightOrderTimeline assignments={assignments} gameState={gameState} />
 
+        <NightMemoryCard gameState={gameState} />
+
         <View
           style={[
             styles.sectionHeaderRow,
@@ -732,39 +939,7 @@ export default function CompletionScreen({ navigation }) {
           <View style={styles.sectionLine} />
         </View>
         {aliveAssignments.length > 0 ? (
-          aliveAssignments.map((assignment) => {
-            const originalIndex = assignments.indexOf(assignment);
-            const isLover = Boolean(
-              gameState?.lovers &&
-              gameState.lovers.includes(assignment.playerId)
-            );
-            const isMayor = Boolean(
-              gameState &&
-              (gameState.mayorId === assignment.playerId || gameState.mayorPlayerId === assignment.playerId)
-            );
-            const isSilenced = Boolean(
-              gameState?.silencedPlayerId === assignment.playerId
-            );
-            return (
-              <PlayerRosterCard
-                key={assignment.playerId}
-                assignment={assignment}
-                index={originalIndex}
-                isLover={isLover}
-                isMayor={isMayor}
-                isSilenced={isSilenced}
-                abilityValues={abilityState?.[originalIndex]}
-                colors={colors}
-                t={t}
-                localize={localize}
-                isRTL={isRTL}
-                type={type}
-                onOpenPlayerReveal={handleOpenPlayerReveal}
-                onToggleAlive={handleTogglePlayerAlive}
-                onAdjustAbility={handleAdjustAbility}
-              />
-            );
-          })
+          aliveAssignments.map(renderRosterCard)
         ) : (
           <Text style={[styles.emptySection, { color: colors.textSecondary }]}>
             {t("noLivingPlayers")}
@@ -793,39 +968,7 @@ export default function CompletionScreen({ navigation }) {
                 ]}
               />
             </View>
-            {deadAssignments.map((assignment) => {
-              const originalIndex = assignments.indexOf(assignment);
-              const isLover = Boolean(
-                gameState?.lovers &&
-                gameState.lovers.includes(assignment.playerId)
-              );
-              const isMayor = Boolean(
-                gameState &&
-                (gameState.mayorId === assignment.playerId || gameState.mayorPlayerId === assignment.playerId)
-              );
-              const isSilenced = Boolean(
-                gameState?.silencedPlayerId === assignment.playerId
-              );
-              return (
-                <PlayerRosterCard
-                  key={assignment.playerId}
-                  assignment={assignment}
-                  index={originalIndex}
-                  isLover={isLover}
-                  isMayor={isMayor}
-                  isSilenced={isSilenced}
-                  abilityValues={abilityState?.[originalIndex]}
-                  colors={colors}
-                  t={t}
-                  localize={localize}
-                  isRTL={isRTL}
-                  type={type}
-                  onOpenPlayerReveal={handleOpenPlayerReveal}
-                  onToggleAlive={handleTogglePlayerAlive}
-                  onAdjustAbility={handleAdjustAbility}
-                />
-              );
-            })}
+            {deadAssignments.map(renderRosterCard)}
           </>
         )}
         {/* Recent Games / Village Archives Section */}
@@ -1240,6 +1383,11 @@ const styles = StyleSheet.create({
     fontWeight: "800",
     letterSpacing: 0.5,
   },
+  statusScopeTag: {
+    fontSize: 9,
+    fontWeight: "700",
+    opacity: 0.85,
+  },
   infectedPill: {
     paddingHorizontal: 7,
     paddingVertical: 2,
@@ -1304,6 +1452,10 @@ const styles = StyleSheet.create({
   },
   playerActions: {
     marginTop: 4,
+  },
+  actionButtonRow: {
+    flexWrap: "wrap",
+    gap: spacing.xs,
   },
   actionButton: { minWidth: 124 },
   abilities: {

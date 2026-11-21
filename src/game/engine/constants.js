@@ -74,3 +74,10 @@ export const PASS_PLAY_PHASES = {
   MAYOR_PASS: "mayor_pass",
   HUNTER_PASS: "hunter_pass",
 };
+
+export const NIGHT_ACTION_STATUS = {
+  NOT_STARTED: "not_started",
+  IN_PROGRESS: "in_progress",
+  COMPLETED: "completed",
+  SKIPPED: "skipped",
+};
