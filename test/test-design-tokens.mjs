@@ -260,3 +260,40 @@ test("GROUP 1 SETUP FLOW: Storybook structure, Mayor warning, scrolling-over-inp
   assert.ok(step3.includes("settingsGroupTimers"), "Step 3 groups Timers settings");
   assert.ok(step3.includes("<SettingRow"), "Step 3 renders SettingRow components");
 });
+
+test("GROUP 2 MAIN SCREEN & ROLE CARDS: MainScreen zero hard-coded colors, storybook cover, localized kickers, and appearance switcher", () => {
+  const mainSrc = fs.readFileSync(path.resolve("src/screens/MainScreen.js"), "utf8");
+  const hexes = mainSrc.match(/#[0-9a-fA-F]{3,8}\b/g) || [];
+  const rgbas = mainSrc.match(/rgba?\([^)]+\)/g) || [];
+  assert.deepStrictEqual(hexes, [], `MainScreen.js must not hard-code hex colors (found: ${hexes.join(", ")})`);
+  assert.deepStrictEqual(rgbas, [], `MainScreen.js must not hard-code rgba colors (found: ${rgbas.join(", ")})`);
+
+  // Storybook cover structure & scenery
+  assert.ok(mainSrc.includes("<Page"), "MainScreen wraps in storybook Page");
+  assert.ok(mainSrc.includes("<VillageSkyline"), "MainScreen renders VillageSkyline scenery");
+  assert.ok(mainSrc.includes("<CornerFlourish"), "MainScreen renders cover CornerFlourish ornaments");
+  assert.ok(mainSrc.includes("<ChapterTitle"), "MainScreen renders ChapterTitle");
+  assert.ok(mainSrc.includes("<SealButton"), "MainScreen renders SealButton CTAs");
+  assert.ok(mainSrc.includes("setThemePreference"), "MainScreen Settings modal switches consolidated storybook themePreference");
+
+  // Hard-coded English audit strings eliminated
+  assert.equal(mainSrc.includes("NIGHTFALL OVER MILLERS HOLLOW"), false, "MainScreen must localize cover kicker");
+  assert.equal(mainSrc.includes(">GRIMOIRE<"), false, "MainScreen must localize Grimoire kicker");
+  assert.equal(mainSrc.includes(">ARCHIVES<"), false, "MainScreen must localize Archives kicker");
+  assert.equal(mainSrc.includes(">SETTINGS<"), false, "MainScreen must localize Settings kicker");
+});
+
+test("GROUP 2 MAIN SCREEN & ROLE CARDS: RoleCard uses storybook tokens and preserves untouched artwork & ivory lore ink", () => {
+  const cardSrc = fs.readFileSync(path.resolve("src/components/RoleCard.js"), "utf8");
+  assert.ok(cardSrc.includes("useStorybookTheme"), "RoleCard consumes useStorybookTheme");
+  assert.ok(cardSrc.includes("STORYBOOK_NIGHT_COLORS"), "RoleCard uses STORYBOOK_NIGHT_COLORS for book-lining lore back");
+  assert.ok(cardSrc.includes("<CornerFlourish"), "RoleCard renders hand-drawn CornerFlourish ornaments");
+
+  // Only the test-locked #F2E8D5 lore ink literal (required by test-previous-games-flow.mjs) may appear
+  const hexes = (cardSrc.match(/#[0-9a-fA-F]{3,8}\b/g) || []).filter(
+    (h) => h.toUpperCase() !== "#F2E8D5",
+  );
+  const rgbas = cardSrc.match(/rgba?\([^)]+\)/g) || [];
+  assert.deepStrictEqual(hexes, [], `RoleCard.js must not hard-code extra hex colors (found: ${hexes.join(", ")})`);
+  assert.deepStrictEqual(rgbas, [], `RoleCard.js must not hard-code rgba colors (found: ${rgbas.join(", ")})`);
+});
