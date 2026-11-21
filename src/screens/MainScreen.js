@@ -368,6 +368,34 @@ export default function MainScreen({ navigation }) {
               </Text>
             </View>
           </Pressable>
+
+          {__DEV__ && (
+            <Pressable
+              onPress={() => navigation.navigate("StyleGuide")}
+              accessibilityRole="button"
+              accessibilityLabel="Open Storybook Style Guide"
+              testID="dev-style-guide-button"
+              style={({ pressed }) => [
+                styles.settingsPlaque,
+                {
+                  backgroundColor: colors.surfaceElevated,
+                  borderColor: colors.primary,
+                  borderStyle: "dashed",
+                  justifyContent: "center",
+                },
+                pressed && styles.menuPlaquePressed,
+              ]}
+            >
+              <Text
+                style={[
+                  type.caption,
+                  { color: colors.primary, textAlign: "center" },
+                ]}
+              >
+                DEV · STORYBOOK STYLE GUIDE
+              </Text>
+            </Pressable>
+          )}
         </View>
       </ScrollView>
 

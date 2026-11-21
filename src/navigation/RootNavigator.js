@@ -19,6 +19,7 @@ import GuideInteractionsScreen from "../screens/GuideInteractionsScreen";
 import SecretWordScreen from "../screens/SecretWordScreen";
 import NarratorRoleRevealScreen from "../screens/NarratorRoleRevealScreen";
 import GameplayScreen from "../screens/gameplay/GameplayScreen";
+import StyleGuideScreen from "../screens/StyleGuideScreen";
 
 const Stack = createNativeStackNavigator();
 
@@ -78,6 +79,9 @@ export default function RootNavigator() {
         component={GameplayScreen}
         options={{ gestureEnabled: false }}
       />
+      {__DEV__ && (
+        <Stack.Screen name="StyleGuide" component={StyleGuideScreen} />
+      )}
     </Stack.Navigator>
   );
 }
