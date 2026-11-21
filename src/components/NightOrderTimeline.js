@@ -1,6 +1,6 @@
-import React from "react";
-import { View, Text, StyleSheet } from "react-native";
-import { useTheme, spacing, getTypography, gothicBorders } from "../theme";
+import React, { memo, useState } from "react";
+import { View, Text, Pressable, StyleSheet } from "react-native";
+import { useStorybookTheme, STORYBOOK_MODES } from "../theme";
 import { useI18n } from "../i18n";
 import { getRoleById } from "../data/roles";
 import { isPlayerWolfTeam } from "../game/engine/roleRegistry";
@@ -9,21 +9,30 @@ import {
   PHASE_2_EVERY_NIGHT_ORDER,
 } from "../game/engine/NightOrder";
 import { GAME_PHASES, NIGHT_ACTION_STATUS } from "../game/engine/constants";
+import { StorybookIcon } from "../assets";
+import { StatusChip } from "./storybook";
 import RoleCard from "./RoleCard";
-import GothicCard from "./GothicCard";
-import GothicIcon from "./GothicIcon";
 
-function TimelineRow({
+const TimelineRow = memo(function TimelineRow({
   roleId,
   index,
   status = "pending", // "active" | "done" | "skipped" | "pending"
   isThreeFacedActive = false,
   threeFacedPersona = null,
   showLittleGirlNotice = false,
+  pageMode = STORYBOOK_MODES.DAY,
 }) {
-  const { colors } = useTheme();
-  const { t, localize, isRTL } = useI18n();
-  const type = getTypography(isRTL);
+  const {
+    colors,
+    spacing,
+    radii,
+    borders,
+    type,
+    isRTL,
+    rowDirection,
+    textAlign,
+  } = useStorybookTheme(pageMode);
+  const { t, localize } = useI18n();
   const role = getRoleById(roleId);
   if (!role) return null;
 
@@ -38,119 +47,105 @@ function TimelineRow({
   const isSkipped = status === "skipped";
 
   let borderColor = colors.border;
-  let bg = colors.surface;
+  let bg = colors.surfaceElevated;
   let opacity = 1;
 
   if (isActive) {
-    borderColor = colors.primary;
-    bg = colors.selectedSurface || "rgba(212, 175, 55, 0.12)";
+    borderColor = colors.goldLeaf;
+    bg = colors.goldSurface;
   } else if (isDone) {
-    borderColor = "rgba(74, 222, 128, 0.35)";
-    opacity = 0.8;
+    borderColor = colors.semantic.success.border;
+    opacity = 0.85;
   } else if (isSkipped) {
     borderColor = colors.border;
-    opacity = 0.45;
+    opacity = 0.5;
   } else if (isWolf) {
-    borderColor = "rgba(224, 79, 75, 0.38)";
+    borderColor = colors.factions.werewolf.border;
   }
 
   return (
-    <View style={styles.rowWrapper}>
+    <View style={[styles.rowWrapper, { gap: spacing.xs }]}>
       <View
         style={[
           styles.row,
           {
-            flexDirection: isRTL ? "row-reverse" : "row",
+            flexDirection: rowDirection,
             backgroundColor: bg,
             borderColor,
+            borderWidth: isActive ? borders.medium : borders.thin,
+            borderRadius: radii.md,
+            paddingHorizontal: spacing.sm,
+            paddingVertical: spacing.xs + 2,
+            gap: spacing.sm + 2,
             opacity,
           },
         ]}
       >
         <RoleCard
           role={role}
-          width={64}
+          width={62}
           showName={false}
           badge={`${index + 1}`}
+          pageMode={pageMode}
         />
         <View style={styles.roleCopy}>
           <View
             style={[
               styles.nameRow,
-              { flexDirection: isRTL ? "row-reverse" : "row" },
+              { flexDirection: rowDirection, gap: spacing.xs + 2 },
             ]}
           >
             <Text
               style={[
+                type.cardTitle,
                 styles.roleName,
-                type.card,
                 {
-                  color: isWolf ? "#F08C89" : colors.textPrimary,
-                  textAlign: isRTL ? "right" : "left",
+                  color: isActive
+                    ? colors.goldOnSurface
+                    : isWolf
+                    ? colors.factions.werewolfDanger.text
+                    : colors.inkPrimary,
+                  textAlign,
                 },
               ]}
             >
-              {localize(role.names).toUpperCase()}
+              {localize(role.names)}
             </Text>
 
             {isActive && (
-              <View
-                style={[
-                  styles.badgePill,
-                  { backgroundColor: colors.primary },
-                ]}
-              >
-                <Text style={styles.badgePillText}>
-                  {t("active").toUpperCase()}
-                </Text>
-              </View>
+              <StatusChip
+                label={t("active")}
+                tone="village"
+                icon="sparkles"
+                pageMode={pageMode}
+              />
             )}
 
             {isDone && (
-              <View
-                style={[
-                  styles.badgePill,
-                  { backgroundColor: "rgba(74, 222, 128, 0.25)" },
-                ]}
-              >
-                <Text
-                  style={[
-                    styles.badgePillText,
-                    { color: "#4ADE80" },
-                  ]}
-                >
-                  ✓ {t("completed").toUpperCase()}
-                </Text>
-              </View>
+              <StatusChip
+                label={t("completed")}
+                tone="success"
+                icon="check"
+                pageMode={pageMode}
+              />
             )}
 
             {isSkipped && (
-              <View
-                style={[
-                  styles.badgePill,
-                  { backgroundColor: "rgba(160, 160, 160, 0.2)" },
-                ]}
-              >
-                <Text
-                  style={[
-                    styles.badgePillText,
-                    { color: colors.textSecondary },
-                  ]}
-                >
-                  {t("skipped").toUpperCase()}
-                </Text>
-              </View>
+              <StatusChip
+                label={t("skipped")}
+                tone="muted"
+                pageMode={pageMode}
+              />
             )}
           </View>
 
           {role.descriptions && (
             <Text
               style={[
-                styles.roleDesc,
-                type.caption,
+                type.helper,
                 {
-                  color: colors.textSecondary,
-                  textAlign: isRTL ? "right" : "left",
+                  color: isActive ? colors.goldOnSurface : colors.inkSecondary,
+                  textAlign,
                 },
               ]}
               numberOfLines={2}
@@ -164,13 +159,30 @@ function TimelineRow({
               style={[
                 styles.noteRow,
                 {
-                  backgroundColor: "rgba(212, 175, 55, 0.1)",
-                  borderColor: "rgba(212, 175, 55, 0.3)",
+                  flexDirection: rowDirection,
+                  backgroundColor: colors.goldSurface,
+                  borderColor: colors.goldLeaf,
+                  borderWidth: borders.hairline,
+                  borderRadius: radii.sm,
+                  paddingHorizontal: spacing.xs + 2,
+                  paddingVertical: 3,
+                  marginTop: spacing.xs,
+                  gap: spacing.xs,
                 },
               ]}
             >
-              <Text style={[styles.inlineNoteText, { color: colors.primary }]}>
-                🎭 {t("threeFacedCycleNote")} ({threeFacedPersona?.toUpperCase()})
+              <StorybookIcon
+                name="sparkles"
+                size={12}
+                color={colors.goldOnSurface}
+              />
+              <Text
+                style={[
+                  type.caption,
+                  { color: colors.goldOnSurface, textAlign, flex: 1 },
+                ]}
+              >
+                {t("threeFacedCycleNote")} ({threeFacedPersona})
               </Text>
             </View>
           )}
@@ -182,18 +194,29 @@ function TimelineRow({
           style={[
             styles.noticeBox,
             {
-              backgroundColor: "rgba(224, 79, 75, 0.08)",
-              borderColor: "rgba(224, 79, 75, 0.3)",
-              flexDirection: isRTL ? "row-reverse" : "row",
+              flexDirection: rowDirection,
+              backgroundColor: colors.factions.werewolfDanger.bg,
+              borderColor: colors.factions.werewolfDanger.border,
+              borderWidth: borders.hairline,
+              borderRadius: radii.sm,
+              paddingHorizontal: spacing.sm,
+              paddingVertical: spacing.xs + 2,
+              gap: spacing.xs + 2,
+              marginLeft: isRTL ? 0 : spacing.md,
+              marginRight: isRTL ? spacing.md : 0,
             },
           ]}
         >
-          <GothicIcon name="eye" size={14} color="#F08C89" />
+          <StorybookIcon
+            name="eye"
+            size={14}
+            color={colors.factions.werewolfDanger.text}
+          />
           <Text
             style={[
-              styles.noticeText,
               type.caption,
-              { color: "#F08C89", textAlign: isRTL ? "right" : "left" },
+              styles.noticeText,
+              { color: colors.factions.werewolfDanger.text, textAlign },
             ]}
           >
             {t("littleGirlNote")}
@@ -202,20 +225,30 @@ function TimelineRow({
       )}
     </View>
   );
-}
+});
 
-function TimelineGroup({ title, roleIds, getStatusForRole, isRTL, colors, type, livingThreeFacedPersona, hasLittleGirl }) {
+function TimelineGroup({
+  title,
+  roleIds,
+  getStatusForRole,
+  colors,
+  spacing,
+  type,
+  textAlign,
+  livingThreeFacedPersona,
+  hasLittleGirl,
+  pageMode,
+}) {
   if (!roleIds.length) return null;
   return (
-    <View style={styles.group}>
+    <View style={[styles.group, { gap: spacing.xs + 2, marginTop: spacing.sm }]}>
       <Text
         style={[
-          styles.groupTitle,
-          type.caption,
-          { color: colors.primary, textAlign: isRTL ? "right" : "left" },
+          type.kicker,
+          { color: colors.goldInk, textAlign, marginBottom: spacing.xxs },
         ]}
       >
-        {title.toUpperCase()}
+        {title}
       </Text>
       {roleIds.map((roleId, index) => {
         const status = getStatusForRole ? getStatusForRole(roleId) : "pending";
@@ -224,8 +257,7 @@ function TimelineGroup({ title, roleIds, getStatusForRole, isRTL, colors, type, 
           ((roleId === "doctor" && livingThreeFacedPersona === "doctor") ||
             (roleId === "seer" && livingThreeFacedPersona === "seer") ||
             (roleId === "witch" && livingThreeFacedPersona === "witch"));
-        const showLittleGirlNotice =
-          roleId === "werewolf" && hasLittleGirl;
+        const showLittleGirlNotice = roleId === "werewolf" && hasLittleGirl;
 
         return (
           <TimelineRow
@@ -236,6 +268,7 @@ function TimelineGroup({ title, roleIds, getStatusForRole, isRTL, colors, type, 
             isThreeFacedActive={Boolean(isThreeFacedActive)}
             threeFacedPersona={livingThreeFacedPersona}
             showLittleGirlNotice={Boolean(showLittleGirlNotice)}
+            pageMode={pageMode}
           />
         );
       })}
@@ -243,14 +276,24 @@ function TimelineGroup({ title, roleIds, getStatusForRole, isRTL, colors, type, 
   );
 }
 
-export default function NightOrderTimeline({
+function NightOrderTimeline({
   assignments = [],
   gameState = null,
   nightNumber = null,
+  pageMode = STORYBOOK_MODES.DAY,
 }) {
-  const { colors } = useTheme();
+  const {
+    colors,
+    spacing,
+    radii,
+    borders,
+    elevation,
+    type,
+    rowDirection,
+    textAlign,
+  } = useStorybookTheme(pageMode);
   const { t, localize, isRTL } = useI18n();
-  const type = getTypography(isRTL);
+  const [expanded, setExpanded] = useState(true);
 
   // 1. Determine current night number
   const currentNight =
@@ -340,7 +383,7 @@ export default function NightOrderTimeline({
   const currentNightActionIndex = gameState?.currentNightActionIndex ?? 0;
   const isNightActive = Boolean(gameState && currentNightActions.length > 0);
   const isNightResolvedFlag = Boolean(
-    gameState?.nightResolved || gameState?.nightCompleted
+    gameState?.nightResolved || gameState?.nightCompleted,
   );
   const isNightActionPhase = gameState?.phase === GAME_PHASES.NIGHT_ACTION;
   const isSequenceComplete =
@@ -360,17 +403,15 @@ export default function NightOrderTimeline({
       ? currentNightActions[currentNightActionIndex + 1]
       : null;
 
-  // Status lookup function
   const getStatusForRole = (roleId) => {
     if (!gameState || !isNightActive) return "pending";
 
-    // Find matching night action(s) recorded for this night (including Three-Faced slot)
     const matchingEntries = currentNightActions
       .map((action, idx) => ({ action, idx }))
       .filter(
         ({ action }) =>
           action.roleId === roleId ||
-          (action.roleId === "threeFaced" && action.persona === roleId)
+          (action.roleId === "threeFaced" && action.persona === roleId),
       );
 
     const isRoleAlive =
@@ -389,7 +430,8 @@ export default function NightOrderTimeline({
         const tfH = tfState?.healingPotions ?? 1;
         const tfP = tfState?.poisonPotions ?? 1;
         const hasWitchLiving = livingRoleIds.has("witch") && (h > 0 || p > 0);
-        const hasTFLiving = livingThreeFacedPersona === "witch" && (tfH > 0 || tfP > 0);
+        const hasTFLiving =
+          livingThreeFacedPersona === "witch" && (tfH > 0 || tfP > 0);
         if (!hasWitchLiving && !hasTFLiving) return "skipped";
       }
       if (roleId === "fox") {
@@ -424,7 +466,7 @@ export default function NightOrderTimeline({
       ({ action, idx }) =>
         action.status === NIGHT_ACTION_STATUS.COMPLETED ||
         action.status === NIGHT_ACTION_STATUS.SKIPPED ||
-        idx < currentNightActionIndex
+        idx < currentNightActionIndex,
     );
     if (areAllDone) return "done";
 
@@ -432,30 +474,63 @@ export default function NightOrderTimeline({
   };
 
   return (
-    <GothicCard variant="dark" elevated style={styles.card}>
-      {/* Title & Night Header */}
-      <View
-        style={[
+    <View
+      style={[
+        styles.card,
+        elevation.card,
+        {
+          backgroundColor: colors.surface,
+          borderColor: colors.borderStrong,
+          borderWidth: borders.thin,
+          borderRadius: radii.lg,
+          padding: spacing.md,
+          marginBottom: spacing.xs,
+        },
+      ]}
+    >
+      {/* Collapsible Header */}
+      <Pressable
+        onPress={() => setExpanded((prev) => !prev)}
+        accessibilityRole="button"
+        accessibilityState={{ expanded }}
+        accessibilityLabel={t("nightOrder")}
+        style={({ pressed }) => [
           styles.titleRow,
-          { flexDirection: isRTL ? "row-reverse" : "row" },
+          {
+            flexDirection: rowDirection,
+            minHeight: spacing.touchMin,
+            gap: spacing.sm + 2,
+            opacity: pressed ? 0.8 : 1,
+          },
         ]}
       >
-        <GothicIcon name="moon" size={24} medallion variant="gold" />
-        <View style={{ flex: 1 }}>
-          <Text style={[styles.title, { color: colors.primary, textAlign: isRTL ? "right" : "left" }]}>
-            {t("nightOrder").toUpperCase()}
+        <View
+          style={[
+            styles.iconMedallion,
+            {
+              backgroundColor: colors.goldSurface,
+              borderColor: colors.goldLeaf,
+              borderWidth: borders.hairline,
+            },
+          ]}
+        >
+          <StorybookIcon name="moon" size={18} color={colors.goldOnSurface} />
+        </View>
+        <View style={styles.titleCopy}>
+          <Text style={[type.section, { color: colors.inkPrimary, textAlign }]}>
+            {t("nightOrder")}
           </Text>
-          <Text
-            style={[
-              type.caption,
-              { color: colors.textSecondary, textAlign: isRTL ? "right" : "left" },
-            ]}
-          >
-            {t("nightPhaseLabel", { number: currentNight })} •{" "}
+          <Text style={[type.caption, { color: colors.inkSecondary, textAlign }]}>
+            {t("nightPhaseLabel", { number: currentNight })} ·{" "}
             {isNightOne ? t("phaseOneFirstNight") : t("phaseTwoEveryNight")}
           </Text>
         </View>
-      </View>
+        <StorybookIcon
+          name={expanded ? "chevronUp" : "chevronDown"}
+          size={18}
+          color={colors.goldInk}
+        />
+      </Pressable>
 
       {/* Progress Strip (when gameplay is active) */}
       {isNightActive && (
@@ -464,39 +539,56 @@ export default function NightOrderTimeline({
             styles.progressStrip,
             {
               backgroundColor: isSequenceComplete
-                ? "rgba(74, 222, 128, 0.12)"
-                : colors.surfaceElevated || "rgba(255, 255, 255, 0.04)",
+                ? colors.semantic.success.bg
+                : colors.surfaceElevated,
               borderColor: isSequenceComplete
-                ? "rgba(74, 222, 128, 0.4)"
-                : colors.borderStrong,
+                ? colors.semantic.success.border
+                : colors.border,
+              borderWidth: borders.hairline,
+              borderRadius: radii.md,
+              marginTop: spacing.sm,
+              padding: spacing.sm + 2,
             },
           ]}
         >
           {isSequenceComplete ? (
-            <View style={styles.completeBanner}>
-              <GothicIcon name="checkmark" size={18} color="#4ADE80" />
-              <Text style={[styles.completeText, { color: "#4ADE80" }]}>
-                {t("nightSequenceComplete").toUpperCase()}
+            <View
+              style={[
+                styles.completeBanner,
+                { flexDirection: rowDirection, gap: spacing.xs + 2 },
+              ]}
+            >
+              <StorybookIcon
+                name="check"
+                size={16}
+                color={colors.semantic.success.icon}
+              />
+              <Text
+                style={[
+                  type.bodyStrong,
+                  { color: colors.semantic.success.text },
+                ]}
+              >
+                {t("nightSequenceComplete")}
               </Text>
             </View>
           ) : (
-            <View style={styles.progressContent}>
+            <View style={{ gap: spacing.xs }}>
               <View
                 style={[
                   styles.progressRow,
-                  { flexDirection: isRTL ? "row-reverse" : "row" },
+                  { flexDirection: rowDirection, gap: spacing.sm },
                 ]}
               >
-                <Text style={[styles.progressLabel, { color: colors.textSecondary }]}>
+                <Text style={[type.helper, { color: colors.inkSecondary }]}>
                   {t("currentAction")}:
                 </Text>
-                <Text style={[styles.progressValue, { color: colors.primary }]}>
+                <Text style={[type.bodyStrong, { color: colors.goldInk }]}>
                   {activeAction
-                    ? (getRoleById(activeAction.roleId)
-                        ? localize(getRoleById(activeAction.roleId).names)
-                        : activeAction.roleId
-                      ).toUpperCase()
-                    : "-"}
+                    ? getRoleById(activeAction.roleId)
+                      ? localize(getRoleById(activeAction.roleId).names)
+                      : activeAction.roleId
+                    : "—"}
                 </Text>
               </View>
 
@@ -504,17 +596,16 @@ export default function NightOrderTimeline({
                 <View
                   style={[
                     styles.progressRow,
-                    { flexDirection: isRTL ? "row-reverse" : "row" },
+                    { flexDirection: rowDirection, gap: spacing.sm },
                   ]}
                 >
-                  <Text style={[styles.progressLabel, { color: colors.textSecondary }]}>
+                  <Text style={[type.helper, { color: colors.inkSecondary }]}>
                     {t("nextAction")}:
                   </Text>
-                  <Text style={[styles.progressSubValue, { color: colors.textPrimary }]}>
-                    {(getRoleById(nextAction.roleId)
+                  <Text style={[type.bodyStrong, { color: colors.inkPrimary }]}>
+                    {getRoleById(nextAction.roleId)
                       ? localize(getRoleById(nextAction.roleId).names)
-                      : nextAction.roleId
-                    ).toUpperCase()}
+                      : nextAction.roleId}
                   </Text>
                 </View>
               )}
@@ -522,14 +613,15 @@ export default function NightOrderTimeline({
               <View
                 style={[
                   styles.progressRow,
-                  { flexDirection: isRTL ? "row-reverse" : "row" },
+                  { flexDirection: rowDirection, gap: spacing.sm },
                 ]}
               >
-                <Text style={[styles.progressLabel, { color: colors.textSecondary }]}>
+                <Text style={[type.helper, { color: colors.inkSecondary }]}>
                   {t("completedActions")}:
                 </Text>
-                <Text style={[styles.progressSubValue, { color: colors.textSecondary }]}>
-                  {Math.min(currentNightActionIndex, currentNightActions.length)} / {currentNightActions.length}
+                <Text style={[type.helper, { color: colors.inkSecondary }]}>
+                  {Math.min(currentNightActionIndex, currentNightActions.length)} /{" "}
+                  {currentNightActions.length}
                 </Text>
               </View>
             </View>
@@ -537,173 +629,168 @@ export default function NightOrderTimeline({
         </View>
       )}
 
-      {/* Phase I: First Night Only (Night 1 ONLY) */}
-      {isNightOne && nightOneEligible.length > 0 && (
-        <TimelineGroup
-          title={t("phaseOneFirstNight")}
-          roleIds={nightOneEligible}
-          getStatusForRole={getStatusForRole}
-          isRTL={isRTL}
-          colors={colors}
-          type={type}
-          livingThreeFacedPersona={livingThreeFacedPersona}
-          hasLittleGirl={hasLittleGirl}
-        />
-      )}
+      {expanded && (
+        <>
+          {/* Phase I: First Night Only (Night 1 ONLY) */}
+          {isNightOne && nightOneEligible.length > 0 && (
+            <TimelineGroup
+              title={t("phaseOneFirstNight")}
+              roleIds={nightOneEligible}
+              getStatusForRole={getStatusForRole}
+              colors={colors}
+              spacing={spacing}
+              type={type}
+              textAlign={textAlign}
+              livingThreeFacedPersona={livingThreeFacedPersona}
+              hasLittleGirl={hasLittleGirl}
+              pageMode={pageMode}
+            />
+          )}
 
-      {/* Phase II: Every Night (Night 1 & Night 2+) */}
-      {everyNightEligible.length > 0 && (
-        <TimelineGroup
-          title={t("phaseTwoEveryNight")}
-          roleIds={everyNightEligible}
-          getStatusForRole={getStatusForRole}
-          isRTL={isRTL}
-          colors={colors}
-          type={type}
-          livingThreeFacedPersona={livingThreeFacedPersona}
-          hasLittleGirl={hasLittleGirl}
-        />
-      )}
+          {/* Phase II: Every Night (Night 1 & Night 2+) */}
+          {everyNightEligible.length > 0 && (
+            <TimelineGroup
+              title={t("phaseTwoEveryNight")}
+              roleIds={everyNightEligible}
+              getStatusForRole={getStatusForRole}
+              colors={colors}
+              spacing={spacing}
+              type={type}
+              textAlign={textAlign}
+              livingThreeFacedPersona={livingThreeFacedPersona}
+              hasLittleGirl={hasLittleGirl}
+              pageMode={pageMode}
+            />
+          )}
 
-      {/* Informational Roles (Hunter & Raven) */}
-      {(hasHunter || hasRaven) && (
-        <View style={styles.passiveNotesSection}>
-          {hasHunter && (
-            <View
-              style={[
-                styles.noticeBox,
-                {
-                  backgroundColor: "rgba(212, 175, 55, 0.08)",
-                  borderColor: "rgba(212, 175, 55, 0.25)",
-                  flexDirection: isRTL ? "row-reverse" : "row",
-                },
-              ]}
-            >
-              <GothicIcon name="target" size={14} color={colors.primary} />
-              <Text
-                style={[
-                  styles.noticeText,
-                  type.caption,
-                  { color: colors.primary, textAlign: isRTL ? "right" : "left" },
-                ]}
-              >
-                {t("hunterNote")}
-              </Text>
+          {/* Informational Roles (Hunter & Raven) */}
+          {(hasHunter || hasRaven) && (
+            <View style={{ marginTop: spacing.sm, gap: spacing.xs }}>
+              {hasHunter && (
+                <View
+                  style={[
+                    styles.noticeBox,
+                    {
+                      flexDirection: rowDirection,
+                      backgroundColor: colors.goldSurface,
+                      borderColor: colors.goldLeaf,
+                      borderWidth: borders.hairline,
+                      borderRadius: radii.sm,
+                      paddingHorizontal: spacing.sm,
+                      paddingVertical: spacing.xs + 2,
+                      gap: spacing.xs + 2,
+                    },
+                  ]}
+                >
+                  <StorybookIcon
+                    name="swords"
+                    size={14}
+                    color={colors.goldOnSurface}
+                  />
+                  <Text
+                    style={[
+                      type.caption,
+                      styles.noticeText,
+                      { color: colors.goldOnSurface, textAlign },
+                    ]}
+                  >
+                    {t("hunterNote")}
+                  </Text>
+                </View>
+              )}
+
+              {hasRaven && (
+                <View
+                  style={[
+                    styles.noticeBox,
+                    {
+                      flexDirection: rowDirection,
+                      backgroundColor: colors.semantic.info.bg,
+                      borderColor: colors.semantic.info.border,
+                      borderWidth: borders.hairline,
+                      borderRadius: radii.sm,
+                      paddingHorizontal: spacing.sm,
+                      paddingVertical: spacing.xs + 2,
+                      gap: spacing.xs + 2,
+                    },
+                  ]}
+                >
+                  <StorybookIcon
+                    name="feather"
+                    size={14}
+                    color={colors.semantic.info.icon}
+                  />
+                  <Text
+                    style={[
+                      type.caption,
+                      styles.noticeText,
+                      { color: colors.semantic.info.text, textAlign },
+                    ]}
+                  >
+                    {t("ravenNote")}
+                  </Text>
+                </View>
+              )}
             </View>
           )}
 
-          {hasRaven && (
-            <View
-              style={[
-                styles.noticeBox,
-                {
-                  backgroundColor: "rgba(100, 116, 139, 0.12)",
-                  borderColor: "rgba(100, 116, 139, 0.3)",
-                  flexDirection: isRTL ? "row-reverse" : "row",
-                },
-              ]}
-            >
-              <GothicIcon name="scroll" size={14} color="#94A3B8" />
-              <Text
-                style={[
-                  styles.noticeText,
-                  type.caption,
-                  { color: "#CBD5E1", textAlign: isRTL ? "right" : "left" },
-                ]}
-              >
-                {t("ravenNote")}
-              </Text>
-            </View>
-          )}
-        </View>
+          <Text
+            style={[
+              type.caption,
+              {
+                color: colors.inkMuted,
+                textAlign,
+                marginTop: spacing.sm,
+              },
+            ]}
+          >
+            {t("nightOrderHint")}
+          </Text>
+        </>
       )}
-
-      <Text
-        style={[
-          styles.hint,
-          type.caption,
-          { color: colors.textSecondary, textAlign: isRTL ? "right" : "left" },
-        ]}
-      >
-        {t("nightOrderHint")}
-      </Text>
-    </GothicCard>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   card: {
-    padding: spacing.md,
-    marginBottom: spacing.md,
+    width: "100%",
   },
   titleRow: {
     alignItems: "center",
-    gap: 10,
-    marginBottom: spacing.xs,
   },
-  title: {
-    fontSize: 17,
-    lineHeight: 23,
-    fontWeight: "900",
-    letterSpacing: 1.2,
-  },
-  progressStrip: {
-    marginVertical: spacing.sm,
-    padding: spacing.sm,
-    borderRadius: gothicBorders.radii.subtle,
-    borderWidth: 1,
-  },
-  completeBanner: {
-    flexDirection: "row",
+  iconMedallion: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
     alignItems: "center",
     justifyContent: "center",
-    gap: 8,
-    paddingVertical: 4,
+    flexShrink: 0,
   },
-  completeText: {
-    fontWeight: "900",
-    fontSize: 13,
-    letterSpacing: 1.1,
+  titleCopy: {
+    flex: 1,
+    minWidth: 0,
   },
-  progressContent: {
-    gap: 4,
+  progressStrip: {
+    width: "100%",
+  },
+  completeBanner: {
+    alignItems: "center",
+    justifyContent: "center",
+    paddingVertical: 2,
   },
   progressRow: {
     alignItems: "center",
     justifyContent: "space-between",
   },
-  progressLabel: {
-    fontSize: 12,
-    fontWeight: "600",
-  },
-  progressValue: {
-    fontSize: 13,
-    fontWeight: "900",
-    letterSpacing: 0.8,
-  },
-  progressSubValue: {
-    fontSize: 12,
-    fontWeight: "700",
-  },
   group: {
-    gap: spacing.xs,
-    marginTop: spacing.sm,
-  },
-  groupTitle: {
-    letterSpacing: 1.2,
-    fontWeight: "800",
-    marginBottom: spacing.xs,
+    width: "100%",
   },
   rowWrapper: {
-    gap: 4,
+    width: "100%",
   },
   row: {
     alignItems: "center",
-    gap: spacing.md,
-    borderWidth: gothicBorders.beveled,
-    borderRadius: gothicBorders.radii.subtle,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.xs,
   },
   roleCopy: {
     flex: 1,
@@ -713,60 +800,20 @@ const styles = StyleSheet.create({
   nameRow: {
     alignItems: "center",
     justifyContent: "space-between",
-    gap: 8,
+    flexWrap: "wrap",
   },
   roleName: {
-    fontWeight: "800",
-    letterSpacing: 0.8,
     flexShrink: 1,
   },
-  badgePill: {
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 4,
-  },
-  badgePillText: {
-    fontSize: 10,
-    fontWeight: "900",
-    color: "#1A1412",
-    letterSpacing: 0.6,
-  },
-  roleDesc: {
-    fontSize: 12,
-    lineHeight: 16,
-  },
   noteRow: {
-    marginTop: 4,
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 4,
-    borderWidth: 1,
-  },
-  inlineNoteText: {
-    fontSize: 11,
-    fontWeight: "700",
+    alignItems: "center",
   },
   noticeBox: {
     alignItems: "center",
-    gap: 6,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 4,
-    borderRadius: 4,
-    borderWidth: 1,
-    marginLeft: 68,
   },
   noticeText: {
-    fontSize: 11,
-    fontWeight: "600",
     flex: 1,
   },
-  passiveNotesSection: {
-    marginTop: spacing.sm,
-    gap: spacing.xs,
-  },
-  hint: {
-    marginTop: spacing.sm,
-    fontWeight: "600",
-    paddingHorizontal: 4,
-  },
 });
+
+export default memo(NightOrderTimeline);
