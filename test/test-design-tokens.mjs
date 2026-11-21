@@ -297,3 +297,35 @@ test("GROUP 2 MAIN SCREEN & ROLE CARDS: RoleCard uses storybook tokens and prese
   assert.deepStrictEqual(hexes, [], `RoleCard.js must not hard-code extra hex colors (found: ${hexes.join(", ")})`);
   assert.deepStrictEqual(rgbas, [], `RoleCard.js must not hard-code rgba colors (found: ${rgbas.join(", ")})`);
 });
+
+test("GROUP 3 ROLE REVEAL & HANDOFF: Zero hard-coded colors, Night Indigo pages, and privacy boundaries preserved", () => {
+  const revealFiles = [
+    "src/components/ProgressBadge.js",
+    "src/screens/RoleRevealScreen.js",
+    "src/screens/NarratorHandoffScreen.js",
+    "src/screens/NarratorRoleRevealScreen.js",
+  ];
+
+  for (const relPath of revealFiles) {
+    const src = fs.readFileSync(path.resolve(relPath), "utf8");
+    const hexes = src.match(/#[0-9a-fA-F]{3,8}\b/g) || [];
+    const rgbas = src.match(/rgba?\([^)]+\)/g) || [];
+    assert.deepStrictEqual(hexes, [], `${relPath} must not hard-code hex colors (found: ${hexes.join(", ")})`);
+    assert.deepStrictEqual(rgbas, [], `${relPath} must not hard-code rgba colors (found: ${rgbas.join(", ")})`);
+  }
+
+  const revealSrc = fs.readFileSync(path.resolve("src/screens/RoleRevealScreen.js"), "utf8");
+  const handoffSrc = fs.readFileSync(path.resolve("src/screens/NarratorHandoffScreen.js"), "utf8");
+  const narratorRoleSrc = fs.readFileSync(path.resolve("src/screens/NarratorRoleRevealScreen.js"), "utf8");
+
+  assert.ok(revealSrc.includes("STORYBOOK_MODES.NIGHT"), "RoleRevealScreen uses Night Indigo storybook mode");
+  assert.ok(revealSrc.includes("BackHandler.addEventListener"), "RoleRevealScreen preserves hardware back privacy interceptor");
+  assert.ok(revealSrc.includes("<Dialog"), "RoleRevealScreen uses storybook Dialog for confirmations");
+
+  assert.ok(handoffSrc.includes("STORYBOOK_MODES.NIGHT"), "NarratorHandoffScreen uses Night Indigo storybook mode");
+  assert.ok(handoffSrc.includes("getSanitizedHandoffSummary"), "NarratorHandoffScreen preserves sanitized summary without leaking roles");
+  assert.ok(handoffSrc.includes("BackHandler.addEventListener"), "NarratorHandoffScreen preserves hardware back privacy interceptor");
+
+  assert.ok(narratorRoleSrc.includes("STORYBOOK_MODES.NIGHT"), "NarratorRoleRevealScreen uses Night Indigo storybook mode");
+  assert.ok(narratorRoleSrc.includes("narratorHandoffConfirmed"), "NarratorRoleRevealScreen preserves narrator handoff privacy guard");
+});
