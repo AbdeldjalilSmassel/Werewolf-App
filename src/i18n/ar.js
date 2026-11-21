@@ -727,4 +727,15 @@ export default {
   summaryTapToExpand: "المس لعرض جميع الأدوار",
   summaryTapToCollapse: "إخفاء قائمة الأدوار",
   fixBeforeStarting: "يرجى التصحيح قبل البدء",
+  // Illuminated Storybook Main Screen & Theme Modes
+  mainCoverKicker: "حكاية القرية المسحورة",
+  grimoireKicker: "كتاب الأدوار",
+  archivesKicker: "دليل القواعد",
+  settingsKicker: "الإعدادات",
+  themeModeAuto: "تلقائي (نهار وليل)",
+  themeModeAutoDesc: "صفحات رقّ نهاراً ونيلي عميق ليلاً.",
+  themeModeDay: "رقّ النهار",
+  themeModeNight: "نيلي الليل",
+  playersRangeChip: "٤–٢٤ لاعباً",
+  rolesCountChip: "١٩ دوراً",
 };

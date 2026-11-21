@@ -711,4 +711,15 @@ export default {
   summaryTapToExpand: "Touchez pour voir tous les rôles",
   summaryTapToCollapse: "Masquer la liste",
   fixBeforeStarting: "À corriger avant de commencer",
+  // Illuminated Storybook Main Screen & Theme Modes
+  mainCoverKicker: "Chronique de Thiercelieux",
+  grimoireKicker: "Grimoire",
+  archivesKicker: "Livre de règles",
+  settingsKicker: "Paramètres",
+  themeModeAuto: "Auto (Jour & Nuit)",
+  themeModeAutoDesc: "Pages parchemin le jour, indigo la nuit.",
+  themeModeDay: "Parchemin (Jour)",
+  themeModeNight: "Indigo (Nuit)",
+  playersRangeChip: "4–24 Joueurs",
+  rolesCountChip: "19 Rôles",
 };

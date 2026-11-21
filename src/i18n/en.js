@@ -725,4 +725,15 @@ export default {
   summaryTapToExpand: "Tap to view all roles",
   summaryTapToCollapse: "Hide role list",
   fixBeforeStarting: "Fix before starting",
+  // Illuminated Storybook Main Screen & Theme Modes
+  mainCoverKicker: "Millers Hollow Chronicle",
+  grimoireKicker: "Grimoire",
+  archivesKicker: "Rulebook",
+  settingsKicker: "Settings",
+  themeModeAuto: "Auto (Day & Night)",
+  themeModeAutoDesc: "Parchment pages by day, indigo pages at night.",
+  themeModeDay: "Day Parchment",
+  themeModeNight: "Night Indigo",
+  playersRangeChip: "4–24 Players",
+  rolesCountChip: "19 Roles",
 };
