@@ -213,3 +213,50 @@ test("DESIGN SYSTEM: All 13 storybook base components are memoized and contain z
     );
   }
 });
+
+test("GROUP 1 SETUP FLOW: Migrated setup screens and components contain zero hard-coded hex or rgba colors", () => {
+  const setupFiles = [
+    "src/components/SetupStepIndicator.js",
+    "src/components/RoleQuantityRow.js",
+    "src/components/CustomPresetModal.js",
+    "src/screens/GameSetupScreen.js",
+    "src/screens/GameSetupPlayersScreen.js",
+    "src/screens/GameSetupSettingsScreen.js",
+  ];
+
+  for (const relPath of setupFiles) {
+    const src = fs.readFileSync(path.resolve(relPath), "utf8");
+    const hexes = src.match(/#[0-9a-fA-F]{3,8}\b/g) || [];
+    const rgbas = src.match(/rgba?\([^)]+\)/g) || [];
+    assert.deepStrictEqual(hexes, [], `${relPath} must not hard-code hex colors (found: ${hexes.join(", ")})`);
+    assert.deepStrictEqual(rgbas, [], `${relPath} must not hard-code rgba colors (found: ${rgbas.join(", ")})`);
+  }
+});
+
+test("GROUP 1 SETUP FLOW: Storybook structure, Mayor warning, scrolling-over-inputs, and Step 3-only Start button", () => {
+  const step1 = fs.readFileSync(path.resolve("src/screens/GameSetupScreen.js"), "utf8");
+  const step2 = fs.readFileSync(path.resolve("src/screens/GameSetupPlayersScreen.js"), "utf8");
+  const step3 = fs.readFileSync(path.resolve("src/screens/GameSetupSettingsScreen.js"), "utf8");
+
+  // One clear Start button on Step 3 only
+  assert.equal(step1.includes('t("startGame")'), false, "Step 1 must not render Start Game button");
+  assert.equal(step2.includes('t("startGame")'), false, "Step 2 must not render Start Game button");
+  assert.equal(step3.includes('t("startGame")'), true, "Step 3 must render Start Game button");
+  assert.equal(step3.includes("⚔️"), false, "Step 3 Start Game button must not duplicate swords emoji");
+
+  // Visible inline Mayor lock warning Banner on Step 1
+  assert.ok(step1.includes("<Banner"), "Step 1 uses storybook Banner");
+  assert.ok(step1.includes("mayorSwitchToRoleAction"), "Step 1 locked Mayor banner provides quick switch action");
+
+  // Scrolling-over-inputs behavior preserved on Step 2
+  assert.ok(step2.includes("KeyboardAvoidingView"), "Step 2 preserves KeyboardAvoidingView");
+  assert.ok(step2.includes('keyboardShouldPersistTaps="handled"'), "Step 2 preserves keyboardShouldPersistTaps");
+  assert.ok(step2.includes('keyboardDismissMode="on-drag"'), "Step 2 preserves keyboardDismissMode");
+
+  // Step 3 topic grouping with SettingRow
+  assert.ok(step3.includes("settingsGroupWerewolves"), "Step 3 groups Werewolves settings");
+  assert.ok(step3.includes("settingsGroupVoting"), "Step 3 groups Voting settings");
+  assert.ok(step3.includes("settingsGroupRoles"), "Step 3 groups Roles settings");
+  assert.ok(step3.includes("settingsGroupTimers"), "Step 3 groups Timers settings");
+  assert.ok(step3.includes("<SettingRow"), "Step 3 renders SettingRow components");
+});
