@@ -1,34 +1,60 @@
-import React from "react";
+import React, { memo } from "react";
 import { View, Text, StyleSheet } from "react-native";
-import { useTheme, spacing, getTypography, gothicBorders, gothicElevation } from "../theme";
-import { useI18n } from "../i18n";
+import { useStorybookTheme, STORYBOOK_MODES } from "../theme";
+import { StorybookIcon } from "../assets";
 
-export default function ProgressBadge({ label }) {
-  const { colors } = useTheme();
-  const { isRTL } = useI18n();
-  const type = getTypography(isRTL);
+function ProgressBadge({
+  label,
+  icon = "sparkles",
+  pageMode = STORYBOOK_MODES.NIGHT,
+  modeOverride = null,
+  isRTLOverride = null,
+  style,
+}) {
+  const {
+    colors,
+    spacing,
+    radii,
+    borders,
+    elevation,
+    type,
+    rowDirection,
+  } = useStorybookTheme(pageMode, modeOverride, isRTLOverride);
+
   return (
     <View
       style={[
         styles.badge,
+        elevation.card,
         {
+          flexDirection: rowDirection,
           backgroundColor: colors.surfaceElevated,
-          borderColor: colors.borderStrong,
+          borderColor: colors.goldLeaf,
+          borderWidth: borders.thin,
+          borderRadius: radii.pill,
+          paddingHorizontal: spacing.md,
+          paddingVertical: spacing.xs + 2,
+          marginBottom: spacing.md,
+          gap: spacing.xs + 2,
         },
-        gothicElevation.low,
+        style,
       ]}
     >
-      <View style={[styles.pin, { backgroundColor: colors.primary }]} />
+      <View style={[styles.pin, { backgroundColor: colors.goldLeaf }]} />
+      {Boolean(icon) && (
+        <StorybookIcon name={icon} size={13} color={colors.goldInk} />
+      )}
       <Text
         style={[
+          type.kicker,
           styles.label,
-          type.caption,
-          { color: colors.primary },
+          { color: colors.goldInk },
         ]}
+        numberOfLines={1}
       >
-        {label.toUpperCase()}
+        {label}
       </Text>
-      <View style={[styles.pin, { backgroundColor: colors.primary }]} />
+      <View style={[styles.pin, { backgroundColor: colors.goldLeaf }]} />
     </View>
   );
 }
@@ -36,14 +62,7 @@ export default function ProgressBadge({ label }) {
 const styles = StyleSheet.create({
   badge: {
     alignSelf: "center",
-    flexDirection: "row",
     alignItems: "center",
-    gap: 8,
-    borderWidth: gothicBorders.beveled,
-    borderRadius: gothicBorders.radii.subtle,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.xs + 1,
-    marginBottom: spacing.md,
   },
   pin: {
     width: 4.5,
@@ -51,8 +70,8 @@ const styles = StyleSheet.create({
     transform: [{ rotate: "45deg" }],
   },
   label: {
-    letterSpacing: 1.6,
-    fontWeight: "900",
     includeFontPadding: true,
   },
 });
+
+export default memo(ProgressBadge);
