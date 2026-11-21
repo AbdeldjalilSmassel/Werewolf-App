@@ -7,27 +7,44 @@ import {
   Pressable,
   Modal,
 } from "react-native";
-import {
-  useTheme,
-  spacing,
-  getTypography,
-  gothicBorders,
-  gothicElevation,
-} from "../../theme";
+import { useStorybookTheme, STORYBOOK_MODES } from "../../theme";
 import { useI18n } from "../../i18n";
 import {
   getPlayerVoteWeight,
   tallyVotes,
 } from "../../game/engine/VotingSystem";
-import GameButton from "../../components/GameButton";
-import GothicCard from "../../components/GothicCard";
-import GothicIcon from "../../components/GothicIcon";
-import { getPublicStatusesForPlayer, PLAYER_STATUS } from "../../game/engine/PlayerStatusSystem";
+import {
+  getPublicStatusesForPlayer,
+  PLAYER_STATUS,
+} from "../../game/engine/PlayerStatusSystem";
+import { ORNAMENTS, StorybookIcon } from "../../assets";
+import {
+  ChapterTitle,
+  OrnamentDivider,
+  SealButton,
+  StatusChip,
+} from "../../components/storybook";
 
-export default function VotingView({ gameState, onSubmitVote, onResolveVoting, onRevealMayor = null }) {
-  const { colors } = useTheme();
-  const { t, isRTL } = useI18n();
-  const type = getTypography(isRTL);
+const { CornerFlourish } = ORNAMENTS;
+
+export default function VotingView({
+  gameState,
+  onSubmitVote,
+  onResolveVoting,
+  onRevealMayor = null,
+}) {
+  const {
+    colors,
+    spacing,
+    radii,
+    borders,
+    elevation,
+    type,
+    isRTL,
+    rowDirection,
+    textAlign,
+  } = useStorybookTheme(STORYBOOK_MODES.DAY);
+  const { t } = useI18n();
 
   const livingPlayers = gameState.players.filter((p) => p.alive);
   const votes = gameState.votes || {};
@@ -52,73 +69,94 @@ export default function VotingView({ gameState, onSubmitVote, onResolveVoting, o
   return (
     <ScrollView
       style={styles.container}
-      contentContainerStyle={styles.content}
+      contentContainerStyle={{
+        paddingHorizontal: spacing.lg,
+        paddingTop: spacing.sm,
+        paddingBottom: spacing.xxl,
+        gap: spacing.md,
+      }}
       showsVerticalScrollIndicator={false}
     >
-      {/* Header */}
-      <GothicCard variant="dark" elevated style={styles.headerCard}>
-        <View style={styles.scalesCrest}>
-          <GothicIcon name="scales" size={30} color={colors.primary} />
+      {/* Tribunal Header Plate */}
+      <View
+        style={[
+          styles.headerCard,
+          elevation.card,
+          {
+            backgroundColor: colors.surface,
+            borderColor: colors.goldLeaf,
+            borderWidth: borders.medium,
+            borderRadius: radii.lg,
+            padding: spacing.lg,
+            gap: spacing.xs + 2,
+          },
+        ]}
+      >
+        <View pointerEvents="none" style={styles.cornerTL}>
+          <CornerFlourish color={colors.goldLeaf} size={16} position="tl" />
+        </View>
+        <View pointerEvents="none" style={styles.cornerTR}>
+          <CornerFlourish color={colors.goldLeaf} size={16} position="tr" />
         </View>
 
-        <Text
+        <View
           style={[
-            styles.kicker,
-            type.caption,
-            { color: colors.textSecondary },
+            styles.scalesCrest,
+            {
+              backgroundColor: colors.goldSurface,
+              borderColor: colors.goldLeaf,
+              borderWidth: borders.thin,
+            },
           ]}
         >
-          ◈ MILLERS HOLLOW TRIBUNAL ◈
-        </Text>
+          <StorybookIcon
+            name="scales"
+            size={26}
+            color={colors.goldOnSurface}
+          />
+        </View>
+
+        <ChapterTitle
+          kicker={t("tribunalKicker")}
+          title={t("votingTitle")}
+          size="chapter"
+          align="center"
+        />
+
+        <OrnamentDivider variant="vines" />
 
         <Text
           style={[
-            styles.title,
-            type.screen,
-            { color: colors.textPrimary, textAlign: "center" },
-          ]}
-        >
-          {t("votingTitle").toUpperCase()}
-        </Text>
-
-        <View style={styles.divider} />
-
-        <Text
-          style={[
-            styles.hint,
             type.body,
-            { color: colors.textSecondary, textAlign: "center" },
+            styles.centered,
+            { color: colors.inkSecondary, paddingHorizontal: spacing.xs },
           ]}
         >
           {t("votingHint")}
         </Text>
-      </GothicCard>
+      </View>
 
       {canRevealOption2Mayor && (
-        <GameButton
+        <SealButton
           label={t("revealMayorAction") || "Reveal Mayor (3 Votes)"}
           icon="crown"
           onPress={() => onRevealMayor()}
-          variant="gold"
+          variant="secondary"
           size="regular"
+          style={styles.fullWidth}
         />
       )}
 
-      {/* Voters List */}
-      <View style={styles.section}>
-        <Text
-          style={[
-            styles.sectionTitle,
-            type.card,
-            {
-              color: colors.primary,
-              textAlign: isRTL ? "right" : "left",
-            },
-          ]}
-        >
-          ◈ LIVING VOTERS ({Object.keys(votes).length}/{livingPlayers.length} CAST) ◈
+      {/* Living Voters List */}
+      <View style={{ gap: spacing.sm }}>
+        <Text style={[type.kicker, { color: colors.goldInk, textAlign }]}>
+          {t("livingVotersProgress", {
+            cast: Object.keys(votes).length,
+            total: livingPlayers.length,
+          })}
         </Text>
-        <View style={styles.voterList}>
+
+        <View style={{ gap: spacing.sm }}>
           {livingPlayers.map((player) => {
             const currentTargetId = votes[player.id];
             const targetPlayer = gameState.players.find(
@@ -133,76 +171,126 @@ export default function VotingView({ gameState, onSubmitVote, onResolveVoting, o
               <Pressable
                 key={player.id}
                 onPress={() => setActiveVoter(player)}
+                accessibilityRole="button"
                 style={({ pressed }) => [
                   styles.voterRow,
                   {
+                    flexDirection: rowDirection,
+                    minHeight: spacing.touchMin + 8,
                     backgroundColor: currentTargetId
-                      ? colors.selectedSurface || colors.surfaceElevated
+                      ? colors.goldSurface
+                      : pressed
+                      ? colors.surfacePressed
                       : colors.surface,
                     borderColor: currentTargetId
-                      ? colors.primary
+                      ? colors.goldLeaf
                       : colors.borderStrong,
-                    flexDirection: isRTL ? "row-reverse" : "row",
+                    borderWidth: currentTargetId
+                      ? borders.medium
+                      : borders.thin,
+                    borderRadius: radii.md,
+                    paddingHorizontal: spacing.md,
+                    paddingVertical: spacing.sm + 2,
+                    gap: spacing.sm,
                   },
-                  pressed && { opacity: 0.8 },
                 ]}
               >
-                <GothicIcon
-                  name={weight > 1 ? "crown" : "user"}
+                <StorybookIcon
+                  name={weight > 1 ? "crown" : "users"}
                   size={16}
-                  color={currentTargetId ? colors.primary : colors.textSecondary}
+                  color={
+                    currentTargetId ? colors.goldOnSurface : colors.inkMuted
+                  }
                 />
-                <View style={{ flex: 1 }}>
+
+                <View style={styles.voterCopy}>
                   <Text
                     style={[
-                      styles.voterName,
-                      { color: colors.textPrimary, textAlign: isRTL ? "right" : "left" },
+                      currentTargetId ? type.cardTitle : type.bodyStrong,
+                      {
+                        color: currentTargetId
+                          ? colors.goldOnSurface
+                          : colors.inkPrimary,
+                        textAlign,
+                      },
                     ]}
                   >
-                    {player.name}{" "}
-                    {weight > 1 && (
-                      <Text style={{ color: colors.primary, fontSize: 13, fontWeight: "800" }}>
-                        ({t("mayorBadge") || "Mayor"} • {t("mayorVoteWeightLabel", { count: weight }) || `${weight} votes`})
-                      </Text>
-                    )}
-                    {isSilenced && (
-                      <Text style={{ color: colors.danger, fontSize: 12, fontWeight: "800" }}>
-                        {" "}• {t("silence") || "Silenced"}
-                      </Text>
-                    )}
-                    {isMarked && (
-                      <Text style={{ color: "#F59E0B", fontSize: 12, fontWeight: "800" }}>
-                        {" "}• {t("statusMarked") || "Marked (+2)"}
-                      </Text>
-                    )}
+                    {player.name}
                   </Text>
+
+                  {(weight > 1 || isSilenced || isMarked) && (
+                    <View
+                      style={[
+                        styles.statusRow,
+                        { flexDirection: rowDirection, gap: spacing.xxs },
+                      ]}
+                    >
+                      {weight > 1 && (
+                        <StatusChip
+                          label={`${t("mayorBadge") || "Mayor"} · ${t("mayorVoteWeightLabel", { count: weight }) || `${weight} votes`}`}
+                          tone="village"
+                          icon="crown"
+                        />
+                      )}
+                      {isSilenced && (
+                        <StatusChip
+                          label={t("silence") || "Silenced"}
+                          tone="muted"
+                          icon="lock"
+                        />
+                      )}
+                      {isMarked && (
+                        <StatusChip
+                          label={t("statusMarked") || "Marked (+2)"}
+                          tone="warning"
+                          icon="feather"
+                        />
+                      )}
+                    </View>
+                  )}
                 </View>
+
                 <View
                   style={[
                     styles.targetBadge,
                     {
+                      flexDirection: rowDirection,
                       backgroundColor: currentTargetId
-                        ? colors.selectedSurface || colors.surfaceElevated
-                        : "transparent",
+                        ? colors.surface
+                        : colors.surfaceElevated,
                       borderColor: currentTargetId
-                        ? colors.primary
+                        ? colors.goldLeaf
                         : colors.border,
+                      borderWidth: borders.thin,
+                      borderRadius: radii.sm,
+                      paddingHorizontal: spacing.sm + 2,
+                      paddingVertical: spacing.xxs + 2,
+                      gap: spacing.xxs,
                     },
                   ]}
                 >
+                  {targetPlayer && (
+                    <StorybookIcon
+                      name="arrowForward"
+                      size={12}
+                      color={colors.goldInk}
+                      isRTL={isRTL}
+                    />
+                  )}
                   <Text
-                    style={{
-                      color: currentTargetId
-                        ? colors.primary
-                        : colors.textSecondary,
-                      fontWeight: "800",
-                      letterSpacing: 0.5,
-                    }}
+                    style={[
+                      type.caption,
+                      {
+                        color: currentTargetId
+                          ? colors.goldInk
+                          : colors.inkSecondary,
+                      },
+                    ]}
                   >
                     {currentTargetId === "abstain"
                       ? t("abstain")
                       : targetPlayer
-                      ? `→ ${targetPlayer.name}`
+                      ? targetPlayer.name
                       : t("castVote")}
                   </Text>
                 </View>
@@ -213,32 +301,47 @@ export default function VotingView({ gameState, onSubmitVote, onResolveVoting, o
       </View>
 
       {/* Live Tally Preview */}
-      <GothicCard
-        variant="crimson"
-        elevated
-        style={styles.tallyCard}
+      <View
+        style={[
+          styles.tallyCard,
+          elevation.card,
+          {
+            backgroundColor: colors.surface,
+            borderColor: colors.semantic.error.border,
+            borderWidth: borders.thin,
+            borderRadius: radii.lg,
+            padding: spacing.md,
+            gap: spacing.sm,
+          },
+        ]}
       >
-        <View style={[styles.tallyHeaderRow, { flexDirection: isRTL ? "row-reverse" : "row" }]}>
-          <GothicIcon name="swords" size={16} color={colors.danger} />
+        <View
+          style={[
+            styles.tallyHeaderRow,
+            { flexDirection: rowDirection, gap: spacing.xs + 2 },
+          ]}
+        >
+          <StorybookIcon
+            name="swords"
+            size={16}
+            color={colors.semantic.error.icon}
+          />
           <Text
             style={[
-              styles.tallyTitle,
-              type.card,
-              {
-                color: colors.danger,
-                textAlign: isRTL ? "right" : "left",
-              },
+              type.section,
+              { color: colors.semantic.error.text, textAlign },
             ]}
           >
-            {t("voteTallyTitle").toUpperCase()}
+            {t("voteTallyTitle")}
           </Text>
         </View>
+
         {Object.keys(tally).length === 0 ? (
-          <Text style={[type.caption, { color: colors.textSecondary, textAlign: isRTL ? "right" : "left" }]}>
-            No votes cast yet. The gallows await a verdict.
+          <Text style={[type.helper, { color: colors.inkSecondary, textAlign }]}>
+            {t("noVotesCastYet")}
           </Text>
         ) : (
-          <View style={styles.tallyList}>
+          <View style={{ gap: spacing.xs + 2 }}>
             {Object.entries(tally)
               .sort((a, b) => b[1] - a[1])
               .map(([targetId, count]) => {
@@ -253,72 +356,100 @@ export default function VotingView({ gameState, onSubmitVote, onResolveVoting, o
                     style={[
                       styles.tallyRow,
                       {
+                        flexDirection: rowDirection,
                         backgroundColor: isLeader
-                          ? colors.selectedCrimsonSurface || colors.surfaceElevated
-                          : colors.surface,
-                        borderColor: isLeader ? colors.danger : colors.border,
-                        flexDirection: isRTL ? "row-reverse" : "row",
+                          ? colors.semantic.error.bg
+                          : colors.surfaceElevated,
+                        borderColor: isLeader
+                          ? colors.semantic.error.border
+                          : colors.border,
+                        borderWidth: isLeader ? borders.medium : borders.thin,
+                        borderRadius: radii.md,
+                        paddingHorizontal: spacing.md,
+                        paddingVertical: spacing.sm,
                       },
                     ]}
                   >
                     <Text
                       style={[
-                        styles.tallyPlayerName,
+                        isLeader ? type.cardTitle : type.bodyStrong,
                         {
-                          color: isLeader ? "#FDE68A" : colors.textPrimary,
-                          fontWeight: isLeader ? "900" : "700",
+                          color: isLeader
+                            ? colors.semantic.error.text
+                            : colors.inkPrimary,
                         },
                       ]}
                     >
                       {targetPlayer?.name || targetId}
                     </Text>
-                    <Text
-                      style={[
-                        styles.tallyVotesCount,
-                        { color: isLeader ? colors.danger : colors.textPrimary },
-                      ]}
-                    >
-                      {t("votesCount", { count })}
-                    </Text>
+                    <StatusChip
+                      label={t("votesCount", { count })}
+                      tone={isLeader ? "danger" : "muted"}
+                      icon={isLeader ? "scales" : undefined}
+                    />
                   </View>
                 );
               })}
           </View>
         )}
-      </GothicCard>
+      </View>
 
-      <GameButton
+      <SealButton
         label={t("resolveVote")}
         icon="scales"
+        showSeal
         onPress={onResolveVoting}
-        variant="crimson"
+        variant="primary"
         size="large"
-        hasOrnaments
-        style={styles.resolveButton}
+        style={styles.fullWidth}
       />
 
-      {/* TARGET SELECTION MODAL */}
+      {/* Target Selection Modal */}
       <Modal
-        visible={!!activeVoter}
+        visible={Boolean(activeVoter)}
         transparent
         animationType="fade"
         onRequestClose={() => setActiveVoter(null)}
       >
-        <View style={styles.modalOverlay}>
-          <GothicCard variant="gold" elevated style={styles.modalCard}>
-            <Text
-              style={[
-                styles.modalTitle,
-                type.card,
-                { color: colors.primary, textAlign: "center" },
-              ]}
-            >
-              ◈ CAST VOTE FOR {activeVoter?.name?.toUpperCase()} ◈
-            </Text>
+        <View
+          style={[
+            styles.modalOverlay,
+            { backgroundColor: colors.scrim, padding: spacing.lg },
+          ]}
+        >
+          <View
+            style={[
+              styles.modalCard,
+              elevation.floating,
+              {
+                backgroundColor: colors.surface,
+                borderColor: colors.borderStrong,
+                borderWidth: borders.medium,
+                borderRadius: radii.lg,
+                padding: spacing.lg,
+                gap: spacing.md,
+              },
+            ]}
+          >
+            <View pointerEvents="none" style={styles.cornerTL}>
+              <CornerFlourish color={colors.goldLeaf} size={14} position="tl" />
+            </View>
+            <View pointerEvents="none" style={styles.cornerTR}>
+              <CornerFlourish color={colors.goldLeaf} size={14} position="tr" />
+            </View>
+
+            <ChapterTitle
+              title={t("castVoteForVoter", { name: activeVoter?.name || "" })}
+              size="section"
+              align="center"
+            />
+
+            <OrnamentDivider variant="vines" />
 
             <ScrollView
-              style={{ maxHeight: 320 }}
-              contentContainerStyle={{ gap: spacing.xs }}
+              style={styles.modalScroll}
+              contentContainerStyle={{ gap: spacing.xs + 2 }}
+              showsVerticalScrollIndicator={false}
             >
               {livingPlayers
                 .filter((p) => p.id !== activeVoter?.id)
@@ -326,19 +457,33 @@ export default function VotingView({ gameState, onSubmitVote, onResolveVoting, o
                   <Pressable
                     key={player.id}
                     onPress={() => handleSelectTarget(player.id)}
-                    style={[
+                    accessibilityRole="button"
+                    style={({ pressed }) => [
                       styles.targetOption,
                       {
-                        backgroundColor: colors.surface,
+                        flexDirection: rowDirection,
+                        minHeight: spacing.touchMin + 4,
+                        backgroundColor: pressed
+                          ? colors.surfacePressed
+                          : colors.surfaceElevated,
                         borderColor: colors.borderStrong,
+                        borderWidth: borders.thin,
+                        borderRadius: radii.md,
+                        paddingHorizontal: spacing.md,
+                        paddingVertical: spacing.sm + 2,
+                        gap: spacing.sm,
                       },
                     ]}
                   >
-                    <GothicIcon name="bow" size={16} color={colors.danger} />
+                    <StorybookIcon
+                      name="swords"
+                      size={16}
+                      color={colors.semantic.error.icon}
+                    />
                     <Text
                       style={[
-                        styles.targetOptionText,
-                        { color: colors.textPrimary },
+                        type.bodyStrong,
+                        { color: colors.inkPrimary, textAlign, flex: 1 },
                       ]}
                     >
                       {player.name}
@@ -348,20 +493,35 @@ export default function VotingView({ gameState, onSubmitVote, onResolveVoting, o
 
               <Pressable
                 onPress={() => handleSelectTarget("abstain")}
-                style={[
+                accessibilityRole="button"
+                style={({ pressed }) => [
                   styles.targetOption,
                   {
-                    backgroundColor: colors.surfaceElevated,
+                    flexDirection: rowDirection,
+                    minHeight: spacing.touchMin + 4,
+                    backgroundColor: pressed
+                      ? colors.surfacePressed
+                      : colors.surfaceSunken,
                     borderColor: colors.border,
+                    borderWidth: borders.thin,
                     borderStyle: "dashed",
+                    borderRadius: radii.md,
+                    paddingHorizontal: spacing.md,
+                    paddingVertical: spacing.sm + 2,
+                    gap: spacing.sm,
                   },
                 ]}
               >
-                <GothicIcon name="scales" size={16} color={colors.textSecondary} />
+                <StorybookIcon
+                  name="scales"
+                  size={16}
+                  color={colors.inkSecondary}
+                />
                 <Text
                   style={[
-                    styles.targetOptionText,
-                    { color: colors.textSecondary, fontStyle: "italic" },
+                    type.body,
+                    styles.italicText,
+                    { color: colors.inkSecondary, textAlign, flex: 1 },
                   ]}
                 >
                   {t("abstain")}
@@ -369,14 +529,14 @@ export default function VotingView({ gameState, onSubmitVote, onResolveVoting, o
               </Pressable>
             </ScrollView>
 
-            <GameButton
+            <SealButton
               label={t("cancel")}
-              variant="iron"
+              variant="secondary"
               size="regular"
               onPress={() => setActiveVoter(null)}
-              style={{ marginTop: spacing.xs }}
+              style={styles.fullWidth}
             />
-          </GothicCard>
+          </View>
         </View>
       </Modal>
     </ScrollView>
@@ -385,111 +545,80 @@ export default function VotingView({ gameState, onSubmitVote, onResolveVoting, o
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  content: {
-    padding: spacing.md,
-    gap: spacing.md,
-    paddingBottom: spacing.xxl,
-  },
   headerCard: {
-    padding: spacing.xl,
+    width: "100%",
     alignItems: "center",
-    gap: spacing.xs,
+    position: "relative",
+    overflow: "hidden",
+  },
+  cornerTL: {
+    position: "absolute",
+    top: 8,
+    left: 8,
+  },
+  cornerTR: {
+    position: "absolute",
+    top: 8,
+    right: 8,
   },
   scalesCrest: {
-    width: 68,
-    height: 68,
-    borderRadius: 34,
-    borderWidth: 2,
-    borderColor: "#D4AF37",
-    backgroundColor: "#221D15",
+    width: 56,
+    height: 56,
+    borderRadius: 28,
     alignItems: "center",
     justifyContent: "center",
-    marginBottom: spacing.xs,
-    ...gothicElevation.goldGlow,
   },
-  kicker: {
-    letterSpacing: 2,
-    fontWeight: "700",
+  centered: {
+    textAlign: "center",
   },
-  title: {
-    fontWeight: "900",
-    letterSpacing: 1.5,
+  fullWidth: {
+    width: "100%",
   },
-  divider: {
-    width: "45%",
-    height: 1,
-    backgroundColor: "rgba(212, 175, 55, 0.35)",
-    marginVertical: spacing.xs,
-  },
-  hint: {
-    lineHeight: 22,
-    paddingHorizontal: spacing.sm,
-  },
-  section: { gap: spacing.sm },
-  sectionTitle: {
-    fontSize: 15,
-    fontWeight: "900",
-    letterSpacing: 1.2,
-  },
-  voterList: { gap: spacing.xs },
   voterRow: {
-    borderWidth: gothicBorders.beveled,
-    borderRadius: gothicBorders.radii.subtle,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
     alignItems: "center",
-    gap: spacing.sm,
-    minHeight: 52,
   },
-  voterName: { fontWeight: "700", fontSize: 16 },
+  voterCopy: {
+    flex: 1,
+    minWidth: 0,
+    gap: 2,
+  },
+  statusRow: {
+    flexWrap: "wrap",
+    alignItems: "center",
+    marginTop: 2,
+  },
   targetBadge: {
-    borderWidth: 1,
-    borderRadius: gothicBorders.radii.subtle,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 4,
+    alignItems: "center",
+    flexShrink: 0,
   },
   tallyCard: {
-    padding: spacing.md,
-    gap: spacing.sm,
+    width: "100%",
   },
   tallyHeaderRow: {
     alignItems: "center",
-    gap: spacing.xs,
   },
-  tallyTitle: { fontSize: 16, fontWeight: "900", letterSpacing: 1.2 },
-  tallyList: { gap: spacing.xs },
   tallyRow: {
-    borderWidth: gothicBorders.beveled,
-    borderRadius: gothicBorders.radii.subtle,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
     alignItems: "center",
     justifyContent: "space-between",
   },
-  tallyPlayerName: { fontSize: 15 },
-  tallyVotesCount: { fontWeight: "900", fontSize: 15 },
-  resolveButton: { width: "100%", marginTop: spacing.xs },
   modalOverlay: {
     flex: 1,
-    backgroundColor: "rgba(0,0,0,0.75)",
     justifyContent: "center",
     alignItems: "center",
-    padding: spacing.lg,
   },
   modalCard: {
     width: "100%",
     maxWidth: 380,
-    padding: spacing.lg,
-    gap: spacing.md,
+    position: "relative",
+    overflow: "hidden",
   },
-  modalTitle: { fontSize: 17, fontWeight: "900", letterSpacing: 1 },
+  modalScroll: {
+    maxHeight: 320,
+  },
   targetOption: {
-    flexDirection: "row",
     alignItems: "center",
-    gap: spacing.sm,
-    borderWidth: gothicBorders.beveled,
-    borderRadius: gothicBorders.radii.subtle,
-    padding: spacing.md,
   },
-  targetOptionText: { fontSize: 16, fontWeight: "700" },
+  italicText: {
+    fontStyle: "italic",
+  },
 });
