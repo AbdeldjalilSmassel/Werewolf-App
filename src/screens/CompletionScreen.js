@@ -1,13 +1,6 @@
 import React, { memo, useCallback, useEffect, useMemo, useState } from "react";
 import { View, Text, StyleSheet, ScrollView, Pressable, BackHandler } from "react-native";
-import {
-  useTheme,
-  spacing,
-  typography,
-  getTypography,
-  gothicBorders,
-  gothicElevation,
-} from "../theme";
+import { useStorybookTheme, STORYBOOK_MODES } from "../theme";
 import { useI18n } from "../i18n";
 import { useGame } from "../context/GameContext";
 import { isNightInProgress, isNightResolved } from "../game/engine/GameEngine.js";
@@ -25,16 +18,23 @@ import {
   getRevealDestination,
 } from "../game/revealFlow";
 import { getRoleById } from "../data/roles";
+import { ORNAMENTS, StorybookIcon } from "../assets";
+import {
+  Page,
+  ChapterTitle,
+  OrnamentDivider,
+  SealButton,
+  StatusChip,
+  Banner,
+  Dialog,
+} from "../components/storybook";
 import AbilityCounter from "../components/AbilityCounter";
-import ScreenContainer from "../components/ScreenContainer";
-import GameButton from "../components/GameButton";
-import GothicCard from "../components/GothicCard";
-import GothicIcon from "../components/GothicIcon";
-import ConfirmDialog from "../components/ConfirmDialog";
 import NarratorTimer from "../components/NarratorTimer";
 import NightMemoryCard from "../components/NightMemoryCard";
 import NightOrderTimeline from "../components/NightOrderTimeline";
 import RoleCard from "../components/RoleCard";
+
+const { CornerFlourish } = ORNAMENTS;
 
 const EMPTY_ARRAY = Object.freeze([]);
 
@@ -53,17 +53,17 @@ function formatGameTimestamp(timestamp) {
   }
 }
 
-const STATUS_PILL_STYLE = {
-  [PLAYER_STATUS.INFECTED]: { bg: "rgba(224, 79, 75, 0.25)", border: "rgba(224, 79, 75, 0.72)", text: "#F08C89", icon: "🧬", scope: STATUS_SCOPE.PERMANENT },
-  [PLAYER_STATUS.TRANSFORMED]: { bg: "rgba(224, 79, 75, 0.22)", border: "rgba(224, 79, 75, 0.68)", text: "#FCA5A5", icon: "🌙", scope: STATUS_SCOPE.PERMANENT },
-  [PLAYER_STATUS.REVEALED_MAYOR]: { bg: "rgba(212, 175, 55, 0.25)", border: "rgba(212, 175, 55, 0.8)", text: "#FDE68A", icon: "👑", scope: STATUS_SCOPE.PERMANENT },
-  [PLAYER_STATUS.ELECTED_MAYOR]: { bg: "rgba(212, 175, 55, 0.2)", border: "rgba(212, 175, 55, 0.6)", text: "#FDE68A", icon: "🎖️", scope: STATUS_SCOPE.PERMANENT },
-  [PLAYER_STATUS.MAYOR]: { bg: "rgba(212, 175, 55, 0.12)", border: "rgba(212, 175, 55, 0.42)", text: "#E5C158", icon: "🪪", scope: STATUS_SCOPE.PERMANENT },
-  [PLAYER_STATUS.LOVER]: { bg: "rgba(244, 114, 182, 0.2)", border: "rgba(244, 114, 182, 0.6)", text: "#F472B6", icon: "💘", scope: STATUS_SCOPE.PERMANENT },
-  [PLAYER_STATUS.ROLE_MODEL]: { bg: "rgba(16, 185, 129, 0.18)", border: "rgba(16, 185, 129, 0.55)", text: "#6EE7B7", icon: "🧒", scope: STATUS_SCOPE.PERMANENT },
-  [PLAYER_STATUS.PROTECTED]: { bg: "rgba(56, 189, 248, 0.18)", border: "rgba(56, 189, 248, 0.6)", text: "#7DD3FC", icon: "🛡️", scope: STATUS_SCOPE.NIGHT },
-  [PLAYER_STATUS.SILENCED]: { bg: "rgba(156, 163, 175, 0.2)", border: "rgba(156, 163, 175, 0.55)", text: "#D1D5DB", icon: "🤐", scope: STATUS_SCOPE.DAY },
-  [PLAYER_STATUS.MARKED]: { bg: "rgba(245, 158, 11, 0.2)", border: "rgba(245, 158, 11, 0.6)", text: "#FCD34D", icon: "🏴", scope: STATUS_SCOPE.DAY },
+const STATUS_CHIP_META = {
+  [PLAYER_STATUS.INFECTED]: { tone: "danger", icon: "paw", scope: STATUS_SCOPE.PERMANENT },
+  [PLAYER_STATUS.TRANSFORMED]: { tone: "danger", icon: "moon", scope: STATUS_SCOPE.PERMANENT },
+  [PLAYER_STATUS.REVEALED_MAYOR]: { tone: "village", icon: "crown", scope: STATUS_SCOPE.PERMANENT },
+  [PLAYER_STATUS.ELECTED_MAYOR]: { tone: "village", icon: "crown", scope: STATUS_SCOPE.PERMANENT },
+  [PLAYER_STATUS.MAYOR]: { tone: "village", icon: "crown", scope: STATUS_SCOPE.PERMANENT },
+  [PLAYER_STATUS.LOVER]: { tone: "neutral", icon: "heart", scope: STATUS_SCOPE.PERMANENT },
+  [PLAYER_STATUS.ROLE_MODEL]: { tone: "success", icon: "users", scope: STATUS_SCOPE.PERMANENT },
+  [PLAYER_STATUS.PROTECTED]: { tone: "info", icon: "shield", scope: STATUS_SCOPE.NIGHT },
+  [PLAYER_STATUS.SILENCED]: { tone: "muted", icon: "lock", scope: STATUS_SCOPE.DAY },
+  [PLAYER_STATUS.MARKED]: { tone: "warning", icon: "feather", scope: STATUS_SCOPE.DAY },
 };
 
 const PlayerRosterCard = memo(function PlayerRosterCard({
@@ -74,16 +74,26 @@ const PlayerRosterCard = memo(function PlayerRosterCard({
   roleTrackNote = null,
   canRevealMayor = false,
   abilityValues,
-  colors,
+  storybook,
   t,
   localize,
-  isRTL,
-  type,
   onOpenPlayerReveal,
   onToggleAlive,
   onRevealMayor,
   onAdjustAbility,
 }) {
+  const {
+    colors,
+    spacing,
+    radii,
+    borders,
+    elevation,
+    type,
+    isRTL,
+    rowDirection,
+    textAlign,
+  } = storybook;
+
   const originalRole = getRoleById(assignment.roleId);
   const secondaryRoleId =
     assignment.secondaryRoleId || (assignment.infected ? "werewolf" : null);
@@ -113,9 +123,9 @@ const PlayerRosterCard = memo(function PlayerRosterCard({
     const baseLabel = (() => {
       switch (status) {
         case PLAYER_STATUS.INFECTED:
-          return t("badgeInfected").toUpperCase();
+          return t("badgeInfected");
         case PLAYER_STATUS.TRANSFORMED:
-          return (t("statusTransformed") || "Transformed").toUpperCase();
+          return t("statusTransformed") || "Transformed";
         case PLAYER_STATUS.REVEALED_MAYOR:
           return t("statusRevealedMayor") || "Revealed Mayor (3x)";
         case PLAYER_STATUS.ELECTED_MAYOR:
@@ -144,15 +154,16 @@ const PlayerRosterCard = memo(function PlayerRosterCard({
   };
 
   const getScopeTag = (status, record = null) => {
-    const scope = record?.scope || STATUS_PILL_STYLE[status]?.scope || getStatusScope(status);
+    const scope =
+      record?.scope || STATUS_CHIP_META[status]?.scope || getStatusScope(status);
     if (scope === STATUS_SCOPE.NIGHT) return t("statusScopeNight");
     if (scope === STATUS_SCOPE.DAY) return t("statusScopeDay");
     return t("statusScopePermanent");
   };
 
-  let roleTitle = originalRole ? localize(originalRole.names).toUpperCase() : "";
+  let roleTitle = originalRole ? localize(originalRole.names) : "";
   if (assignment.infected && secondaryRole) {
-    roleTitle = `${localize(secondaryRole.names).toUpperCase()} / ${localize(originalRole.names).toUpperCase()}`;
+    roleTitle = `${localize(secondaryRole.names)} / ${localize(originalRole.names)}`;
   }
 
   let deathReasonLabel = null;
@@ -183,15 +194,20 @@ const PlayerRosterCard = memo(function PlayerRosterCard({
       key={assignment.playerId}
       style={[
         styles.playerCard,
+        elevation.card,
         {
           backgroundColor: assignment.alive
             ? colors.surface
-            : "rgba(35, 18, 18, 0.75)",
+            : colors.surfaceSunken,
           borderColor: assignment.alive
             ? isWolfTeam
-              ? "rgba(224, 79, 75, 0.55)"
+              ? colors.factions.werewolf.border
               : colors.borderStrong
-            : "rgba(185, 43, 39, 0.35)",
+            : colors.semantic.error.border,
+          borderWidth: borders.thin,
+          borderRadius: radii.lg,
+          padding: spacing.md,
+          gap: spacing.sm,
         },
         !assignment.alive && styles.deadPlayerRow,
       ]}
@@ -199,7 +215,7 @@ const PlayerRosterCard = memo(function PlayerRosterCard({
       <View
         style={[
           styles.playerTopSection,
-          { flexDirection: isRTL ? "row-reverse" : "row" },
+          { flexDirection: rowDirection, gap: spacing.md },
         ]}
       >
         <Pressable
@@ -246,116 +262,66 @@ const PlayerRosterCard = memo(function PlayerRosterCard({
             <View
               style={[
                 styles.nameStatusRow,
-                { flexDirection: isRTL ? "row-reverse" : "row" },
+                { flexDirection: rowDirection, gap: spacing.xs },
               ]}
             >
               <Text
                 style={[
+                  type.section,
                   styles.playerName,
-                  type.card,
-                  {
-                    color: colors.textPrimary,
-                    textAlign: isRTL ? "right" : "left",
-                  },
+                  { color: colors.inkPrimary, textAlign },
                 ]}
                 numberOfLines={1}
               >
                 {assignment.playerName}
               </Text>
-              <View
-                style={[
-                  styles.statusPill,
-                  {
-                    backgroundColor: assignment.alive
-                      ? "rgba(64, 145, 108, 0.22)"
-                      : "rgba(185, 43, 39, 0.24)",
-                    borderColor: assignment.alive
-                      ? colors.success
-                      : colors.danger,
-                  },
-                ]}
-              >
-                <Text
-                  style={[
-                    styles.statusText,
-                    type.caption,
-                    {
-                      color: assignment.alive ? "#52B788" : "#F08C89",
-                    },
-                  ]}
-                >
-                  {assignment.alive
-                    ? t("statusAlive").toUpperCase()
-                    : t("statusDead").toUpperCase()}
-                </Text>
-              </View>
+              <StatusChip
+                label={assignment.alive ? t("statusAlive") : t("statusDead")}
+                tone={assignment.alive ? "success" : "danger"}
+                icon={assignment.alive ? "check" : "warning"}
+              />
             </View>
 
             <View
               style={[
                 styles.badgeGroupRow,
-                { flexDirection: isRTL ? "row-reverse" : "row" },
+                { flexDirection: rowDirection, gap: spacing.xs },
               ]}
             >
-              <View
-                style={[
-                  styles.factionPill,
-                  {
-                    backgroundColor: isWolfTeam
-                      ? "rgba(224, 79, 75, 0.18)"
-                      : "rgba(212, 175, 55, 0.16)",
-                    borderColor: isWolfTeam
-                      ? "rgba(224, 79, 75, 0.55)"
-                      : "rgba(212, 175, 55, 0.45)",
-                  },
-                ]}
-              >
-                <Text
-                  style={[
-                    styles.factionPillText,
-                    { color: isWolfTeam ? "#F08C89" : "#FDE68A" },
-                  ]}
-                >
-                  {isWolfTeam ? `🐺 ${t("factionWerewolf")}` : `🕊️ ${t("factionVillage")}`}
-                </Text>
-              </View>
+              <StatusChip
+                label={isWolfTeam ? t("factionWerewolf") : t("factionVillage")}
+                tone={isWolfTeam ? "werewolf" : "village"}
+                icon={isWolfTeam ? "wolf" : "shield"}
+              />
 
               {statuses.map((status) => {
-                const cfg = STATUS_PILL_STYLE[status];
-                if (!cfg) return null;
+                const meta = STATUS_CHIP_META[status];
+                if (!meta) return null;
                 const record = statusRecords.find((r) => r.type === status) || null;
-                const scope = record?.scope || cfg.scope || getStatusScope(status);
+                const scope = record?.scope || meta.scope || getStatusScope(status);
                 const isTemporary = scope !== STATUS_SCOPE.PERMANENT;
                 return (
-                  <View
+                  <StatusChip
                     key={status}
-                    style={[
-                      styles.factionPill,
-                      {
-                        backgroundColor: cfg.bg,
-                        borderColor: cfg.border,
-                        borderStyle: isTemporary ? "dashed" : "solid",
-                      },
-                    ]}
-                  >
-                    <Text style={[styles.factionPillText, { color: cfg.text }]}>
-                      {cfg.icon} {getStatusLabel(status, record)}{" "}
-                      <Text style={styles.statusScopeTag}>
-                        [{getScopeTag(status, record)}]
-                      </Text>
-                    </Text>
-                  </View>
+                    label={getStatusLabel(status, record)}
+                    tone={meta.tone}
+                    icon={meta.icon}
+                    scopeTag={`[${getScopeTag(status, record)}]`}
+                    style={isTemporary ? styles.temporaryChip : null}
+                  />
                 );
               })}
             </View>
 
             <Text
               style={[
-                styles.assignedRole,
-                type.card,
+                type.cardTitle,
                 {
-                  color: isWolfTeam ? "#F08C89" : "#FDE68A",
-                  textAlign: isRTL ? "right" : "left",
+                  color: isWolfTeam
+                    ? colors.factions.werewolfDanger.text
+                    : colors.goldInk,
+                  textAlign,
+                  marginTop: 2,
                 },
               ]}
             >
@@ -366,18 +332,18 @@ const PlayerRosterCard = memo(function PlayerRosterCard({
               <View
                 style={[
                   styles.deathReasonBox,
-                  { flexDirection: isRTL ? "row-reverse" : "row" },
+                  { flexDirection: rowDirection, gap: spacing.xs },
                 ]}
               >
-                <GothicIcon name="skull" size={13} color="#F08C89" />
+                <StorybookIcon
+                  name="warning"
+                  size={13}
+                  color={colors.semantic.error.icon}
+                />
                 <Text
                   style={[
-                    styles.deathReasonText,
                     type.caption,
-                    {
-                      color: "#F08C89",
-                      textAlign: isRTL ? "right" : "left",
-                    },
+                    { color: colors.semantic.error.text, textAlign, flex: 1 },
                   ]}
                 >
                   {deathReasonLabel}
@@ -386,12 +352,8 @@ const PlayerRosterCard = memo(function PlayerRosterCard({
             ) : originalRole?.descriptions ? (
               <Text
                 style={[
-                  styles.roleBrief,
-                  type.caption,
-                  {
-                    color: colors.textSecondary,
-                    textAlign: isRTL ? "right" : "left",
-                  },
+                  type.helper,
+                  { color: colors.inkSecondary, textAlign },
                 ]}
                 numberOfLines={2}
               >
@@ -403,50 +365,73 @@ const PlayerRosterCard = memo(function PlayerRosterCard({
           <View
             style={[
               styles.playerActions,
-              { alignItems: isRTL ? "flex-end" : "flex-start" },
+              {
+                alignItems: isRTL ? "flex-end" : "flex-start",
+                marginTop: spacing.xs,
+              },
             ]}
           >
-            <View style={[styles.actionButtonRow, { flexDirection: isRTL ? "row-reverse" : "row" }]}>
-              <GameButton
+            <View
+              style={[
+                styles.actionButtonRow,
+                { flexDirection: rowDirection, gap: spacing.xs },
+              ]}
+            >
+              <SealButton
                 label={assignment.alive ? t("markDead") : t("markAlive")}
-                icon={assignment.alive ? "skull" : "shield"}
+                icon={assignment.alive ? "warning" : "shield"}
                 onPress={handleToggleAlive}
-                variant={assignment.alive ? "crimson" : "gold"}
+                variant={assignment.alive ? "danger" : "primary"}
                 size="compact"
                 style={styles.actionButton}
               />
               {canRevealMayor && onRevealMayor && (
-                <GameButton
+                <SealButton
                   label={t("revealMayorAction") || "Reveal Mayor"}
                   icon="crown"
                   onPress={handleRevealMayor}
-                  variant="gold"
+                  variant="secondary"
                   size="compact"
                   style={styles.actionButton}
                 />
               )}
             </View>
             {roleTrackNote && (
-              <Text style={[type.caption, { color: colors.primary, marginTop: 4, textAlign: isRTL ? "right" : "left" }]}>
-                ◈ {roleTrackNote}
-              </Text>
+              <View
+                style={[
+                  styles.trackNoteRow,
+                  { flexDirection: rowDirection, gap: spacing.xs, marginTop: spacing.xs },
+                ]}
+              >
+                <StorybookIcon name="sparkles" size={13} color={colors.goldInk} />
+                <Text
+                  style={[
+                    type.caption,
+                    { color: colors.goldInk, textAlign, flex: 1 },
+                  ]}
+                >
+                  {roleTrackNote}
+                </Text>
+              </View>
             )}
           </View>
         </View>
       </View>
 
       {limitedAbilities.length > 0 && (
-        <View style={[styles.abilities, { borderTopColor: colors.border }]}>
-          <Text
-            style={[
-              styles.abilityTitle,
-              {
-                color: colors.primary,
-                textAlign: isRTL ? "right" : "left",
-              },
-            ]}
-          >
-            {t("abilities").toUpperCase()}
+        <View
+          style={[
+            styles.abilities,
+            {
+              borderTopColor: colors.divider,
+              borderTopWidth: borders.hairline,
+              paddingTop: spacing.sm,
+              gap: spacing.xs,
+            },
+          ]}
+        >
+          <Text style={[type.kicker, { color: colors.goldInk, textAlign }]}>
+            {t("abilities")}
           </Text>
           {limitedAbilities.map((ability) => {
             const current = abilityValues?.[ability.id] || 0;
@@ -467,12 +452,97 @@ const PlayerRosterCard = memo(function PlayerRosterCard({
   );
 });
 
+const CollapsibleSectionHeader = memo(function CollapsibleSectionHeader({
+  title,
+  count,
+  icon,
+  tone = "gold",
+  expanded,
+  onToggle,
+  storybook,
+}) {
+  const { colors, spacing, borders, type, rowDirection } = storybook;
+  const isDanger = tone === "danger";
+  const accentColor = isDanger
+    ? colors.semantic.error.text
+    : colors.goldInk;
+  const badgeBg = isDanger
+    ? colors.semantic.error.bg
+    : colors.goldSurface;
+  const badgeBorder = isDanger
+    ? colors.semantic.error.border
+    : colors.goldLeaf;
+
+  return (
+    <Pressable
+      onPress={onToggle}
+      accessibilityRole="button"
+      accessibilityState={{ expanded }}
+      accessibilityLabel={title}
+      style={({ pressed }) => [
+        styles.sectionHeaderRow,
+        {
+          flexDirection: rowDirection,
+          minHeight: spacing.touchMin,
+          gap: spacing.sm,
+          opacity: pressed ? 0.78 : 1,
+        },
+      ]}
+    >
+      <View
+        style={[
+          styles.sectionIconCircle,
+          {
+            backgroundColor: badgeBg,
+            borderColor: badgeBorder,
+            borderWidth: borders.hairline,
+          },
+        ]}
+      >
+        <StorybookIcon name={icon} size={15} color={accentColor} />
+      </View>
+      <Text style={[type.kicker, { color: accentColor }]}>
+        {typeof count === "number" ? `${title} (${count})` : title}
+      </Text>
+      <View
+        style={[
+          styles.sectionLine,
+          {
+            backgroundColor: isDanger
+              ? colors.semantic.error.border
+              : colors.divider,
+          },
+        ]}
+      />
+      <StorybookIcon
+        name={expanded ? "chevronUp" : "chevronDown"}
+        size={17}
+        color={accentColor}
+      />
+    </Pressable>
+  );
+});
+
 export default function CompletionScreen({ navigation }) {
-  const { colors } = useTheme();
-  const { t, localize, isRTL } = useI18n();
-  const type = getTypography(isRTL);
+  const storybook = useStorybookTheme(STORYBOOK_MODES.DAY);
+  const {
+    colors,
+    spacing,
+    radii,
+    borders,
+    elevation,
+    type,
+    rowDirection,
+    textAlign,
+  } = storybook;
+  const { t, localize } = useI18n();
+
   const [newDistributionVisible, setNewDistributionVisible] = useState(false);
   const [mainMenuVisible, setMainMenuVisible] = useState(false);
+  const [aliveExpanded, setAliveExpanded] = useState(true);
+  const [deadExpanded, setDeadExpanded] = useState(true);
+  const [recentExpanded, setRecentExpanded] = useState(true);
+
   const {
     totalPlayers,
     assignments,
@@ -521,35 +591,41 @@ export default function CompletionScreen({ navigation }) {
     };
   }, [getRecentGameSessions]);
 
-  const handleResumeGame = useCallback((game) => {
-    if (!game) return;
-    resumeGameSession(game);
-    if (game.gameState) {
-      navigation.navigate("Gameplay");
-    } else if (game.narratorHandoffConfirmed) {
-      navigation.navigate("Completion");
-    } else {
-      const isComplete =
-        game.assignments &&
-        typeof game.currentPlayerIndex === "number" &&
-        game.currentPlayerIndex >= game.assignments.length;
-      if (isComplete) {
-        navigation.navigate("NarratorHandoff");
+  const handleResumeGame = useCallback(
+    (game) => {
+      if (!game) return;
+      resumeGameSession(game);
+      if (game.gameState) {
+        navigation.navigate("Gameplay");
+      } else if (game.narratorHandoffConfirmed) {
+        navigation.navigate("Completion");
       } else {
-        navigation.navigate("RoleReveal");
+        const isComplete =
+          game.assignments &&
+          typeof game.currentPlayerIndex === "number" &&
+          game.currentPlayerIndex >= game.assignments.length;
+        if (isComplete) {
+          navigation.navigate("NarratorHandoff");
+        } else {
+          navigation.navigate("RoleReveal");
+        }
       }
-    }
-  }, [resumeGameSession, navigation]);
+    },
+    [resumeGameSession, navigation],
+  );
 
-  const handleReviewGame = useCallback((game) => {
-    if (!game) return;
-    resumeGameSession(game);
-    if (game.gameState) {
-      navigation.navigate("Gameplay");
-    } else {
-      navigation.navigate("Completion");
-    }
-  }, [resumeGameSession, navigation]);
+  const handleReviewGame = useCallback(
+    (game) => {
+      if (!game) return;
+      resumeGameSession(game);
+      if (game.gameState) {
+        navigation.navigate("Gameplay");
+      } else {
+        navigation.navigate("Completion");
+      }
+    },
+    [resumeGameSession, navigation],
+  );
 
   const handleConfirmDeleteGame = useCallback(async () => {
     if (!gameToDelete) return;
@@ -591,17 +667,26 @@ export default function CompletionScreen({ navigation }) {
     navigation.reset({ index: 0, routes: [{ name: "GameSetup" }] });
   }, [resetGame, navigation]);
 
-  const handleOpenPlayerReveal = useCallback((playerId) => {
-    navigation.navigate("NarratorRoleReveal", { playerId });
-  }, [navigation]);
+  const handleOpenPlayerReveal = useCallback(
+    (playerId) => {
+      navigation.navigate("NarratorRoleReveal", { playerId });
+    },
+    [navigation],
+  );
 
-  const handleTogglePlayerAlive = useCallback((playerId, nextAlive) => {
-    setPlayerAlive(playerId, nextAlive);
-  }, [setPlayerAlive]);
+  const handleTogglePlayerAlive = useCallback(
+    (playerId, nextAlive) => {
+      setPlayerAlive(playerId, nextAlive);
+    },
+    [setPlayerAlive],
+  );
 
-  const handleAdjustAbility = useCallback((idx, abilityId, delta) => {
-    adjustAbilityRemaining(idx, abilityId, delta);
-  }, [adjustAbilityRemaining]);
+  const handleAdjustAbility = useCallback(
+    (idx, abilityId, delta) => {
+      adjustAbilityRemaining(idx, abilityId, delta);
+    },
+    [adjustAbilityRemaining],
+  );
 
   const aliveAssignments = useMemo(
     () => (assignments || []).filter((assignment) => assignment.alive),
@@ -638,7 +723,9 @@ export default function CompletionScreen({ navigation }) {
           Array.isArray(enginePlayer.statusRecords)
         ) {
           map.set(assignment.playerId, {
-            statuses: enginePlayer.statuses.length ? enginePlayer.statuses : EMPTY_ARRAY,
+            statuses: enginePlayer.statuses.length
+              ? enginePlayer.statuses
+              : EMPTY_ARRAY,
             statusRecords: enginePlayer.statusRecords.length
               ? enginePlayer.statusRecords
               : EMPTY_ARRAY,
@@ -667,26 +754,50 @@ export default function CompletionScreen({ navigation }) {
   const getRoleTrackNote = useCallback(
     (assignment) => {
       if (!gameState) return null;
-      if (assignment.roleId === "cupid" && Array.isArray(gameState.lovers) && gameState.lovers.length === 2) {
+      if (
+        assignment.roleId === "cupid" &&
+        Array.isArray(gameState.lovers) &&
+        gameState.lovers.length === 2
+      ) {
         const aName = playersById.get(gameState.lovers[0])?.name || "";
         const bName = playersById.get(gameState.lovers[1])?.name || "";
         return t("roleTrackLoversLinked", { a: aName, b: bName });
       }
-      if (assignment.roleId === "doctor" && gameState.roleState?.doctor?.lastProtectedId) {
-        const targetName = playersById.get(gameState.roleState.doctor.lastProtectedId)?.name;
-        return targetName ? t("roleTrackLastProtected", { name: targetName }) : null;
+      if (
+        assignment.roleId === "doctor" &&
+        gameState.roleState?.doctor?.lastProtectedId
+      ) {
+        const targetName = playersById.get(
+          gameState.roleState.doctor.lastProtectedId,
+        )?.name;
+        return targetName
+          ? t("roleTrackLastProtected", { name: targetName })
+          : null;
       }
-      if (assignment.roleId === "threeFaced" && gameState.roleState?.threeFaced?.lastProtectedId) {
-        const targetName = playersById.get(gameState.roleState.threeFaced.lastProtectedId)?.name;
-        return targetName ? t("roleTrackLastProtected", { name: targetName }) : null;
+      if (
+        assignment.roleId === "threeFaced" &&
+        gameState.roleState?.threeFaced?.lastProtectedId
+      ) {
+        const targetName = playersById.get(
+          gameState.roleState.threeFaced.lastProtectedId,
+        )?.name;
+        return targetName
+          ? t("roleTrackLastProtected", { name: targetName })
+          : null;
       }
       if (assignment.roleId === "fox" && gameState.roleState?.fox?.powerLost) {
         return t("roleTrackFoxPowerLost");
       }
-      if (assignment.roleId === "priest" && gameState.roleState?.priest?.holyWaterUsed) {
+      if (
+        assignment.roleId === "priest" &&
+        gameState.roleState?.priest?.holyWaterUsed
+      ) {
         return t("roleTrackHolyWaterUsed");
       }
-      if (assignment.roleId === "fatherWolf" && gameState.roleState?.fatherWolf?.infectionUsed) {
+      if (
+        assignment.roleId === "fatherWolf" &&
+        gameState.roleState?.fatherWolf?.infectionUsed
+      ) {
         return t("roleTrackInfectionUsed");
       }
       return null;
@@ -714,11 +825,9 @@ export default function CompletionScreen({ navigation }) {
         roleTrackNote={getRoleTrackNote(assignment)}
         canRevealMayor={canRevealMayor}
         abilityValues={abilityState?.[originalIndex]}
-        colors={colors}
+        storybook={storybook}
         t={t}
         localize={localize}
-        isRTL={isRTL}
-        type={type}
         onOpenPlayerReveal={handleOpenPlayerReveal}
         onToggleAlive={handleTogglePlayerAlive}
         onRevealMayor={engineRevealMayor}
@@ -728,7 +837,6 @@ export default function CompletionScreen({ navigation }) {
   };
 
   // Determine Night state for Narrator Hall primary action
-  const nightStarted = Boolean(gameState && gameState.nightNumber > 0);
   const nightInProgress = isNightInProgress(gameState);
   const nightResolved = isNightResolved(gameState);
 
@@ -747,17 +855,25 @@ export default function CompletionScreen({ navigation }) {
       engineStartNight();
       navigation.navigate("Gameplay");
     }
-  }, [gameState, nightInProgress, nightResolved, initGameplay, engineStartNight, navigation]);
+  }, [
+    gameState,
+    nightInProgress,
+    nightResolved,
+    initGameplay,
+    engineStartNight,
+    navigation,
+  ]);
 
   let nightButtonLabel = t("beginNightOne") || "Begin Night 1";
   let nightButtonIcon = "moon";
   if (gameState?.gameOver) {
     nightButtonLabel = t("viewGameOver") || "View Game Over";
+    nightButtonIcon = "crown";
   } else if (nightInProgress) {
     nightButtonLabel =
       t("resumeNightN", { night: gameState.nightNumber }) ||
       `Resume Night ${gameState.nightNumber}`;
-    nightButtonIcon = "play";
+    nightButtonIcon = "sparkles";
   } else if (nightResolved) {
     nightButtonLabel =
       t("startNightN", { night: gameState.nightNumber + 1 }) ||
@@ -766,590 +882,590 @@ export default function CompletionScreen({ navigation }) {
   }
 
   if (!canViewNarratorHall) {
-    return <ScreenContainer style={styles.container} phase="night" />;
+    return <Page pageMode={STORYBOOK_MODES.NIGHT} />;
   }
 
+  const hasDeaths = Boolean(gameState?.nightResults?.deaths?.length > 0);
+
   return (
-    <ScreenContainer style={styles.container} phase="twilight">
+    <Page padded={false}>
       <ScrollView
         style={styles.roster}
-        contentContainerStyle={styles.rosterContent}
+        contentContainerStyle={[
+          styles.rosterContent,
+          {
+            paddingHorizontal: spacing.lg,
+            paddingTop: spacing.md,
+            paddingBottom: spacing.xl,
+            gap: spacing.md,
+          },
+        ]}
         showsVerticalScrollIndicator={false}
       >
-        <GothicCard variant="gold" elevated style={styles.headerCard}>
-          <GothicIcon name="scroll" size={40} medallion variant="gold" />
-          <Text
+        {/* Storyteller Ledger Header Plate */}
+        <View
+          style={[
+            styles.headerCard,
+            elevation.card,
+            {
+              backgroundColor: colors.surface,
+              borderColor: colors.goldLeaf,
+              borderWidth: borders.medium,
+              borderRadius: radii.lg,
+              padding: spacing.lg,
+              gap: spacing.sm,
+            },
+          ]}
+        >
+          <View pointerEvents="none" style={styles.cornerTL}>
+            <CornerFlourish color={colors.goldLeaf} size={16} position="tl" />
+          </View>
+          <View pointerEvents="none" style={styles.cornerTR}>
+            <CornerFlourish color={colors.goldLeaf} size={16} position="tr" />
+          </View>
+
+          <View
             style={[
-              styles.kicker,
-              type.caption,
-              { color: colors.primary, marginTop: 4 },
+              styles.headerMedallion,
+              {
+                backgroundColor: colors.goldSurface,
+                borderColor: colors.goldLeaf,
+                borderWidth: borders.thin,
+              },
             ]}
           >
-            VILLAGE ARCHIVES & GRIMOIRE
-          </Text>
+            <StorybookIcon
+              name="scroll"
+              size={22}
+              color={colors.goldOnSurface}
+            />
+          </View>
+
+          <ChapterTitle
+            kicker={t("narratorHallKicker")}
+            title={t("rosterTitle")}
+            subtitle={t("allPlayersReceived", { count: totalPlayers })}
+            size="chapter"
+            align="center"
+          />
+
           <Text
-            style={[styles.title, type.screen, { color: colors.textPrimary }]}
-          >
-            {t("rosterTitle").toUpperCase()}
-          </Text>
-          <Text
-            style={[styles.body, type.helper, { color: colors.textSecondary }]}
-          >
-            {t("allPlayersReceived", { count: totalPlayers })}
-          </Text>
-          <Text
-            style={[styles.body, type.helper, { color: colors.textSecondary }]}
+            style={[
+              type.helper,
+              styles.centeredText,
+              { color: colors.inkSecondary },
+            ]}
           >
             {t("gameReadyToBegin")}
           </Text>
-          <GameButton
+
+          <OrnamentDivider variant="vines" />
+
+          <SealButton
             label={nightButtonLabel}
             icon={nightButtonIcon}
+            showSeal
+            lockMs={0}
             onPress={handleNightAction}
-            variant="gold"
+            variant="primary"
             size="large"
-            hasOrnaments
-            style={{
-              width: "100%",
-              marginTop: spacing.md,
-              marginBottom: spacing.xs,
-            }}
+            style={styles.fullWidth}
           />
-          <NarratorTimer />
-        </GothicCard>
 
-        {gameState && gameState.nightNumber > 0 && (gameState.nightResolved || gameState.nightCompleted) && (
-          <GothicCard
-            variant={gameState.nightResults?.deaths?.length > 0 ? "crimson" : "gold"}
-            style={styles.nightResultsBox}
-          >
+          <NarratorTimer />
+        </View>
+
+        {/* Last Night Results Summary */}
+        {gameState &&
+          gameState.nightNumber > 0 &&
+          (gameState.nightResolved || gameState.nightCompleted) && (
             <View
               style={[
-                styles.nightResultsHeader,
-                { flexDirection: isRTL ? "row-reverse" : "row" },
+                styles.nightResultsBox,
+                elevation.card,
+                {
+                  backgroundColor: hasDeaths
+                    ? colors.semantic.error.bg
+                    : colors.goldSurface,
+                  borderColor: hasDeaths
+                    ? colors.semantic.error.border
+                    : colors.goldLeaf,
+                  borderWidth: borders.thin,
+                  borderRadius: radii.lg,
+                  padding: spacing.md,
+                  gap: spacing.xs + 2,
+                },
               ]}
             >
-              <GothicIcon
-                name={gameState.nightResults?.deaths?.length > 0 ? "skull" : "shield"}
-                size={20}
-                variant={gameState.nightResults?.deaths?.length > 0 ? "crimson" : "gold"}
-              />
-              <Text
+              <View
                 style={[
-                  styles.nightResultsTitle,
-                  {
-                    color:
-                      gameState.nightResults?.deaths?.length > 0
-                        ? "#F08C89"
-                        : colors.primary,
-                  },
+                  styles.nightResultsHeader,
+                  { flexDirection: rowDirection, gap: spacing.xs + 2 },
                 ]}
               >
-                {t("nightConcludedTitle", { night: gameState.nightNumber })}
-              </Text>
-            </View>
-
-            {gameState.nightResults?.deaths?.length > 0 ? (
-              <View style={styles.deathsList}>
-                {gameState.nightResults.deaths.map((death) => {
-                  const role = getRoleById(death.roleId);
-                  const reasonLabel =
-                    death.reason === "werewolf"
-                      ? t("deathReasonWolf")
-                      : death.reason === "witch_poison"
-                      ? t("deathReasonPoison")
-                      : death.reason === "heartbreak"
-                      ? t("deathReasonHeartbreak")
-                      : death.reason === "hunter" || death.reason === "hunter_shot"
-                      ? t("deathReasonHunter")
-                      : death.reason === "priest_holy_water"
-                      ? t("deathReasonPriest")
-                      : death.reason === "priest_backlash"
-                      ? t("deathReasonBacklash")
-                      : death.reason === "village_lynch"
-                      ? t("deathReasonLynch")
-                      : t("deathReasonNight");
-
-                  return (
-                    <Text
-                      key={death.playerId}
-                      style={[
-                        styles.deathItemText,
-                        type.card,
-                        {
-                          color: "#F08C89",
-                          textAlign: isRTL ? "right" : "left",
-                        },
-                      ]}
-                    >
-                      ☠️ {death.playerName} (
-                      {role ? localize(role.names) : death.roleId}) —{" "}
-                      {reasonLabel}
-                    </Text>
-                  );
-                })}
+                <StorybookIcon
+                  name={hasDeaths ? "warning" : "shield"}
+                  size={18}
+                  color={
+                    hasDeaths
+                      ? colors.semantic.error.icon
+                      : colors.goldOnSurface
+                  }
+                />
+                <Text
+                  style={[
+                    type.cardTitle,
+                    {
+                      color: hasDeaths
+                        ? colors.semantic.error.text
+                        : colors.goldOnSurface,
+                      textAlign,
+                      flex: 1,
+                    },
+                  ]}
+                >
+                  {t("nightConcludedTitle", { night: gameState.nightNumber })}
+                </Text>
               </View>
-            ) : (
-              <Text
-                style={[
-                  styles.deathItemText,
-                  type.helper,
-                  {
-                    color: colors.textSecondary,
-                    textAlign: isRTL ? "right" : "left",
-                  },
-                ]}
-              >
-                {t("peacefulNight")}
-              </Text>
-            )}
 
-            {gameState.nightResults?.bearResult === "danger" && (
-              <Text
-                style={[
-                  styles.deathItemText,
-                  type.caption,
-                  {
-                    color: "#F08C89",
-                    marginTop: 4,
-                    textAlign: isRTL ? "right" : "left",
-                  },
-                ]}
-              >
-                ⚠️ {t("bearWarningNightResult")}
-              </Text>
-            )}
-          </GothicCard>
-        )}
+              {hasDeaths ? (
+                <View style={{ gap: spacing.xs }}>
+                  {gameState.nightResults.deaths.map((death) => {
+                    const role = getRoleById(death.roleId);
+                    const reasonLabel =
+                      death.reason === "werewolf"
+                        ? t("deathReasonWolf")
+                        : death.reason === "witch_poison"
+                        ? t("deathReasonPoison")
+                        : death.reason === "heartbreak"
+                        ? t("deathReasonHeartbreak")
+                        : death.reason === "hunter" ||
+                          death.reason === "hunter_shot"
+                        ? t("deathReasonHunter")
+                        : death.reason === "priest_holy_water"
+                        ? t("deathReasonPriest")
+                        : death.reason === "priest_backlash"
+                        ? t("deathReasonBacklash")
+                        : death.reason === "village_lynch"
+                        ? t("deathReasonLynch")
+                        : t("deathReasonNight");
+
+                    return (
+                      <View
+                        key={death.playerId}
+                        style={[
+                          styles.deathLineRow,
+                          { flexDirection: rowDirection, gap: spacing.xs + 2 },
+                        ]}
+                      >
+                        <StorybookIcon
+                          name="paw"
+                          size={13}
+                          color={colors.semantic.error.icon}
+                        />
+                        <Text
+                          style={[
+                            type.bodyStrong,
+                            {
+                              color: colors.semantic.error.text,
+                              textAlign,
+                              flex: 1,
+                            },
+                          ]}
+                        >
+                          {death.playerName} (
+                          {role ? localize(role.names) : death.roleId}) —{" "}
+                          {reasonLabel}
+                        </Text>
+                      </View>
+                    );
+                  })}
+                </View>
+              ) : (
+                <Text
+                  style={[
+                    type.helper,
+                    { color: colors.goldOnSurface, textAlign },
+                  ]}
+                >
+                  {t("peacefulNight")}
+                </Text>
+              )}
+
+              {gameState.nightResults?.bearResult === "danger" && (
+                <Banner
+                  variant="warning"
+                  message={t("bearWarningNightResult")}
+                  tornEdge={false}
+                />
+              )}
+            </View>
+          )}
 
         <NightOrderTimeline assignments={assignments} gameState={gameState} />
 
         <NightMemoryCard gameState={gameState} />
 
-        <View
-          style={[
-            styles.sectionHeaderRow,
-            { flexDirection: isRTL ? "row-reverse" : "row" },
-          ]}
-        >
-          <GothicIcon name="shield" size={22} medallion variant="gold" />
-          <Text style={[styles.sectionTitle, { color: colors.primary }]}>
-            {t("alivePlayers").toUpperCase()} ({aliveAssignments.length})
-          </Text>
-          <View style={styles.sectionLine} />
-        </View>
-        {aliveAssignments.length > 0 ? (
-          aliveAssignments.map(renderRosterCard)
-        ) : (
-          <Text style={[styles.emptySection, { color: colors.textSecondary }]}>
-            {t("noLivingPlayers")}
-          </Text>
-        )}
-
-        {deadAssignments.length > 0 && (
-          <>
-            <View
+        {/* Collapsible Living Players Roster */}
+        <CollapsibleSectionHeader
+          title={t("alivePlayers")}
+          count={aliveAssignments.length}
+          icon="shield"
+          tone="gold"
+          expanded={aliveExpanded}
+          onToggle={() => setAliveExpanded((prev) => !prev)}
+          storybook={storybook}
+        />
+        {aliveExpanded &&
+          (aliveAssignments.length > 0 ? (
+            <View style={{ gap: spacing.sm }}>
+              {aliveAssignments.map(renderRosterCard)}
+            </View>
+          ) : (
+            <Text
               style={[
-                styles.sectionHeaderRow,
-                {
-                  flexDirection: isRTL ? "row-reverse" : "row",
-                  marginTop: spacing.md,
-                },
+                type.helper,
+                { color: colors.inkSecondary, textAlign, paddingVertical: spacing.xs },
               ]}
             >
-              <GothicIcon name="skull" size={22} medallion variant="crimson" />
-              <Text style={[styles.sectionTitle, { color: "#F08C89" }]}>
-                {t("deadPlayers").toUpperCase()} ({deadAssignments.length})
-              </Text>
-              <View
-                style={[
-                  styles.sectionLine,
-                  { backgroundColor: "rgba(224, 79, 75, 0.35)" },
-                ]}
-              />
-            </View>
-            {deadAssignments.map(renderRosterCard)}
+              {t("noLivingPlayers")}
+            </Text>
+          ))}
+
+        {/* Collapsible Fallen Players Roster */}
+        {deadAssignments.length > 0 && (
+          <>
+            <CollapsibleSectionHeader
+              title={t("deadPlayers")}
+              count={deadAssignments.length}
+              icon="warning"
+              tone="danger"
+              expanded={deadExpanded}
+              onToggle={() => setDeadExpanded((prev) => !prev)}
+              storybook={storybook}
+            />
+            {deadExpanded && (
+              <View style={{ gap: spacing.sm }}>
+                {deadAssignments.map(renderRosterCard)}
+              </View>
+            )}
           </>
         )}
-        {/* Recent Games / Village Archives Section */}
-        <View
-          style={[
-            styles.sectionHeaderRow,
-            {
-              flexDirection: isRTL ? "row-reverse" : "row",
-              marginTop: spacing.xl,
-            },
-          ]}
-        >
-          <GothicIcon name="scroll" size={22} medallion variant="gold" />
-          <Text style={[styles.sectionTitle, { color: colors.primary }]}>
-            {t("recentGamesTitle").toUpperCase()}
-          </Text>
-          <View style={styles.sectionLine} />
-        </View>
 
-        <Text
-          style={[
-            styles.recentSubtitle,
-            type.caption,
-            { color: colors.textSecondary, textAlign: isRTL ? "right" : "left" },
-          ]}
-        >
-          {t("recentGamesSubtitle")}
-        </Text>
+        {/* Collapsible Recent Games / Village Archives */}
+        <CollapsibleSectionHeader
+          title={t("recentGamesTitle")}
+          count={recentGames.length}
+          icon="scroll"
+          tone="gold"
+          expanded={recentExpanded}
+          onToggle={() => setRecentExpanded((prev) => !prev)}
+          storybook={storybook}
+        />
 
-        {recentGames && recentGames.length > 0 ? (
-          recentGames.map((game) => {
-            const isCompleted = game.status === "completed";
-            const summary = game.summary || {};
-            const phaseLabel = isCompleted
-              ? summary.winner === "village"
-                ? `🕊️ ${t("villageWins")}`
-                : summary.winner === "werewolf"
-                ? `🐺 ${t("werewolvesWin")}`
-                : t("statusCompleted")
-              : summary.phase === "night-actions" || summary.phase === "night-intro"
-              ? t("nightPhaseLabel", { number: summary.nightNumber || 1 })
-              : summary.phase === "discussion" || summary.phase === "voting"
-              ? t("dayPhaseLabel", { number: summary.dayNumber || 1 })
-              : t("setupPhaseLabel");
+        {recentExpanded && (
+          <View style={{ gap: spacing.sm }}>
+            <Text style={[type.caption, { color: colors.inkSecondary, textAlign }]}>
+              {t("recentGamesSubtitle")}
+            </Text>
 
-            return (
-              <GothicCard
-                key={game.id}
-                variant="iron"
-                style={styles.recentGameCard}
-              >
-                <View
-                  style={[
-                    styles.recentTopRow,
-                    { flexDirection: isRTL ? "row-reverse" : "row" },
-                  ]}
-                >
+            {recentGames && recentGames.length > 0 ? (
+              recentGames.map((game) => {
+                const isCompleted = game.status === "completed";
+                const summary = game.summary || {};
+                const phaseLabel = isCompleted
+                  ? summary.winner === "village"
+                    ? t("villageWins")
+                    : summary.winner === "werewolf"
+                    ? t("werewolvesWin")
+                    : t("statusCompleted")
+                  : summary.phase === "night-actions" ||
+                    summary.phase === "night-intro"
+                  ? t("nightPhaseLabel", { number: summary.nightNumber || 1 })
+                  : summary.phase === "discussion" || summary.phase === "voting"
+                  ? t("dayPhaseLabel", { number: summary.dayNumber || 1 })
+                  : t("setupPhaseLabel");
+
+                return (
                   <View
+                    key={game.id}
                     style={[
-                      styles.statusPill,
+                      styles.recentGameCard,
+                      elevation.card,
                       {
-                        backgroundColor: isCompleted
-                          ? "rgba(64, 145, 108, 0.22)"
-                          : "rgba(212, 175, 55, 0.22)",
-                        borderColor: isCompleted
-                          ? colors.success
-                          : colors.primary,
+                        backgroundColor: colors.surface,
+                        borderColor: colors.borderStrong,
+                        borderWidth: borders.thin,
+                        borderRadius: radii.md,
+                        padding: spacing.md,
+                        gap: spacing.sm,
                       },
                     ]}
                   >
-                    <Text
+                    <View
                       style={[
-                        styles.statusText,
-                        type.caption,
-                        { color: isCompleted ? "#52B788" : "#FDE68A" },
+                        styles.recentTopRow,
+                        { flexDirection: rowDirection, gap: spacing.sm },
                       ]}
                     >
-                      {isCompleted
-                        ? t("statusCompleted").toUpperCase()
-                        : t("statusInProgress").toUpperCase()}
-                    </Text>
+                      <StatusChip
+                        label={
+                          isCompleted
+                            ? t("statusCompleted")
+                            : t("statusInProgress")
+                        }
+                        tone={isCompleted ? "success" : "village"}
+                        icon={isCompleted ? "check" : "moon"}
+                      />
+
+                      <Text
+                        style={[
+                          type.caption,
+                          styles.recentTimestamp,
+                          { color: colors.inkMuted },
+                        ]}
+                      >
+                        {formatGameTimestamp(game.updatedAt || game.createdAt)}
+                      </Text>
+
+                      <Pressable
+                        onPress={() => setGameToDelete(game.id)}
+                        accessibilityRole="button"
+                        accessibilityLabel={t("deleteGameSession")}
+                        hitSlop={8}
+                        style={({ pressed }) => [
+                          styles.deleteIconButton,
+                          {
+                            minWidth: spacing.touchMin,
+                            minHeight: spacing.touchMin,
+                            borderRadius: radii.sm,
+                            backgroundColor: pressed
+                              ? colors.semantic.error.bg
+                              : "transparent",
+                          },
+                        ]}
+                      >
+                        <StorybookIcon
+                          name="trash"
+                          size={16}
+                          color={colors.semantic.error.icon}
+                        />
+                      </Pressable>
+                    </View>
+
+                    <View
+                      style={[
+                        styles.recentBodyRow,
+                        { flexDirection: rowDirection, gap: spacing.sm },
+                      ]}
+                    >
+                      <View style={styles.recentInfoColumn}>
+                        <Text
+                          style={[
+                            type.cardTitle,
+                            { color: colors.inkPrimary, textAlign },
+                          ]}
+                        >
+                          {summary.playerCount || 8} {t("players")} ·{" "}
+                          {summary.gameMode === "narrator"
+                            ? t("modeNarrator")
+                            : t("modePassAndPlay")}
+                        </Text>
+                        <Text
+                          style={[
+                            type.caption,
+                            {
+                              color: isCompleted
+                                ? colors.semantic.success.text
+                                : colors.goldInk,
+                              textAlign,
+                            },
+                          ]}
+                        >
+                          {phaseLabel}
+                        </Text>
+                      </View>
+
+                      <SealButton
+                        label={isCompleted ? t("reviewGame") : t("resumeGame")}
+                        icon={isCompleted ? "scroll" : "sparkles"}
+                        onPress={() =>
+                          isCompleted
+                            ? handleReviewGame(game)
+                            : handleResumeGame(game)
+                        }
+                        variant={isCompleted ? "secondary" : "primary"}
+                        size="compact"
+                        style={styles.recentActionButton}
+                      />
+                    </View>
                   </View>
-
-                  <Text
-                    style={[
-                      styles.recentTimestamp,
-                      type.caption,
-                      { color: colors.textTertiary },
-                    ]}
-                  >
-                    {formatGameTimestamp(game.updatedAt || game.createdAt)}
-                  </Text>
-
-                  <Pressable
-                    onPress={() => setGameToDelete(game.id)}
-                    accessibilityRole="button"
-                    accessibilityLabel={t("deleteGameSession")}
-                    style={styles.deleteIconButton}
-                    hitSlop={8}
-                  >
-                    <GothicIcon name="skull" size={14} color="#F08C89" />
-                  </Pressable>
-                </View>
-
-                <View
-                  style={[
-                    styles.recentBodyRow,
-                    { flexDirection: isRTL ? "row-reverse" : "row" },
-                  ]}
-                >
-                  <View style={styles.recentInfoColumn}>
-                    <Text
-                      style={[
-                        styles.recentMetaText,
-                        type.card,
-                        {
-                          color: colors.textPrimary,
-                          textAlign: isRTL ? "right" : "left",
-                        },
-                      ]}
-                    >
-                      {summary.playerCount || 8} {t("players")} • {summary.gameMode === "narrator" ? t("modeNarrator") : t("modePassAndPlay")}
-                    </Text>
-                    <Text
-                      style={[
-                        styles.recentPhaseText,
-                        type.caption,
-                        {
-                          color: isCompleted ? "#52B788" : "#D4AF37",
-                          textAlign: isRTL ? "right" : "left",
-                        },
-                      ]}
-                    >
-                      {phaseLabel}
-                    </Text>
-                  </View>
-
-                  <GameButton
-                    label={isCompleted ? t("reviewGame") : t("resumeGame")}
-                    icon={isCompleted ? "scroll" : "play"}
-                    onPress={() =>
-                      isCompleted
-                        ? handleReviewGame(game)
-                        : handleResumeGame(game)
-                    }
-                    variant={isCompleted ? "iron" : "gold"}
-                    size="compact"
-                    style={styles.recentActionButton}
-                  />
-                </View>
-              </GothicCard>
-            );
-          })
-        ) : (
-          <Text style={[styles.emptySection, { color: colors.textSecondary }]}>
-            {t("noRecentGames")}
-          </Text>
+                );
+              })
+            ) : (
+              <Text style={[type.helper, { color: colors.inkSecondary, textAlign }]}>
+                {t("noRecentGames")}
+              </Text>
+            )}
+          </View>
         )}
       </ScrollView>
 
-      <View style={[styles.footer, { backgroundColor: "transparent" }]}>
-        <GameButton
-          label={t("secretWord")}
-          icon="lock"
-          onPress={() => navigation.navigate("SecretWord")}
-          variant="iron"
-          size="regular"
-        />
-        <GameButton
-          label={t("returnToMainMenu")}
-          onPress={() => setMainMenuVisible(true)}
-          variant="iron"
-          size="regular"
-        />
-        <GameButton
+      {/* Pinned Storybook Footer */}
+      <View
+        style={[
+          styles.footer,
+          {
+            backgroundColor: colors.surface,
+            borderTopColor: colors.divider,
+            borderTopWidth: borders.hairline,
+            paddingHorizontal: spacing.lg,
+            paddingTop: spacing.sm,
+            paddingBottom: spacing.md,
+            gap: spacing.xs + 2,
+          },
+        ]}
+      >
+        <View
+          style={[
+            styles.footerSecondaryRow,
+            { flexDirection: rowDirection, gap: spacing.sm },
+          ]}
+        >
+          <SealButton
+            label={t("secretWord")}
+            icon="lock"
+            onPress={() => navigation.navigate("SecretWord")}
+            variant="secondary"
+            size="compact"
+            style={styles.footerHalfBtn}
+          />
+          <SealButton
+            label={t("returnToMainMenu")}
+            icon="arrowBack"
+            onPress={() => setMainMenuVisible(true)}
+            variant="secondary"
+            size="compact"
+            style={styles.footerHalfBtn}
+          />
+        </View>
+        <SealButton
           label={t("startNewDistribution")}
+          icon="swords"
           onPress={() => setNewDistributionVisible(true)}
-          variant="gold"
+          variant="primary"
           size="regular"
-          hasOrnaments
+          style={styles.fullWidth}
         />
       </View>
 
-      <ConfirmDialog
+      <Dialog
         visible={newDistributionVisible}
         title={t("newDistributionConfirmTitle")}
         body={t("newDistributionConfirmBody")}
         confirmLabel={t("startNewDistribution")}
         cancelLabel={t("cancel")}
+        destructive
         onConfirm={confirmNewDistribution}
         onCancel={() => setNewDistributionVisible(false)}
       />
 
-      <ConfirmDialog
+      <Dialog
         visible={mainMenuVisible}
         title={t("mainMenuConfirmTitle")}
         body={t("mainMenuConfirmBody")}
         confirmLabel={t("returnToMainMenu")}
         cancelLabel={t("cancel")}
+        destructive
         onConfirm={confirmMainMenu}
         onCancel={() => setMainMenuVisible(false)}
       />
 
-      <ConfirmDialog
+      <Dialog
         visible={Boolean(gameToDelete)}
         title={t("deleteGameConfirmTitle")}
         body={t("deleteGameConfirmBody")}
         confirmLabel={t("deleteGameSession")}
         cancelLabel={t("cancel")}
+        destructive
         onConfirm={handleConfirmDeleteGame}
         onCancel={() => setGameToDelete(null)}
       />
-    </ScreenContainer>
+    </Page>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { paddingVertical: spacing.sm },
-  recentSubtitle: {
-    marginBottom: spacing.sm,
-    paddingHorizontal: 2,
-    lineHeight: 18,
-  },
-  recentGameCard: {
-    marginBottom: spacing.sm,
-    padding: spacing.md,
-    gap: spacing.xs,
-  },
-  recentTopRow: {
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 8,
-    marginBottom: 4,
-  },
-  recentTimestamp: {
+  roster: {
     flex: 1,
+    minHeight: 0,
+  },
+  rosterContent: {
+    flexGrow: 1,
+  },
+  headerCard: {
+    alignItems: "center",
+    position: "relative",
+    overflow: "hidden",
+  },
+  cornerTL: {
+    position: "absolute",
+    top: 8,
+    left: 8,
+  },
+  cornerTR: {
+    position: "absolute",
+    top: 8,
+    right: 8,
+  },
+  headerMedallion: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  centeredText: {
     textAlign: "center",
-    fontSize: 11.5,
   },
-  deleteIconButton: {
-    padding: 4,
-    borderRadius: 4,
-  },
-  recentBodyRow: {
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 12,
-  },
-  recentInfoColumn: {
-    flex: 1,
-    gap: 2,
-  },
-  recentMetaText: {
-    fontSize: 14,
-    fontWeight: "800",
-  },
-  recentPhaseText: {
-    fontSize: 12,
-    fontWeight: "700",
-  },
-  recentActionButton: {
-    minWidth: 110,
+  fullWidth: {
+    width: "100%",
   },
   nightResultsBox: {
     width: "100%",
-    borderWidth: gothicBorders.beveled,
-    borderRadius: gothicBorders.radii.subtle,
-    padding: spacing.md,
-    marginTop: spacing.md,
-    marginBottom: spacing.xs,
-    gap: spacing.xs,
   },
   nightResultsHeader: {
     alignItems: "center",
-    gap: spacing.xs,
-    marginBottom: 4,
   },
-  nightResultsTitle: {
-    fontSize: 15,
-    fontWeight: "900",
-    letterSpacing: 1.2,
-  },
-  deathsList: {
-    gap: 4,
-    marginTop: 2,
-  },
-  deathItemText: {
-    fontSize: 14,
-    lineHeight: 20,
-  },
-  headerCard: {
-    padding: spacing.xl,
+  deathLineRow: {
     alignItems: "center",
-    gap: spacing.xs,
-    marginBottom: spacing.sm,
   },
-  kicker: {
-    letterSpacing: 2,
-    fontWeight: "800",
-    marginBottom: 2,
-  },
-  title: {
-    ...typography.screen,
-    fontWeight: "900",
-    letterSpacing: 1.5,
-    marginBottom: 0,
-    textAlign: "center",
-  },
-  body: {
-    ...typography.helper,
-    marginBottom: 0,
-    textAlign: "center",
-  },
-  roster: { flex: 1, minHeight: 0 },
-  rosterContent: { gap: spacing.sm, paddingBottom: spacing.lg },
   sectionHeaderRow: {
     alignItems: "center",
-    gap: 10,
-    marginTop: spacing.xs,
-    marginBottom: 2,
   },
-  sectionTitle: {
-    fontSize: 14,
-    fontWeight: "900",
-    letterSpacing: 1.2,
+  sectionIconCircle: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    alignItems: "center",
+    justifyContent: "center",
+    flexShrink: 0,
   },
   sectionLine: {
     flex: 1,
-    height: 1.5,
-    backgroundColor: "rgba(150, 115, 65, 0.35)",
+    height: 1,
   },
-  emptySection: { ...typography.helper, paddingVertical: spacing.sm },
   playerCard: {
-    borderRadius: gothicBorders.radii.card,
-    borderWidth: gothicBorders.beveled,
-    padding: spacing.md,
-    gap: spacing.sm,
-    ...gothicElevation.low,
+    width: "100%",
   },
-  playerRowPressed: { opacity: 0.88 },
-  deadPlayerRow: { opacity: 0.72 },
+  playerRowPressed: {
+    opacity: 0.88,
+  },
+  deadPlayerRow: {
+    opacity: 0.78,
+  },
   playerTopSection: {
-    alignItems: "center",
-    gap: spacing.md,
-  },
-  playerInfoColumn: {
-    flex: 1,
-    minWidth: 0,
-    gap: 6,
-    justifyContent: "space-between",
-  },
-  nameStatusRow: {
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: spacing.xs,
-  },
-  playerName: {
-    flex: 1,
-    minWidth: 0,
-    fontWeight: "800",
-    fontSize: 18,
-  },
-  statusPill: {
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 8,
-    borderWidth: 1,
-  },
-  statusText: {
-    fontSize: 10,
-    fontWeight: "900",
-    letterSpacing: 0.8,
-  },
-  assignedRole: {
-    fontWeight: "900",
-    letterSpacing: 1,
-    fontSize: 14,
-  },
-  roleBrief: {
-    lineHeight: 16,
-    fontSize: 12,
+    alignItems: "flex-start",
   },
   cardContainer: {
     position: "relative",
@@ -1365,116 +1481,81 @@ const styles = StyleSheet.create({
   secondaryRoleBadgeRTL: {
     left: -8,
   },
+  playerInfoColumn: {
+    flex: 1,
+    minWidth: 0,
+    gap: 5,
+  },
+  nameStatusRow: {
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  playerName: {
+    flex: 1,
+    minWidth: 0,
+  },
   badgeGroupRow: {
-    flexDirection: "row",
     flexWrap: "wrap",
     alignItems: "center",
-    gap: 6,
-    marginVertical: 2,
+    marginTop: 2,
   },
-  factionPill: {
-    paddingHorizontal: 7,
-    paddingVertical: 2,
-    borderRadius: 6,
-    borderWidth: 1,
-  },
-  factionPillText: {
-    fontSize: 10,
-    fontWeight: "800",
-    letterSpacing: 0.5,
-  },
-  statusScopeTag: {
-    fontSize: 9,
-    fontWeight: "700",
-    opacity: 0.85,
-  },
-  infectedPill: {
-    paddingHorizontal: 7,
-    paddingVertical: 2,
-    borderRadius: 6,
-    borderWidth: 1,
-    backgroundColor: "rgba(224, 79, 75, 0.25)",
-    borderColor: "rgba(224, 79, 75, 0.7)",
-  },
-  infectedPillText: {
-    fontSize: 10,
-    fontWeight: "900",
-    color: "#F08C89",
-    letterSpacing: 0.6,
-  },
-  mayorPill: {
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 6,
-    borderWidth: 1,
-    backgroundColor: "rgba(212, 175, 55, 0.2)",
-    borderColor: "rgba(212, 175, 55, 0.6)",
-  },
-  mayorPillText: {
-    fontSize: 10,
-    fontWeight: "800",
-    color: "#FDE68A",
-  },
-  loverPill: {
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 6,
-    borderWidth: 1,
-    backgroundColor: "rgba(244, 114, 182, 0.2)",
-    borderColor: "rgba(244, 114, 182, 0.6)",
-  },
-  loverPillText: {
-    fontSize: 10,
-    fontWeight: "800",
-    color: "#F472B6",
-  },
-  silencedPill: {
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 6,
-    borderWidth: 1,
-    backgroundColor: "rgba(156, 163, 175, 0.2)",
-    borderColor: "rgba(156, 163, 175, 0.5)",
-  },
-  silencedPillText: {
-    fontSize: 10,
-    fontWeight: "800",
-    color: "#D1D5DB",
+  temporaryChip: {
+    borderStyle: "dashed",
   },
   deathReasonBox: {
     alignItems: "center",
-    gap: 5,
-    paddingVertical: 2,
-  },
-  deathReasonText: {
-    fontSize: 12,
-    fontWeight: "700",
+    marginTop: 2,
   },
   playerActions: {
-    marginTop: 4,
+    width: "100%",
   },
   actionButtonRow: {
     flexWrap: "wrap",
-    gap: spacing.xs,
   },
-  actionButton: { minWidth: 124 },
+  actionButton: {
+    minWidth: 118,
+  },
+  trackNoteRow: {
+    alignItems: "center",
+  },
   abilities: {
     width: "100%",
-    borderTopWidth: 1,
-    marginTop: spacing.xs,
-    paddingTop: spacing.sm,
-    gap: spacing.xs,
   },
-  abilityTitle: {
-    fontSize: 11,
-    lineHeight: 16,
-    fontWeight: "900",
-    letterSpacing: 1,
+  recentGameCard: {
+    width: "100%",
+  },
+  recentTopRow: {
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  recentTimestamp: {
+    flex: 1,
+    textAlign: "center",
+  },
+  deleteIconButton: {
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  recentBodyRow: {
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  recentInfoColumn: {
+    flex: 1,
+    minWidth: 0,
+    gap: 2,
+  },
+  recentActionButton: {
+    minWidth: 108,
   },
   footer: {
     flexShrink: 0,
-    gap: spacing.sm,
-    paddingTop: spacing.md,
-    paddingBottom: spacing.sm,
+  },
+  footerSecondaryRow: {
+    width: "100%",
+  },
+  footerHalfBtn: {
+    flex: 1,
+    minWidth: 0,
   },
 });
