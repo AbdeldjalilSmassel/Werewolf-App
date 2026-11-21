@@ -1,23 +1,39 @@
 import React from "react";
 import { View, Text, StyleSheet, ScrollView } from "react-native";
-import {
-  useTheme,
-  spacing,
-  getTypography,
-  gothicBorders,
-  gothicElevation,
-} from "../../theme";
+import { useStorybookTheme, STORYBOOK_MODES } from "../../theme";
 import { useI18n } from "../../i18n";
-import GameButton from "../../components/GameButton";
-import GothicCard from "../../components/GothicCard";
+import {
+  getPublicStatusesForPlayer,
+  PLAYER_STATUS,
+} from "../../game/engine/PlayerStatusSystem";
+import { ORNAMENTS, StorybookIcon } from "../../assets";
+import {
+  ChapterTitle,
+  OrnamentDivider,
+  SealButton,
+  StatusChip,
+  Banner,
+} from "../../components/storybook";
 import NarratorTimer from "../../components/NarratorTimer";
-import GothicIcon from "../../components/GothicIcon";
-import { getPublicStatusesForPlayer, PLAYER_STATUS } from "../../game/engine/PlayerStatusSystem";
 
-export default function DiscussionView({ gameState, onProceedToVoting, onRevealMayor = null }) {
-  const { colors } = useTheme();
-  const { t, isRTL } = useI18n();
-  const type = getTypography(isRTL);
+const { CornerFlourish } = ORNAMENTS;
+
+export default function DiscussionView({
+  gameState,
+  onProceedToVoting,
+  onRevealMayor = null,
+}) {
+  const {
+    colors,
+    spacing,
+    radii,
+    borders,
+    elevation,
+    type,
+    rowDirection,
+    textAlign,
+  } = useStorybookTheme(STORYBOOK_MODES.DAY);
+  const { t } = useI18n();
 
   const livingPlayers = gameState.players.filter((p) => p.alive);
   const dayNumber = gameState.dayNumber || gameState.nightNumber || 1;
@@ -28,146 +44,200 @@ export default function DiscussionView({ gameState, onProceedToVoting, onRevealM
       livingPlayers.some((p) => p.roleId === "mayor"),
   );
   const revealedMayorPlayer =
-    (gameState?.mayorOption || "elected") === "role" && gameState?.revealedMayorId
+    (gameState?.mayorOption || "elected") === "role" &&
+    gameState?.revealedMayorId
       ? gameState.players.find((p) => p.id === gameState.revealedMayorId)
       : null;
 
   return (
     <ScrollView
       style={styles.container}
-      contentContainerStyle={styles.content}
+      contentContainerStyle={{
+        paddingHorizontal: spacing.lg,
+        paddingTop: spacing.sm,
+        paddingBottom: spacing.xxl,
+        gap: spacing.md,
+      }}
       showsVerticalScrollIndicator={false}
     >
-      <GothicCard variant="gold" elevated style={styles.headerCard}>
-        <View style={styles.bellCrest}>
-          <GothicIcon name="bell" size={30} color={colors.primary} />
+      {/* Village Assembly Header Plate */}
+      <View
+        style={[
+          styles.headerCard,
+          elevation.card,
+          {
+            backgroundColor: colors.surface,
+            borderColor: colors.goldLeaf,
+            borderWidth: borders.medium,
+            borderRadius: radii.lg,
+            padding: spacing.lg,
+            gap: spacing.xs + 2,
+          },
+        ]}
+      >
+        <View pointerEvents="none" style={styles.cornerTL}>
+          <CornerFlourish color={colors.goldLeaf} size={16} position="tl" />
+        </View>
+        <View pointerEvents="none" style={styles.cornerTR}>
+          <CornerFlourish color={colors.goldLeaf} size={16} position="tr" />
         </View>
 
-        <Text
+        <View
           style={[
-            styles.kicker,
-            type.caption,
-            { color: colors.textSecondary },
+            styles.bellCrest,
+            {
+              backgroundColor: colors.goldSurface,
+              borderColor: colors.goldLeaf,
+              borderWidth: borders.thin,
+            },
           ]}
         >
-          ◈ VILLAGE TRIBUNAL ASSEMBLY ◈
-        </Text>
+          <StorybookIcon
+            name="sun"
+            size={26}
+            color={colors.goldOnSurface}
+          />
+        </View>
+
+        <ChapterTitle
+          kicker={t("discussionAssemblyKicker")}
+          title={t("discussionTitle")}
+          subtitle={t("discussionDaySubtitle", { number: dayNumber })}
+          size="chapter"
+          align="center"
+        />
+
+        <OrnamentDivider variant="vines" />
 
         <Text
           style={[
-            styles.title,
-            type.screen,
-            { color: colors.textPrimary, textAlign: "center" },
-          ]}
-        >
-          {t("discussionTitle").toUpperCase()}
-        </Text>
-
-        <Text
-          style={[
-            styles.subtitle,
-            type.card,
-            { color: colors.primary, textAlign: "center" },
-          ]}
-        >
-          DAY {dayNumber} • DELIBERATE BEFORE THE TRIBUNAL
-        </Text>
-
-        <View style={styles.divider} />
-
-        <Text
-          style={[
-            styles.hint,
             type.body,
-            { color: colors.textSecondary, textAlign: "center" },
+            styles.centered,
+            { color: colors.inkSecondary, paddingHorizontal: spacing.xs },
           ]}
         >
           {t("discussionHint")}
         </Text>
-      </GothicCard>
+      </View>
 
       {/* Discussion Radial Timer */}
       <View style={styles.timerWrapper}>
         <NarratorTimer variant="radial" />
       </View>
 
-      {/* Living participants roster */}
-      <View style={styles.rosterSection}>
-        <Text
-          style={[
-            styles.rosterTitle,
-            type.card,
-            {
-              color: colors.primary,
-              textAlign: isRTL ? "right" : "left",
-            },
-          ]}
-        >
-          ◈ {t("alivePlayers").toUpperCase()} ({livingPlayers.length}) ◈
+      {/* Living Participants Roster */}
+      <View style={{ gap: spacing.sm }}>
+        <Text style={[type.kicker, { color: colors.goldInk, textAlign }]}>
+          {t("alivePlayers")} ({livingPlayers.length})
         </Text>
 
-        <View style={styles.rosterGrid}>
+        <View
+          style={[
+            styles.rosterGrid,
+            { flexDirection: rowDirection, gap: spacing.sm },
+          ]}
+        >
           {livingPlayers.map((player) => {
             const publicStatuses = getPublicStatusesForPlayer(player, gameState);
-            const isRevealedMayor = publicStatuses.includes(PLAYER_STATUS.REVEALED_MAYOR);
-            const isElectedMayor = publicStatuses.includes(PLAYER_STATUS.ELECTED_MAYOR);
+            const isRevealedMayor = publicStatuses.includes(
+              PLAYER_STATUS.REVEALED_MAYOR,
+            );
+            const isElectedMayor = publicStatuses.includes(
+              PLAYER_STATUS.ELECTED_MAYOR,
+            );
             const isMayor = isRevealedMayor || isElectedMayor;
             const isSilenced = publicStatuses.includes(PLAYER_STATUS.SILENCED);
             const isMarked = publicStatuses.includes(PLAYER_STATUS.MARKED);
+
             const mayorLabel = isRevealedMayor
               ? t("statusRevealedMayor") || "Revealed Mayor (3x)"
               : isElectedMayor
-                ? t("statusElectedMayor") || "Elected Mayor (2x)"
-                : "";
+              ? t("statusElectedMayor") || "Elected Mayor (2x)"
+              : "";
+
             return (
               <View
                 key={player.id}
                 style={[
                   styles.playerChip,
                   {
+                    flexDirection: rowDirection,
                     backgroundColor: isMayor
-                      ? colors.selectedSurface || colors.surfaceElevated
+                      ? colors.goldSurface
                       : isSilenced
-                      ? colors.selectedCrimsonSurface || colors.surfaceElevated
+                      ? colors.semantic.error.bg
                       : colors.surface,
                     borderColor: isMayor
-                      ? colors.primary
+                      ? colors.goldLeaf
                       : isSilenced || isMarked
-                      ? colors.danger
-                      : colors.border,
-                    flexDirection: isRTL ? "row-reverse" : "row",
+                      ? colors.semantic.error.border
+                      : colors.borderStrong,
+                    borderWidth: borders.thin,
+                    borderRadius: radii.md,
+                    paddingHorizontal: spacing.md,
+                    paddingVertical: spacing.sm,
+                    gap: spacing.xs + 2,
                   },
                 ]}
               >
-                <GothicIcon
-                  name={isMayor ? "crown" : isSilenced ? "mute" : "user"}
+                <StorybookIcon
+                  name={isMayor ? "crown" : isSilenced ? "lock" : "users"}
                   size={15}
                   color={
                     isMayor
-                      ? colors.primary
+                      ? colors.goldOnSurface
                       : isSilenced || isMarked
-                      ? colors.danger
-                      : colors.textSecondary
+                      ? colors.semantic.error.icon
+                      : colors.inkMuted
                   }
                 />
-                <Text
-                  style={[
-                    styles.chipName,
-                    {
-                      color: isMayor
-                        ? colors.primary
-                        : isSilenced
-                        ? colors.danger
-                        : colors.textPrimary,
-                      textAlign: isRTL ? "right" : "left",
-                    },
-                  ]}
-                >
-                  {player.name}
-                  {mayorLabel ? ` • ${mayorLabel}` : ""}
-                  {isSilenced ? ` • ${t("silence") || "Silenced"}` : ""}
-                  {isMarked ? ` • ${t("statusMarked") || "Marked (+2)"}` : ""}
-                </Text>
+                <View style={styles.playerChipTextWrap}>
+                  <Text
+                    style={[
+                      type.bodyStrong,
+                      {
+                        color: isMayor
+                          ? colors.goldOnSurface
+                          : isSilenced
+                          ? colors.semantic.error.text
+                          : colors.inkPrimary,
+                        textAlign,
+                      },
+                    ]}
+                  >
+                    {player.name}
+                  </Text>
+                  {(Boolean(mayorLabel) || isSilenced || isMarked) && (
+                    <View
+                      style={[
+                        styles.chipBadgesRow,
+                        { flexDirection: rowDirection, gap: spacing.xxs },
+                      ]}
+                    >
+                      {Boolean(mayorLabel) && (
+                        <StatusChip
+                          label={mayorLabel}
+                          tone="village"
+                          icon="crown"
+                        />
+                      )}
+                      {isSilenced && (
+                        <StatusChip
+                          label={t("silence") || "Silenced"}
+                          tone="muted"
+                          icon="lock"
+                        />
+                      )}
+                      {isMarked && (
+                        <StatusChip
+                          label={t("statusMarked") || "Marked (+2)"}
+                          tone="warning"
+                          icon="feather"
+                        />
+                      )}
+                    </View>
+                  )}
+                </View>
               </View>
             );
           })}
@@ -175,31 +245,35 @@ export default function DiscussionView({ gameState, onProceedToVoting, onRevealM
       </View>
 
       {revealedMayorPlayer && (
-        <GothicCard variant="gold" elevated={false} style={styles.mayorBannerCard}>
-          <Text style={[type.body, { color: colors.primary, fontWeight: "800", textAlign: "center" }]}>
-            👑 {t("mayorRevealedNotice", { name: revealedMayorPlayer.name }) || `${revealedMayorPlayer.name} revealed as Mayor (3 votes)!`}
-          </Text>
-        </GothicCard>
-      )}
-
-      {canRevealOption2Mayor && (
-        <GameButton
-          label={t("revealMayorAction") || "Reveal Mayor (3 Votes)"}
-          icon="crown"
-          onPress={() => onRevealMayor()}
-          variant="gold"
-          size="regular"
+        <Banner
+          variant="info"
+          message={
+            t("mayorRevealedNotice", { name: revealedMayorPlayer.name }) ||
+            `${revealedMayorPlayer.name} revealed as Mayor (3 votes)!`
+          }
+          tornEdge={false}
         />
       )}
 
-      <GameButton
-        label={t("proceedToVoting").toUpperCase()}
+      {canRevealOption2Mayor && (
+        <SealButton
+          label={t("revealMayorAction") || "Reveal Mayor (3 Votes)"}
+          icon="crown"
+          onPress={() => onRevealMayor()}
+          variant="secondary"
+          size="regular"
+          style={styles.fullWidth}
+        />
+      )}
+
+      <SealButton
+        label={t("proceedToVoting")}
         icon="scales"
+        showSeal
         onPress={onProceedToVoting}
-        variant="crimson"
+        variant="primary"
         size="large"
-        hasOrnaments
-        style={styles.proceedButton}
+        style={styles.fullWidth}
       />
     </ScrollView>
   );
@@ -207,72 +281,50 @@ export default function DiscussionView({ gameState, onProceedToVoting, onRevealM
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  content: {
-    padding: spacing.md,
-    gap: spacing.md,
-    paddingBottom: spacing.xxl,
-  },
   headerCard: {
-    padding: spacing.xl,
+    width: "100%",
     alignItems: "center",
-    gap: spacing.xs,
+    position: "relative",
+    overflow: "hidden",
+  },
+  cornerTL: {
+    position: "absolute",
+    top: 8,
+    left: 8,
+  },
+  cornerTR: {
+    position: "absolute",
+    top: 8,
+    right: 8,
   },
   bellCrest: {
-    width: 68,
-    height: 68,
-    borderRadius: 34,
-    borderWidth: 2,
-    borderColor: "#D4AF37",
-    backgroundColor: "#221D15",
+    width: 56,
+    height: 56,
+    borderRadius: 28,
     alignItems: "center",
     justifyContent: "center",
-    marginBottom: spacing.xs,
-    ...gothicElevation.goldGlow,
   },
-  kicker: {
-    letterSpacing: 2,
-    fontWeight: "700",
+  centered: {
+    textAlign: "center",
   },
-  title: {
-    fontWeight: "900",
-    letterSpacing: 1.5,
-  },
-  subtitle: {
-    fontWeight: "800",
-    letterSpacing: 1,
-    marginTop: 2,
-  },
-  divider: {
-    width: "45%",
-    height: 1,
-    backgroundColor: "rgba(212, 175, 55, 0.35)",
-    marginVertical: spacing.xs,
-  },
-  hint: {
-    lineHeight: 22,
-    paddingHorizontal: spacing.sm,
-  },
-  timerWrapper: { width: "100%" },
-  rosterSection: { gap: spacing.sm },
-  rosterTitle: {
-    fontWeight: "900",
-    fontSize: 15,
-    letterSpacing: 1.2,
+  timerWrapper: {
+    width: "100%",
   },
   rosterGrid: {
-    flexDirection: "row",
     flexWrap: "wrap",
-    gap: spacing.sm,
   },
   playerChip: {
-    borderWidth: gothicBorders.beveled,
-    borderRadius: gothicBorders.radii.subtle,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
     alignItems: "center",
-    gap: spacing.xs,
   },
-  chipName: { fontWeight: "700", letterSpacing: 0.5 },
-  mayorBannerCard: { padding: spacing.md },
-  proceedButton: { width: "100%", marginTop: spacing.md },
+  playerChipTextWrap: {
+    gap: 2,
+  },
+  chipBadgesRow: {
+    flexWrap: "wrap",
+    alignItems: "center",
+    marginTop: 2,
+  },
+  fullWidth: {
+    width: "100%",
+  },
 });
