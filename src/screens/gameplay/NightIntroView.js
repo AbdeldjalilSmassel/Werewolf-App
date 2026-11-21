@@ -1,81 +1,125 @@
 import React from "react";
 import { View, Text, StyleSheet, ScrollView } from "react-native";
-import {
-  useTheme,
-  spacing,
-  getTypography,
-  gothicBorders,
-  gothicElevation,
-} from "../../theme";
+import { useStorybookTheme, STORYBOOK_MODES } from "../../theme";
 import { useI18n } from "../../i18n";
-import GameButton from "../../components/GameButton";
-import GothicCard from "../../components/GothicCard";
-import GothicIcon from "../../components/GothicIcon";
+import { ORNAMENTS, SCENERY, StorybookIcon } from "../../assets";
+import {
+  ChapterTitle,
+  OrnamentDivider,
+  SealButton,
+  Banner,
+} from "../../components/storybook";
+
+const { CornerFlourish } = ORNAMENTS;
+const { CrescentMoonScene } = SCENERY;
 
 export default function NightIntroView({ nightNumber, onProceed }) {
-  const { colors } = useTheme();
-  const { t, isRTL } = useI18n();
-  const type = getTypography(isRTL);
+  const {
+    colors,
+    spacing,
+    radii,
+    borders,
+    elevation,
+    type,
+  } = useStorybookTheme(STORYBOOK_MODES.NIGHT);
+  const { t } = useI18n();
 
   return (
     <ScrollView
-      contentContainerStyle={styles.container}
+      contentContainerStyle={[
+        styles.container,
+        {
+          paddingHorizontal: spacing.lg,
+          paddingVertical: spacing.lg,
+          gap: spacing.xl,
+        },
+      ]}
       showsVerticalScrollIndicator={false}
     >
-      <GothicCard variant="dark" elevated style={styles.card}>
-        {/* Mystical Moon Relic in Celestial Aura */}
-        <View style={styles.hourglassAura}>
-          <View style={styles.hourglassRing}>
-            <GothicIcon name="moon" size={34} color={colors.primary} />
-          </View>
+      <View
+        style={[
+          styles.card,
+          elevation.card,
+          {
+            backgroundColor: colors.surface,
+            borderColor: colors.goldLeaf,
+            borderWidth: borders.medium,
+            borderRadius: radii.lg,
+            paddingVertical: spacing.xl,
+            paddingHorizontal: spacing.lg,
+            gap: spacing.md,
+          },
+        ]}
+      >
+        <View pointerEvents="none" style={styles.cornerTL}>
+          <CornerFlourish color={colors.goldLeaf} size={16} position="tl" />
+        </View>
+        <View pointerEvents="none" style={styles.cornerTR}>
+          <CornerFlourish color={colors.goldLeaf} size={16} position="tr" />
+        </View>
+        <View pointerEvents="none" style={styles.cornerBL}>
+          <CornerFlourish color={colors.goldLeaf} size={16} position="bl" />
+        </View>
+        <View pointerEvents="none" style={styles.cornerBR}>
+          <CornerFlourish color={colors.goldLeaf} size={16} position="br" />
         </View>
 
-        <Text
+        <CrescentMoonScene
+          moonColor={colors.sceneryMoon}
+          accentColor={colors.goldLeaf}
+          width={120}
+          height={54}
+        />
+
+        <View
           style={[
-            styles.kicker,
-            type.caption,
-            { color: colors.primary },
+            styles.moonMedallion,
+            {
+              backgroundColor: colors.goldSurface,
+              borderColor: colors.goldLeaf,
+              borderWidth: borders.thin,
+            },
           ]}
         >
-          ◈ {`NIGHT ${nightNumber}`} ◈
-        </Text>
+          <StorybookIcon name="moon" size={26} color={colors.goldOnSurface} />
+        </View>
+
+        <ChapterTitle
+          kicker={t("nightPhaseLabel", { number: nightNumber || 1 })}
+          title={t("nightFalls")}
+          size="hero"
+          align="center"
+          pageMode={STORYBOOK_MODES.NIGHT}
+        />
+
+        <OrnamentDivider variant="moon" pageMode={STORYBOOK_MODES.NIGHT} />
 
         <Text
           style={[
-            styles.title,
-            type.display,
-            { color: colors.textPrimary, textAlign: "center" },
-          ]}
-        >
-          {t("nightFalls").toUpperCase()}
-        </Text>
-
-        <View style={styles.divider} />
-
-        <Text
-          style={[
-            styles.prompt,
             type.body,
-            { color: colors.textSecondary, textAlign: "center" },
+            styles.centered,
+            { color: colors.inkSecondary, paddingHorizontal: spacing.xs },
           ]}
         >
-          {t("nightIntroPrompt", { number: nightNumber })}
+          {t("nightIntroPrompt", { number: nightNumber || 1 })}
         </Text>
 
-        <View style={styles.ritualHint}>
-          <Text style={[styles.ritualHintText, type.caption, { color: colors.gothicGold || colors.primary }]}>
-            ✦ The village sleeps... Only the shadows awaken. Keep screen hidden. ✦
-          </Text>
-        </View>
-      </GothicCard>
+        <Banner
+          variant="info"
+          message={t("nightRitualHint")}
+          tornEdge={false}
+          pageMode={STORYBOOK_MODES.NIGHT}
+        />
+      </View>
 
-      <GameButton
-        label={t("beginNightActions").toUpperCase()}
+      <SealButton
+        label={t("beginNightActions")}
         icon="swords"
+        showSeal
         onPress={onProceed}
-        variant="crimson"
+        variant="primary"
         size="large"
-        hasOrnaments
+        pageMode={STORYBOOK_MODES.NIGHT}
         style={styles.button}
       />
     </ScrollView>
@@ -86,68 +130,41 @@ const styles = StyleSheet.create({
   container: {
     flexGrow: 1,
     justifyContent: "center",
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.lg,
-    gap: spacing.xl,
   },
   card: {
-    paddingVertical: spacing.xxl,
-    paddingHorizontal: spacing.xl,
     alignItems: "center",
-    gap: spacing.sm,
+    position: "relative",
+    overflow: "hidden",
   },
-  hourglassAura: {
-    width: 90,
-    height: 90,
-    borderRadius: 45,
-    backgroundColor: "rgba(100, 140, 185, 0.18)",
+  cornerTL: {
+    position: "absolute",
+    top: 8,
+    left: 8,
+  },
+  cornerTR: {
+    position: "absolute",
+    top: 8,
+    right: 8,
+  },
+  cornerBL: {
+    position: "absolute",
+    bottom: 8,
+    left: 8,
+  },
+  cornerBR: {
+    position: "absolute",
+    bottom: 8,
+    right: 8,
+  },
+  moonMedallion: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
     alignItems: "center",
     justifyContent: "center",
-    marginBottom: spacing.xs,
   },
-  hourglassRing: {
-    width: 72,
-    height: 72,
-    borderRadius: 36,
-    borderWidth: 2,
-    borderColor: "#E5B869",
-    backgroundColor: "rgba(10, 14, 26, 0.85)",
-    alignItems: "center",
-    justifyContent: "center",
-    ...gothicElevation.goldGlow,
-  },
-  kicker: {
-    letterSpacing: 2,
-    fontWeight: "700",
-  },
-  title: {
-    fontSize: 28,
-    lineHeight: 34,
-    fontWeight: "900",
-    letterSpacing: 1.5,
-  },
-  divider: {
-    width: "50%",
-    height: 1,
-    backgroundColor: "rgba(212, 175, 55, 0.35)",
-    marginVertical: spacing.xs,
-  },
-  prompt: {
-    lineHeight: 22,
-    paddingHorizontal: spacing.sm,
-  },
-  ritualHint: {
-    marginTop: spacing.md,
-    paddingVertical: spacing.xs,
-    paddingHorizontal: spacing.sm,
-    backgroundColor: "rgba(212, 175, 55, 0.08)",
-    borderRadius: gothicBorders.radii.subtle,
-    borderWidth: 1,
-    borderColor: "rgba(212, 175, 55, 0.2)",
-  },
-  ritualHintText: {
+  centered: {
     textAlign: "center",
-    fontWeight: "600",
   },
   button: {
     width: "100%",
