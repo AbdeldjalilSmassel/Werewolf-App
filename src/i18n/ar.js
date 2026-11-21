@@ -785,4 +785,5 @@ export default {
   victoryDrawKicker: "لم يبقَ أي ناجٍ",
   survivingHeroesTitle: "الناجون ({{count}})",
   fallenPlayersTitle: "الساقطون ({{count}})",
+  player: "لاعب",
 };

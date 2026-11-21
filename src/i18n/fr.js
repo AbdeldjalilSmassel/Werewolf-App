@@ -769,4 +769,5 @@ export default {
   victoryDrawKicker: "Aucun survivant",
   survivingHeroesTitle: "Survivants ({{count}})",
   fallenPlayersTitle: "Tombés ({{count}})",
+  player: "Joueur",
 };
