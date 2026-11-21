@@ -1,5 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
 import {
   STORYBOOK_MODES,
   STORYBOOK_DAY_COLORS,
@@ -175,4 +177,39 @@ test("DESIGN TOKENS: All Day and Night foreground/background color pairs pass WC
     [],
     `WCAG AA contrast failures (< 4.5:1):\n${failures.join("\n")}`,
   );
+});
+
+test("DESIGN SYSTEM: All 13 storybook base components are memoized and contain zero hard-coded hex colors", () => {
+  const expectedComponents = [
+    "Page.js",
+    "ChapterTitle.js",
+    "OrnamentDivider.js",
+    "SealButton.js",
+    "RibbonStepper.js",
+    "Banner.js",
+    "StatusChip.js",
+    "SettingRow.js",
+    "RoleCardFrame.js",
+    "RoleTile.js",
+    "Dialog.js",
+    "Toast.js",
+    "ScreenHeader.js",
+  ];
+
+  const dir = path.resolve("src/components/storybook");
+  for (const filename of expectedComponents) {
+    const fullPath = path.join(dir, filename);
+    assert.ok(fs.existsSync(fullPath), `Missing storybook base component: ${filename}`);
+    const src = fs.readFileSync(fullPath, "utf8");
+    assert.ok(
+      /export default memo\(/.test(src) || /React\.memo\(/.test(src),
+      `${filename} must be wrapped in React.memo`,
+    );
+    const hexMatches = src.match(/#[0-9a-fA-F]{3,8}\b/g) || [];
+    assert.deepStrictEqual(
+      hexMatches,
+      [],
+      `${filename} must not hard-code hex colors (found: ${hexMatches.join(", ")})`,
+    );
+  }
 });
