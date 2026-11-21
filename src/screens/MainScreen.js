@@ -415,16 +415,16 @@ export default function MainScreen({ navigation }) {
           >
             {/* Subtle corner filigree on cover bookplate */}
             <View pointerEvents="none" style={styles.plateCornerTL}>
-              <CornerFlourish color={colors.goldLeaf} size={18} />
+              <CornerFlourish color={colors.goldLeaf} size={18} position="tl" />
             </View>
             <View pointerEvents="none" style={styles.plateCornerTR}>
-              <CornerFlourish color={colors.goldLeaf} size={18} flipX />
+              <CornerFlourish color={colors.goldLeaf} size={18} position="tr" />
             </View>
             <View pointerEvents="none" style={styles.plateCornerBL}>
-              <CornerFlourish color={colors.goldLeaf} size={18} flipY />
+              <CornerFlourish color={colors.goldLeaf} size={18} position="bl" />
             </View>
             <View pointerEvents="none" style={styles.plateCornerBR}>
-              <CornerFlourish color={colors.goldLeaf} size={18} flipX flipY />
+              <CornerFlourish color={colors.goldLeaf} size={18} position="br" />
             </View>
 
             {/* Scenery backdrop anchored to bottom of cover plate */}
