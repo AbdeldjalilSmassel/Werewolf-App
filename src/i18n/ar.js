@@ -738,4 +738,14 @@ export default {
   themeModeNight: "نيلي الليل",
   playersRangeChip: "٤–٢٤ لاعباً",
   rolesCountChip: "١٩ دوراً",
+  // Illuminated Storybook Narrator Hall & Timer
+  narratorHallKicker: "سِجلّ الراوي",
+  timerDeliberating: "جارٍ النقاش",
+  timerTapToAdjust: "اضغط للضبط",
+  timerPause: "إيقاف مؤقت",
+  timerStop: "إيقاف",
+  timerStart: "ابدأ",
+  timerReset: "إعادة ضبط",
+  tapToCollapseSection: "إخفاء",
+  tapToExpandSection: "عرض",
 };

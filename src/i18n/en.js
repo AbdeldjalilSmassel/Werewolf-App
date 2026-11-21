@@ -736,4 +736,14 @@ export default {
   themeModeNight: "Night Indigo",
   playersRangeChip: "4–24 Players",
   rolesCountChip: "19 Roles",
+  // Illuminated Storybook Narrator Hall & Timer
+  narratorHallKicker: "Storyteller's Ledger",
+  timerDeliberating: "Deliberating",
+  timerTapToAdjust: "Tap to adjust",
+  timerPause: "Pause",
+  timerStop: "Stop",
+  timerStart: "Start",
+  timerReset: "Reset",
+  tapToCollapseSection: "Hide",
+  tapToExpandSection: "Show",
 };
