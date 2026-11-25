@@ -407,3 +407,48 @@ test("GROUP 5 GAMEPLAY PHASES: Zero hard-coded colors, Day/Night transitions, lo
   assert.ok(passPlayNightSrc.includes("STORYBOOK_MODES.NIGHT"), "PassPlayNightView uses Night Indigo mode");
   assert.ok(passPlayNightSrc.includes("getScopedPlayerView"), "PassPlayNightView preserves zero-leak scoped night view");
 });
+
+test("GROUP 6 GUIDES, GRIMOIRE, CHRONICLES & DIALOGS: Zero hard-coded colors, localized kickers, vignette & toast", () => {
+  const group6Files = [
+    "src/screens/RoleInformationScreen.js",
+    "src/screens/GuideHubScreen.js",
+    "src/screens/GuideHowToPlayScreen.js",
+    "src/screens/GuideSettingsScreen.js",
+    "src/screens/GuideInteractionsScreen.js",
+    "src/screens/PreviousGamesScreen.js",
+    "src/screens/SecretWordScreen.js",
+    "src/screens/DistributionConfirmationScreen.js",
+    "src/screens/ManualRoleAssignmentScreen.js",
+    "src/components/ConfirmDialog.js",
+    "src/components/RoleInfoModal.js",
+  ];
+
+  for (const relPath of group6Files) {
+    const src = fs.readFileSync(path.resolve(relPath), "utf8");
+    const hexes = src.match(/#[0-9a-fA-F]{3,8}\b/g) || [];
+    const rgbas = src.match(/rgba?\([^)]+\)/g) || [];
+    assert.deepStrictEqual(hexes, [], `${relPath} must not hard-code hex colors (found: ${hexes.join(", ")})`);
+    assert.deepStrictEqual(rgbas, [], `${relPath} must not hard-code rgba colors (found: ${rgbas.join(", ")})`);
+  }
+
+  const grimoireSrc = fs.readFileSync(path.resolve("src/screens/RoleInformationScreen.js"), "utf8");
+  const guideHubSrc = fs.readFileSync(path.resolve("src/screens/GuideHubScreen.js"), "utf8");
+  const prevGamesSrc = fs.readFileSync(path.resolve("src/screens/PreviousGamesScreen.js"), "utf8");
+  const secretWordSrc = fs.readFileSync(path.resolve("src/screens/SecretWordScreen.js"), "utf8");
+  const confirmDialogSrc = fs.readFileSync(path.resolve("src/components/ConfirmDialog.js"), "utf8");
+
+  assert.equal(grimoireSrc.includes("ANCIENT CODEX OF MILLERS HOLLOW"), false, "RoleInformationScreen localizes codex kicker");
+  assert.ok(grimoireSrc.includes('name="flip"'), "RoleInformationScreen uses StorybookIcon flip glyph");
+
+  assert.equal(guideHubSrc.includes("type.displayMedium"), false, "GuideHubScreen fixes undefined type.displayMedium");
+  assert.equal(guideHubSrc.includes("TOWN ARCHIVES & RULES"), false, "GuideHubScreen localizes archives kicker");
+
+  assert.ok(prevGamesSrc.includes("EmptyVillageVignette"), "PreviousGamesScreen uses EmptyVillageVignette empty state");
+  assert.ok(prevGamesSrc.includes("<Dialog"), "PreviousGamesScreen uses storybook Dialog for delete confirmation");
+  assert.ok(prevGamesSrc.includes("<Toast"), "PreviousGamesScreen shows Toast feedback on deletion");
+
+  assert.equal(secretWordSrc.includes("SACRED PASS-PHRASE"), false, "SecretWordScreen localizes pass-phrase kicker");
+
+  assert.equal(confirmDialogSrc.includes("DECREE CONFIRMATION"), false, "ConfirmDialog localizes confirmation kicker");
+  assert.ok(confirmDialogSrc.includes("memo(ConfirmDialog)"), "ConfirmDialog stays memoized");
+});
