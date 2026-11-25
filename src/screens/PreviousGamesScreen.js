@@ -6,20 +6,24 @@ import {
   ScrollView,
   Pressable,
 } from "react-native";
-import {
-  useTheme,
-  spacing,
-  getTypography,
-  gothicElevation,
-} from "../theme";
+import { useStorybookTheme, STORYBOOK_MODES } from "../theme";
 import { useI18n } from "../i18n";
 import { useGame } from "../context/GameContext";
 import gameStorageService from "../services/GameStorageService";
-import ScreenContainer from "../components/ScreenContainer";
-import GameButton from "../components/GameButton";
-import GothicCard from "../components/GothicCard";
-import GothicIcon from "../components/GothicIcon";
-import ConfirmDialog from "../components/ConfirmDialog";
+import { ORNAMENTS, SCENERY, StorybookIcon } from "../assets";
+import {
+  Page,
+  ScreenHeader,
+  ChapterTitle,
+  OrnamentDivider,
+  SealButton,
+  StatusChip,
+  Dialog,
+  Toast,
+} from "../components/storybook";
+
+const { CornerFlourish } = ORNAMENTS;
+const { EmptyVillageVignette } = SCENERY;
 
 function formatGameTimestamp(timestamp) {
   if (!timestamp) return "";
@@ -37,13 +41,22 @@ function formatGameTimestamp(timestamp) {
 }
 
 export default function PreviousGamesScreen({ navigation }) {
-  const { colors } = useTheme();
-  const { t, isRTL } = useI18n();
-  const type = getTypography(isRTL);
+  const {
+    colors,
+    spacing,
+    radii,
+    borders,
+    elevation,
+    type,
+    rowDirection,
+    textAlign,
+  } = useStorybookTheme(STORYBOOK_MODES.DAY);
+  const { t } = useI18n();
   const { resumeGameSession, resetSetup } = useGame();
 
   const [games, setGames] = useState(null);
   const [gameToDelete, setGameToDelete] = useState(null);
+  const [deletedToastVisible, setDeletedToastVisible] = useState(false);
 
   const loadGames = useCallback(async () => {
     try {
@@ -70,91 +83,82 @@ export default function PreviousGamesScreen({ navigation }) {
     await gameStorageService.deleteGame(gameToDelete);
     setGameToDelete(null);
     await loadGames();
+    setDeletedToastVisible(true);
   };
 
   const renderEmptyState = () => (
-    <GothicCard variant="iron" style={styles.emptyCard}>
-      <View style={styles.emptyIconContainer}>
-        <GothicIcon name="scroll" size={44} medallion variant="gold" />
-      </View>
-      <Text
-        style={[
-          styles.emptyTitle,
-          type.title,
-          { color: colors.primary, textAlign: "center" },
-        ]}
-      >
-        {t("noRecentGames")}
-      </Text>
-      <Text
-        style={[
-          styles.emptyDescription,
-          type.body,
-          { color: colors.textSecondary, textAlign: "center" },
-        ]}
-      >
-        {t("recentGamesSubtitle")}
-      </Text>
-      <GameButton
-        label={t("newGame").toUpperCase()}
+    <View
+      style={[
+        styles.emptyCard,
+        {
+          backgroundColor: colors.surface,
+          borderColor: colors.borderStrong,
+          borderWidth: borders.hairline,
+          borderRadius: radii.lg,
+          padding: spacing.xl,
+          gap: spacing.md,
+        },
+      ]}
+    >
+      <CornerFlourish position="tl" color={colors.goldLeaf} size={16} />
+      <CornerFlourish position="tr" color={colors.goldLeaf} size={16} />
+      <CornerFlourish position="bl" color={colors.goldLeaf} size={16} />
+      <CornerFlourish position="br" color={colors.goldLeaf} size={16} />
+
+      <EmptyVillageVignette
+        primaryColor={colors.sceneryPrimary}
+        secondaryColor={colors.scenerySecondary}
+        windowColor={colors.sceneryWindow}
+        moonColor={colors.sceneryMoon}
+        width={196}
+        height={104}
+      />
+
+      <ChapterTitle
+        title={t("noRecentGames")}
+        subtitle={t("recentGamesSubtitle")}
+        align="center"
+        size="section"
+      />
+
+      <SealButton
+        label={t("newGame")}
         icon="swords"
         onPress={() => {
           resetSetup();
           navigation.navigate("GameSetup");
         }}
-        variant="crimson"
-        size="medium"
-        style={styles.emptyButton}
+        variant="wax"
+        fullWidth
       />
-    </GothicCard>
+    </View>
   );
 
   return (
-    <ScreenContainer style={styles.container}>
+    <Page pageMode={STORYBOOK_MODES.DAY}>
+      <ScreenHeader
+        backLabel={t("back")}
+        onBack={() => navigation.navigate("Main")}
+        scenery="village"
+      />
+
       <ScrollView
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={[
+          styles.scrollContent,
+          { gap: spacing.md, paddingTop: spacing.sm, paddingBottom: spacing.xxl },
+        ]}
         showsVerticalScrollIndicator={false}
       >
-        {/* Atmospheric Screen Header */}
-        <View style={styles.header}>
-          <View
-            style={[
-              styles.kickerRow,
-              { flexDirection: isRTL ? "row-reverse" : "row" },
-            ]}
-          >
-            <View style={styles.kickerDiamond} />
-            <Text
-              style={[
-                styles.kickerText,
-                type.caption,
-                { color: colors.primary, letterSpacing: 2 },
-              ]}
-            >
-              VILLAGE CHRONICLES
-            </Text>
-            <View style={styles.kickerDiamond} />
-          </View>
-
-          <Text
-            style={[
-              styles.screenTitle,
-              type.gothicTitle,
-              { color: colors.textPrimary, textAlign: "center" },
-            ]}
-          >
-            {(t("previousGames") || t("recentGamesTitle") || "PREVIOUS GAMES").toUpperCase()}
-          </Text>
-
-          <Text
-            style={[
-              styles.subtitle,
-              type.caption,
-              { color: colors.textSecondary, textAlign: "center" },
-            ]}
-          >
-            {t("recentGamesSubtitle")}
-          </Text>
+        {/* Header Plate */}
+        <View style={[styles.header, { gap: spacing.xs }]}>
+          <ChapterTitle
+            kicker={t("villageChroniclesKicker")}
+            title={t("previousGames")}
+            subtitle={t("recentGamesSubtitle")}
+            align="center"
+            size="large"
+          />
+          <OrnamentDivider motif="vines" />
         </View>
 
         {/* List of saved games (up to 3) */}
@@ -162,11 +166,13 @@ export default function PreviousGamesScreen({ navigation }) {
           games.map((game) => {
             const isCompleted = game.status === "completed";
             const summary = game.summary || {};
+            const isWolfWin = isCompleted && summary.winner === "werewolf";
+            const isVillageWin = isCompleted && summary.winner === "village";
             const phaseLabel = isCompleted
-              ? summary.winner === "village"
-                ? `🕊️ ${t("villageWins")}`
-                : summary.winner === "werewolf"
-                ? `🐺 ${t("werewolvesWin")}`
+              ? isVillageWin
+                ? t("villageWins")
+                : isWolfWin
+                ? t("werewolvesWin")
                 : t("statusCompleted")
               : summary.phase === "night-actions" || summary.phase === "night-intro"
               ? t("nightPhaseLabel", { number: summary.nightNumber || 1 })
@@ -174,52 +180,59 @@ export default function PreviousGamesScreen({ navigation }) {
               ? t("dayPhaseLabel", { number: summary.dayNumber || 1 })
               : t("setupPhaseLabel");
 
+            const phaseIcon = isWolfWin
+              ? "wolf"
+              : isVillageWin
+              ? "sun"
+              : summary.phase === "night-actions" || summary.phase === "night-intro"
+              ? "moon"
+              : "scroll";
+
+            const phaseColor = isWolfWin
+              ? colors.factions.werewolf.text
+              : isCompleted
+              ? colors.semantic.success.text
+              : colors.goldOnSurface;
+
             return (
-              <GothicCard
+              <View
                 key={game.id}
-                variant="iron"
-                style={styles.gameCard}
+                style={[
+                  styles.gameCard,
+                  elevation.card,
+                  {
+                    backgroundColor: colors.surface,
+                    borderColor: isCompleted ? colors.borderStrong : colors.goldLeaf,
+                    borderWidth: isCompleted ? borders.hairline : borders.medium,
+                    borderRadius: radii.lg,
+                    padding: spacing.md,
+                    gap: spacing.sm,
+                  },
+                ]}
               >
                 {/* Status, Timestamp & Delete Header */}
                 <View
                   style={[
                     styles.cardTopRow,
-                    { flexDirection: isRTL ? "row-reverse" : "row" },
+                    { flexDirection: rowDirection, gap: spacing.sm },
                   ]}
                 >
-                  <View
-                    style={[
-                      styles.statusPill,
-                      {
-                        backgroundColor: isCompleted
-                          ? "rgba(64, 145, 108, 0.22)"
-                          : "rgba(212, 175, 55, 0.22)",
-                        borderColor: isCompleted
-                          ? colors.success
-                          : colors.primary,
-                      },
-                    ]}
-                  >
-                    <Text
-                      style={[
-                        styles.statusText,
-                        type.caption,
-                        { color: isCompleted ? "#52B788" : "#FDE68A" },
-                      ]}
-                    >
-                      {isCompleted
-                        ? t("statusCompleted").toUpperCase()
-                        : t("statusInProgress").toUpperCase()}
-                    </Text>
-                  </View>
+                  <StatusChip
+                    label={
+                      isCompleted ? t("statusCompleted") : t("statusInProgress")
+                    }
+                    tone={isCompleted ? "success" : "gold"}
+                    icon={isCompleted ? "check" : "book"}
+                    compact
+                  />
 
                   <Text
                     style={[
                       styles.timestampText,
                       type.caption,
                       {
-                        color: colors.textTertiary,
-                        textAlign: isRTL ? "right" : "left",
+                        color: colors.inkMuted,
+                        textAlign,
                       },
                     ]}
                     numberOfLines={1}
@@ -231,60 +244,87 @@ export default function PreviousGamesScreen({ navigation }) {
                     onPress={() => setGameToDelete(game.id)}
                     accessibilityRole="button"
                     accessibilityLabel={t("deleteGameSession")}
-                    style={styles.deleteButton}
-                    hitSlop={8}
+                    style={({ pressed }) => [
+                      styles.deleteButton,
+                      {
+                        minWidth: spacing.touchMin,
+                        minHeight: spacing.touchMin,
+                        backgroundColor: colors.semantic.error.bg,
+                        borderColor: colors.semantic.error.border,
+                        borderWidth: borders.hairline,
+                        borderRadius: radii.sm,
+                        opacity: pressed ? 0.78 : 1,
+                      },
+                    ]}
                   >
-                    <GothicIcon name="skull" size={14} color="#F08C89" />
+                    <StorybookIcon
+                      name="trash"
+                      size={16}
+                      color={colors.semantic.error.icon}
+                    />
                   </Pressable>
                 </View>
+
+                <OrnamentDivider motif="hairline" />
 
                 {/* Game Info & Action Button */}
                 <View
                   style={[
                     styles.cardBodyRow,
-                    { flexDirection: isRTL ? "row-reverse" : "row" },
+                    { flexDirection: rowDirection, gap: spacing.sm },
                   ]}
                 >
-                  <View style={styles.cardInfo}>
+                  <View style={[styles.cardInfo, { gap: 4 }]}>
                     <Text
                       style={[
-                        styles.metaText,
-                        type.card,
+                        type.bodyStrong,
                         {
-                          color: colors.textPrimary,
-                          textAlign: isRTL ? "right" : "left",
+                          color: colors.inkPrimary,
+                          textAlign,
                         },
                       ]}
                     >
-                      {summary.playerCount || 8} {t("players")} •{" "}
+                      {summary.playerCount || 8} {t("players")} ·{" "}
                       {summary.gameMode === "narrator"
                         ? t("modeNarrator")
                         : t("modePassAndPlay")}
                     </Text>
-                    <Text
+                    <View
                       style={[
-                        styles.phaseText,
-                        type.caption,
-                        {
-                          color: isCompleted ? "#52B788" : "#D4AF37",
-                          textAlign: isRTL ? "right" : "left",
-                        },
+                        styles.phaseRow,
+                        { flexDirection: rowDirection, gap: spacing.xs },
                       ]}
                     >
-                      {phaseLabel}
-                    </Text>
+                      <StorybookIcon
+                        name={phaseIcon}
+                        size={14}
+                        color={phaseColor}
+                      />
+                      <Text
+                        style={[
+                          type.caption,
+                          {
+                            color: phaseColor,
+                            fontWeight: "700",
+                            textAlign,
+                            flex: 1,
+                          },
+                        ]}
+                      >
+                        {phaseLabel}
+                      </Text>
+                    </View>
                   </View>
 
-                  <GameButton
+                  <SealButton
                     label={isCompleted ? t("reviewGame") : t("resumeGame")}
-                    icon={isCompleted ? "scroll" : "play"}
+                    icon={isCompleted ? "scroll" : "swords"}
                     onPress={() => handleResumeGame(game)}
-                    variant={isCompleted ? "iron" : "gold"}
+                    variant={isCompleted ? "secondary" : "wax"}
                     size="compact"
-                    style={styles.actionButton}
                   />
                 </View>
-              </GothicCard>
+              </View>
             );
           })
         ) : games && games.length === 0 ? (
@@ -293,19 +333,28 @@ export default function PreviousGamesScreen({ navigation }) {
       </ScrollView>
 
       {/* Footer Return Action */}
-      <View style={styles.footer}>
-        <GameButton
-          label={t("backToMain") || "Return to Main Menu"}
-          icon="castle"
+      <View
+        style={[
+          styles.footer,
+          {
+            paddingTop: spacing.sm,
+            paddingBottom: spacing.xs,
+            borderTopColor: colors.border,
+            borderTopWidth: borders.hairline,
+          },
+        ]}
+      >
+        <SealButton
+          label={t("backToMain")}
+          icon="compass"
           onPress={() => navigation.navigate("Main")}
-          variant="iron"
-          size="medium"
-          style={{ width: "100%" }}
+          variant="secondary"
+          fullWidth
         />
       </View>
 
-      {/* Delete Confirmation Modal */}
-      <ConfirmDialog
+      {/* Delete Confirmation Dialog */}
+      <Dialog
         visible={Boolean(gameToDelete)}
         title={t("deleteGameConfirmTitle")}
         message={t("deleteGameConfirmBody")}
@@ -313,124 +362,62 @@ export default function PreviousGamesScreen({ navigation }) {
         cancelLabel={t("cancel")}
         onConfirm={handleConfirmDelete}
         onCancel={() => setGameToDelete(null)}
-        isDestructive
+        destructive
       />
-    </ScreenContainer>
+
+      {/* Deletion Feedback Toast */}
+      <Toast
+        visible={deletedToastVisible}
+        message={t("gameDeletedToast")}
+        variant="info"
+        dismissLabel={t("close")}
+        onDismiss={() => setDeletedToastVisible(false)}
+      />
+    </Page>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
   scrollContent: {
-    padding: spacing.md,
-    paddingBottom: spacing.xl,
+    width: "100%",
   },
   header: {
-    marginBottom: spacing.lg,
     alignItems: "center",
-  },
-  kickerRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.xs,
-    marginBottom: spacing.xs,
-  },
-  kickerDiamond: {
-    width: 5,
-    height: 5,
-    backgroundColor: "#D4AF37",
-    transform: [{ rotate: "45deg" }],
-  },
-  kickerText: {
-    fontWeight: "900",
-  },
-  screenTitle: {
-    fontWeight: "900",
-    letterSpacing: 2,
-    textAlign: "center",
-    marginTop: 2,
-  },
-  subtitle: {
-    marginTop: spacing.xs,
-    textAlign: "center",
+    width: "100%",
   },
   gameCard: {
-    marginBottom: spacing.md,
-    padding: spacing.md,
+    width: "100%",
   },
   cardTopRow: {
-    flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    marginBottom: spacing.sm,
-  },
-  statusPill: {
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 6,
-    borderWidth: 1,
-  },
-  statusText: {
-    fontWeight: "800",
-    letterSpacing: 0.8,
-    fontSize: 10,
   },
   timestampText: {
-    fontSize: 11,
     flex: 1,
-    marginHorizontal: spacing.sm,
   },
   deleteButton: {
-    padding: 6,
-    borderRadius: 6,
     alignItems: "center",
     justifyContent: "center",
   },
   cardBodyRow: {
-    flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    gap: spacing.sm,
   },
   cardInfo: {
     flex: 1,
+    minWidth: 0,
   },
-  metaText: {
-    fontWeight: "800",
-    fontSize: 14,
-    marginBottom: 2,
-  },
-  phaseText: {
-    fontWeight: "600",
-    fontSize: 12,
-  },
-  actionButton: {
-    minWidth: 110,
+  phaseRow: {
+    alignItems: "center",
   },
   emptyCard: {
+    position: "relative",
+    overflow: "hidden",
     alignItems: "center",
     justifyContent: "center",
-    padding: spacing.xl,
-    marginTop: spacing.xl,
-  },
-  emptyIconContainer: {
-    marginBottom: spacing.md,
-  },
-  emptyTitle: {
-    fontWeight: "800",
-    marginBottom: spacing.sm,
-  },
-  emptyDescription: {
-    lineHeight: 22,
-    marginBottom: spacing.lg,
-  },
-  emptyButton: {
     width: "100%",
   },
   footer: {
-    padding: spacing.md,
-    paddingTop: 0,
+    width: "100%",
   },
 });
