@@ -1,17 +1,20 @@
 import React from "react";
 import { View, Text, StyleSheet, ScrollView } from "react-native";
-import {
-  useTheme,
-  spacing,
-  getTypography,
-  gothicBorders,
-} from "../../theme";
+import { useStorybookTheme, STORYBOOK_MODES } from "../../theme";
 import { useI18n } from "../../i18n";
 import { WINNERS } from "../../game/engine/constants";
 import { getRoleById } from "../../data/roles";
-import GameButton from "../../components/GameButton";
-import GothicCard from "../../components/GothicCard";
+import { ORNAMENTS, SCENERY } from "../../assets";
+import {
+  ChapterTitle,
+  OrnamentDivider,
+  SealButton,
+  StatusChip,
+} from "../../components/storybook";
 import RoleCard from "../../components/RoleCard";
+
+const { CornerFlourish } = ORNAMENTS;
+const { VillageSkyline, CrescentMoonScene } = SCENERY;
 
 export default function GameOverView({
   gameState,
@@ -21,37 +24,42 @@ export default function GameOverView({
   onViewRoster,
   onReturnHome,
 }) {
-  const { colors } = useTheme();
-  const { t, localize, isRTL } = useI18n();
-  const type = getTypography(isRTL);
-
   const { winner, winReason, players } = gameState;
+  const isWolfWin = winner === WINNERS.WEREWOLF;
+  const pageMode = isWolfWin ? STORYBOOK_MODES.NIGHT : STORYBOOK_MODES.DAY;
+
+  const {
+    colors,
+    spacing,
+    radii,
+    borders,
+    elevation,
+    type,
+    rowDirection,
+    textAlign,
+  } = useStorybookTheme(pageMode);
+  const { t, localize } = useI18n();
 
   let victoryTitle = t("gameOverTitle");
   let victoryRole = "werewolf";
-  let victoryVariant = "gold";
-  let victoryKicker = "THE CURTAIN FALLS";
+  let victoryKicker = t("victoryCurtainKicker");
 
   if (winner === WINNERS.VILLAGE) {
     victoryTitle = t("villageWins");
     victoryRole = "villager";
-    victoryVariant = "gold";
-    victoryKicker = "VICTORY FOR MILLERS HOLLOW";
+    victoryKicker = t("victoryVillageKicker");
   } else if (winner === WINNERS.WEREWOLF) {
     victoryTitle = t("werewolvesWin");
     victoryRole = "werewolf";
-    victoryVariant = "crimson";
-    victoryKicker = "BLOOD MOON OVER THE VILLAGE";
+    victoryKicker = t("victoryWerewolfKicker");
   } else if (winner === WINNERS.LOVERS) {
     victoryTitle = t("loversWins");
     victoryRole = "cupid";
-    victoryVariant = "gold";
-    victoryKicker = "LOVE TRIUMPHS OVER DEATH";
+    victoryKicker = t("victoryLoversKicker");
   } else if (winner === WINNERS.DRAW) {
     victoryTitle = t("drawGame");
     victoryRole = "threeFaced";
-    victoryVariant = "dark";
-    victoryKicker = "NO SURVIVORS REMAIN";
+    victoryKicker = t("victoryDrawKicker");
   }
 
   const livingPlayers = players.filter((p) => p.alive);
@@ -67,33 +75,38 @@ export default function GameOverView({
         key={player.id}
         style={[
           styles.playerRow,
+          elevation.card,
           {
-            backgroundColor: isAlive ? colors.surface : colors.surfaceVariant,
+            flexDirection: rowDirection,
+            backgroundColor: isAlive ? colors.surface : colors.surfaceSunken,
             borderColor: isAlive
               ? isWerewolf
-                ? "rgba(230, 57, 70, 0.45)"
+                ? colors.factions.werewolf.border
                 : colors.borderStrong
               : colors.border,
-            opacity: isAlive ? 1 : 0.8,
-            flexDirection: isRTL ? "row-reverse" : "row",
+            borderWidth: borders.thin,
+            borderRadius: radii.md,
+            padding: spacing.sm + 2,
+            gap: spacing.md,
+            opacity: isAlive ? 1 : 0.82,
           },
         ]}
       >
         <RoleCard
           role={role}
-          width={80}
+          width={76}
           selected={isAlive}
           disabled={!isAlive}
           showName={false}
+          pageMode={pageMode}
         />
         <View style={styles.playerInfo}>
           <Text
             style={[
-              styles.playerName,
-              type.card,
+              type.section,
               {
-                color: isAlive ? colors.textPrimary : colors.textSecondary,
-                textAlign: isRTL ? "right" : "left",
+                color: isAlive ? colors.inkPrimary : colors.inkSecondary,
+                textAlign,
               },
             ]}
           >
@@ -101,30 +114,36 @@ export default function GameOverView({
           </Text>
           <Text
             style={[
-              styles.roleName,
-              type.caption,
+              type.cardTitle,
               {
-                color: isWerewolf ? colors.danger : colors.primary,
-                textAlign: isRTL ? "right" : "left",
+                color: isWerewolf
+                  ? colors.factions.werewolfDanger.text
+                  : colors.goldInk,
+                textAlign,
               },
             ]}
           >
-            ◈ {role ? localize(role.names).toUpperCase() : player.roleId} ◈
+            {role ? localize(role.names) : player.roleId}
           </Text>
-          <Text
+          <View
             style={[
-              styles.statusText,
-              type.caption,
-              {
-                color: isAlive ? colors.success : colors.danger,
-                textAlign: isRTL ? "right" : "left",
-              },
+              styles.chipRow,
+              { flexDirection: rowDirection, gap: spacing.xs },
             ]}
           >
-            {isAlive
-              ? t("statusAlive").toUpperCase()
-              : t("statusDead").toUpperCase()}
-          </Text>
+            <StatusChip
+              label={isAlive ? t("statusAlive") : t("statusDead")}
+              tone={isAlive ? "success" : "danger"}
+              icon={isAlive ? "check" : "warning"}
+              pageMode={pageMode}
+            />
+            <StatusChip
+              label={isWerewolf ? t("factionWerewolf") : t("factionVillage")}
+              tone={isWerewolf ? "werewolf" : "village"}
+              icon={isWerewolf ? "wolf" : "shield"}
+              pageMode={pageMode}
+            />
+          </View>
         </View>
       </View>
     );
@@ -133,143 +152,174 @@ export default function GameOverView({
   return (
     <ScrollView
       style={styles.container}
-      contentContainerStyle={styles.content}
+      contentContainerStyle={{
+        paddingHorizontal: spacing.lg,
+        paddingTop: spacing.sm,
+        paddingBottom: spacing.xxl,
+        gap: spacing.lg,
+      }}
       showsVerticalScrollIndicator={false}
     >
-      <GothicCard
-        variant={victoryVariant}
-        elevated
-        style={styles.victoryCard}
+      {/* Victory Hero Bookplate */}
+      <View
+        style={[
+          styles.victoryCard,
+          elevation.card,
+          {
+            backgroundColor: colors.surface,
+            borderColor: isWolfWin
+              ? colors.factions.werewolfDanger.border
+              : colors.goldLeaf,
+            borderWidth: borders.medium,
+            borderRadius: radii.lg,
+            paddingTop: spacing.lg,
+            paddingHorizontal: spacing.lg,
+            paddingBottom: spacing.md,
+            gap: spacing.sm,
+          },
+        ]}
       >
+        <View pointerEvents="none" style={styles.cornerTL}>
+          <CornerFlourish color={colors.goldLeaf} size={18} position="tl" />
+        </View>
+        <View pointerEvents="none" style={styles.cornerTR}>
+          <CornerFlourish color={colors.goldLeaf} size={18} position="tr" />
+        </View>
+        <View pointerEvents="none" style={styles.cornerBL}>
+          <CornerFlourish color={colors.goldLeaf} size={18} position="bl" />
+        </View>
+        <View pointerEvents="none" style={styles.cornerBR}>
+          <CornerFlourish color={colors.goldLeaf} size={18} position="br" />
+        </View>
+
+        {isWolfWin && (
+          <CrescentMoonScene
+            moonColor={colors.sceneryMoon}
+            accentColor={colors.goldLeaf}
+            width={110}
+            height={48}
+          />
+        )}
+
         <RoleCard
           role={victoryRole}
           size="medium"
           selected
           showName={false}
-          style={{ marginBottom: spacing.xs }}
+          pageMode={pageMode}
         />
 
-        <Text
-          style={[
-            styles.kicker,
-            type.caption,
-            { color: colors.textSecondary },
-          ]}
-        >
-          ◈ {victoryKicker} ◈
-        </Text>
-
-        <Text
-          style={[
-            styles.victoryTitle,
-            type.display,
-            {
-              color:
-                victoryVariant === "crimson" ? colors.danger : colors.primary,
-              textAlign: "center",
-            },
-          ]}
-        >
-          {victoryTitle.toUpperCase()}
-        </Text>
-
-        <View
-          style={[
-            styles.divider,
-            {
-              backgroundColor:
-                victoryVariant === "crimson"
-                  ? "rgba(230, 57, 70, 0.35)"
-                  : "rgba(212, 175, 55, 0.35)",
-            },
-          ]}
+        <ChapterTitle
+          kicker={victoryKicker}
+          title={victoryTitle}
+          size="hero"
+          align="center"
+          pageMode={pageMode}
         />
 
-        <Text
-          style={[
-            styles.winReason,
-            type.body,
-            { color: colors.textPrimary, textAlign: "center" },
-          ]}
-        >
-          {winReason}
-        </Text>
-      </GothicCard>
+        <OrnamentDivider
+          variant={isWolfWin ? "paw" : "vines"}
+          pageMode={pageMode}
+        />
+
+        {Boolean(winReason) && (
+          <Text
+            style={[
+              type.bodyStrong,
+              styles.centeredText,
+              { color: colors.inkPrimary, paddingHorizontal: spacing.xs },
+            ]}
+          >
+            {winReason}
+          </Text>
+        )}
+
+        {!isWolfWin && (
+          <View style={styles.skylineWrap}>
+            <VillageSkyline
+              primaryColor={colors.sceneryPrimary}
+              secondaryColor={colors.scenerySecondary}
+              windowColor={colors.sceneryWindow}
+              moonColor={colors.sceneryMoon}
+              showMoon={false}
+              height={52}
+            />
+          </View>
+        )}
+      </View>
 
       {/* Surviving Players */}
-      <View style={styles.section}>
-        <Text
-          style={[
-            styles.sectionTitle,
-            type.card,
-            {
-              color: colors.primary,
-              textAlign: isRTL ? "right" : "left",
-            },
-          ]}
-        >
-          ◈ SURVIVING HEROES ({livingPlayers.length}) ◈
+      <View style={{ gap: spacing.sm }}>
+        <Text style={[type.kicker, { color: colors.goldInk, textAlign }]}>
+          {t("survivingHeroesTitle", { count: livingPlayers.length })}
         </Text>
-        <View style={styles.playerList}>
+        <View style={{ gap: spacing.sm }}>
           {livingPlayers.map((player) => renderPlayerCard(player, true))}
         </View>
       </View>
 
       {/* Fallen Players */}
       {deadPlayers.length > 0 && (
-        <View style={styles.section}>
-          <Text
-            style={[
-              styles.sectionTitle,
-              type.card,
-              {
-                color: colors.textSecondary,
-                textAlign: isRTL ? "right" : "left",
-              },
-            ]}
-          >
-            ◈ THE FALLEN MARTYRS ({deadPlayers.length}) ◈
+        <View style={{ gap: spacing.sm }}>
+          <Text style={[type.kicker, { color: colors.inkSecondary, textAlign }]}>
+            {t("fallenPlayersTitle", { count: deadPlayers.length })}
           </Text>
-          <View style={styles.playerList}>
+          <View style={{ gap: spacing.sm }}>
             {deadPlayers.map((player) => renderPlayerCard(player, false))}
           </View>
         </View>
       )}
 
       {/* Action Buttons */}
-      <View style={styles.actions}>
-        <GameButton
-          label={(t("playAgainRandomize") || t("playAgain")).toUpperCase()}
+      <View style={{ gap: spacing.sm, marginTop: spacing.xs }}>
+        <SealButton
+          label={t("playAgainRandomize") || t("playAgain")}
           icon="swords"
+          showSeal
           onPress={onPlayAgainRandomize || onPlayAgain}
-          variant="crimson"
+          variant="primary"
           size="large"
-          hasOrnaments
+          pageMode={pageMode}
+          style={styles.fullWidth}
         />
         {onPlayAgainManual && (
-          <GameButton
-            label={(t("playAgainManual") || "Play Again (Assign Roles Manually)").toUpperCase()}
+          <SealButton
+            label={
+              t("playAgainManual") || "Play Again (Assign Roles Manually)"
+            }
             icon="scroll"
             onPress={onPlayAgainManual}
-            variant="gold"
+            variant="secondary"
             size="large"
-            hasOrnaments
+            pageMode={pageMode}
+            style={styles.fullWidth}
           />
         )}
-        <GameButton
-          label={t("exitToRoster").toUpperCase()}
-          icon="scroll"
-          variant="iron"
-          size="regular"
-          onPress={onViewRoster}
-        />
-        <GameButton
-          label={t("returnToMainMenu").toUpperCase()}
-          icon="village"
-          variant="iron"
-          size="regular"
-          onPress={onReturnHome}
-        />
+        <View
+          style={[
+            styles.secondaryRow,
+            { flexDirection: rowDirection, gap: spacing.sm },
+          ]}
+        >
+          <SealButton
+            label={t("exitToRoster")}
+            icon="book"
+            variant="secondary"
+            size="compact"
+            pageMode={pageMode}
+            onPress={onViewRoster}
+            style={styles.halfBtn}
+          />
+          <SealButton
+            label={t("returnToMainMenu")}
+            icon="arrowBack"
+            variant="secondary"
+            size="compact"
+            pageMode={pageMode}
+            onPress={onReturnHome}
+            style={styles.halfBtn}
+          />
+        </View>
       </View>
     </ScrollView>
   );
@@ -277,68 +327,61 @@ export default function GameOverView({
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  content: {
-    padding: spacing.md,
-    gap: spacing.lg,
-    paddingBottom: spacing.xxl,
-  },
   victoryCard: {
-    padding: spacing.xl,
+    width: "100%",
     alignItems: "center",
-    gap: spacing.xs,
+    position: "relative",
+    overflow: "hidden",
   },
-  kicker: {
-    letterSpacing: 2,
-    fontWeight: "700",
-    marginBottom: 2,
+  cornerTL: {
+    position: "absolute",
+    top: 8,
+    left: 8,
   },
-  victoryTitle: {
-    fontSize: 26,
-    lineHeight: 32,
-    fontWeight: "900",
-    letterSpacing: 1.5,
+  cornerTR: {
+    position: "absolute",
+    top: 8,
+    right: 8,
   },
-  divider: {
-    width: "45%",
-    height: 1,
-    marginVertical: spacing.xs,
+  cornerBL: {
+    position: "absolute",
+    bottom: 8,
+    left: 8,
   },
-  winReason: {
-    lineHeight: 22,
-    fontWeight: "600",
-    paddingHorizontal: spacing.sm,
+  cornerBR: {
+    position: "absolute",
+    bottom: 8,
+    right: 8,
   },
-  section: { gap: spacing.sm },
-  sectionTitle: {
-    fontSize: 15,
-    fontWeight: "900",
-    letterSpacing: 1.2,
+  centeredText: {
+    textAlign: "center",
   },
-  playerList: { gap: spacing.sm },
+  skylineWrap: {
+    width: "100%",
+    marginTop: 4,
+    opacity: 0.78,
+  },
   playerRow: {
     alignItems: "center",
-    gap: spacing.md,
-    borderWidth: gothicBorders.beveled,
-    borderRadius: gothicBorders.radii.card,
-    padding: spacing.sm,
   },
   playerInfo: {
     flex: 1,
     minWidth: 0,
     gap: 4,
   },
-  playerName: {
-    fontSize: 17,
-    fontWeight: "800",
+  chipRow: {
+    flexWrap: "wrap",
+    alignItems: "center",
+    marginTop: 2,
   },
-  roleName: {
-    fontWeight: "900",
-    letterSpacing: 0.8,
+  fullWidth: {
+    width: "100%",
   },
-  statusText: {
-    fontWeight: "800",
-    letterSpacing: 0.6,
-    fontSize: 11,
+  secondaryRow: {
+    width: "100%",
   },
-  actions: { gap: spacing.sm, marginTop: spacing.md },
+  halfBtn: {
+    flex: 1,
+    minWidth: 0,
+  },
 });
