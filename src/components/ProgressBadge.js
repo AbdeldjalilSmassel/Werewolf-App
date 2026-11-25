@@ -30,7 +30,7 @@ function ProgressBadge({
           flexDirection: rowDirection,
           backgroundColor: colors.surfaceElevated,
           borderColor: colors.goldLeaf,
-          borderWidth: borders.thin,
+          borderWidth: borders.hairline,
           borderRadius: radii.pill,
           paddingHorizontal: spacing.md,
           paddingVertical: spacing.xs + 2,

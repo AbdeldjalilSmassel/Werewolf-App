@@ -88,7 +88,7 @@ export default function DiscussionView({
             {
               backgroundColor: colors.goldSurface,
               borderColor: colors.goldLeaf,
-              borderWidth: borders.thin,
+              borderWidth: borders.hairline,
             },
           ]}
         >
@@ -172,7 +172,7 @@ export default function DiscussionView({
                       : isSilenced || isMarked
                       ? colors.semantic.error.border
                       : colors.borderStrong,
-                    borderWidth: borders.thin,
+                    borderWidth: borders.hairline,
                     borderRadius: radii.md,
                     paddingHorizontal: spacing.md,
                     paddingVertical: spacing.sm,

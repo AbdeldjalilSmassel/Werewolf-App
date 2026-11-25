@@ -281,7 +281,7 @@ export default function PassPlayDeathTriggerView({
                   borderColor: isSelected
                     ? colors.semantic.error.border
                     : colors.borderStrong,
-                  borderWidth: isSelected ? borders.medium : borders.thin,
+                  borderWidth: isSelected ? borders.medium : borders.hairline,
                   borderRadius: radii.md,
                   paddingVertical: spacing.sm + 2,
                   paddingHorizontal: spacing.md,

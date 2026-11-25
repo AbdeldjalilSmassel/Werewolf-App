@@ -189,8 +189,8 @@ const WheelPicker = React.memo(function WheelPicker({
           {
             backgroundColor: colors.goldSurface,
             borderColor: colors.goldLeaf,
-            borderTopWidth: borders.thin,
-            borderBottomWidth: borders.thin,
+            borderTopWidth: borders.hairline,
+            borderBottomWidth: borders.hairline,
             borderRadius: radii.sm,
           },
         ]}

@@ -180,7 +180,7 @@ function NightMemoryCard({ gameState, pageMode = STORYBOOK_MODES.DAY }) {
         {
           backgroundColor: colors.surface,
           borderColor: colors.goldLeaf,
-          borderWidth: borders.thin,
+          borderWidth: borders.hairline,
           borderRadius: radii.lg,
           padding: spacing.md,
           gap: spacing.xs,

@@ -81,7 +81,7 @@ export default function DaybreakView({ gameState, onProceedToDiscussion }) {
               {
                 backgroundColor: colors.goldSurface,
                 borderColor: colors.goldLeaf,
-                borderWidth: borders.thin,
+                borderWidth: borders.hairline,
               },
             ]}
           >
@@ -128,7 +128,7 @@ export default function DaybreakView({ gameState, onProceedToDiscussion }) {
                         ? colors.surfacePressed
                         : colors.surface,
                       borderColor: isSelected ? colors.goldLeaf : colors.border,
-                      borderWidth: isSelected ? borders.medium : borders.thin,
+                      borderWidth: isSelected ? borders.medium : borders.hairline,
                       borderRadius: radii.md,
                       paddingHorizontal: spacing.md,
                       paddingVertical: spacing.sm,
@@ -226,7 +226,7 @@ export default function DaybreakView({ gameState, onProceedToDiscussion }) {
             {
               backgroundColor: colors.goldSurface,
               borderColor: colors.goldLeaf,
-              borderWidth: borders.thin,
+              borderWidth: borders.hairline,
             },
           ]}
         >
@@ -274,7 +274,7 @@ export default function DaybreakView({ gameState, onProceedToDiscussion }) {
             borderColor: hasCasualties
               ? colors.semantic.error.border
               : colors.goldLeaf,
-            borderWidth: borders.thin,
+            borderWidth: borders.hairline,
             borderRadius: radii.lg,
             padding: spacing.lg,
             gap: spacing.md,
@@ -402,7 +402,7 @@ export default function DaybreakView({ gameState, onProceedToDiscussion }) {
                   investigation.resultTeam === TEAMS.WEREWOLF
                     ? colors.semantic.error.border
                     : colors.goldLeaf,
-                borderWidth: borders.thin,
+                borderWidth: borders.hairline,
                 borderRadius: radii.lg,
                 padding: spacing.lg,
                 gap: spacing.sm,
@@ -450,7 +450,7 @@ export default function DaybreakView({ gameState, onProceedToDiscussion }) {
             {
               backgroundColor: colors.surface,
               borderColor: colors.semantic.error.border,
-              borderWidth: borders.thin,
+              borderWidth: borders.hairline,
               borderRadius: radii.lg,
               padding: spacing.lg,
               gap: spacing.sm,

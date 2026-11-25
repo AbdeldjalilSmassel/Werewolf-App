@@ -35,7 +35,7 @@ const TimerHeader = React.memo(function TimerHeader({
           {
             backgroundColor: colors.goldSurface,
             borderColor: colors.goldLeaf,
-            borderWidth: borders.thin,
+            borderWidth: borders.hairline,
           },
         ]}
       >
@@ -330,7 +330,7 @@ function NarratorTimer({ variant = "pill", pageMode = STORYBOOK_MODES.DAY }) {
               ? colors.surfacePressed
               : colors.surfaceElevated,
             borderColor: running ? colors.waxPrimary : colors.borderStrong,
-            borderWidth: borders.thin,
+            borderWidth: borders.hairline,
             borderRadius: radii.pill,
             minHeight: spacing.touchMin,
             paddingHorizontal: spacing.md,
@@ -429,7 +429,7 @@ function NarratorTimer({ variant = "pill", pageMode = STORYBOOK_MODES.DAY }) {
                 {
                   backgroundColor: colors.surfaceElevated,
                   borderColor: colors.border,
-                  borderWidth: borders.thin,
+                  borderWidth: borders.hairline,
                   borderRadius: radii.md,
                   paddingVertical: spacing.sm,
                   paddingHorizontal: spacing.md,

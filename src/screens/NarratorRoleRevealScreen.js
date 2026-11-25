@@ -134,7 +134,7 @@ export default function NarratorRoleRevealScreen({ navigation, route }) {
             {
               backgroundColor: colors.surface,
               borderColor: accentTone.border,
-              borderWidth: borders.thin,
+              borderWidth: borders.hairline,
               borderRadius: radii.lg,
               padding: spacing.lg,
             },

@@ -68,7 +68,7 @@ export default function VoteResolutionView({
             {
               backgroundColor: colors.goldSurface,
               borderColor: colors.goldLeaf,
-              borderWidth: borders.thin,
+              borderWidth: borders.hairline,
             },
           ]}
         >
@@ -99,7 +99,7 @@ export default function VoteResolutionView({
             borderColor: eliminatedPlayer
               ? colors.semantic.error.border
               : colors.goldLeaf,
-            borderWidth: borders.thin,
+            borderWidth: borders.hairline,
             borderRadius: radii.lg,
             padding: spacing.lg,
             gap: spacing.md,

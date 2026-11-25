@@ -160,7 +160,7 @@ export default function DeathTriggerView({
                     borderColor: isSelected
                       ? colors.semantic.error.border
                       : colors.borderStrong,
-                    borderWidth: isSelected ? borders.medium : borders.thin,
+                    borderWidth: isSelected ? borders.medium : borders.hairline,
                     borderRadius: radii.md,
                     paddingHorizontal: spacing.md,
                     paddingVertical: spacing.sm + 2,

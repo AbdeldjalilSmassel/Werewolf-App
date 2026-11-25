@@ -97,7 +97,7 @@ export default function PassPlayVotingView({
               {
                 backgroundColor: colors.goldSurface,
                 borderColor: colors.goldLeaf,
-                borderWidth: borders.thin,
+                borderWidth: borders.hairline,
               },
             ]}
           >
@@ -172,7 +172,7 @@ export default function PassPlayVotingView({
               {
                 backgroundColor: colors.goldSurface,
                 borderColor: colors.goldLeaf,
-                borderWidth: borders.thin,
+                borderWidth: borders.hairline,
               },
             ]}
           >
@@ -302,7 +302,7 @@ export default function PassPlayVotingView({
                   borderColor: isSelected
                     ? colors.semantic.error.border
                     : colors.borderStrong,
-                  borderWidth: isSelected ? borders.medium : borders.thin,
+                  borderWidth: isSelected ? borders.medium : borders.hairline,
                   borderRadius: radii.md,
                   paddingVertical: spacing.sm + 2,
                   paddingHorizontal: spacing.md,
@@ -317,7 +317,7 @@ export default function PassPlayVotingView({
                     borderColor: isSelected
                       ? colors.semantic.error.border
                       : colors.border,
-                    borderWidth: borders.thin,
+                    borderWidth: borders.hairline,
                     backgroundColor: colors.surfaceElevated,
                   },
                 ]}
@@ -425,7 +425,7 @@ export default function PassPlayVotingView({
               borderWidth:
                 selectedCandidateId === "ABSTAIN"
                   ? borders.medium
-                  : borders.thin,
+                  : borders.hairline,
               borderStyle: "dashed",
               borderRadius: radii.md,
               paddingVertical: spacing.sm + 2,
@@ -442,7 +442,7 @@ export default function PassPlayVotingView({
                   selectedCandidateId === "ABSTAIN"
                     ? colors.goldLeaf
                     : colors.border,
-                borderWidth: borders.thin,
+                borderWidth: borders.hairline,
                 backgroundColor: colors.surfaceElevated,
               },
             ]}

@@ -134,7 +134,7 @@ const SeerResultCard = memo(function SeerResultCard({
             flexDirection: rowDirection,
             backgroundColor: tone.bg,
             borderColor: tone.border,
-            borderWidth: borders.thin,
+            borderWidth: borders.hairline,
             borderRadius: radii.md,
             paddingVertical: spacing.sm + 2,
             paddingHorizontal: spacing.md,

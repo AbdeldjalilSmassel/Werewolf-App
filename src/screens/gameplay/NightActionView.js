@@ -82,7 +82,7 @@ const SelectablePlayerRow = memo(function SelectablePlayerRow({
             ? colors.surfacePressed
             : colors.surfaceElevated,
           borderColor: selected ? activeTone.border : colors.border,
-          borderWidth: selected ? borders.medium : borders.thin,
+          borderWidth: selected ? borders.medium : borders.hairline,
           borderRadius: radii.md,
           paddingHorizontal: spacing.md,
           paddingVertical: spacing.sm + 2,
@@ -738,7 +738,7 @@ export default function NightActionView({
             {
               backgroundColor: colors.surface,
               borderColor: tone.border,
-              borderWidth: borders.thin,
+              borderWidth: borders.hairline,
             },
           ]}
         >
@@ -927,7 +927,7 @@ export default function NightActionView({
               flexDirection: rowDirection,
               backgroundColor: colors.factions.werewolfDanger.bg,
               borderColor: colors.factions.werewolfDanger.border,
-              borderWidth: borders.thin,
+              borderWidth: borders.hairline,
               borderRadius: radii.md,
               padding: spacing.md,
               gap: spacing.sm,
@@ -968,7 +968,7 @@ export default function NightActionView({
             flexDirection: rowDirection,
             backgroundColor: colors.surfaceElevated,
             borderColor: colors.borderStrong,
-            borderWidth: borders.thin,
+            borderWidth: borders.hairline,
             borderRadius: radii.md,
             padding: spacing.md,
             gap: spacing.sm + 2,
@@ -1037,7 +1037,7 @@ export default function NightActionView({
                       borderWidth:
                         wolfActionChoice === "kill"
                           ? borders.medium
-                          : borders.thin,
+                          : borders.hairline,
                       borderColor:
                         wolfActionChoice === "kill"
                           ? colors.waxBorder
@@ -1089,7 +1089,7 @@ export default function NightActionView({
                       borderWidth:
                         wolfActionChoice === "infect"
                           ? borders.medium
-                          : borders.thin,
+                          : borders.hairline,
                       borderColor:
                         wolfActionChoice === "infect"
                           ? colors.waxBorder
@@ -1256,7 +1256,7 @@ export default function NightActionView({
               {
                 backgroundColor: colors.surface,
                 borderColor: colors.semantic.success.border,
-                borderWidth: borders.thin,
+                borderWidth: borders.hairline,
                 borderRadius: radii.lg,
                 padding: spacing.md,
               },
@@ -1310,7 +1310,7 @@ export default function NightActionView({
                         borderColor: witchHeal
                           ? colors.semantic.success.border
                           : colors.borderStrong,
-                        borderWidth: witchHeal ? borders.medium : borders.thin,
+                        borderWidth: witchHeal ? borders.medium : borders.hairline,
                         borderRadius: radii.md,
                         marginTop: spacing.sm,
                         paddingVertical: spacing.sm,
@@ -1375,7 +1375,7 @@ export default function NightActionView({
               {
                 backgroundColor: colors.surface,
                 borderColor: colors.factions.werewolfDanger.border,
-                borderWidth: borders.thin,
+                borderWidth: borders.hairline,
                 borderRadius: radii.lg,
                 padding: spacing.md,
               },
@@ -1436,7 +1436,7 @@ export default function NightActionView({
                                 : colors.border,
                               borderWidth: isTarget
                                 ? borders.medium
-                                : borders.thin,
+                                : borders.hairline,
                               borderRadius: radii.md,
                               paddingHorizontal: spacing.md,
                               paddingVertical: spacing.xs + 2,
@@ -2069,7 +2069,7 @@ export default function NightActionView({
                     borderColor: foxModalResult?.hasWolf
                       ? colors.goldLeaf
                       : colors.borderStrong,
-                    borderWidth: borders.thin,
+                    borderWidth: borders.hairline,
                   },
                 ]}
               >

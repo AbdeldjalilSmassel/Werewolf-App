@@ -269,7 +269,7 @@ export default function RoleRevealScreen({ navigation }) {
                     {
                       backgroundColor: colors.goldSurface,
                       borderColor: colors.goldLeaf,
-                      borderWidth: borders.thin,
+                      borderWidth: borders.hairline,
                     },
                   ]}
                 >
@@ -304,7 +304,7 @@ export default function RoleRevealScreen({ navigation }) {
                   {
                     backgroundColor: colors.surface,
                     borderColor: colors.borderStrong,
-                    borderWidth: borders.thin,
+                    borderWidth: borders.hairline,
                     borderRadius: radii.lg,
                     padding: spacing.lg,
                     marginTop: spacing.md,
@@ -445,7 +445,7 @@ export default function RoleRevealScreen({ navigation }) {
                       {
                         backgroundColor: colors.goldSurface,
                         borderColor: colors.goldLeaf,
-                        borderWidth: borders.thin,
+                        borderWidth: borders.hairline,
                         borderRadius: radii.md,
                         paddingVertical: spacing.sm,
                         paddingHorizontal: spacing.md,
@@ -474,7 +474,7 @@ export default function RoleRevealScreen({ navigation }) {
                     {
                       backgroundColor: colors.surfaceElevated,
                       borderColor: colors.borderStrong,
-                      borderWidth: borders.thin,
+                      borderWidth: borders.hairline,
                       borderRadius: radii.md,
                       paddingVertical: spacing.sm + 4,
                       paddingHorizontal: spacing.md,
@@ -604,7 +604,7 @@ export default function RoleRevealScreen({ navigation }) {
                   {
                     flexDirection: rowDirection,
                     borderColor: revealAccent.border,
-                    borderWidth: borders.thin,
+                    borderWidth: borders.hairline,
                     borderRadius: radii.md,
                     backgroundColor: pressed
                       ? colors.surfacePressed

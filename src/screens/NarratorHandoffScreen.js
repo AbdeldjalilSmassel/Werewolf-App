@@ -216,7 +216,7 @@ export default function NarratorHandoffScreen({ navigation }) {
                 {
                   backgroundColor: colors.surfaceElevated,
                   borderColor: colors.borderStrong,
-                  borderWidth: borders.thin,
+                  borderWidth: borders.hairline,
                   borderRadius: radii.md,
                   paddingVertical: spacing.md,
                   paddingHorizontal: spacing.md,

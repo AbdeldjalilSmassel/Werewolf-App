@@ -91,7 +91,7 @@ function AbilityCounter({
               minWidth: spacing.touchMin,
               minHeight: spacing.touchMin,
               borderRadius: radii.sm,
-              borderWidth: borders.thin,
+              borderWidth: borders.hairline,
               borderColor: colors.borderStrong,
               backgroundColor: pressed
                 ? colors.surfacePressed
@@ -123,7 +123,7 @@ function AbilityCounter({
               minWidth: spacing.touchMin,
               minHeight: spacing.touchMin,
               borderRadius: radii.sm,
-              borderWidth: borders.thin,
+              borderWidth: borders.hairline,
               borderColor: colors.goldLeaf,
               backgroundColor: pressed
                 ? colors.surfacePressed

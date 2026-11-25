@@ -93,7 +93,7 @@ export default function PassPlayMayorElectionView({
               {
                 backgroundColor: colors.goldSurface,
                 borderColor: colors.goldLeaf,
-                borderWidth: borders.thin,
+                borderWidth: borders.hairline,
               },
             ]}
           >
@@ -188,7 +188,7 @@ export default function PassPlayMayorElectionView({
               {
                 backgroundColor: colors.goldSurface,
                 borderColor: colors.goldLeaf,
-                borderWidth: borders.thin,
+                borderWidth: borders.hairline,
               },
             ]}
           >
@@ -263,7 +263,7 @@ export default function PassPlayMayorElectionView({
               {
                 backgroundColor: colors.goldSurface,
                 borderColor: colors.goldLeaf,
-                borderWidth: borders.thin,
+                borderWidth: borders.hairline,
               },
             ]}
           >
@@ -390,7 +390,7 @@ export default function PassPlayMayorElectionView({
                   borderColor: isSelected
                     ? colors.goldLeaf
                     : colors.borderStrong,
-                  borderWidth: isSelected ? borders.medium : borders.thin,
+                  borderWidth: isSelected ? borders.medium : borders.hairline,
                   borderRadius: radii.md,
                   paddingHorizontal: spacing.md,
                   paddingVertical: spacing.sm + 2,
@@ -420,7 +420,7 @@ export default function PassPlayMayorElectionView({
                       ? colors.waxPrimary
                       : colors.surfaceElevated,
                     borderColor: isSelected ? colors.waxBorder : colors.border,
-                    borderWidth: borders.thin,
+                    borderWidth: borders.hairline,
                   },
                 ]}
               >

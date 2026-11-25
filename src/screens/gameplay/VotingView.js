@@ -105,7 +105,7 @@ export default function VotingView({
             {
               backgroundColor: colors.goldSurface,
               borderColor: colors.goldLeaf,
-              borderWidth: borders.thin,
+              borderWidth: borders.hairline,
             },
           ]}
         >
@@ -187,7 +187,7 @@ export default function VotingView({
                       : colors.borderStrong,
                     borderWidth: currentTargetId
                       ? borders.medium
-                      : borders.thin,
+                      : borders.hairline,
                     borderRadius: radii.md,
                     paddingHorizontal: spacing.md,
                     paddingVertical: spacing.sm + 2,
@@ -261,7 +261,7 @@ export default function VotingView({
                       borderColor: currentTargetId
                         ? colors.goldLeaf
                         : colors.border,
-                      borderWidth: borders.thin,
+                      borderWidth: borders.hairline,
                       borderRadius: radii.sm,
                       paddingHorizontal: spacing.sm + 2,
                       paddingVertical: spacing.xxs + 2,
@@ -308,7 +308,7 @@ export default function VotingView({
           {
             backgroundColor: colors.surface,
             borderColor: colors.semantic.error.border,
-            borderWidth: borders.thin,
+            borderWidth: borders.hairline,
             borderRadius: radii.lg,
             padding: spacing.md,
             gap: spacing.sm,
@@ -363,7 +363,7 @@ export default function VotingView({
                         borderColor: isLeader
                           ? colors.semantic.error.border
                           : colors.border,
-                        borderWidth: isLeader ? borders.medium : borders.thin,
+                        borderWidth: isLeader ? borders.medium : borders.hairline,
                         borderRadius: radii.md,
                         paddingHorizontal: spacing.md,
                         paddingVertical: spacing.sm,
@@ -467,7 +467,7 @@ export default function VotingView({
                           ? colors.surfacePressed
                           : colors.surfaceElevated,
                         borderColor: colors.borderStrong,
-                        borderWidth: borders.thin,
+                        borderWidth: borders.hairline,
                         borderRadius: radii.md,
                         paddingHorizontal: spacing.md,
                         paddingVertical: spacing.sm + 2,
@@ -503,7 +503,7 @@ export default function VotingView({
                       ? colors.surfacePressed
                       : colors.surfaceSunken,
                     borderColor: colors.border,
-                    borderWidth: borders.thin,
+                    borderWidth: borders.hairline,
                     borderStyle: "dashed",
                     borderRadius: radii.md,
                     paddingHorizontal: spacing.md,

@@ -204,7 +204,7 @@ const PlayerRosterCard = memo(function PlayerRosterCard({
               ? colors.factions.werewolf.border
               : colors.borderStrong
             : colors.semantic.error.border,
-          borderWidth: borders.thin,
+          borderWidth: borders.hairline,
           borderRadius: radii.lg,
           padding: spacing.md,
           gap: spacing.sm,
@@ -930,7 +930,7 @@ export default function CompletionScreen({ navigation }) {
               {
                 backgroundColor: colors.goldSurface,
                 borderColor: colors.goldLeaf,
-                borderWidth: borders.thin,
+                borderWidth: borders.hairline,
               },
             ]}
           >
@@ -990,7 +990,7 @@ export default function CompletionScreen({ navigation }) {
                   borderColor: hasDeaths
                     ? colors.semantic.error.border
                     : colors.goldLeaf,
-                  borderWidth: borders.thin,
+                  borderWidth: borders.hairline,
                   borderRadius: radii.lg,
                   padding: spacing.md,
                   gap: spacing.xs + 2,
@@ -1195,7 +1195,7 @@ export default function CompletionScreen({ navigation }) {
                       {
                         backgroundColor: colors.surface,
                         borderColor: colors.borderStrong,
-                        borderWidth: borders.thin,
+                        borderWidth: borders.hairline,
                         borderRadius: radii.md,
                         padding: spacing.md,
                         gap: spacing.sm,

@@ -84,7 +84,7 @@ export default function GameOverView({
                 ? colors.factions.werewolf.border
                 : colors.borderStrong
               : colors.border,
-            borderWidth: borders.thin,
+            borderWidth: borders.hairline,
             borderRadius: radii.md,
             padding: spacing.sm + 2,
             gap: spacing.md,

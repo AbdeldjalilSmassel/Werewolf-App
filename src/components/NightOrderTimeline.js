@@ -72,7 +72,7 @@ const TimelineRow = memo(function TimelineRow({
             flexDirection: rowDirection,
             backgroundColor: bg,
             borderColor,
-            borderWidth: isActive ? borders.medium : borders.thin,
+            borderWidth: isActive ? borders.medium : borders.hairline,
             borderRadius: radii.md,
             paddingHorizontal: spacing.sm,
             paddingVertical: spacing.xs + 2,
@@ -481,7 +481,7 @@ function NightOrderTimeline({
         {
           backgroundColor: colors.surface,
           borderColor: colors.borderStrong,
-          borderWidth: borders.thin,
+          borderWidth: borders.hairline,
           borderRadius: radii.lg,
           padding: spacing.md,
           marginBottom: spacing.xs,

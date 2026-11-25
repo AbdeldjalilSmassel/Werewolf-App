@@ -256,7 +256,7 @@ export default function GameplayScreen({ navigation }) {
             flexDirection: rowDirection,
             backgroundColor: colors.surface,
             borderColor: colors.borderStrong,
-            borderWidth: borders.thin,
+            borderWidth: borders.hairline,
             borderRadius: radii.md,
             marginHorizontal: spacing.lg,
             marginTop: spacing.sm,

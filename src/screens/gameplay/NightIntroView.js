@@ -77,7 +77,7 @@ export default function NightIntroView({ nightNumber, onProceed }) {
             {
               backgroundColor: colors.goldSurface,
               borderColor: colors.goldLeaf,
-              borderWidth: borders.thin,
+              borderWidth: borders.hairline,
             },
           ]}
         >

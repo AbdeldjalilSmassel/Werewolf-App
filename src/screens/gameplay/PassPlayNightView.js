@@ -158,7 +158,7 @@ export default function PassPlayNightView({
               ? colors.surfacePressed
               : colors.surfaceElevated,
             borderColor: isSelected ? activePalette.border : colors.border,
-            borderWidth: isSelected ? borders.medium : borders.thin,
+            borderWidth: isSelected ? borders.medium : borders.hairline,
             borderRadius: radii.md,
             paddingVertical: spacing.sm + 2,
             paddingHorizontal: spacing.md,
@@ -233,7 +233,7 @@ export default function PassPlayNightView({
               {
                 backgroundColor: colors.goldSurface,
                 borderColor: colors.goldLeaf,
-                borderWidth: borders.thin,
+                borderWidth: borders.hairline,
               },
             ]}
           >
@@ -310,7 +310,7 @@ export default function PassPlayNightView({
               {
                 backgroundColor: colors.goldSurface,
                 borderColor: colors.goldLeaf,
-                borderWidth: borders.thin,
+                borderWidth: borders.hairline,
               },
             ]}
           >
@@ -500,7 +500,7 @@ export default function PassPlayNightView({
     {
       backgroundColor: colors.surface,
       borderColor: colors.borderStrong,
-      borderWidth: borders.thin,
+      borderWidth: borders.hairline,
       borderRadius: radii.lg,
       padding: spacing.md,
       gap: spacing.sm,
@@ -623,7 +623,7 @@ export default function PassPlayNightView({
                       borderWidth:
                         fatherWolfAction === "kill"
                           ? borders.medium
-                          : borders.thin,
+                          : borders.hairline,
                       borderColor:
                         fatherWolfAction === "kill"
                           ? colors.waxBorder
@@ -671,7 +671,7 @@ export default function PassPlayNightView({
                       borderWidth:
                         fatherWolfAction === "infect"
                           ? borders.medium
-                          : borders.thin,
+                          : borders.hairline,
                       borderColor:
                         fatherWolfAction === "infect"
                           ? colors.waxBorder
@@ -904,7 +904,7 @@ export default function PassPlayNightView({
                     {
                       color: colors.inkPrimary,
                       borderColor: colors.borderStrong,
-                      borderWidth: borders.thin,
+                      borderWidth: borders.hairline,
                       borderRadius: radii.md,
                       backgroundColor: colors.surfaceElevated,
                       padding: spacing.md,
