@@ -7,12 +7,7 @@ import {
   Pressable,
   Modal,
 } from "react-native";
-import {
-  useTheme,
-  spacing,
-  getTypography,
-  gothicBorders,
-} from "../../theme";
+import { useStorybookTheme, STORYBOOK_MODES } from "../../theme";
 import { useI18n } from "../../i18n";
 import { ACTION_TYPES, TEAMS } from "../../game/engine/constants";
 import { getRoleById } from "../../data/roles";
@@ -24,32 +19,44 @@ import {
   getPendingWerewolfAttack,
 } from "../../game/engine/roleRegistry";
 import { isOption2MayorImmune } from "../../game/engine/PlayerStatusSystem";
-import GameButton from "../../components/GameButton";
-import GothicCard from "../../components/GothicCard";
+import { ORNAMENTS, StorybookIcon } from "../../assets";
+import {
+  SealButton,
+  StatusChip,
+  Banner,
+  OrnamentDivider,
+} from "../../components/storybook";
 import RoleCard from "../../components/RoleCard";
-import GothicIcon from "../../components/GothicIcon";
 import SeerResultCard from "../../components/SeerResultCard";
+
+const { CornerFlourish } = ORNAMENTS;
 
 const SelectablePlayerRow = memo(function SelectablePlayerRow({
   id,
   name,
   subtitle,
-  iconName = "villager",
+  iconName = "users",
   selected = false,
   disabled = false,
   badgeText,
   badgeIcon,
   variant = "crimson",
-  colors,
-  type,
-  isRTL,
+  storybook,
   onPress,
 }) {
+  const {
+    colors,
+    spacing,
+    radii,
+    borders,
+    type,
+    rowDirection,
+    textAlign,
+  } = storybook;
   const isCrimson = variant === "crimson";
-  const activeColor = isCrimson ? colors.danger : colors.primary;
-  const activeBg = isCrimson
-    ? (colors.selectedCrimsonSurface || colors.surfaceElevated)
-    : (colors.selectedSurface || colors.surfaceElevated);
+  const activeTone = isCrimson
+    ? colors.factions.werewolfDanger
+    : colors.factions.village;
 
   const handlePress = useCallback(() => {
     if (!disabled && onPress) {
@@ -62,44 +69,52 @@ const SelectablePlayerRow = memo(function SelectablePlayerRow({
       key={id}
       disabled={disabled}
       onPress={handlePress}
-      style={[
+      accessibilityRole="button"
+      accessibilityState={{ selected, disabled }}
+      style={({ pressed }) => [
         styles.playerCard,
         {
-          backgroundColor: selected ? activeBg : colors.surfaceVariant,
-          borderColor: selected ? activeColor : colors.border,
-          opacity: disabled ? 0.4 : 1,
-          flexDirection: isRTL ? "row-reverse" : "row",
+          flexDirection: rowDirection,
+          minHeight: spacing.touchMin + 8,
+          backgroundColor: selected
+            ? activeTone.bg
+            : pressed
+            ? colors.surfacePressed
+            : colors.surfaceElevated,
+          borderColor: selected ? activeTone.border : colors.border,
+          borderWidth: selected ? borders.medium : borders.thin,
+          borderRadius: radii.md,
+          paddingHorizontal: spacing.md,
+          paddingVertical: spacing.sm + 2,
+          gap: spacing.sm,
+          opacity: disabled ? 0.42 : 1,
         },
       ]}
     >
-      <GothicIcon
+      <StorybookIcon
         name={iconName}
-        size={20}
-        color={selected ? activeColor : colors.textSecondary}
+        size={18}
+        color={selected ? activeTone.text : colors.inkMuted}
       />
       <Text
         style={[
+          selected ? type.cardTitle : type.bodyStrong,
           styles.playerName,
-          type.body,
           {
-            color: selected ? activeColor : colors.textPrimary,
-            textAlign: isRTL ? "right" : "left",
+            color: selected ? activeTone.text : colors.inkPrimary,
+            textAlign,
           },
         ]}
       >
         {name} {subtitle ? subtitle : ""}
       </Text>
-      {selected && (
-        <View style={styles.selectedIndicatorRow}>
-          {badgeIcon && (
-            <GothicIcon name={badgeIcon} size={16} color={activeColor} />
-          )}
-          {badgeText && (
-            <Text style={[type.caption, { color: activeColor, fontWeight: "900" }]}>
-              {badgeText}
-            </Text>
-          )}
-        </View>
+      {selected && Boolean(badgeText) && (
+        <StatusChip
+          label={badgeText}
+          tone={isCrimson ? "danger" : "village"}
+          icon={badgeIcon}
+          pageMode={STORYBOOK_MODES.NIGHT}
+        />
       )}
     </Pressable>
   );
@@ -114,9 +129,18 @@ export default function NightActionView({
   onSubmitAction,
   onReturnToHall = null,
 }) {
-  const { colors } = useTheme();
-  const { t, localize, isRTL } = useI18n();
-  const type = getTypography(isRTL);
+  const storybook = useStorybookTheme(STORYBOOK_MODES.NIGHT);
+  const {
+    colors,
+    spacing,
+    radii,
+    borders,
+    elevation,
+    type,
+    rowDirection,
+    textAlign,
+  } = storybook;
+  const { t, localize } = useI18n();
 
   const { roleId, actionType, persona } = currentActionDef;
   const role = getRoleById(roleId);
@@ -134,13 +158,15 @@ export default function NightActionView({
         (gameState.nightNumber % 3 === 1
           ? "doctor"
           : gameState.nightNumber % 3 === 2
-            ? "seer"
-            : "witch")
+          ? "seer"
+          : "witch")
       : null;
   const isDoctorTurn =
-    actionType === ACTION_TYPES.DOCTOR_PROTECT || threeFacedPersona === "doctor";
+    actionType === ACTION_TYPES.DOCTOR_PROTECT ||
+    threeFacedPersona === "doctor";
   const isSeerTurn =
-    actionType === ACTION_TYPES.SEER_INVESTIGATE || threeFacedPersona === "seer";
+    actionType === ACTION_TYPES.SEER_INVESTIGATE ||
+    threeFacedPersona === "seer";
   const isWitchTurn =
     actionType === ACTION_TYPES.WITCH_ACT || threeFacedPersona === "witch";
   const threeFacedPersonaRole = threeFacedPersona
@@ -269,7 +295,11 @@ export default function NightActionView({
       clearTimeout(draftTimerRef.current);
       draftTimerRef.current = null;
     }
-    if (hasDirtyDraftRef.current && onDraftChangeRef.current && draftStateRef.current) {
+    if (
+      hasDirtyDraftRef.current &&
+      onDraftChangeRef.current &&
+      draftStateRef.current
+    ) {
       hasDirtyDraftRef.current = false;
       onDraftChangeRef.current(draftStateRef.current);
     }
@@ -278,43 +308,49 @@ export default function NightActionView({
     }
   }, []);
 
-  // Unmount-only cleanup: clear pending timer and flush unsaved dirty drafts without
-  // re-running on prop function identity changes (which would trigger an update loop).
+  // Unmount-only cleanup: clear pending timer and flush unsaved dirty drafts
   useEffect(() => {
     return () => {
       if (draftTimerRef.current) {
         clearTimeout(draftTimerRef.current);
         draftTimerRef.current = null;
       }
-      if (hasDirtyDraftRef.current && onDraftChangeRef.current && draftStateRef.current) {
+      if (
+        hasDirtyDraftRef.current &&
+        onDraftChangeRef.current &&
+        draftStateRef.current
+      ) {
         hasDirtyDraftRef.current = false;
         onDraftChangeRef.current(draftStateRef.current);
       }
     };
   }, []);
 
-  // Helper for single player selection
-  const handleSelectTarget = useCallback((targetId) => {
-    setErrorMsg(null);
-    setSelectedTargetId((prev) => {
-      const nextId = prev === targetId ? null : targetId;
-      notifyDraft({ selectedTargetId: nextId });
-      return nextId;
-    });
-  }, [notifyDraft]);
-
-  // Switch between Kill and Infect for Werewolves
-  const handleToggleWolfChoice = useCallback((choice) => {
-    setWolfActionChoice((prevChoice) => {
-      if (choice === prevChoice) return prevChoice;
+  const handleSelectTarget = useCallback(
+    (targetId) => {
       setErrorMsg(null);
-      setSelectedTargetId(null);
-      notifyDraft({ wolfActionChoice: choice, selectedTargetId: null });
-      return choice;
-    });
-  }, [notifyDraft]);
+      setSelectedTargetId((prev) => {
+        const nextId = prev === targetId ? null : targetId;
+        notifyDraft({ selectedTargetId: nextId });
+        return nextId;
+      });
+    },
+    [notifyDraft],
+  );
 
-  // Mutually exclusive Witch actions: activating heal clears poison, selecting poison clears heal
+  const handleToggleWolfChoice = useCallback(
+    (choice) => {
+      setWolfActionChoice((prevChoice) => {
+        if (choice === prevChoice) return prevChoice;
+        setErrorMsg(null);
+        setSelectedTargetId(null);
+        notifyDraft({ wolfActionChoice: choice, selectedTargetId: null });
+        return choice;
+      });
+    },
+    [notifyDraft],
+  );
+
   const handleToggleWitchHeal = useCallback(() => {
     setErrorMsg(null);
     setWitchHeal((prevHeal) => {
@@ -329,65 +365,73 @@ export default function NightActionView({
     });
   }, [notifyDraft]);
 
-  const handleSelectWitchPoison = useCallback((targetId) => {
-    setErrorMsg(null);
-    setWitchPoisonId((prevPoisonId) => {
-      const nextPoisonId = prevPoisonId === targetId ? null : targetId;
-      if (nextPoisonId) {
-        setWitchHeal(false);
-        notifyDraft({ witchPoisonId: nextPoisonId, witchHeal: false });
-      } else {
-        notifyDraft({ witchPoisonId: null });
-      }
-      return nextPoisonId;
-    });
-  }, [notifyDraft]);
-
-  // Cupid multi-selection (exactly 2)
-  const toggleCupidPlayer = useCallback((playerId) => {
-    setErrorMsg(null);
-    setCupidSelection((prev) => {
-      let next;
-      if (prev.includes(playerId)) {
-        next = prev.filter((id) => id !== playerId);
-      } else {
-        if (prev.length < 2) {
-          next = [...prev, playerId];
+  const handleSelectWitchPoison = useCallback(
+    (targetId) => {
+      setErrorMsg(null);
+      setWitchPoisonId((prevPoisonId) => {
+        const nextPoisonId = prevPoisonId === targetId ? null : targetId;
+        if (nextPoisonId) {
+          setWitchHeal(false);
+          notifyDraft({ witchPoisonId: nextPoisonId, witchHeal: false });
         } else {
-          next = [prev[1], playerId];
+          notifyDraft({ witchPoisonId: null });
         }
-      }
-      notifyDraft({ cupidSelection: next });
-      return next;
-    });
-  }, [notifyDraft]);
+        return nextPoisonId;
+      });
+    },
+    [notifyDraft],
+  );
 
-  // Fox multi-selection (3 players)
-  const toggleFoxPlayer = useCallback((playerId) => {
-    setErrorMsg(null);
-    setFoxSelection((prev) => {
-      let next;
-      if (prev.includes(playerId)) {
-        next = prev.filter((id) => id !== playerId);
-      } else {
-        if (prev.length < 3) {
-          next = [...prev, playerId];
+  const toggleCupidPlayer = useCallback(
+    (playerId) => {
+      setErrorMsg(null);
+      setCupidSelection((prev) => {
+        let next;
+        if (prev.includes(playerId)) {
+          next = prev.filter((id) => id !== playerId);
         } else {
-          next = [prev[1], prev[2], playerId];
+          if (prev.length < 2) {
+            next = [...prev, playerId];
+          } else {
+            next = [prev[1], playerId];
+          }
         }
-      }
-      notifyDraft({ foxSelection: next });
-      return next;
-    });
-  }, [notifyDraft]);
+        notifyDraft({ cupidSelection: next });
+        return next;
+      });
+    },
+    [notifyDraft],
+  );
 
-  // Seer investigation submit & reveal modal
+  const toggleFoxPlayer = useCallback(
+    (playerId) => {
+      setErrorMsg(null);
+      setFoxSelection((prev) => {
+        let next;
+        if (prev.includes(playerId)) {
+          next = prev.filter((id) => id !== playerId);
+        } else {
+          if (prev.length < 3) {
+            next = [...prev, playerId];
+          } else {
+            next = [prev[1], prev[2], playerId];
+          }
+        }
+        notifyDraft({ foxSelection: next });
+        return next;
+      });
+    },
+    [notifyDraft],
+  );
+
   const handleSeerInvestigate = useCallback(() => {
     if (!selectedTargetId) {
       setErrorMsg(t("investigatePlayer") || "Choose a player to investigate.");
       return;
     }
-    const targetPlayer = gameState.players.find((p) => p.id === selectedTargetId);
+    const targetPlayer = gameState.players.find(
+      (p) => p.id === selectedTargetId,
+    );
     if (!targetPlayer) return;
 
     const team = getInvestigativeTeam(targetPlayer);
@@ -409,13 +453,14 @@ export default function NightActionView({
     });
   }, [actionType, submitActionCleanly, selectedTargetId]);
 
-  // Mystic Wolf inspection submit & reveal modal
   const handleMysticInspect = useCallback(() => {
     if (!selectedTargetId) {
       setErrorMsg(t("choosePlayer") || "Choose a player to inspect.");
       return;
     }
-    const targetPlayer = gameState.players.find((p) => p.id === selectedTargetId);
+    const targetPlayer = gameState.players.find(
+      (p) => p.id === selectedTargetId,
+    );
     if (!targetPlayer) return;
 
     setMysticPrivateResult({
@@ -432,7 +477,6 @@ export default function NightActionView({
     });
   }, [submitActionCleanly, selectedTargetId]);
 
-  // Fox investigation submit & modal
   const handleFoxInvestigate = useCallback(() => {
     if (foxSelection.length !== 3) {
       setErrorMsg(t("foxSelectThree") || "Select three players to investigate.");
@@ -446,8 +490,10 @@ export default function NightActionView({
     setFoxModalResult({
       hasWolf,
       message: hasWolf
-        ? t("foxScentDetected") || "A scent was detected! At least one target is a Werewolf. Fox keeps its powers."
-        : t("foxNoScent") || "No scent detected. None of these players is a Werewolf. Fox loses its powers!",
+        ? t("foxScentDetected") ||
+          "A scent was detected! At least one target is a Werewolf. Fox keeps its powers."
+        : t("foxNoScent") ||
+          "No scent detected. None of these players is a Werewolf. Fox loses its powers!",
     });
   }, [foxSelection, gameState.players, t]);
 
@@ -459,7 +505,6 @@ export default function NightActionView({
     });
   }, [submitActionCleanly, foxSelection]);
 
-  // General Action Confirmation
   const handleConfirm = useCallback(() => {
     setErrorMsg(null);
 
@@ -515,7 +560,9 @@ export default function NightActionView({
 
       case ACTION_TYPES.CUPID_LINK: {
         if (cupidSelection.length !== 2) {
-          setErrorMsg(t("cupidSelectTwo") || "Select exactly two players to bind as Lovers.");
+          setErrorMsg(
+            t("cupidSelectTwo") || "Select exactly two players to bind as Lovers.",
+          );
           return;
         }
         const res = submitActionCleanly({
@@ -528,7 +575,10 @@ export default function NightActionView({
 
       case ACTION_TYPES.WILD_CHILD_CHOOSE: {
         if (!selectedTargetId) {
-          setErrorMsg(t("wildChildSelectRoleModel") || "Select a living player as your role model.");
+          setErrorMsg(
+            t("wildChildSelectRoleModel") ||
+              "Select a living player as your role model.",
+          );
           return;
         }
         const res = submitActionCleanly({
@@ -549,7 +599,9 @@ export default function NightActionView({
 
       case ACTION_TYPES.BLACK_WOLF_SILENCE: {
         if (!selectedTargetId) {
-          setErrorMsg(t("blackWolfPrompt") || "Select a player to silence or pass.");
+          setErrorMsg(
+            t("blackWolfPrompt") || "Select a player to silence or pass.",
+          );
           return;
         }
         const res = submitActionCleanly({
@@ -562,7 +614,9 @@ export default function NightActionView({
 
       case ACTION_TYPES.PRIEST_HOLY_WATER: {
         if (!selectedTargetId) {
-          setErrorMsg(t("priestTarget") || "Select a player for Holy Water or pass.");
+          setErrorMsg(
+            t("priestTarget") || "Select a player for Holy Water or pass.",
+          );
           return;
         }
         const res = submitActionCleanly({
@@ -574,10 +628,18 @@ export default function NightActionView({
       }
 
       case ACTION_TYPES.THREE_FACED_CYCLE: {
-        const cyclePersona = persona || (gameState.nightNumber % 3 === 1 ? "doctor" : gameState.nightNumber % 3 === 2 ? "seer" : "witch");
+        const cyclePersona =
+          persona ||
+          (gameState.nightNumber % 3 === 1
+            ? "doctor"
+            : gameState.nightNumber % 3 === 2
+            ? "seer"
+            : "witch");
         if (cyclePersona === "doctor") {
           if (!selectedTargetId) {
-            setErrorMsg(t("doctorProtectPrompt") || "Select a player to protect.");
+            setErrorMsg(
+              t("doctorProtectPrompt") || "Select a player to protect.",
+            );
             return;
           }
           const res = submitActionCleanly({
@@ -587,12 +649,13 @@ export default function NightActionView({
           if (res && !res.success) setErrorMsg(res.error);
         } else if (cyclePersona === "seer") {
           if (!selectedTargetId) {
-            setErrorMsg(t("investigatePlayer") || "Select a player to investigate.");
+            setErrorMsg(
+              t("investigatePlayer") || "Select a player to investigate.",
+            );
             return;
           }
           handleSeerInvestigate();
         } else {
-          // Witch cycle
           const res = submitActionCleanly({
             actionType: ACTION_TYPES.THREE_FACED_CYCLE,
             heal: witchHeal,
@@ -624,17 +687,22 @@ export default function NightActionView({
 
   const handlePass = useCallback(() => {
     if (actionType === ACTION_TYPES.BLACK_WOLF_SILENCE) {
-      submitActionCleanly({ actionType: ACTION_TYPES.BLACK_WOLF_SILENCE, targetId: null });
+      submitActionCleanly({
+        actionType: ACTION_TYPES.BLACK_WOLF_SILENCE,
+        targetId: null,
+      });
     } else if (actionType === ACTION_TYPES.WITCH_ACT) {
       submitActionCleanly({ actionType: ACTION_TYPES.WITCH_ACT });
-    } else if (actionType === ACTION_TYPES.THREE_FACED_CYCLE && threeFacedPersona === "witch") {
+    } else if (
+      actionType === ACTION_TYPES.THREE_FACED_CYCLE &&
+      threeFacedPersona === "witch"
+    ) {
       submitActionCleanly({ actionType: ACTION_TYPES.THREE_FACED_CYCLE });
     } else {
       submitActionCleanly({ actionType: ACTION_TYPES.PASS });
     }
   }, [actionType, threeFacedPersona, submitActionCleanly]);
 
-  // Bear neighbor danger calculation for display
   const renderBearStatus = () => {
     const bearPlayer = gameState.players.find((p) => p.roleId === "bear");
     if (!bearPlayer) return null;
@@ -645,74 +713,102 @@ export default function NightActionView({
     const isDanger =
       getActualTeam(left) === TEAMS.WEREWOLF ||
       getActualTeam(right) === TEAMS.WEREWOLF;
+    const tone = isDanger
+      ? colors.factions.werewolfDanger
+      : colors.semantic.success;
 
     return (
-      <View style={styles.section}>
-        <GothicCard
-          variant={isDanger ? "crimson" : "gold"}
-          elevated
-          style={styles.bearStatusCard}
+      <View
+        style={[
+          styles.bearStatusCard,
+          elevation.card,
+          {
+            backgroundColor: tone.bg,
+            borderColor: tone.border,
+            borderWidth: borders.medium,
+            borderRadius: radii.lg,
+            padding: spacing.lg,
+            gap: spacing.sm,
+          },
+        ]}
+      >
+        <View
+          style={[
+            styles.roundMedallion,
+            {
+              backgroundColor: colors.surface,
+              borderColor: tone.border,
+              borderWidth: borders.thin,
+            },
+          ]}
         >
-          <GothicIcon
-            name={isDanger ? "blood" : "shield"}
-            size={32}
-            color={isDanger ? colors.danger : colors.primary}
-            medallion
-            variant={isDanger ? "crimson" : "gold"}
+          <StorybookIcon
+            name={isDanger ? "paw" : "shield"}
+            size={22}
+            color={tone.text}
           />
-          <Text
-            style={[
-              styles.bearStatusTitle,
-              type.card,
-              { color: isDanger ? colors.danger : colors.primary, textAlign: "center" },
-            ]}
-          >
-            {isDanger
-              ? t("bearGrowls") || "🐻 THE BEAR GROWLS FURIOUSLY!"
-              : t("bearCalm") || "🐻 THE BEAR RESTS CALMLY."}
-          </Text>
-          <Text
-            style={[
-              styles.bearStatusDesc,
-              type.body,
-              { color: colors.textPrimary, textAlign: "center" },
-            ]}
-          >
-            {isDanger
-              ? t("bearNeighborDanger", { left: left?.name, right: right?.name }) ||
-                `Danger is adjacent! At least one neighbor (${left?.name} or ${right?.name}) is a Werewolf.`
-              : t("bearNeighborsSafe", { left: left?.name, right: right?.name }) ||
-                `Neither adjacent neighbor (${left?.name} or ${right?.name}) is a Werewolf.`}
-          </Text>
-        </GothicCard>
+        </View>
+        <Text style={[type.section, styles.centered, { color: tone.text }]}>
+          {isDanger
+            ? t("bearGrowls") || "The Bear growls!"
+            : t("bearCalm") || "The Bear rests calmly."}
+        </Text>
+        <Text style={[type.body, styles.centered, { color: colors.inkPrimary }]}>
+          {isDanger
+            ? t("bearNeighborDanger", { left: left?.name, right: right?.name }) ||
+              `Danger is adjacent! At least one neighbor (${left?.name} or ${right?.name}) is a Werewolf.`
+            : t("bearNeighborsSafe", { left: left?.name, right: right?.name }) ||
+              `Neither adjacent neighbor (${left?.name} or ${right?.name}) is a Werewolf.`}
+        </Text>
       </View>
     );
   };
 
-  // Dynamic wake-up prompt
   let promptText = "";
   if (roleId === "werewolf") {
-    promptText = t("werewolfWakePrompt") || "Wake up the Werewolf Pack together. They agree on a collective decision.";
+    promptText =
+      t("werewolfWakePrompt") ||
+      "Wake up the Werewolf Pack together. They agree on a collective decision.";
   } else if (roleId === "seer") {
-    promptText = t("seerWakePrompt") || "Wake up the Seer. The Seer investigates one living player.";
+    promptText =
+      t("seerWakePrompt") ||
+      "Wake up the Seer. The Seer investigates one living player.";
   } else if (roleId === "doctor") {
-    promptText = t("doctorWakePrompt") || "Wake up the Doctor. The Doctor chooses one player to protect.";
+    promptText =
+      t("doctorWakePrompt") ||
+      "Wake up the Doctor. The Doctor chooses one player to protect.";
   } else if (roleId === "witch") {
-    promptText = t("witchWakePrompt") || "Wake up the Witch. The Witch may choose ONE potion: Revive, Poison, or Pass.";
+    promptText =
+      t("witchWakePrompt") ||
+      "Wake up the Witch. The Witch may choose ONE potion: Revive, Poison, or Pass.";
   } else if (roleId === "cupid") {
-    promptText = t("cupidWakePrompt") || "Wake up Cupid. Cupid chooses two players to bind as Lovers.";
+    promptText =
+      t("cupidWakePrompt") ||
+      "Wake up Cupid. Cupid chooses two players to bind as Lovers.";
   } else if (roleId === "wildChild") {
-    promptText = t("wildChildWakePrompt") || "Wake up the Wild Child. Choose a living player as their role model.";
+    promptText =
+      t("wildChildWakePrompt") ||
+      "Wake up the Wild Child. Choose a living player as their role model.";
   } else if (roleId === "bear") {
-    promptText = t("bearWakePrompt") || "Check the Bear's instincts. Observe adjacent physical neighbors.";
+    promptText =
+      t("bearWakePrompt") ||
+      "Check the Bear's instincts. Observe adjacent physical neighbors.";
   } else if (roleId === "fox") {
-    promptText = t("foxWakePrompt") || "Wake up the Fox. Investigate three adjacent players.";
+    promptText =
+      t("foxWakePrompt") ||
+      "Wake up the Fox. Investigate three adjacent players.";
   } else if (roleId === "blackWolf") {
-    promptText = t("blackWolfWakePrompt") || "Wake up the Black Wolf. Choose a player to silence tomorrow.";
+    promptText =
+      t("blackWolfWakePrompt") ||
+      "Wake up the Black Wolf. Choose a player to silence tomorrow.";
   } else if (roleId === "mysticWolf") {
-    promptText = t("mysticWolfWakePrompt") || "Wake up the Mystic Wolf. Inspect a player's exact role card.";
+    promptText =
+      t("mysticWolfWakePrompt") ||
+      "Wake up the Mystic Wolf. Inspect a player's exact role card.";
   } else if (roleId === "priest") {
-    promptText = t("priestWakePrompt") || "Wake up the Priest. Bless one player with Holy Water.";
+    promptText =
+      t("priestWakePrompt") ||
+      "Wake up the Priest. Bless one player with Holy Water.";
   } else {
     promptText = t("wakeRole", { role: role ? localize(role.names) : roleId });
   }
@@ -732,102 +828,170 @@ export default function NightActionView({
       : gameState.roleState?.witch?.poisonPotions ?? 1;
   const foxUsesLeft = gameState.roleState?.fox?.usesRemaining ?? 2;
 
+  const roleAccent = isWerewolfRole
+    ? colors.factions.werewolfDanger
+    : colors.factions.village;
+
   return (
     <ScrollView
       style={styles.scrollView}
-      contentContainerStyle={styles.scrollContent}
+      contentContainerStyle={{
+        paddingHorizontal: spacing.lg,
+        paddingTop: spacing.sm,
+        paddingBottom: spacing.xxl,
+        gap: spacing.md,
+      }}
       showsVerticalScrollIndicator={false}
     >
-      {/* Role Banner */}
-      <GothicCard
-        variant={isWerewolfRole ? "crimson" : "gold"}
-        elevated
-        style={styles.roleBanner}
+      {/* Role Header Plate */}
+      <View
+        style={[
+          styles.roleBanner,
+          elevation.card,
+          {
+            backgroundColor: colors.surface,
+            borderColor: roleAccent.border,
+            borderWidth: borders.medium,
+            borderRadius: radii.lg,
+            padding: spacing.md,
+          },
+        ]}
       >
-        <View style={[styles.roleBannerRow, { flexDirection: isRTL ? "row-reverse" : "row" }]}>
-          <RoleCard role={role} size="roster" selected showName={true} showFaction={false} />
+        <View pointerEvents="none" style={styles.cornerTL}>
+          <CornerFlourish color={colors.goldLeaf} size={14} position="tl" />
+        </View>
+        <View pointerEvents="none" style={styles.cornerTR}>
+          <CornerFlourish color={colors.goldLeaf} size={14} position="tr" />
+        </View>
+
+        <View
+          style={[
+            styles.roleBannerRow,
+            { flexDirection: rowDirection, gap: spacing.md },
+          ]}
+        >
+          <RoleCard
+            role={role}
+            size="roster"
+            selected
+            showName={true}
+            showFaction={false}
+            pageMode={STORYBOOK_MODES.NIGHT}
+          />
           <View style={styles.roleTextContainer}>
             <Text
               style={[
-                styles.roleName,
-                type.card,
-                {
-                  color: isWerewolfRole ? colors.danger : colors.primary,
-                  textAlign: isRTL ? "right" : "left",
-                },
+                type.section,
+                { color: roleAccent.text, textAlign },
               ]}
             >
               {roleId === "werewolf"
-                ? (t("werewolfPack") || "WEREWOLF PACK").toUpperCase()
+                ? t("werewolfPack") || "Werewolf Pack"
                 : role
-                  ? localize(role.names).toUpperCase()
-                  : roleId.toUpperCase()}
+                ? localize(role.names)
+                : roleId}
             </Text>
             <Text
               style={[
-                styles.stepIndicator,
                 type.caption,
-                { color: colors.textSecondary, textAlign: isRTL ? "right" : "left" },
+                { color: colors.inkSecondary, textAlign, marginTop: 2 },
               ]}
             >
-              ◈ {t("playerOf", {
+              {t("playerOf", {
                 current: gameState.currentNightActionIndex + 1,
                 total: gameState.currentNightActions?.length || 1,
-              })} ◈
+              })}
+            </Text>
+            <View style={{ marginTop: spacing.xs }}>
+              <StatusChip
+                label={
+                  currentActionDef.phaseKey === "phase_1"
+                    ? t("phaseOneFirstNight") || "Phase I — First Night Only"
+                    : t("phaseTwoEveryNight") || "Phase II — Every Night"
+                }
+                tone={isWerewolfRole ? "danger" : "village"}
+                icon="moon"
+                pageMode={STORYBOOK_MODES.NIGHT}
+              />
+            </View>
+          </View>
+        </View>
+      </View>
+
+      {/* Living Wolves Pack Roster */}
+      {roleId === "werewolf" && livingWolves.length > 0 && (
+        <View
+          style={[
+            styles.infoBox,
+            {
+              flexDirection: rowDirection,
+              backgroundColor: colors.factions.werewolfDanger.bg,
+              borderColor: colors.factions.werewolfDanger.border,
+              borderWidth: borders.thin,
+              borderRadius: radii.md,
+              padding: spacing.md,
+              gap: spacing.sm,
+            },
+          ]}
+        >
+          <StorybookIcon
+            name="wolf"
+            size={20}
+            color={colors.factions.werewolfDanger.text}
+          />
+          <View style={styles.flexOne}>
+            <Text
+              style={[
+                type.kicker,
+                { color: colors.factions.werewolfDanger.text, textAlign },
+              ]}
+            >
+              {t("livingPackMembers") || "Living Pack Members"}
             </Text>
             <Text
               style={[
-                styles.phaseIndicator,
-                type.caption,
-                { color: colors.accent || colors.primary, textAlign: isRTL ? "right" : "left" },
+                type.bodyStrong,
+                { color: colors.inkPrimary, textAlign, marginTop: 2 },
               ]}
             >
-              {currentActionDef.phaseKey === "phase_1"
-                ? (t("phaseOneFirstNight") || "Phase I — First Night Only")
-                : (t("phaseTwoEveryNight") || "Phase II — Every Night")}
-            </Text>
-          </View>
-        </View>
-      </GothicCard>
-
-      {/* Living Wolves Pack Roster (for collective wolf turn) */}
-      {roleId === "werewolf" && livingWolves.length > 0 && (
-        <View style={[styles.infoBox, { backgroundColor: colors.surfaceElevated, borderColor: colors.danger }]}>
-          <GothicIcon name="wolf" size={20} color={colors.danger} medallion variant="crimson" />
-          <View style={{ flex: 1 }}>
-            <Text style={[styles.infoBoxText, type.caption, { color: colors.danger }]}>
-              {t("livingPackMembers") || "LIVING PACK MEMBERS"}:
-            </Text>
-            <Text style={[type.body, { color: colors.textPrimary, fontWeight: "700" }]}>
               {livingWolves.map((w) => w.name).join(", ")}
             </Text>
           </View>
         </View>
       )}
 
-      {/* Prompt Card */}
+      {/* Narrator Prompt Card */}
       <View
         style={[
           styles.promptCard,
           {
+            flexDirection: rowDirection,
             backgroundColor: colors.surfaceElevated,
             borderColor: colors.borderStrong,
-            flexDirection: isRTL ? "row-reverse" : "row",
+            borderWidth: borders.thin,
+            borderRadius: radii.md,
+            padding: spacing.md,
+            gap: spacing.sm + 2,
           },
         ]}
       >
-        <GothicIcon
-          name="moon"
-          size={20}
-          color={isWerewolfRole ? colors.danger : colors.primary}
-          medallion
-          variant={isWerewolfRole ? "crimson" : "gold"}
-        />
+        <View
+          style={[
+            styles.smallMedallion,
+            {
+              backgroundColor: roleAccent.bg,
+              borderColor: roleAccent.border,
+              borderWidth: borders.hairline,
+            },
+          ]}
+        >
+          <StorybookIcon name="moon" size={16} color={roleAccent.text} />
+        </View>
         <Text
           style={[
-            styles.promptText,
-            type.body,
-            { color: colors.textPrimary, textAlign: isRTL ? "right" : "left" },
+            type.bodyStrong,
+            styles.flexOne,
+            { color: colors.inkPrimary, textAlign },
           ]}
         >
           {promptText}
@@ -835,89 +999,173 @@ export default function NightActionView({
       </View>
 
       {/* Error Banner */}
-      {errorMsg && (
-        <View style={styles.errorBanner}>
-          <View style={styles.errorRow}>
-            <GothicIcon name="skull" size={16} color="#E63946" />
-            <Text style={[styles.errorText, type.caption, { color: "#FFFFFF" }]}>
-              {errorMsg}
-            </Text>
-          </View>
-        </View>
+      {Boolean(errorMsg) && (
+        <Banner
+          variant="error"
+          message={errorMsg}
+          tornEdge={false}
+          pageMode={STORYBOOK_MODES.NIGHT}
+        />
       )}
 
       {/* ============================================================ */}
       {/* 1. WEREWOLF PACK COLLECTIVE TURN                             */}
       {/* ============================================================ */}
       {actionType === ACTION_TYPES.WEREWOLF_KILL && (
-        <View style={styles.section}>
+        <View style={{ gap: spacing.sm }}>
           {canInfect && (
-            <View style={styles.toggleRowContainer}>
-              <Text style={[styles.sectionTitle, { color: colors.primary, textAlign: isRTL ? "right" : "left" }]}>
-                {t("packDecision") || "PACK DECISION (CHOOSE ONE)"}
+            <View style={{ gap: spacing.xs }}>
+              <Text style={[type.kicker, { color: colors.goldInk, textAlign }]}>
+                {t("packDecision") || "Pack Decision (Choose One)"}
               </Text>
-              <View style={[styles.modeToggleRow, { flexDirection: isRTL ? "row-reverse" : "row" }]}>
+              <View
+                style={[
+                  styles.modeToggleRow,
+                  { flexDirection: rowDirection, gap: spacing.sm },
+                ]}
+              >
                 <Pressable
                   onPress={() => handleToggleWolfChoice("kill")}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: wolfActionChoice === "kill" }}
                   style={[
                     styles.modeToggleBtn,
-                    wolfActionChoice === "kill" && {
-                      backgroundColor: colors.danger,
-                      borderColor: colors.danger,
+                    {
+                      flexDirection: rowDirection,
+                      minHeight: spacing.touchMin,
+                      borderRadius: radii.md,
+                      borderWidth:
+                        wolfActionChoice === "kill"
+                          ? borders.medium
+                          : borders.thin,
+                      borderColor:
+                        wolfActionChoice === "kill"
+                          ? colors.waxBorder
+                          : colors.borderStrong,
+                      backgroundColor:
+                        wolfActionChoice === "kill"
+                          ? colors.waxPrimary
+                          : colors.surfaceElevated,
+                      gap: spacing.xs,
                     },
                   ]}
                 >
+                  <StorybookIcon
+                    name="swords"
+                    size={15}
+                    color={
+                      wolfActionChoice === "kill"
+                        ? colors.onWax
+                        : colors.inkSecondary
+                    }
+                  />
                   <Text
                     style={[
-                      styles.modeToggleText,
-                      { color: wolfActionChoice === "kill" ? "#FFFFFF" : colors.textSecondary },
+                      type.button,
+                      {
+                        color:
+                          wolfActionChoice === "kill"
+                            ? colors.onWax
+                            : colors.inkSecondary,
+                      },
                     ]}
                   >
-                    ⚔️ {t("killAttack") || "Attack / Kill"}
+                    {t("killAttack") || "Attack / Kill"}
                   </Text>
                 </Pressable>
+
                 <Pressable
                   onPress={() => handleToggleWolfChoice("infect")}
+                  accessibilityRole="button"
+                  accessibilityState={{
+                    selected: wolfActionChoice === "infect",
+                  }}
                   style={[
                     styles.modeToggleBtn,
-                    wolfActionChoice === "infect" && {
-                      backgroundColor: colors.danger,
-                      borderColor: colors.danger,
+                    {
+                      flexDirection: rowDirection,
+                      minHeight: spacing.touchMin,
+                      borderRadius: radii.md,
+                      borderWidth:
+                        wolfActionChoice === "infect"
+                          ? borders.medium
+                          : borders.thin,
+                      borderColor:
+                        wolfActionChoice === "infect"
+                          ? colors.waxBorder
+                          : colors.borderStrong,
+                      backgroundColor:
+                        wolfActionChoice === "infect"
+                          ? colors.waxPrimary
+                          : colors.surfaceElevated,
+                      gap: spacing.xs,
                     },
                   ]}
                 >
+                  <StorybookIcon
+                    name="wolf"
+                    size={15}
+                    color={
+                      wolfActionChoice === "infect"
+                        ? colors.onWax
+                        : colors.inkSecondary
+                    }
+                  />
                   <Text
                     style={[
-                      styles.modeToggleText,
-                      { color: wolfActionChoice === "infect" ? "#FFFFFF" : colors.textSecondary },
+                      type.button,
+                      {
+                        color:
+                          wolfActionChoice === "infect"
+                            ? colors.onWax
+                            : colors.inkSecondary,
+                      },
                     ]}
                   >
-                    🐺 {t("infectTarget") || "Alpha Wolf Infect"}
+                    {t("infectTarget") || "Alpha Wolf Infect"}
                   </Text>
                 </Pressable>
               </View>
-              <Text style={[type.caption, { color: colors.textSecondary, textAlign: isRTL ? "right" : "left" }]}>
-                * {t("wolfMutualExclusivityNotice") || "Strict rule: Wolves cannot Kill and Infect in the same night."}
+              <Text style={[type.caption, { color: colors.inkSecondary, textAlign }]}>
+                {t("wolfMutualExclusivityNotice") ||
+                  "Strict rule: Wolves cannot Kill and Infect in the same night."}
               </Text>
             </View>
           )}
 
-          <View style={[styles.sectionHeaderRow, { flexDirection: isRTL ? "row-reverse" : "row" }]}>
-            <GothicIcon name="target" size={18} color={colors.danger} />
-            <Text style={[styles.sectionTitle, { color: colors.danger }]}>
+          <View
+            style={[
+              styles.sectionHeaderRow,
+              { flexDirection: rowDirection, gap: spacing.xs + 2 },
+            ]}
+          >
+            <StorybookIcon
+              name="paw"
+              size={16}
+              color={colors.factions.werewolfDanger.text}
+            />
+            <Text
+              style={[
+                type.kicker,
+                { color: colors.factions.werewolfDanger.text, textAlign },
+              ]}
+            >
               {wolfActionChoice === "infect"
-                ? (t("selectInfectionTarget") || "SELECT LIVING TARGET TO INFECT").toUpperCase()
-                : (t("selectVictim") || "SELECT LIVING VICTIM TO KILL").toUpperCase()}
+                ? t("selectInfectionTarget") || "Select living target to infect"
+                : t("selectVictim") || "Select living victim to kill"}
             </Text>
           </View>
 
-          <View style={styles.playerList}>
+          <View style={{ gap: spacing.xs + 2 }}>
             {livingPlayers
-              .filter((p) => (wolfActionChoice === "infect" ? !isPlayerWolfTeam(p) : true))
+              .filter((p) =>
+                wolfActionChoice === "infect" ? !isPlayerWolfTeam(p) : true,
+              )
               .map((p) => {
                 const isWolf = isPlayerWolfTeam(p);
                 const isInfectImmune =
-                  wolfActionChoice === "infect" && isOption2MayorImmune(p, gameState);
+                  wolfActionChoice === "infect" &&
+                  isOption2MayorImmune(p, gameState);
                 return (
                   <SelectablePlayerRow
                     key={p.id}
@@ -927,18 +1175,20 @@ export default function NightActionView({
                       isInfectImmune
                         ? `(${t("mayorImmuneToInfection") || "Immune to Infection (Mayor)"})`
                         : isWolf
-                          ? `(${t("werewolf") || "Wolf"})`
-                          : ""
+                        ? `(${t("werewolf") || "Wolf"})`
+                        : ""
                     }
-                    iconName={isWolf ? "wolf" : "villager"}
+                    iconName={isWolf ? "wolf" : "users"}
                     selected={selectedTargetId === p.id}
                     disabled={isInfectImmune}
-                    badgeText={wolfActionChoice === "infect" ? t("infect") || "INFECT" : t("target") || "TARGET"}
-                    badgeIcon="skull"
+                    badgeText={
+                      wolfActionChoice === "infect"
+                        ? t("infect") || "Infect"
+                        : t("target") || "Target"
+                    }
+                    badgeIcon="paw"
                     variant="crimson"
-                    colors={colors}
-                    type={type}
-                    isRTL={isRTL}
+                    storybook={storybook}
                     onPress={handleSelectTarget}
                   />
                 );
@@ -948,18 +1198,27 @@ export default function NightActionView({
       )}
 
       {actionType === ACTION_TYPES.THREE_FACED_CYCLE && (
-        <View style={styles.section}>
-          <View style={[styles.sectionHeaderRow, { flexDirection: isRTL ? "row-reverse" : "row" }]}>
-            <GothicIcon
-              name={threeFacedPersona === "doctor" ? "shield" : threeFacedPersona === "seer" ? "eye" : "potion"}
-              size={18}
-              color={colors.primary}
-            />
-            <Text style={[styles.sectionTitle, { color: colors.primary }]}>
-              {t("threeFacedTurn", { persona: threeFacedPersonaLabel }) ||
-                `THREE-FACED: ${threeFacedPersonaLabel}`}
-            </Text>
-          </View>
+        <View
+          style={[
+            styles.sectionHeaderRow,
+            { flexDirection: rowDirection, gap: spacing.xs + 2 },
+          ]}
+        >
+          <StorybookIcon
+            name={
+              threeFacedPersona === "doctor"
+                ? "shield"
+                : threeFacedPersona === "seer"
+                ? "eye"
+                : "potion"
+            }
+            size={16}
+            color={colors.goldInk}
+          />
+          <Text style={[type.kicker, { color: colors.goldInk, textAlign }]}>
+            {t("threeFacedTurn", { persona: threeFacedPersonaLabel }) ||
+              `Three-Faced: ${threeFacedPersonaLabel}`}
+          </Text>
         </View>
       )}
 
@@ -967,91 +1226,138 @@ export default function NightActionView({
       {/* 2. WITCH MUTUALLY EXCLUSIVE ACTIONS (AND THREE-FACED WITCH)  */}
       {/* ============================================================ */}
       {isWitchTurn && (
-        <View style={styles.section}>
-          {/* Werewolf Victim Banner */}
-          <View
-            style={[
-              styles.infoBox,
-              {
-                backgroundColor: wolfVictim
-                  ? colors.selectedCrimsonSurface || colors.surfaceElevated
-                  : colors.surfaceVariant,
-                borderColor: wolfVictim ? colors.danger : colors.border,
-                flexDirection: isRTL ? "row-reverse" : "row",
-              },
-            ]}
-          >
-            <GothicIcon
-              name="blood"
-              size={22}
-              color={wolfVictim ? colors.danger : colors.textSecondary}
-              medallion
-              variant={wolfVictim ? "crimson" : "stone"}
-            />
-            <Text
-              style={[
-                styles.infoBoxText,
-                type.body,
-                { color: colors.textPrimary, textAlign: isRTL ? "right" : "left" },
-              ]}
-            >
-              {wolfVictim
+        <View style={{ gap: spacing.md }}>
+          <Banner
+            variant={wolfVictim ? "error" : "info"}
+            message={
+              wolfVictim
                 ? isWitchPartialVictim
                   ? t("witchVictimPartialNotification") ||
                     "The werewolves attacked someone tonight (victim hidden)."
                   : t("witchVictimNotification", { name: wolfVictim.name }) ||
                     `Werewolf Victim Tonight: ${wolfVictim.name}`
-                : t("witchNoVictim") || "No player was attacked by Werewolves tonight."}
-            </Text>
-          </View>
+                : t("witchNoVictim") ||
+                  "No player was attacked by Werewolves tonight."
+            }
+            tornEdge={false}
+            pageMode={STORYBOOK_MODES.NIGHT}
+          />
 
-          {/* Rule Reminder */}
-          <Text
-            style={[
-              type.caption,
-              { color: colors.accent || colors.primary, textAlign: isRTL ? "right" : "left", marginBottom: 4 },
-            ]}
-          >
-            * {t("witchMutualNotice") || "Choose ONE action tonight: Revive, Poison, or Pass. Both potions cannot be used together."}
+          <Text style={[type.caption, { color: colors.goldInk, textAlign }]}>
+            {t("witchMutualNotice") ||
+              "Choose ONE action tonight: Revive, Poison, or Pass. Both potions cannot be used together."}
           </Text>
 
           {/* Revive Potion Control */}
-          <GothicCard variant="gold" elevated={false} style={styles.potionCard}>
-            <View style={[styles.potionRow, { flexDirection: isRTL ? "row-reverse" : "row" }]}>
-              <GothicIcon name="potion" size={24} color={colors.success} medallion variant="emerald" />
-              <View style={{ flex: 1 }}>
-                <Text style={[styles.potionTitle, { color: colors.textPrimary }]}>
-                  {t("healingPotions") || "Revive Potion"} ({witchHealingLeft} {t("remaining") || "left"})
+          <View
+            style={[
+              styles.potionCard,
+              elevation.card,
+              {
+                backgroundColor: colors.surface,
+                borderColor: colors.semantic.success.border,
+                borderWidth: borders.thin,
+                borderRadius: radii.lg,
+                padding: spacing.md,
+              },
+            ]}
+          >
+            <View
+              style={[
+                styles.potionRow,
+                { flexDirection: rowDirection, gap: spacing.md },
+              ]}
+            >
+              <View
+                style={[
+                  styles.smallMedallion,
+                  {
+                    backgroundColor: colors.semantic.success.bg,
+                    borderColor: colors.semantic.success.border,
+                    borderWidth: borders.hairline,
+                  },
+                ]}
+              >
+                <StorybookIcon
+                  name="potion"
+                  size={18}
+                  color={colors.semantic.success.icon}
+                />
+              </View>
+              <View style={styles.flexOne}>
+                <Text
+                  style={[
+                    type.cardTitle,
+                    { color: colors.inkPrimary, textAlign },
+                  ]}
+                >
+                  {t("healingPotions") || "Revive Potion"} ({witchHealingLeft}{" "}
+                  {t("remaining") || "left"})
                 </Text>
                 {witchHealingLeft > 0 && wolfVictim ? (
                   <Pressable
                     onPress={handleToggleWitchHeal}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: witchHeal }}
                     style={[
                       styles.toggleBtn,
                       {
-                        backgroundColor: witchHeal ? colors.success : colors.surfaceVariant,
-                        borderWidth: 1,
-                        borderColor: witchHeal ? colors.success : colors.border,
+                        flexDirection: rowDirection,
+                        minHeight: spacing.touchMin,
+                        backgroundColor: witchHeal
+                          ? colors.semantic.success.bg
+                          : colors.surfaceElevated,
+                        borderColor: witchHeal
+                          ? colors.semantic.success.border
+                          : colors.borderStrong,
+                        borderWidth: witchHeal ? borders.medium : borders.thin,
+                        borderRadius: radii.md,
+                        marginTop: spacing.sm,
+                        paddingVertical: spacing.sm,
+                        paddingHorizontal: spacing.md,
+                        gap: spacing.xs + 2,
                       },
                     ]}
                   >
+                    {witchHeal && (
+                      <StorybookIcon
+                        name="check"
+                        size={16}
+                        color={colors.semantic.success.text}
+                      />
+                    )}
                     <Text
-                      style={{
-                        color: witchHeal ? "#FFFFFF" : colors.textPrimary,
-                        fontWeight: "800",
-                      }}
+                      style={[
+                        type.button,
+                        {
+                          color: witchHeal
+                            ? colors.semantic.success.text
+                            : colors.inkPrimary,
+                        },
+                      ]}
                     >
                       {isWitchPartialVictim
                         ? witchHeal
-                          ? `✓ ${t("savingVictimAnonymous") || "Reviving tonight's victim"}`
-                          : t("saveVictimAnonymous") || "Revive tonight's victim"
+                          ? t("savingVictimAnonymous") ||
+                            "Reviving tonight's victim"
+                          : t("saveVictimAnonymous") ||
+                            "Revive tonight's victim"
                         : witchHeal
-                          ? `✓ ${t("savingVictim") || "Reviving"} ${wolfVictim.name}`
-                          : `${t("saveVictim") || "Revive"} ${wolfVictim.name}`}
+                        ? `${t("savingVictim") || "Reviving"} ${wolfVictim.name}`
+                        : `${t("saveVictim") || "Revive"} ${wolfVictim.name}`}
                     </Text>
                   </Pressable>
                 ) : (
-                  <Text style={[type.caption, { color: colors.textSecondary, marginTop: 4 }]}>
+                  <Text
+                    style={[
+                      type.caption,
+                      {
+                        color: colors.inkSecondary,
+                        textAlign,
+                        marginTop: spacing.xs,
+                      },
+                    ]}
+                  >
                     {witchHealingLeft <= 0
                       ? t("noHealingPotions") || "No revive potions remaining."
                       : t("noVictimToSave") || "No victim to revive tonight."}
@@ -1059,65 +1365,128 @@ export default function NightActionView({
                 )}
               </View>
             </View>
-          </GothicCard>
+          </View>
 
           {/* Poison Potion Control */}
-          <GothicCard variant="crimson" elevated={false} style={styles.potionCard}>
-            <View style={[styles.potionRow, { flexDirection: isRTL ? "row-reverse" : "row" }]}>
-              <GothicIcon name="skull" size={24} color={colors.danger} medallion variant="crimson" />
-              <View style={{ flex: 1 }}>
-                <Text style={[styles.potionTitle, { color: colors.textPrimary }]}>
-                  {t("poisonPotions") || "Poison Potion"} ({witchPoisonLeft} {t("remaining") || "left"})
+          <View
+            style={[
+              styles.potionCard,
+              elevation.card,
+              {
+                backgroundColor: colors.surface,
+                borderColor: colors.factions.werewolfDanger.border,
+                borderWidth: borders.thin,
+                borderRadius: radii.lg,
+                padding: spacing.md,
+              },
+            ]}
+          >
+            <View
+              style={[
+                styles.potionRow,
+                { flexDirection: rowDirection, gap: spacing.md },
+              ]}
+            >
+              <View
+                style={[
+                  styles.smallMedallion,
+                  {
+                    backgroundColor: colors.factions.werewolfDanger.bg,
+                    borderColor: colors.factions.werewolfDanger.border,
+                    borderWidth: borders.hairline,
+                  },
+                ]}
+              >
+                <StorybookIcon
+                  name="warning"
+                  size={18}
+                  color={colors.factions.werewolfDanger.text}
+                />
+              </View>
+              <View style={styles.flexOne}>
+                <Text
+                  style={[
+                    type.cardTitle,
+                    { color: colors.inkPrimary, textAlign },
+                  ]}
+                >
+                  {t("poisonPotions") || "Poison Potion"} ({witchPoisonLeft}{" "}
+                  {t("remaining") || "left"})
                 </Text>
                 {witchPoisonLeft > 0 ? (
-                  <View style={{ gap: spacing.xs, marginTop: spacing.xs }}>
+                  <View style={{ gap: spacing.xs + 2, marginTop: spacing.sm }}>
                     {livingPlayers.map((p) => {
                       const isTarget = witchPoisonId === p.id;
                       return (
                         <Pressable
                           key={p.id}
                           onPress={() => handleSelectWitchPoison(p.id)}
+                          accessibilityRole="button"
+                          accessibilityState={{ selected: isTarget }}
                           style={[
                             styles.smallPlayerRow,
                             {
+                              flexDirection: rowDirection,
+                              minHeight: spacing.touchMin,
                               backgroundColor: isTarget
-                                ? colors.selectedCrimsonSurface || colors.surfaceElevated
-                                : colors.surfaceVariant,
-                              borderColor: isTarget ? colors.danger : colors.border,
-                              flexDirection: isRTL ? "row-reverse" : "row",
+                                ? colors.factions.werewolfDanger.bg
+                                : colors.surfaceElevated,
+                              borderColor: isTarget
+                                ? colors.factions.werewolfDanger.border
+                                : colors.border,
+                              borderWidth: isTarget
+                                ? borders.medium
+                                : borders.thin,
+                              borderRadius: radii.md,
+                              paddingHorizontal: spacing.md,
+                              paddingVertical: spacing.xs + 2,
+                              gap: spacing.sm,
                             },
                           ]}
                         >
                           <Text
                             style={[
-                              type.body,
+                              isTarget ? type.cardTitle : type.bodyStrong,
+                              styles.flexOne,
                               {
-                                flex: 1,
-                                color: isTarget ? colors.danger : colors.textPrimary,
-                                fontWeight: isTarget ? "800" : "500",
-                                textAlign: isRTL ? "right" : "left",
+                                color: isTarget
+                                  ? colors.factions.werewolfDanger.text
+                                  : colors.inkPrimary,
+                                textAlign,
                               },
                             ]}
                           >
                             {p.name}
                           </Text>
                           {isTarget && (
-                            <Text style={[type.caption, { color: colors.danger, fontWeight: "900" }]}>
-                              ☠️ {t("poison") || "POISON"}
-                            </Text>
+                            <StatusChip
+                              label={t("poison") || "Poison"}
+                              tone="danger"
+                              icon="potion"
+                              pageMode={STORYBOOK_MODES.NIGHT}
+                            />
                           )}
                         </Pressable>
                       );
                     })}
                   </View>
                 ) : (
-                  <Text style={[type.caption, { color: colors.textSecondary, marginTop: 4 }]}>
+                  <Text
+                    style={[
+                      type.caption,
+                      {
+                        color: colors.inkSecondary,
+                        textAlign,
+                        marginTop: spacing.xs,
+                      },
+                    ]}
+                  >
                     {t("noPoisonPotions") || "No poison potions remaining."}
                   </Text>
                 )}
               </View>
             </View>
-          </GothicCard>
+          </View>
         </View>
       )}
 
@@ -1125,28 +1494,36 @@ export default function NightActionView({
       {/* 3. WILD CHILD (Night 1 Only)                                 */}
       {/* ============================================================ */}
       {actionType === ACTION_TYPES.WILD_CHILD_CHOOSE && (
-        <View style={styles.section}>
-          <View style={[styles.sectionHeaderRow, { flexDirection: isRTL ? "row-reverse" : "row" }]}>
-            <GothicIcon name="heart" size={18} color={colors.primary} />
-            <Text style={[styles.sectionTitle, { color: colors.primary }]}>
-              {t("chooseRoleModel") || "SELECT ROLE MODEL (FATHER)"}
+        <View style={{ gap: spacing.sm }}>
+          <View
+            style={[
+              styles.sectionHeaderRow,
+              { flexDirection: rowDirection, gap: spacing.xs + 2 },
+            ]}
+          >
+            <StorybookIcon name="heart" size={16} color={colors.goldInk} />
+            <Text style={[type.kicker, { color: colors.goldInk, textAlign }]}>
+              {t("chooseRoleModel") || "Select Role Model"}
             </Text>
           </View>
-          <View style={styles.playerList}>
+          <View style={{ gap: spacing.xs + 2 }}>
             {livingPlayers
-              .filter((p) => !currentActionDef.playerIds?.includes(p.id) && getActualTeam(p) !== TEAMS.WEREWOLF)
+              .filter(
+                (p) =>
+                  !currentActionDef.playerIds?.includes(p.id) &&
+                  getActualTeam(p) !== TEAMS.WEREWOLF,
+              )
               .map((p) => (
                 <SelectablePlayerRow
                   key={p.id}
                   id={p.id}
                   name={p.name}
-                  iconName="villager"
+                  iconName="users"
                   selected={selectedTargetId === p.id}
-                  badgeText={`◈ ${t("roleModel") || "ROLE MODEL"}`}
+                  badgeText={t("roleModel") || "Role Model"}
+                  badgeIcon="heart"
                   variant="gold"
-                  colors={colors}
-                  type={type}
-                  isRTL={isRTL}
+                  storybook={storybook}
                   onPress={handleSelectTarget}
                 />
               ))}
@@ -1163,26 +1540,31 @@ export default function NightActionView({
       {/* 5. FOX INVESTIGATION                                         */}
       {/* ============================================================ */}
       {actionType === ACTION_TYPES.FOX_INVESTIGATE && (
-        <View style={styles.section}>
-          <View style={[styles.sectionHeaderRow, { flexDirection: isRTL ? "row-reverse" : "row" }]}>
-            <GothicIcon name="eye" size={18} color={colors.primary} />
-            <Text style={[styles.sectionTitle, { color: colors.primary }]}>
-              {t("foxSelectThree") || "SELECT 3 CONSECUTIVE SEATED PLAYERS"} ({foxUsesLeft} {t("usesRemaining") || "uses left"})
+        <View style={{ gap: spacing.sm }}>
+          <View
+            style={[
+              styles.sectionHeaderRow,
+              { flexDirection: rowDirection, gap: spacing.xs + 2 },
+            ]}
+          >
+            <StorybookIcon name="eye" size={16} color={colors.goldInk} />
+            <Text style={[type.kicker, { color: colors.goldInk, textAlign }]}>
+              {t("foxSelectThree") || "Select 3 consecutive seated players"} (
+              {foxUsesLeft} {t("usesRemaining") || "uses left"})
             </Text>
           </View>
-          <View style={styles.playerList}>
+          <View style={{ gap: spacing.xs + 2 }}>
             {livingPlayers.map((p) => (
               <SelectablePlayerRow
                 key={p.id}
                 id={p.id}
                 name={p.name}
-                iconName="villager"
+                iconName="users"
                 selected={foxSelection.includes(p.id)}
-                badgeText={`◈ ${t("selected") || "SELECTED"}`}
+                badgeText={t("selected") || "Selected"}
+                badgeIcon="check"
                 variant="gold"
-                colors={colors}
-                type={type}
-                isRTL={isRTL}
+                storybook={storybook}
                 onPress={toggleFoxPlayer}
               />
             ))}
@@ -1194,14 +1576,28 @@ export default function NightActionView({
       {/* 6. BLACK WOLF SILENCE                                        */}
       {/* ============================================================ */}
       {actionType === ACTION_TYPES.BLACK_WOLF_SILENCE && (
-        <View style={styles.section}>
-          <View style={[styles.sectionHeaderRow, { flexDirection: isRTL ? "row-reverse" : "row" }]}>
-            <GothicIcon name="silence" size={18} color={colors.danger} />
-            <Text style={[styles.sectionTitle, { color: colors.danger }]}>
-              {t("chooseSilenceTarget") || "SELECT PLAYER TO SILENCE TOMORROW"}
+        <View style={{ gap: spacing.sm }}>
+          <View
+            style={[
+              styles.sectionHeaderRow,
+              { flexDirection: rowDirection, gap: spacing.xs + 2 },
+            ]}
+          >
+            <StorybookIcon
+              name="lock"
+              size={16}
+              color={colors.factions.werewolfDanger.text}
+            />
+            <Text
+              style={[
+                type.kicker,
+                { color: colors.factions.werewolfDanger.text, textAlign },
+              ]}
+            >
+              {t("chooseSilenceTarget") || "Select player to silence tomorrow"}
             </Text>
           </View>
-          <View style={styles.playerList}>
+          <View style={{ gap: spacing.xs + 2 }}>
             {livingPlayers.map((p) => {
               const isBlocked = lastSilencedId === p.id;
               return (
@@ -1209,15 +1605,18 @@ export default function NightActionView({
                   key={p.id}
                   id={p.id}
                   name={p.name}
-                  subtitle={isBlocked ? `(${t("silencedLastNight") || "Silenced Last Night"})` : ""}
-                  iconName="silence"
+                  subtitle={
+                    isBlocked
+                      ? `(${t("silencedLastNight") || "Silenced Last Night"})`
+                      : ""
+                  }
+                  iconName="lock"
                   selected={selectedTargetId === p.id}
                   disabled={isBlocked}
-                  badgeText={`◈ ${t("silence") || "SILENCE"}`}
+                  badgeText={t("silence") || "Silence"}
+                  badgeIcon="lock"
                   variant="crimson"
-                  colors={colors}
-                  type={type}
-                  isRTL={isRTL}
+                  storybook={storybook}
                   onPress={handleSelectTarget}
                 />
               );
@@ -1230,14 +1629,28 @@ export default function NightActionView({
       {/* 7. MYSTIC WOLF (Inspect exact role)                          */}
       {/* ============================================================ */}
       {actionType === ACTION_TYPES.MYSTIC_INVESTIGATE && (
-        <View style={styles.section}>
-          <View style={[styles.sectionHeaderRow, { flexDirection: isRTL ? "row-reverse" : "row" }]}>
-            <GothicIcon name="eye" size={18} color={colors.danger} />
-            <Text style={[styles.sectionTitle, { color: colors.danger }]}>
-              {t("chooseMysticTarget") || "CHOOSE PLAYER TO INSPECT EXACT ROLE"}
+        <View style={{ gap: spacing.sm }}>
+          <View
+            style={[
+              styles.sectionHeaderRow,
+              { flexDirection: rowDirection, gap: spacing.xs + 2 },
+            ]}
+          >
+            <StorybookIcon
+              name="eye"
+              size={16}
+              color={colors.factions.werewolfDanger.text}
+            />
+            <Text
+              style={[
+                type.kicker,
+                { color: colors.factions.werewolfDanger.text, textAlign },
+              ]}
+            >
+              {t("chooseMysticTarget") || "Choose player to inspect exact role"}
             </Text>
           </View>
-          <View style={styles.playerList}>
+          <View style={{ gap: spacing.xs + 2 }}>
             {livingPlayers.map((p) => (
               <SelectablePlayerRow
                 key={p.id}
@@ -1245,11 +1658,10 @@ export default function NightActionView({
                 name={p.name}
                 iconName="eye"
                 selected={selectedTargetId === p.id}
-                badgeText={`◈ ${t("inspect") || "INSPECT"}`}
+                badgeText={t("inspect") || "Inspect"}
+                badgeIcon="eye"
                 variant="crimson"
-                colors={colors}
-                type={type}
-                isRTL={isRTL}
+                storybook={storybook}
                 onPress={handleSelectTarget}
               />
             ))}
@@ -1261,14 +1673,19 @@ export default function NightActionView({
       {/* 8. DOCTOR PROTECT (AND THREE-FACED DOCTOR)                   */}
       {/* ============================================================ */}
       {isDoctorTurn && (
-        <View style={styles.section}>
-          <View style={[styles.sectionHeaderRow, { flexDirection: isRTL ? "row-reverse" : "row" }]}>
-            <GothicIcon name="shield" size={18} color={colors.primary} />
-            <Text style={[styles.sectionTitle, { color: colors.primary }]}>
-              {t("chooseProtectedPlayer") || "CHOOSE LIVING PLAYER TO PROTECT"}
+        <View style={{ gap: spacing.sm }}>
+          <View
+            style={[
+              styles.sectionHeaderRow,
+              { flexDirection: rowDirection, gap: spacing.xs + 2 },
+            ]}
+          >
+            <StorybookIcon name="shield" size={16} color={colors.goldInk} />
+            <Text style={[type.kicker, { color: colors.goldInk, textAlign }]}>
+              {t("chooseProtectedPlayer") || "Choose living player to protect"}
             </Text>
           </View>
-          <View style={styles.playerList}>
+          <View style={{ gap: spacing.xs + 2 }}>
             {livingPlayers.map((p) => {
               const isBlocked = lastProtectedId === p.id;
               return (
@@ -1276,15 +1693,18 @@ export default function NightActionView({
                   key={p.id}
                   id={p.id}
                   name={p.name}
-                  subtitle={isBlocked ? `(${t("protectedLastNight") || "Protected Last Night"})` : ""}
+                  subtitle={
+                    isBlocked
+                      ? `(${t("protectedLastNight") || "Protected Last Night"})`
+                      : ""
+                  }
                   iconName="shield"
                   selected={selectedTargetId === p.id}
                   disabled={isBlocked}
-                  badgeText={`🛡️ ${t("protected") || "PROTECTED"}`}
+                  badgeText={t("protected") || "Protected"}
+                  badgeIcon="shield"
                   variant="gold"
-                  colors={colors}
-                  type={type}
-                  isRTL={isRTL}
+                  storybook={storybook}
                   onPress={handleSelectTarget}
                 />
               );
@@ -1297,14 +1717,20 @@ export default function NightActionView({
       {/* 9. SEER INVESTIGATE (AND THREE-FACED SEER)                   */}
       {/* ============================================================ */}
       {isSeerTurn && (
-        <View style={styles.section}>
-          <View style={[styles.sectionHeaderRow, { flexDirection: isRTL ? "row-reverse" : "row" }]}>
-            <GothicIcon name="eye" size={18} color={colors.primary} />
-            <Text style={[styles.sectionTitle, { color: colors.primary }]}>
-              {t("chooseInvestigatePlayer") || "CHOOSE LIVING PLAYER TO INVESTIGATE"}
+        <View style={{ gap: spacing.sm }}>
+          <View
+            style={[
+              styles.sectionHeaderRow,
+              { flexDirection: rowDirection, gap: spacing.xs + 2 },
+            ]}
+          >
+            <StorybookIcon name="eye" size={16} color={colors.goldInk} />
+            <Text style={[type.kicker, { color: colors.goldInk, textAlign }]}>
+              {t("chooseInvestigatePlayer") ||
+                "Choose living player to investigate"}
             </Text>
           </View>
-          <View style={styles.playerList}>
+          <View style={{ gap: spacing.xs + 2 }}>
             {livingPlayers.map((p) => (
               <SelectablePlayerRow
                 key={p.id}
@@ -1312,11 +1738,10 @@ export default function NightActionView({
                 name={p.name}
                 iconName="eye"
                 selected={selectedTargetId === p.id}
-                badgeText={`◈ ${t("investigate") || "INVESTIGATE"}`}
+                badgeText={t("investigate") || "Investigate"}
+                badgeIcon="eye"
                 variant="gold"
-                colors={colors}
-                type={type}
-                isRTL={isRTL}
+                storybook={storybook}
                 onPress={handleSelectTarget}
               />
             ))}
@@ -1328,14 +1753,20 @@ export default function NightActionView({
       {/* 10. CUPID (Night 1 Only)                                     */}
       {/* ============================================================ */}
       {actionType === ACTION_TYPES.CUPID_LINK && (
-        <View style={styles.section}>
-          <View style={[styles.sectionHeaderRow, { flexDirection: isRTL ? "row-reverse" : "row" }]}>
-            <GothicIcon name="heart" size={18} color={colors.primary} />
-            <Text style={[styles.sectionTitle, { color: colors.primary }]}>
-              {t("chooseTwoLovers") || "CHOOSE TWO PLAYERS TO BIND AS LOVERS"} ({cupidSelection.length}/2)
+        <View style={{ gap: spacing.sm }}>
+          <View
+            style={[
+              styles.sectionHeaderRow,
+              { flexDirection: rowDirection, gap: spacing.xs + 2 },
+            ]}
+          >
+            <StorybookIcon name="heart" size={16} color={colors.goldInk} />
+            <Text style={[type.kicker, { color: colors.goldInk, textAlign }]}>
+              {t("chooseTwoLovers") || "Choose two players to bind as Lovers"} (
+              {cupidSelection.length}/2)
             </Text>
           </View>
-          <View style={styles.playerList}>
+          <View style={{ gap: spacing.xs + 2 }}>
             {livingPlayers.map((p) => (
               <SelectablePlayerRow
                 key={p.id}
@@ -1343,11 +1774,10 @@ export default function NightActionView({
                 name={p.name}
                 iconName="heart"
                 selected={cupidSelection.includes(p.id)}
-                badgeText={`❤️ ${t("lover") || "LOVER"}`}
+                badgeText={t("lover") || "Lover"}
+                badgeIcon="heart"
                 variant="gold"
-                colors={colors}
-                type={type}
-                isRTL={isRTL}
+                storybook={storybook}
                 onPress={toggleCupidPlayer}
               />
             ))}
@@ -1359,26 +1789,30 @@ export default function NightActionView({
       {/* 11. PRIEST HOLY WATER                                        */}
       {/* ============================================================ */}
       {actionType === ACTION_TYPES.PRIEST_HOLY_WATER && (
-        <View style={styles.section}>
-          <View style={[styles.sectionHeaderRow, { flexDirection: isRTL ? "row-reverse" : "row" }]}>
-            <GothicIcon name="cross" size={18} color={colors.primary} />
-            <Text style={[styles.sectionTitle, { color: colors.primary }]}>
-              {t("priestHolyWaterTarget") || "CHOOSE PLAYER FOR HOLY WATER"}
+        <View style={{ gap: spacing.sm }}>
+          <View
+            style={[
+              styles.sectionHeaderRow,
+              { flexDirection: rowDirection, gap: spacing.xs + 2 },
+            ]}
+          >
+            <StorybookIcon name="potion" size={16} color={colors.goldInk} />
+            <Text style={[type.kicker, { color: colors.goldInk, textAlign }]}>
+              {t("priestHolyWaterTarget") || "Choose player for Holy Water"}
             </Text>
           </View>
-          <View style={styles.playerList}>
+          <View style={{ gap: spacing.xs + 2 }}>
             {livingPlayers.map((p) => (
               <SelectablePlayerRow
                 key={p.id}
                 id={p.id}
                 name={p.name}
-                iconName="cross"
+                iconName="potion"
                 selected={selectedTargetId === p.id}
-                badgeText={`◈ ${t("target") || "TARGET"}`}
+                badgeText={t("target") || "Target"}
+                badgeIcon="potion"
                 variant="gold"
-                colors={colors}
-                type={type}
-                isRTL={isRTL}
+                storybook={storybook}
                 onPress={handleSelectTarget}
               />
             ))}
@@ -1386,42 +1820,55 @@ export default function NightActionView({
         </View>
       )}
 
-      {/* Footer Action Buttons */}
-      <View style={styles.footerButtons}>
+      {/* Footer Action Buttons (lockMs=0 for immediate narrator stepping) */}
+      <View style={{ gap: spacing.sm, marginTop: spacing.md }}>
         {isSeerTurn ? (
-          <GameButton
+          <SealButton
             label={t("investigatePlayer") || "Investigate Player"}
             icon="eye"
+            showSeal
+            lockMs={0}
             onPress={handleSeerInvestigate}
-            variant="gold"
+            variant="primary"
             size="large"
-            hasOrnaments
+            pageMode={STORYBOOK_MODES.NIGHT}
           />
         ) : actionType === ACTION_TYPES.MYSTIC_INVESTIGATE ? (
-          <GameButton
+          <SealButton
             label={t("inspectRole") || "Inspect Exact Role"}
             icon="eye"
+            showSeal
+            lockMs={0}
             onPress={handleMysticInspect}
-            variant="crimson"
+            variant="danger"
             size="large"
-            hasOrnaments
+            pageMode={STORYBOOK_MODES.NIGHT}
           />
         ) : actionType === ACTION_TYPES.FOX_INVESTIGATE ? (
-          <GameButton
+          <SealButton
             label={t("investigateGroup") || "Investigate Group"}
             icon="eye"
+            showSeal
+            lockMs={0}
             onPress={handleFoxInvestigate}
-            variant="gold"
+            variant="primary"
             size="large"
-            hasOrnaments
+            pageMode={STORYBOOK_MODES.NIGHT}
           />
         ) : (
-          <GameButton
-            label={actionType === ACTION_TYPES.BEAR_CHECK ? t("acknowledge") || "Acknowledge" : t("confirmAction") || "Confirm Decision"}
+          <SealButton
+            label={
+              actionType === ACTION_TYPES.BEAR_CHECK
+                ? t("acknowledge") || "Acknowledge"
+                : t("confirmAction") || "Confirm Decision"
+            }
+            icon="check"
+            showSeal
+            lockMs={0}
             onPress={handleConfirm}
-            variant={isWerewolfRole ? "crimson" : "gold"}
+            variant={isWerewolfRole ? "danger" : "primary"}
             size="large"
-            hasOrnaments
+            pageMode={STORYBOOK_MODES.NIGHT}
           />
         )}
 
@@ -1430,20 +1877,24 @@ export default function NightActionView({
           actionType === ACTION_TYPES.PRIEST_HOLY_WATER ||
           actionType === ACTION_TYPES.BLACK_WOLF_SILENCE ||
           actionType === ACTION_TYPES.FOX_INVESTIGATE) && (
-          <GameButton
+          <SealButton
             label={t("passAction") || "Pass / Skip"}
-            variant="iron"
+            variant="secondary"
             size="regular"
+            lockMs={0}
+            pageMode={STORYBOOK_MODES.NIGHT}
             onPress={handlePass}
           />
         )}
 
         {onReturnToHall && (
-          <GameButton
+          <SealButton
             label={t("returnToHall") || "Narrator Hall"}
-            variant="parchment"
+            variant="secondary"
             size="regular"
-            icon="castle"
+            icon="scroll"
+            lockMs={0}
+            pageMode={STORYBOOK_MODES.NIGHT}
             onPress={handleReturnToHall}
           />
         )}
@@ -1451,23 +1902,36 @@ export default function NightActionView({
 
       {/* MODAL: SEER PRIVATE REVEAL */}
       <Modal
-        visible={!!seerPrivateResult}
+        visible={Boolean(seerPrivateResult)}
         transparent
         animationType="fade"
         onRequestClose={handleSeerFinish}
       >
-        <View style={styles.modalOverlay}>
+        <View
+          style={[
+            styles.modalOverlay,
+            { backgroundColor: colors.scrim, padding: spacing.lg },
+          ]}
+        >
           {seerPrivateResult && (
             <SeerResultCard
               targetName={seerPrivateResult.name}
               resultTeam={seerPrivateResult.teamId}
+              pageMode={STORYBOOK_MODES.NIGHT}
               footer={
-                <GameButton
+                <SealButton
                   label={t("closePrivateResult") || "Confirm and Continue"}
+                  icon="check"
+                  showSeal
+                  lockMs={0}
                   onPress={handleSeerFinish}
-                  variant={seerPrivateResult.teamId === TEAMS.WEREWOLF ? "crimson" : "gold"}
+                  variant={
+                    seerPrivateResult.teamId === TEAMS.WEREWOLF
+                      ? "danger"
+                      : "primary"
+                  }
                   size="large"
-                  hasOrnaments
+                  pageMode={STORYBOOK_MODES.NIGHT}
                   style={{ marginTop: spacing.sm }}
                 />
               }
@@ -1478,104 +1942,178 @@ export default function NightActionView({
 
       {/* MODAL: MYSTIC WOLF EXACT ROLE REVEAL */}
       <Modal
-        visible={!!mysticPrivateResult}
+        visible={Boolean(mysticPrivateResult)}
         transparent
         animationType="fade"
         onRequestClose={handleMysticFinish}
       >
-        <View style={styles.modalOverlay}>
-          <GothicCard variant="crimson" elevated style={styles.modalCard}>
+        <View
+          style={[
+            styles.modalOverlay,
+            { backgroundColor: colors.scrim, padding: spacing.lg },
+          ]}
+        >
+          <View
+            style={[
+              styles.modalCard,
+              elevation.floating,
+              {
+                backgroundColor: colors.surface,
+                borderColor: colors.factions.werewolfDanger.border,
+                borderWidth: borders.medium,
+                borderRadius: radii.lg,
+                padding: spacing.lg,
+                gap: spacing.md,
+              },
+            ]}
+          >
+            <View pointerEvents="none" style={styles.cornerTL}>
+              <CornerFlourish color={colors.goldLeaf} size={16} position="tl" />
+            </View>
+            <View pointerEvents="none" style={styles.cornerTR}>
+              <CornerFlourish color={colors.goldLeaf} size={16} position="tr" />
+            </View>
+
             <View style={styles.modalIconWrap}>
               <RoleCard
                 role={getRoleById(mysticPrivateResult?.roleId)}
                 size="compact"
                 selected
                 showName={true}
+                pageMode={STORYBOOK_MODES.NIGHT}
               />
             </View>
             <Text
               style={[
-                styles.modalTitle,
-                type.card,
-                { color: colors.danger, textAlign: "center" },
+                type.section,
+                styles.centered,
+                { color: colors.factions.werewolfDanger.text },
               ]}
             >
-              ◈ {t("mysticVision") || "MYSTIC WOLF VISION"} ◈
+              {t("mysticVision") || "Mystic Wolf Vision"}
             </Text>
+            <OrnamentDivider variant="paw" pageMode={STORYBOOK_MODES.NIGHT} />
             <Text
               style={[
-                styles.modalBody,
-                type.body,
-                { color: colors.textPrimary, textAlign: "center" },
+                type.bodyStrong,
+                styles.centered,
+                { color: colors.inkPrimary },
               ]}
             >
               {mysticPrivateResult
-                ? `${mysticPrivateResult.name} holds the role: ${
+                ? `${mysticPrivateResult.name} — ${
                     getRoleById(mysticPrivateResult.roleId)
                       ? localize(getRoleById(mysticPrivateResult.roleId).names)
                       : mysticPrivateResult.roleId
                   }`
                 : ""}
             </Text>
-            <GameButton
+            <SealButton
               label={t("closePrivateResult") || "Confirm and Continue"}
+              icon="check"
+              showSeal
+              lockMs={0}
               onPress={handleMysticFinish}
-              variant="crimson"
+              variant="danger"
               size="large"
-              hasOrnaments
-              style={{ marginTop: spacing.md }}
+              pageMode={STORYBOOK_MODES.NIGHT}
             />
-          </GothicCard>
+          </View>
         </View>
       </Modal>
 
       {/* MODAL: FOX RESULT */}
       <Modal
-        visible={!!foxModalResult}
+        visible={Boolean(foxModalResult)}
         transparent
         animationType="fade"
         onRequestClose={handleFoxFinish}
       >
-        <View style={styles.modalOverlay}>
-          <GothicCard
-            variant={foxModalResult?.hasWolf ? "gold" : "stone"}
-            elevated
-            style={styles.modalCard}
+        <View
+          style={[
+            styles.modalOverlay,
+            { backgroundColor: colors.scrim, padding: spacing.lg },
+          ]}
+        >
+          <View
+            style={[
+              styles.modalCard,
+              elevation.floating,
+              {
+                backgroundColor: colors.surface,
+                borderColor: foxModalResult?.hasWolf
+                  ? colors.goldLeaf
+                  : colors.borderStrong,
+                borderWidth: borders.medium,
+                borderRadius: radii.lg,
+                padding: spacing.lg,
+                gap: spacing.md,
+              },
+            ]}
           >
+            <View pointerEvents="none" style={styles.cornerTL}>
+              <CornerFlourish color={colors.goldLeaf} size={16} position="tl" />
+            </View>
+            <View pointerEvents="none" style={styles.cornerTR}>
+              <CornerFlourish color={colors.goldLeaf} size={16} position="tr" />
+            </View>
+
             <View style={styles.modalIconWrap}>
-              <GothicIcon
-                name={foxModalResult?.hasWolf ? "wolf" : "shield"}
-                size={36}
-                color={foxModalResult?.hasWolf ? colors.primary : colors.textSecondary}
-              />
+              <View
+                style={[
+                  styles.roundMedallion,
+                  {
+                    backgroundColor: foxModalResult?.hasWolf
+                      ? colors.goldSurface
+                      : colors.surfaceElevated,
+                    borderColor: foxModalResult?.hasWolf
+                      ? colors.goldLeaf
+                      : colors.borderStrong,
+                    borderWidth: borders.thin,
+                  },
+                ]}
+              >
+                <StorybookIcon
+                  name={foxModalResult?.hasWolf ? "wolf" : "shield"}
+                  size={24}
+                  color={
+                    foxModalResult?.hasWolf
+                      ? colors.goldOnSurface
+                      : colors.inkSecondary
+                  }
+                />
+              </View>
             </View>
             <Text
               style={[
-                styles.modalTitle,
-                type.card,
-                { color: colors.primary, textAlign: "center" },
+                type.section,
+                styles.centered,
+                { color: colors.goldInk },
               ]}
             >
-              ◈ {t("foxResult") || "FOX SCENT REPORT"} ◈
+              {t("foxResult") || "Fox Scent Report"}
             </Text>
+            <OrnamentDivider variant="moon" pageMode={STORYBOOK_MODES.NIGHT} />
             <Text
               style={[
-                styles.modalBody,
-                type.body,
-                { color: colors.textPrimary, textAlign: "center" },
+                type.bodyStrong,
+                styles.centered,
+                { color: colors.inkPrimary },
               ]}
             >
               {foxModalResult?.message}
             </Text>
-            <GameButton
+            <SealButton
               label={t("closePrivateResult") || "Confirm and Continue"}
+              icon="check"
+              showSeal
+              lockMs={0}
               onPress={handleFoxFinish}
-              variant="gold"
+              variant="primary"
               size="large"
-              hasOrnaments
-              style={{ marginTop: spacing.md }}
+              pageMode={STORYBOOK_MODES.NIGHT}
             />
-          </GothicCard>
+          </View>
         </View>
       </Modal>
     </ScrollView>
@@ -1583,155 +2121,107 @@ export default function NightActionView({
 }
 
 const styles = StyleSheet.create({
-  phaseIndicator: {
-    fontSize: 11,
-    fontWeight: "800",
-    letterSpacing: 0.8,
-    marginTop: 2,
-  },
   scrollView: { flex: 1 },
-  scrollContent: { padding: spacing.md, gap: spacing.md, paddingBottom: spacing.xxl },
   roleBanner: {
-    padding: spacing.md,
+    width: "100%",
+    position: "relative",
+    overflow: "hidden",
+  },
+  cornerTL: {
+    position: "absolute",
+    top: 6,
+    left: 6,
+  },
+  cornerTR: {
+    position: "absolute",
+    top: 6,
+    right: 6,
   },
   roleBannerRow: {
     alignItems: "center",
-    gap: spacing.md,
   },
-  roleTextContainer: { flex: 1 },
-  roleName: { fontSize: 20, fontWeight: "900", letterSpacing: 1 },
-  stepIndicator: { fontWeight: "700", marginTop: 2, letterSpacing: 1 },
+  roleTextContainer: {
+    flex: 1,
+    minWidth: 0,
+  },
   promptCard: {
     alignItems: "center",
-    gap: spacing.md,
-    borderWidth: gothicBorders.beveled,
-    borderRadius: gothicBorders.radii.subtle,
-    padding: spacing.md,
   },
-  promptText: { flex: 1, lineHeight: 22, fontWeight: "600" },
-  errorBanner: {
-    padding: spacing.sm,
-    backgroundColor: "#281519",
-    borderRadius: gothicBorders.radii.subtle,
-    borderWidth: 1,
-    borderColor: "#E63946",
-  },
-  errorRow: {
-    flexDirection: "row",
+  smallMedallion: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
     alignItems: "center",
     justifyContent: "center",
-    gap: spacing.xs,
+    flexShrink: 0,
   },
-  section: { gap: spacing.sm },
+  roundMedallion: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  flexOne: {
+    flex: 1,
+    minWidth: 0,
+  },
+  centered: {
+    textAlign: "center",
+  },
   sectionHeaderRow: {
     alignItems: "center",
-    gap: spacing.xs,
-    marginTop: spacing.xs,
+    marginTop: 4,
   },
-  sectionTitle: { fontSize: 14, fontWeight: "900", letterSpacing: 1.1 },
-  playerList: { gap: spacing.xs },
   playerCard: {
-    minHeight: 52,
-    borderWidth: gothicBorders.beveled,
-    borderRadius: gothicBorders.radii.subtle,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
     alignItems: "center",
-    gap: spacing.sm,
   },
-  playerName: { flex: 1, fontWeight: "700" },
-  selectedIndicatorRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
+  playerName: {
+    flex: 1,
+    minWidth: 0,
   },
   infoBox: {
     alignItems: "center",
-    gap: spacing.sm,
-    borderWidth: gothicBorders.beveled,
-    borderRadius: gothicBorders.radii.subtle,
-    padding: spacing.md,
-  },
-  infoBoxText: { flex: 1, fontWeight: "700" },
-  toggleRowContainer: {
-    gap: spacing.xs,
-    marginBottom: spacing.xs,
   },
   modeToggleRow: {
-    flexDirection: "row",
-    gap: spacing.xs,
-    marginTop: 4,
+    width: "100%",
   },
   modeToggleBtn: {
     flex: 1,
-    paddingVertical: spacing.sm,
-    paddingHorizontal: spacing.sm,
-    borderRadius: gothicBorders.radii.subtle,
-    borderWidth: 1,
-    borderColor: "#552020",
     alignItems: "center",
-    backgroundColor: "rgba(0,0,0,0.3)",
-  },
-  modeToggleText: {
-    fontWeight: "800",
-    fontSize: 13,
+    justifyContent: "center",
+    paddingVertical: 8,
+    paddingHorizontal: 10,
   },
   potionCard: {
-    padding: spacing.md,
+    width: "100%",
   },
   potionRow: {
     alignItems: "flex-start",
-    gap: spacing.md,
   },
-  potionTitle: { fontSize: 16, fontWeight: "800" },
   toggleBtn: {
-    marginTop: spacing.sm,
-    paddingVertical: spacing.sm,
-    paddingHorizontal: spacing.md,
-    borderRadius: gothicBorders.radii.subtle,
     alignItems: "center",
+    justifyContent: "center",
   },
   smallPlayerRow: {
     alignItems: "center",
-    paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.xs,
-    borderRadius: gothicBorders.radii.subtle,
-    borderWidth: 1,
   },
   bearStatusCard: {
     alignItems: "center",
-    padding: spacing.lg,
-    gap: spacing.sm,
   },
-  bearStatusTitle: {
-    fontSize: 18,
-    fontWeight: "900",
-    letterSpacing: 1,
-  },
-  bearStatusDesc: {
-    fontSize: 15,
-    lineHeight: 22,
-    fontWeight: "600",
-  },
-  footerButtons: { gap: spacing.sm, marginTop: spacing.md },
-  errorText: { fontWeight: "700", textAlign: "center" },
   modalOverlay: {
     flex: 1,
-    backgroundColor: "rgba(0,0,0,0.75)",
     justifyContent: "center",
     alignItems: "center",
-    padding: spacing.lg,
   },
   modalCard: {
     width: "100%",
     maxWidth: 360,
-    padding: spacing.xl,
-    gap: spacing.md,
+    position: "relative",
+    overflow: "hidden",
   },
   modalIconWrap: {
     alignItems: "center",
     justifyContent: "center",
   },
-  modalTitle: { fontSize: 20, fontWeight: "900", letterSpacing: 1.2 },
-  modalBody: { fontSize: 17, fontWeight: "700", lineHeight: 26 },
 });
