@@ -74,7 +74,7 @@ const LanguageChip = memo(function LanguageChip({ label, active, onPress }) {
         {
           minHeight: spacing.touchMin,
           borderRadius: radii.md,
-          borderWidth: active ? borders.medium : borders.thin,
+          borderWidth: active ? borders.medium : borders.hairline,
           borderColor: active ? colors.waxBorder : colors.border,
           backgroundColor: active
             ? colors.waxPrimary
@@ -125,7 +125,7 @@ const AppearanceRow = memo(function AppearanceRow({
             styles.swatch,
             {
               borderColor: active ? colors.goldLeaf : colors.borderStrong,
-              borderWidth: borders.thin,
+              borderWidth: borders.hairline,
               borderRadius: radii.sm,
               flexDirection: rowDirection,
             },
@@ -163,7 +163,7 @@ const AppearanceRow = memo(function AppearanceRow({
           {
             backgroundColor: fill,
             borderColor: active ? colors.goldLeaf : colors.borderStrong,
-            borderWidth: borders.thin,
+            borderWidth: borders.hairline,
             borderRadius: radii.sm,
             alignItems: "center",
             justifyContent: "center",
@@ -187,7 +187,7 @@ const AppearanceRow = memo(function AppearanceRow({
           flexDirection: rowDirection,
           minHeight: spacing.touchMin + 8,
           borderRadius: radii.md,
-          borderWidth: active ? borders.medium : borders.thin,
+          borderWidth: active ? borders.medium : borders.hairline,
           borderColor: active ? colors.goldLeaf : colors.border,
           backgroundColor: active
             ? colors.goldSurface
@@ -235,7 +235,7 @@ const AppearanceRow = memo(function AppearanceRow({
           styles.checkCircle,
           {
             borderColor: active ? colors.waxPrimary : colors.border,
-            borderWidth: borders.thin,
+            borderWidth: borders.hairline,
             backgroundColor: active ? colors.waxPrimary : colors.surface,
           },
         ]}
@@ -287,7 +287,7 @@ const CoverPlaque = memo(function CoverPlaque({
           flexDirection: rowDirection,
           backgroundColor: pressed ? colors.surfacePressed : colors.surface,
           borderColor: colors.borderStrong,
-          borderWidth: borders.thin,
+          borderWidth: borders.hairline,
           borderRadius: radii.md,
           minHeight: spacing.touchMin + 20,
           paddingVertical: spacing.md,
@@ -303,7 +303,7 @@ const CoverPlaque = memo(function CoverPlaque({
           {
             backgroundColor: medallionBg,
             borderColor: medallionBorder,
-            borderWidth: borders.thin,
+            borderWidth: borders.hairline,
           },
         ]}
       >
@@ -586,7 +586,7 @@ export default function MainScreen({ navigation }) {
                   ? colors.surfacePressed
                   : colors.surface,
                 borderColor: colors.borderStrong,
-                borderWidth: borders.thin,
+                borderWidth: borders.hairline,
                 borderRadius: radii.md,
                 minHeight: spacing.touchMin + 12,
                 paddingVertical: spacing.sm + 2,
@@ -602,7 +602,7 @@ export default function MainScreen({ navigation }) {
                 {
                   backgroundColor: colors.surfaceSunken,
                   borderColor: colors.borderStrong,
-                  borderWidth: borders.thin,
+                  borderWidth: borders.hairline,
                 },
               ]}
             >
@@ -653,7 +653,7 @@ export default function MainScreen({ navigation }) {
                     ? colors.surfacePressed
                     : colors.surfaceElevated,
                   borderColor: colors.goldLeaf,
-                  borderWidth: borders.thin,
+                  borderWidth: borders.hairline,
                   borderRadius: radii.md,
                   minHeight: spacing.touchMin,
                   paddingVertical: spacing.sm,
@@ -688,15 +688,15 @@ export default function MainScreen({ navigation }) {
           <Pressable
             style={[
               styles.sheet,
-              elevation.modal,
+              elevation.floating,
               {
                 backgroundColor: colors.surface,
                 borderColor: colors.borderStrong,
-                borderTopLeftRadius: radii.xl,
-                borderTopRightRadius: radii.xl,
+                borderTopLeftRadius: radii.lg,
+                borderTopRightRadius: radii.lg,
                 borderTopWidth: borders.medium,
-                borderLeftWidth: borders.thin,
-                borderRightWidth: borders.thin,
+                borderLeftWidth: borders.hairline,
+                borderRightWidth: borders.hairline,
                 paddingHorizontal: spacing.lg,
                 paddingTop: spacing.lg,
                 paddingBottom: spacing.xl,
@@ -715,7 +715,7 @@ export default function MainScreen({ navigation }) {
                     {
                       backgroundColor: colors.goldSurface,
                       borderColor: colors.goldLeaf,
-                      borderWidth: borders.thin,
+                      borderWidth: borders.hairline,
                     },
                   ]}
                 >
