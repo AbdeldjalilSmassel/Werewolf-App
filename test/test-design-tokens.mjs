@@ -452,3 +452,61 @@ test("GROUP 6 GUIDES, GRIMOIRE, CHRONICLES & DIALOGS: Zero hard-coded colors, lo
   assert.equal(confirmDialogSrc.includes("DECREE CONFIRMATION"), false, "ConfirmDialog localizes confirmation kicker");
   assert.ok(confirmDialogSrc.includes("memo(ConfirmDialog)"), "ConfirmDialog stays memoized");
 });
+
+test("PHASE 5 FULL-APP CONSISTENCY: Zero hard-coded colors in screens, valid storybook tokens, and canonical component props", () => {
+  function walkJs(dir) {
+    let out = [];
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) out = out.concat(walkJs(full));
+      else if (entry.name.endsWith(".js")) out.push(full);
+    }
+    return out;
+  }
+
+  const validColors = new Set(Object.keys(STORYBOOK_DAY_COLORS));
+  const validRadii = new Set(Object.keys(STORYBOOK_RADII));
+  const validBorders = new Set(Object.keys(STORYBOOK_BORDERS));
+  const validSpacing = new Set(Object.keys(STORYBOOK_SPACING));
+  const validElevation = new Set(Object.keys(STORYBOOK_ELEVATION.day));
+
+  const screenFiles = walkJs(path.resolve("src/screens"));
+  const componentFiles = walkJs(path.resolve("src/components"));
+
+  for (const fullPath of screenFiles) {
+    const rel = path.relative(process.cwd(), fullPath);
+    const src = fs.readFileSync(fullPath, "utf8");
+    const hexes = src.match(/#[0-9a-fA-F]{3,8}\b/g) || [];
+    const rgbas = src.match(/rgba?\([^)]+\)/g) || [];
+    assert.deepStrictEqual(hexes, [], `${rel} must not hard-code hex colors (found: ${hexes.join(", ")})`);
+    assert.deepStrictEqual(rgbas, [], `${rel} must not hard-code rgba colors (found: ${rgbas.join(", ")})`);
+  }
+
+  for (const fullPath of [...screenFiles, ...componentFiles]) {
+    const rel = path.relative(process.cwd(), fullPath);
+    const src = fs.readFileSync(fullPath, "utf8");
+    if (!src.includes("useStorybookTheme")) continue;
+
+    for (const m of src.matchAll(/\bcolors\.(\w+)/g)) {
+      assert.ok(validColors.has(m[1]), `${rel} references unknown colors.${m[1]}`);
+    }
+    for (const m of src.matchAll(/\bradii\.(\w+)/g)) {
+      assert.ok(validRadii.has(m[1]), `${rel} references unknown radii.${m[1]}`);
+    }
+    for (const m of src.matchAll(/\bborders\.(\w+)/g)) {
+      assert.ok(validBorders.has(m[1]), `${rel} references unknown borders.${m[1]}`);
+    }
+    for (const m of src.matchAll(/\bspacing\.(\w+)/g)) {
+      assert.ok(validSpacing.has(m[1]), `${rel} references unknown spacing.${m[1]}`);
+    }
+    for (const m of src.matchAll(/\belevation\.(\w+)/g)) {
+      assert.ok(validElevation.has(m[1]), `${rel} references unknown elevation.${m[1]}`);
+    }
+
+    assert.equal(/<OrnamentDivider\b[^>]*\bmotif=/.test(src), false, `${rel} uses non-canonical OrnamentDivider motif= prop`);
+    assert.equal(/<SealButton\b[^>]*\bvariant="wax"/.test(src), false, `${rel} uses non-canonical SealButton variant="wax" prop`);
+    assert.equal(/<Dialog\b[^>]*\bmessage=/.test(src), false, `${rel} uses non-canonical Dialog message= prop instead of body=`);
+    assert.equal(/<ChapterTitle\b[^>]*\bsize="large"/.test(src), false, `${rel} uses non-canonical ChapterTitle size="large" prop`);
+    assert.equal(/<StatusChip\b[^>]*\btone="gold"/.test(src), false, `${rel} uses non-canonical StatusChip tone="gold" prop`);
+  }
+});
