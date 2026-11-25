@@ -7,7 +7,7 @@ import {
   StyleSheet,
   Platform,
 } from "react-native";
-import { useTheme, radii } from "../theme";
+import { useStorybookTheme, STORYBOOK_MODES } from "../theme";
 
 const ITEM_HEIGHT = 44;
 const VISIBLE_ITEMS = 3;
@@ -15,8 +15,6 @@ const PICKER_HEIGHT = ITEM_HEIGHT * VISIBLE_ITEMS; // 132px
 
 // Standalone memoized wheel item component.
 // Re-renders ONLY when its own selection state, disabled state, or color changes.
-// When the centered index changes from 24 to 25:
-// ONLY item 24 and item 25 re-render. Items 0..23 and 26..59 do NOT re-render.
 const WheelItem = React.memo(
   function WheelItem({
     item,
@@ -37,7 +35,7 @@ const WheelItem = React.memo(
             styles.itemText,
             {
               color: isSelected ? textColor : unselectedColor,
-              opacity: isSelected ? 1.0 : 0.35,
+              opacity: isSelected ? 1.0 : 0.4,
               fontWeight: isSelected ? "700" : "500",
             },
           ]}
@@ -64,9 +62,10 @@ const WheelPicker = React.memo(function WheelPicker({
   min = 0,
   max = 59,
   disabled = false,
+  pageMode = STORYBOOK_MODES.DAY,
   testID,
 }) {
-  const { colors } = useTheme();
+  const { colors, radii, borders } = useStorybookTheme(pageMode);
   const listRef = useRef(null);
   const isUserScrolling = useRef(false);
   const lastIndexRef = useRef(value);
@@ -96,9 +95,7 @@ const WheelPicker = React.memo(function WheelPicker({
   }, [value, min]);
 
   // Active native scroll handler:
-  // Reads native scroll offset on every frame (16ms throttle).
-  // CRITICAL PERFORMANCE GUARD: Only triggers state & callbacks when the
-  // centered integer index actually changes, avoiding per-pixel re-renders.
+  // Only triggers state & callbacks when the centered integer index actually changes.
   const handleScroll = useCallback(
     (e) => {
       const offsetY = e.nativeEvent.contentOffset.y;
@@ -162,11 +159,11 @@ const WheelPicker = React.memo(function WheelPicker({
         isSelected={item === internalValue}
         onPress={handleItemPress}
         disabled={disabled}
-        textColor={colors.textPrimary}
-        unselectedColor={colors.textSecondary}
+        textColor={colors.goldOnSurface}
+        unselectedColor={colors.inkMuted}
       />
     ),
-    [colors.textPrimary, colors.textSecondary, disabled, handleItemPress, internalValue]
+    [colors.goldOnSurface, colors.inkMuted, disabled, handleItemPress, internalValue]
   );
 
   const headerFooterComponent = useMemo(
@@ -179,19 +176,22 @@ const WheelPicker = React.memo(function WheelPicker({
       style={[
         styles.container,
         {
-          opacity: disabled ? 0.4 : 1,
+          opacity: disabled ? 0.45 : 1,
         },
       ]}
       pointerEvents={disabled ? "none" : "auto"}
       testID={testID}
     >
-      {/* Central Selection Highlight Window (iOS-style highlight band) */}
+      {/* Central Selection Highlight Band */}
       <View
         style={[
           styles.selectionBand,
           {
-            backgroundColor: colors.surface,
-            borderColor: colors.border,
+            backgroundColor: colors.goldSurface,
+            borderColor: colors.goldLeaf,
+            borderTopWidth: borders.hairline,
+            borderBottomWidth: borders.hairline,
+            borderRadius: radii.sm,
           },
         ]}
         pointerEvents="none"
@@ -248,9 +248,6 @@ const styles = StyleSheet.create({
     right: 4,
     top: ITEM_HEIGHT,
     height: ITEM_HEIGHT,
-    borderTopWidth: 1,
-    borderBottomWidth: 1,
-    borderRadius: radii.sm,
   },
   listContent: {
     paddingHorizontal: 0,

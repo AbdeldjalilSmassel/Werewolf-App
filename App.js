@@ -4,7 +4,12 @@ import { StatusBar } from "expo-status-bar";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { I18nProvider } from "./src/i18n";
-import { ThemeProvider, themeMetadata, useTheme } from "./src/theme";
+import {
+  ThemeProvider,
+  themeMetadata,
+  useTheme,
+} from "./src/theme";
+import { useStorybookFonts } from "./src/theme/fonts";
 import { GameProvider } from "./src/context/GameContext";
 import RootNavigator from "./src/navigation/RootNavigator";
 
@@ -23,9 +28,10 @@ function Root() {
 }
 
 export default function App() {
+  const fontsLoaded = useStorybookFonts();
   return (
     <SafeAreaProvider>
-      <ThemeProvider>
+      <ThemeProvider fontsLoaded={fontsLoaded}>
         <I18nProvider>
           <GameProvider>
             <Root />

@@ -6,20 +6,34 @@ import {
   ScrollView,
   useWindowDimensions,
 } from "react-native";
-import { useTheme, spacing, getTypography } from "../theme";
+import { useStorybookTheme, STORYBOOK_MODES } from "../theme";
 import { useI18n } from "../i18n";
 import { useGame } from "../context/GameContext";
 import { getRoleById } from "../data/roles";
-import ScreenContainer from "../components/ScreenContainer";
-import GameButton from "../components/GameButton";
-import GothicCard from "../components/GothicCard";
-import GothicIcon from "../components/GothicIcon";
+import { ORNAMENTS } from "../assets";
+import {
+  Page,
+  ScreenHeader,
+  ChapterTitle,
+  OrnamentDivider,
+  SealButton,
+  StatusChip,
+} from "../components/storybook";
 import RoleCard from "../components/RoleCard";
 
+const { CornerFlourish } = ORNAMENTS;
+
 export default function NarratorRoleRevealScreen({ navigation, route }) {
-  const { colors } = useTheme();
-  const { t, localize, isRTL } = useI18n();
-  const type = getTypography(isRTL);
+  const {
+    colors,
+    spacing,
+    radii,
+    borders,
+    elevation,
+    type,
+    textAlign,
+  } = useStorybookTheme(STORYBOOK_MODES.NIGHT);
+  const { t, localize } = useI18n();
   const { width: screenWidth } = useWindowDimensions();
   const heroCardWidth = Math.min(276, Math.max(220, Math.round(screenWidth * 0.7)));
 
@@ -31,51 +45,65 @@ export default function NarratorRoleRevealScreen({ navigation, route }) {
 
   if (!assignment || !role || !narratorHandoffConfirmed) {
     return (
-      <ScreenContainer phase="night">
-        <GameButton
-          label={t("back")}
-          onPress={() => navigation.goBack()}
-          variant="iron"
-        />
-      </ScreenContainer>
+      <Page pageMode={STORYBOOK_MODES.NIGHT}>
+        <View style={[styles.fallbackWrap, { paddingVertical: spacing.xl }]}>
+          <SealButton
+            label={t("back")}
+            icon="arrowBack"
+            onPress={() => navigation.goBack()}
+            variant="secondary"
+            pageMode={STORYBOOK_MODES.NIGHT}
+          />
+        </View>
+      </Page>
     );
   }
 
   const isWerewolf =
     role.category === "werewolf" || role.category === "werewolves";
+  const accentTone = isWerewolf
+    ? colors.factions.werewolfDanger
+    : colors.factions.village;
 
   return (
-    <ScreenContainer phase={isWerewolf ? "night" : "twilight"}>
+    <Page pageMode={STORYBOOK_MODES.NIGHT} padded={false}>
+      <ScreenHeader
+        backLabel={t("back")}
+        onBack={() => navigation.goBack()}
+        badgeText={t("rosterTitle")}
+        badgeIcon={isWerewolf ? "wolf" : "scroll"}
+        scenery="moon"
+        pageMode={STORYBOOK_MODES.NIGHT}
+        style={{ paddingHorizontal: spacing.lg }}
+      />
+
       <ScrollView
-        contentContainerStyle={styles.content}
+        contentContainerStyle={[
+          styles.content,
+          {
+            paddingHorizontal: spacing.lg,
+            paddingTop: spacing.xs,
+            paddingBottom: spacing.xl,
+            gap: spacing.sm,
+          },
+        ]}
         showsVerticalScrollIndicator={false}
         scrollEnabled={!isCardFlipped}
         nestedScrollEnabled={true}
       >
-        <View style={styles.headerBadge}>
-          <GothicIcon
-            name={isWerewolf ? "wolf" : "scroll"}
-            size={28}
-            medallion
-            variant={isWerewolf ? "crimson" : "gold"}
-          />
-          <Text
-            style={[styles.eyebrow, type.caption, { color: colors.primary }]}
-          >
-            {t("rosterTitle").toUpperCase()}
-          </Text>
-        </View>
-        <Text
-          style={[styles.playerName, type.display, { color: colors.textPrimary }]}
-        >
-          {assignment.playerName}
-        </Text>
+        <ChapterTitle
+          title={assignment.playerName}
+          size="hero"
+          align="center"
+          pageMode={STORYBOOK_MODES.NIGHT}
+        />
 
-        <View style={styles.cardWrapper}>
+        <View style={[styles.cardWrapper, { marginVertical: spacing.xs }]}>
           <RoleCard
             role={role}
             playerId={assignment.playerId}
             width={heroCardWidth}
+            pageMode={STORYBOOK_MODES.NIGHT}
             flippable={true}
             flipped={isCardFlipped}
             onFlipChange={(f) => setIsCardFlipped(f)}
@@ -86,81 +114,117 @@ export default function NarratorRoleRevealScreen({ navigation, route }) {
           />
         </View>
 
-        <Text
+        <StatusChip
+          label={localize(role.names)}
+          icon={isWerewolf ? "wolf" : "shield"}
+          tone={isWerewolf ? "danger" : "village"}
+          pageMode={STORYBOOK_MODES.NIGHT}
+          style={styles.centerChip}
+        />
+
+        <OrnamentDivider
+          variant={isWerewolf ? "paw" : "vines"}
+          pageMode={STORYBOOK_MODES.NIGHT}
+        />
+
+        <View
           style={[
-            styles.roleName,
-            type.display,
-            { color: isWerewolf ? "#F08C89" : "#FDE68A" },
+            styles.descriptionCard,
+            elevation.card,
+            {
+              backgroundColor: colors.surface,
+              borderColor: accentTone.border,
+              borderWidth: borders.hairline,
+              borderRadius: radii.lg,
+              padding: spacing.lg,
+            },
           ]}
         >
-          {localize(role.names).toUpperCase()}
-        </Text>
-        <GothicCard
-          variant={isWerewolf ? "crimson" : "gold"}
-          elevated
-          style={styles.descriptionCard}
-        >
+          <View pointerEvents="none" style={styles.cornerTL}>
+            <CornerFlourish color={colors.goldLeaf} size={14} position="tl" />
+          </View>
+          <View pointerEvents="none" style={styles.cornerTR}>
+            <CornerFlourish color={colors.goldLeaf} size={14} position="tr" />
+          </View>
+
           <Text
             style={[
-              styles.description,
               type.body,
               {
-                color: colors.textPrimary,
-                textAlign: isRTL ? "right" : "left",
+                color: colors.inkPrimary,
+                textAlign,
               },
             ]}
           >
             {localize(role.detailedDescriptions)}
           </Text>
-        </GothicCard>
+        </View>
       </ScrollView>
-      <View style={styles.footer}>
-        <GameButton
+
+      <View
+        style={[
+          styles.footer,
+          {
+            paddingHorizontal: spacing.lg,
+            paddingTop: spacing.sm,
+            paddingBottom: spacing.lg,
+            borderTopWidth: borders.hairline,
+            borderTopColor: colors.divider,
+            backgroundColor: colors.surface,
+          },
+        ]}
+      >
+        <SealButton
           label={t("done")}
+          icon="check"
+          showSeal
           onPress={() => navigation.goBack()}
-          variant="gold"
+          variant="primary"
           size="large"
-          hasOrnaments
+          pageMode={STORYBOOK_MODES.NIGHT}
+          style={styles.fullWidth}
         />
       </View>
-    </ScreenContainer>
+    </Page>
   );
 }
 
 const styles = StyleSheet.create({
+  fallbackWrap: {
+    flex: 1,
+    justifyContent: "center",
+  },
   content: {
     flexGrow: 1,
     justifyContent: "center",
     alignItems: "center",
-    padding: spacing.md,
-    gap: spacing.sm,
-  },
-  headerBadge: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
   },
   cardWrapper: {
-    marginVertical: spacing.xs,
     alignItems: "center",
   },
-  eyebrow: { letterSpacing: 2, fontWeight: "800" },
-  playerName: { textAlign: "center", fontWeight: "900", letterSpacing: 1 },
-  roleName: {
-    fontSize: 26,
-    lineHeight: 32,
-    textAlign: "center",
-    fontWeight: "900",
-    letterSpacing: 1.2,
+  centerChip: {
+    alignSelf: "center",
   },
   descriptionCard: {
     width: "100%",
     maxWidth: 520,
-    marginTop: spacing.xs,
-    padding: spacing.lg,
+    position: "relative",
+    overflow: "hidden",
   },
-  description: {
-    lineHeight: 22,
+  cornerTL: {
+    position: "absolute",
+    top: 6,
+    left: 6,
   },
-  footer: { paddingBottom: spacing.lg },
+  cornerTR: {
+    position: "absolute",
+    top: 6,
+    right: 6,
+  },
+  footer: {
+    width: "100%",
+  },
+  fullWidth: {
+    width: "100%",
+  },
 });

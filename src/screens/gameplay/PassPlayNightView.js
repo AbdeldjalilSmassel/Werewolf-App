@@ -7,14 +7,7 @@ import {
   Pressable,
   TextInput,
 } from "react-native";
-import {
-  useTheme,
-  spacing,
-  radii,
-  getTypography,
-  gothicBorders,
-  gothicElevation,
-} from "../../theme";
+import { useStorybookTheme, STORYBOOK_MODES } from "../../theme";
 import { useI18n } from "../../i18n";
 import { HANDOFF_STAGES, TEAMS } from "../../game/engine/constants";
 import {
@@ -25,11 +18,19 @@ import {
 } from "../../game/engine/roleRegistry";
 import { getRoleById } from "../../data/roles";
 import { getScopedPlayerView } from "../../game/engine/PlayerViewFilter";
-import GameButton from "../../components/GameButton";
-import GothicCard from "../../components/GothicCard";
+import { ORNAMENTS, SCENERY, StorybookIcon } from "../../assets";
+import {
+  ChapterTitle,
+  OrnamentDivider,
+  SealButton,
+  StatusChip,
+  Banner,
+} from "../../components/storybook";
 import RoleCard from "../../components/RoleCard";
-import GothicIcon from "../../components/GothicIcon";
 import SeerResultCard from "../../components/SeerResultCard";
+
+const { CornerFlourish } = ORNAMENTS;
+const { CrescentMoonScene } = SCENERY;
 
 export default function PassPlayNightView({
   gameState,
@@ -37,12 +38,22 @@ export default function PassPlayNightView({
   onSubmitNightAction,
   onInvestigate,
 }) {
-  const { colors } = useTheme();
-  const { t, localize, isRTL } = useI18n();
-  const type = getTypography(isRTL);
+  const {
+    colors,
+    spacing,
+    radii,
+    borders,
+    elevation,
+    type,
+    isRTL,
+    rowDirection,
+    textAlign,
+  } = useStorybookTheme(STORYBOOK_MODES.NIGHT);
+  const { t, localize } = useI18n();
 
   const { passPlay, players } = gameState;
-  const currentHandoffPlayerId = passPlay?.handoffQueue?.[passPlay?.handoffIndex];
+  const currentHandoffPlayerId =
+    passPlay?.handoffQueue?.[passPlay?.handoffIndex];
   const currentPlayer = players.find((p) => p.id === currentHandoffPlayerId);
   const stage = passPlay?.handoffStage || HANDOFF_STAGES.HANDOFF;
 
@@ -67,7 +78,6 @@ export default function PassPlayNightView({
   const [foxResult, setFoxResult] = useState(null);
   const [ravenTargetId, setRavenTargetId] = useState(null);
 
-  // Reset local state whenever player changes
   useEffect(() => {
     setSelectedTargetId(null);
     setWitchHeal(false);
@@ -101,15 +111,80 @@ export default function PassPlayNightView({
     return null;
   }
 
-  // Role metadata
   const roleDef = scopedView ? getRoleById(scopedView.roleId) : null;
-  const roleDisplayName = roleDef ? localize(roleDef.names) : scopedView?.roleId || "";
+  const roleDisplayName = roleDef
+    ? localize(roleDef.names)
+    : scopedView?.roleId || "";
 
-  // Wolf identity based on centralized team definition
   const isWolf =
     getPlayerTeam(currentPlayer) === TEAMS.WEREWOLF ||
     scopedView?.team === TEAMS.WEREWOLF ||
     Boolean(scopedView?.hasWolfAction);
+
+  // Shared helper for 44pt+ storybook target option rows
+  const renderTargetRow = ({
+    key,
+    label,
+    isSelected,
+    disabled = false,
+    tone = "gold", // "gold" | "danger" | "warning" | "neutral"
+    icon = "check",
+    onPress,
+  }) => {
+    const activePalette =
+      tone === "danger"
+        ? colors.factions.werewolfDanger
+        : tone === "warning"
+        ? colors.semantic.warning
+        : tone === "neutral"
+        ? colors.factions.neutral
+        : colors.factions.village;
+
+    return (
+      <Pressable
+        key={key}
+        disabled={disabled}
+        onPress={onPress}
+        accessibilityRole="button"
+        accessibilityState={{ selected: isSelected, disabled }}
+        style={({ pressed }) => [
+          styles.targetRow,
+          {
+            flexDirection: rowDirection,
+            minHeight: spacing.touchMin + 4,
+            backgroundColor: isSelected
+              ? activePalette.bg
+              : pressed
+              ? colors.surfacePressed
+              : colors.surfaceElevated,
+            borderColor: isSelected ? activePalette.border : colors.border,
+            borderWidth: isSelected ? borders.medium : borders.hairline,
+            borderRadius: radii.md,
+            paddingVertical: spacing.sm + 2,
+            paddingHorizontal: spacing.md,
+            gap: spacing.sm,
+            opacity: disabled ? 0.42 : 1,
+          },
+        ]}
+      >
+        <Text
+          style={[
+            isSelected ? type.cardTitle : type.bodyStrong,
+            styles.flexOne,
+            {
+              color: isSelected ? activePalette.text : colors.inkPrimary,
+              textAlign,
+            },
+          ]}
+        >
+          {label}
+        </Text>
+        {isSelected && (
+          <StorybookIcon name={icon} size={16} color={activePalette.text} />
+        )}
+      </Pressable>
+    );
+  };
 
   // ---------------------------------------------------------------------------
   // Hand-off Screen (Neutral, Zero Leaks)
@@ -117,53 +192,80 @@ export default function PassPlayNightView({
   if (stage === HANDOFF_STAGES.HANDOFF) {
     return (
       <ScrollView
-        contentContainerStyle={styles.centeredContainer}
+        contentContainerStyle={[
+          styles.centeredContainer,
+          { paddingHorizontal: spacing.lg, paddingVertical: spacing.lg },
+        ]}
         showsVerticalScrollIndicator={false}
-        style={{ flex: 1, backgroundColor: colors.background }}
+        style={styles.container}
       >
-        <GothicCard variant="dark" elevated style={styles.handoffCard}>
-          <View style={styles.shroudSeal}>
-            <GothicIcon name="scroll" size={30} color={colors.primary} />
+        <View
+          style={[
+            styles.handoffCard,
+            elevation.card,
+            {
+              backgroundColor: colors.surface,
+              borderColor: colors.goldLeaf,
+              borderWidth: borders.medium,
+              borderRadius: radii.lg,
+              padding: spacing.lg,
+              gap: spacing.md,
+            },
+          ]}
+        >
+          <View pointerEvents="none" style={styles.cornerTL}>
+            <CornerFlourish color={colors.goldLeaf} size={16} position="tl" />
           </View>
-          <Text
+          <View pointerEvents="none" style={styles.cornerTR}>
+            <CornerFlourish color={colors.goldLeaf} size={16} position="tr" />
+          </View>
+
+          <CrescentMoonScene
+            moonColor={colors.sceneryMoon}
+            accentColor={colors.goldLeaf}
+            width={104}
+            height={44}
+          />
+
+          <View
             style={[
-              styles.handoffKicker,
-              type.caption,
-              { color: colors.textSecondary },
+              styles.shroudSeal,
+              {
+                backgroundColor: colors.goldSurface,
+                borderColor: colors.goldLeaf,
+                borderWidth: borders.hairline,
+              },
             ]}
           >
-            ◈ {t("passThePhoneTitle").toUpperCase()} ◈
-          </Text>
+            <StorybookIcon
+              name="scroll"
+              size={24}
+              color={colors.goldOnSurface}
+            />
+          </View>
 
-          <Text
-            style={[
-              styles.handoffName,
-              type.h2,
-              { color: colors.primary, textAlign: "center" },
-            ]}
-          >
-            {t("givePhoneTo", { name: currentPlayer.name })}
-          </Text>
+          <ChapterTitle
+            kicker={t("passThePhoneTitle")}
+            title={t("givePhoneTo", { name: currentPlayer.name })}
+            subtitle={t("ensurePrivate")}
+            size="chapter"
+            align="center"
+            pageMode={STORYBOOK_MODES.NIGHT}
+          />
 
-          <Text
-            style={[
-              styles.handoffNotice,
-              type.body,
-              { color: colors.textSecondary, textAlign: "center" },
-            ]}
-          >
-            {t("ensurePrivate")}
-          </Text>
+          <OrnamentDivider variant="moon" pageMode={STORYBOOK_MODES.NIGHT} />
 
-          <GameButton
+          <SealButton
             label={t("imReady")}
+            icon="check"
+            showSeal
             onPress={() => onSetStage(HANDOFF_STAGES.CONFIRM)}
-            variant="gold"
+            variant="primary"
             size="large"
-            hasOrnaments
+            pageMode={STORYBOOK_MODES.NIGHT}
             style={styles.actionBtn}
           />
-        </GothicCard>
+        </View>
       </ScrollView>
     );
   }
@@ -174,53 +276,73 @@ export default function PassPlayNightView({
   if (stage === HANDOFF_STAGES.CONFIRM) {
     return (
       <ScrollView
-        contentContainerStyle={styles.centeredContainer}
+        contentContainerStyle={[
+          styles.centeredContainer,
+          { paddingHorizontal: spacing.lg, paddingVertical: spacing.lg },
+        ]}
         showsVerticalScrollIndicator={false}
-        style={{ flex: 1, backgroundColor: colors.background }}
+        style={styles.container}
       >
-        <GothicCard variant="gold" elevated style={styles.handoffCard}>
-          <View style={styles.shroudSeal}>
-            <GothicIcon name="lock" size={30} color={colors.primary} />
+        <View
+          style={[
+            styles.handoffCard,
+            elevation.card,
+            {
+              backgroundColor: colors.surface,
+              borderColor: colors.goldLeaf,
+              borderWidth: borders.medium,
+              borderRadius: radii.lg,
+              padding: spacing.lg,
+              gap: spacing.md,
+            },
+          ]}
+        >
+          <View pointerEvents="none" style={styles.cornerTL}>
+            <CornerFlourish color={colors.goldLeaf} size={16} position="tl" />
           </View>
-          <Text
-            style={[
-              styles.handoffKicker,
-              type.caption,
-              { color: colors.textSecondary },
-            ]}
-          >
-            ◈ PRIVATE AUDIENCE ◈
-          </Text>
-          <Text
-            style={[
-              styles.handoffName,
-              type.h2,
-              { color: colors.primary, textAlign: "center" },
-            ]}
-          >
-            {currentPlayer.name}
-          </Text>
+          <View pointerEvents="none" style={styles.cornerTR}>
+            <CornerFlourish color={colors.goldLeaf} size={16} position="tr" />
+          </View>
 
-          <Text
+          <View
             style={[
-              styles.privacyWarning,
-              type.body,
-              { color: colors.textSecondary, textAlign: "center" },
+              styles.shroudSeal,
+              {
+                backgroundColor: colors.goldSurface,
+                borderColor: colors.goldLeaf,
+                borderWidth: borders.hairline,
+              },
             ]}
           >
-            {t("ensurePrivate")}
-          </Text>
+            <StorybookIcon
+              name="lock"
+              size={24}
+              color={colors.goldOnSurface}
+            />
+          </View>
 
-          <GameButton
+          <ChapterTitle
+            kicker={t("privateBallotKicker")}
+            title={currentPlayer.name}
+            subtitle={t("ensurePrivate")}
+            size="chapter"
+            align="center"
+            pageMode={STORYBOOK_MODES.NIGHT}
+          />
+
+          <OrnamentDivider variant="moon" pageMode={STORYBOOK_MODES.NIGHT} />
+
+          <SealButton
             label={t("revealMyRoleAndActions")}
             icon="eye"
+            showSeal
             onPress={() => onSetStage(HANDOFF_STAGES.ACTIVE)}
-            variant="gold"
+            variant="primary"
             size="large"
-            hasOrnaments
+            pageMode={STORYBOOK_MODES.NIGHT}
             style={styles.actionBtn}
           />
-        </GothicCard>
+        </View>
       </ScrollView>
     );
   }
@@ -232,7 +354,6 @@ export default function PassPlayNightView({
     setErrorMsg(null);
     setSelectedTargetId(targetId);
 
-    // If Seer, perform live investigation
     if (scopedView?.roleId === "seer") {
       const res = onInvestigate(currentPlayer.id, targetId);
       if (res.success && res.investigation) {
@@ -261,21 +382,34 @@ export default function PassPlayNightView({
         return;
       }
     }
-    if (scopedView?.isFatherWolf && scopedView.canInfect && fatherWolfAction === "infect") {
+    if (
+      scopedView?.isFatherWolf &&
+      scopedView.canInfect &&
+      fatherWolfAction === "infect"
+    ) {
       if (!infectTargetId) {
-        setErrorMsg("Please select a player to infect.");
+        setErrorMsg(t("chooseInfectTarget") || "Please select a player to infect.");
         return;
       }
     }
     if (scopedView?.roleId === "wildChild" && scopedView.hasWildChildAction) {
       if (!wildChildFatherId) {
-        setErrorMsg("Please choose your role model (father).");
+        setErrorMsg(
+          t("wildChildSelectRoleModel") ||
+            "Please choose your role model (father).",
+        );
         return;
       }
     }
-    if (scopedView?.roleId === "fox" && scopedView.hasFoxAction && foxTargets.length > 0) {
+    if (
+      scopedView?.roleId === "fox" &&
+      scopedView.hasFoxAction &&
+      foxTargets.length > 0
+    ) {
       if (foxTargets.length !== 3) {
-        setErrorMsg("Fox must choose 3 consecutive players.");
+        setErrorMsg(
+          t("foxSelectThree") || "Fox must choose 3 consecutive players.",
+        );
         return;
       }
     }
@@ -312,7 +446,10 @@ export default function PassPlayNightView({
     } else if (scopedView?.roleId === "cupid" && scopedView.hasCupidAction) {
       payload.targetA = cupidSelection[0];
       payload.targetB = cupidSelection[1];
-    } else if (scopedView?.roleId === "wildChild" && scopedView.hasWildChildAction) {
+    } else if (
+      scopedView?.roleId === "wildChild" &&
+      scopedView.hasWildChildAction
+    ) {
       payload.fatherId = wildChildFatherId;
     } else if (scopedView?.roleId === "fox" && scopedView.hasFoxAction) {
       if (foxTargets.length === 3) {
@@ -331,7 +468,6 @@ export default function PassPlayNightView({
       }
     }
 
-    // Submit private action & wipe local state
     setSelectedTargetId(null);
     setWitchHeal(false);
     setWitchPoisonTargetId(null);
@@ -351,7 +487,6 @@ export default function PassPlayNightView({
     onSubmitNightAction(currentPlayer.id, payload);
   };
 
-  // Teammates text for Werewolf
   const wolfTeammatesText =
     scopedView?.wolfTeammates && scopedView.wolfTeammates.length > 0
       ? t("werewolfTeammates", {
@@ -359,71 +494,95 @@ export default function PassPlayNightView({
         })
       : t("loneWerewolf");
 
+  const cardSurfaceStyle = [
+    styles.infoCard,
+    elevation.card,
+    {
+      backgroundColor: colors.surface,
+      borderColor: colors.borderStrong,
+      borderWidth: borders.hairline,
+      borderRadius: radii.lg,
+      padding: spacing.md,
+      gap: spacing.sm,
+    },
+  ];
+
   return (
     <ScrollView
-      style={[styles.container, { backgroundColor: colors.background }]}
-      contentContainerStyle={styles.contentContainer}
+      style={styles.container}
+      contentContainerStyle={{
+        paddingHorizontal: spacing.lg,
+        paddingTop: spacing.sm,
+        paddingBottom: spacing.xxl,
+        gap: spacing.md,
+      }}
       keyboardShouldPersistTaps="handled"
+      showsVerticalScrollIndicator={false}
     >
-      {/* Player & Role Header */}
-      <View
-        style={[
-          styles.roleCard,
-          { backgroundColor: colors.surface, borderColor: colors.border },
-        ]}
-      >
-        <View style={styles.headerRow}>
-          <RoleCard role={scopedView?.roleId} size="roster" selected showName={true} showFaction={false} />
-          <View style={styles.headerInfo}>
-            <Text style={[styles.playerBadge, type.caption, { color: colors.textSecondary }]}>
+      {/* Player & Role Header Plate */}
+      <View style={cardSurfaceStyle}>
+        <View
+          style={[
+            styles.headerRow,
+            { flexDirection: rowDirection, gap: spacing.md },
+          ]}
+        >
+          <RoleCard
+            role={scopedView?.roleId}
+            size="roster"
+            selected
+            showName={true}
+            showFaction={false}
+            pageMode={STORYBOOK_MODES.NIGHT}
+          />
+          <View style={styles.flexOne}>
+            <Text style={[type.kicker, { color: colors.inkSecondary, textAlign }]}>
               {currentPlayer.name}
-            </Text>
-            <Text style={[styles.roleName, type.h2, { color: colors.textPrimary }]}>
-              {roleDisplayName}
             </Text>
             <Text
               style={[
-                styles.teamBadge,
-                type.caption,
-                {
-                  color:
-                    scopedView?.team === TEAMS.WEREWOLF ? colors.error : colors.accent,
-                },
+                type.section,
+                { color: colors.inkPrimary, textAlign, marginTop: 2 },
               ]}
             >
-              {scopedView?.team === TEAMS.WEREWOLF ? t("teamWerewolf") : t("teamVillage")}
+              {roleDisplayName}
             </Text>
+            <View style={{ marginTop: spacing.xs }}>
+              <StatusChip
+                label={
+                  scopedView?.team === TEAMS.WEREWOLF
+                    ? t("teamWerewolf")
+                    : t("teamVillage")
+                }
+                tone={scopedView?.team === TEAMS.WEREWOLF ? "danger" : "village"}
+                icon={scopedView?.team === TEAMS.WEREWOLF ? "wolf" : "shield"}
+                pageMode={STORYBOOK_MODES.NIGHT}
+              />
+            </View>
           </View>
         </View>
 
         {/* Lover Notice (zero identity leaks) */}
         {scopedView?.isLover && (
-          <View
-            style={[
-              styles.loverBanner,
-              { backgroundColor: colors.surfaceHover, borderColor: colors.primary, marginTop: spacing.sm },
-            ]}
-          >
-            <View style={styles.inlineIconRowCenter}>
-              <GothicIcon name="heart" size={16} color={colors.primary} />
-              <Text style={[styles.loverText, type.body, { color: colors.primary, textAlign: "center" }]}>
-                You are in love! If your lover dies, you will perish of heartbreak.
-              </Text>
-            </View>
-          </View>
+          <Banner
+            variant="info"
+            message="You are in love! If your lover dies, you will perish of heartbreak."
+            tornEdge={false}
+            pageMode={STORYBOOK_MODES.NIGHT}
+          />
         )}
       </View>
 
-      {/* Role-Specific Private Sections */}
       {/* 1. Villager / Plain Role */}
       {scopedView?.roleId === "villager" && (
-        <View
-          style={[
-            styles.infoCard,
-            { backgroundColor: colors.surface, borderColor: colors.border },
-          ]}
-        >
-          <Text style={[styles.villagerSleepText, type.body, { color: colors.textSecondary }]}>
+        <View style={cardSurfaceStyle}>
+          <Text
+            style={[
+              type.body,
+              styles.centered,
+              { color: colors.inkSecondary, paddingVertical: spacing.md },
+            ]}
+          >
             {t("noNightActionVillager")}
           </Text>
         </View>
@@ -431,123 +590,148 @@ export default function PassPlayNightView({
 
       {/* 2. Werewolf Pack */}
       {isWolf && (
-        <View
-          style={[
-            styles.infoCard,
-            { backgroundColor: colors.surface, borderColor: colors.border },
-          ]}
-        >
-          <Text style={[styles.sectionSubtitle, type.body, { color: colors.textSecondary }]}>
+        <View style={cardSurfaceStyle}>
+          <Text style={[type.bodyStrong, { color: colors.inkSecondary, textAlign }]}>
             {wolfTeammatesText}
           </Text>
 
           {/* Father Wolf Infection Option */}
           {scopedView.isFatherWolf && scopedView.canInfect && (
-            <View style={{ marginBottom: spacing.md }}>
-              <Text style={[type.card, { color: colors.error, marginBottom: spacing.xs }]}>
-                Alpha Wolf Choice:
+            <View style={{ gap: spacing.xs }}>
+              <Text
+                style={[
+                  type.kicker,
+                  { color: colors.factions.werewolfDanger.text, textAlign },
+                ]}
+              >
+                {t("packDecision") || "Alpha Wolf Choice"}
               </Text>
-              <View style={{ flexDirection: "row", gap: spacing.sm }}>
+              <View
+                style={[
+                  styles.inlineRow,
+                  { flexDirection: rowDirection, gap: spacing.sm },
+                ]}
+              >
                 <Pressable
                   onPress={() => setFatherWolfAction("kill")}
                   style={[
-                    styles.potionToggle,
+                    styles.modeBtn,
                     {
-                      flex: 1,
-                      backgroundColor: fatherWolfAction === "kill" ? colors.error : colors.surface,
-                      borderColor: fatherWolfAction === "kill" ? colors.error : colors.border,
+                      flexDirection: rowDirection,
+                      minHeight: spacing.touchMin,
+                      borderRadius: radii.md,
+                      borderWidth:
+                        fatherWolfAction === "kill"
+                          ? borders.medium
+                          : borders.hairline,
+                      borderColor:
+                        fatherWolfAction === "kill"
+                          ? colors.waxBorder
+                          : colors.borderStrong,
+                      backgroundColor:
+                        fatherWolfAction === "kill"
+                          ? colors.waxPrimary
+                          : colors.surfaceElevated,
+                      gap: spacing.xs,
                     },
                   ]}
                 >
-                  <View style={styles.inlineIconRowCenter}>
-                    <GothicIcon
-                      name="wolf"
-                      size={15}
-                      color={fatherWolfAction === "kill" ? "#ffffff" : colors.textPrimary}
-                    />
-                    <Text
-                      style={[
-                        type.card,
-                        { color: fatherWolfAction === "kill" ? "#ffffff" : colors.textPrimary, textAlign: "center" },
-                      ]}
-                    >
-                      Normal Kill
-                    </Text>
-                  </View>
+                  <StorybookIcon
+                    name="wolf"
+                    size={15}
+                    color={
+                      fatherWolfAction === "kill"
+                        ? colors.onWax
+                        : colors.inkPrimary
+                    }
+                  />
+                  <Text
+                    style={[
+                      type.button,
+                      {
+                        color:
+                          fatherWolfAction === "kill"
+                            ? colors.onWax
+                            : colors.inkPrimary,
+                      },
+                    ]}
+                  >
+                    {t("killAttack") || "Normal Kill"}
+                  </Text>
                 </Pressable>
+
                 <Pressable
                   onPress={() => setFatherWolfAction("infect")}
                   style={[
-                    styles.potionToggle,
+                    styles.modeBtn,
                     {
-                      flex: 1,
-                      backgroundColor: fatherWolfAction === "infect" ? colors.accent : colors.surface,
-                      borderColor: fatherWolfAction === "infect" ? colors.accent : colors.border,
+                      flexDirection: rowDirection,
+                      minHeight: spacing.touchMin,
+                      borderRadius: radii.md,
+                      borderWidth:
+                        fatherWolfAction === "infect"
+                          ? borders.medium
+                          : borders.hairline,
+                      borderColor:
+                        fatherWolfAction === "infect"
+                          ? colors.waxBorder
+                          : colors.borderStrong,
+                      backgroundColor:
+                        fatherWolfAction === "infect"
+                          ? colors.waxPrimary
+                          : colors.surfaceElevated,
+                      gap: spacing.xs,
                     },
                   ]}
                 >
-                  <View style={styles.inlineIconRowCenter}>
-                    <GothicIcon
-                      name="blood"
-                      size={15}
-                      color={fatherWolfAction === "infect" ? "#ffffff" : colors.textPrimary}
-                    />
-                    <Text
-                      style={[
-                        type.card,
-                        { color: fatherWolfAction === "infect" ? "#ffffff" : colors.textPrimary, textAlign: "center" },
-                      ]}
-                    >
-                      Infect
-                    </Text>
-                  </View>
+                  <StorybookIcon
+                    name="paw"
+                    size={15}
+                    color={
+                      fatherWolfAction === "infect"
+                        ? colors.onWax
+                        : colors.inkPrimary
+                    }
+                  />
+                  <Text
+                    style={[
+                      type.button,
+                      {
+                        color:
+                          fatherWolfAction === "infect"
+                            ? colors.onWax
+                            : colors.inkPrimary,
+                      },
+                    ]}
+                  >
+                    {t("infect") || "Infect"}
+                  </Text>
                 </Pressable>
               </View>
+
               {fatherWolfAction === "infect" && (
-                <View style={{ marginTop: spacing.sm }}>
-                  <Text style={[type.caption, { color: colors.textSecondary, marginBottom: spacing.xs }]}>
-                    Choose a player to turn into a Werewolf instead of killing tonight:
+                <View style={{ gap: spacing.xs + 2, marginTop: spacing.xs }}>
+                  <Text style={[type.caption, { color: colors.inkSecondary, textAlign }]}>
+                    {t("selectInfectionTarget") ||
+                      "Choose a player to turn into a Werewolf instead of killing tonight:"}
                   </Text>
-                  <View style={styles.targetsList}>
-                    {scopedView.livingTargets
-                      .filter(
-                        (t) =>
-                          !scopedView.wolfTeammates?.some((w) => w.id === t.id) &&
-                          t.id !== currentPlayer.id,
-                      )
-                      .map((target) => {
-                        const isSelected = infectTargetId === target.id;
-                        return (
-                          <Pressable
-                            key={target.id}
-                            onPress={() => setInfectTargetId(target.id)}
-                            style={[
-                              styles.targetRow,
-                              {
-                                backgroundColor: isSelected ? colors.surfaceHover : colors.surface,
-                                borderColor: isSelected ? colors.accent : colors.border,
-                              },
-                            ]}
-                          >
-                            <Text
-                              style={[
-                                styles.targetName,
-                                type.body,
-                                {
-                                  color: isSelected ? colors.accent : colors.textPrimary,
-                                  fontWeight: isSelected ? "700" : "500",
-                                },
-                              ]}
-                            >
-                              {target.name}
-                            </Text>
-                            {isSelected && (
-                              <GothicIcon name="blood" size={16} color={colors.accent} />
-                            )}
-                          </Pressable>
-                        );
-                      })}
-                  </View>
+                  {scopedView.livingTargets
+                    .filter(
+                      (target) =>
+                        !scopedView.wolfTeammates?.some(
+                          (w) => w.id === target.id,
+                        ) && target.id !== currentPlayer.id,
+                    )
+                    .map((target) =>
+                      renderTargetRow({
+                        key: target.id,
+                        label: target.name,
+                        isSelected: infectTargetId === target.id,
+                        tone: "danger",
+                        icon: "paw",
+                        onPress: () => setInfectTargetId(target.id),
+                      }),
+                    )}
                 </View>
               )}
             </View>
@@ -555,27 +739,29 @@ export default function PassPlayNightView({
 
           {/* Father Wolf Chosen Infection Notice */}
           {scopedView.fatherWolfInfected && (
-            <View style={[styles.firstWolfNoticeBox, { marginBottom: spacing.md }]}>
-              <View style={styles.inlineIconRow}>
-                <GothicIcon name="blood" size={16} color={colors.accent} />
-                <Text style={[type.body, { color: colors.accent, fontWeight: "700" }]}>
-                  Alpha Wolf chose to infect tonight!
-                </Text>
-              </View>
-              <Text style={[type.caption, { color: colors.textSecondary, marginTop: 2 }]}>
-                The werewolf pack will not hunt tonight. The infected target will join your pack!
-              </Text>
-            </View>
+            <Banner
+              variant="warning"
+              title="Alpha Wolf chose to infect tonight!"
+              message="The werewolf pack will not hunt tonight. The infected target will join your pack."
+              tornEdge={false}
+              pageMode={STORYBOOK_MODES.NIGHT}
+            />
           )}
 
-          {/* Normal Wolf Pack Kill Vote (Only if NOT infecting) */}
-          {!scopedView.fatherWolfInfected && (fatherWolfAction === "kill" || !scopedView.isFatherWolf) && (
-            wolfStep === "select" ? (
-              <>
-                {/* Previous Wolf Choices and Messages */}
-                {scopedView.previousWolfVotes && scopedView.previousWolfVotes.length > 0 ? (
-                  <View style={styles.packDiscussionBox}>
-                    <Text style={[styles.packDiscussionTitle, type.card, { color: colors.error }]}>
+          {/* Normal Wolf Pack Kill Vote */}
+          {!scopedView.fatherWolfInfected &&
+            (fatherWolfAction === "kill" || !scopedView.isFatherWolf) &&
+            (wolfStep === "select" ? (
+              <View style={{ gap: spacing.sm }}>
+                {scopedView.previousWolfVotes &&
+                scopedView.previousWolfVotes.length > 0 ? (
+                  <View style={{ gap: spacing.xs }}>
+                    <Text
+                      style={[
+                        type.kicker,
+                        { color: colors.factions.werewolfDanger.text, textAlign },
+                      ]}
+                    >
                       {t("packDiscussionTitle")}
                     </Text>
                     {scopedView.previousWolfVotes.map((vote, idx) => (
@@ -583,121 +769,125 @@ export default function PassPlayNightView({
                         key={vote.wolfId + "_" + idx}
                         style={[
                           styles.wolfVoteCard,
-                          { borderColor: colors.border, backgroundColor: colors.background },
+                          {
+                            borderColor: colors.border,
+                            borderWidth: borders.hairline,
+                            borderRadius: radii.md,
+                            backgroundColor: colors.surfaceElevated,
+                            padding: spacing.sm + 2,
+                            gap: spacing.xs,
+                          },
                         ]}
                       >
-                        <View style={styles.inlineIconRow}>
-                          <GothicIcon name="wolf" size={14} color={colors.error} />
-                          <Text style={[type.body, { color: colors.textPrimary, fontWeight: "700" }]}>
-                            {t("packVoteEntry", { wolf: vote.wolfName, target: vote.targetName })}
-                          </Text>
-                        </View>
-                        <View style={[styles.inlineIconRow, { marginTop: 4 }]}>
-                          <GothicIcon name="speech" size={13} color={colors.textSecondary} />
+                        <View
+                          style={[
+                            styles.inlineRow,
+                            { flexDirection: rowDirection, gap: spacing.xs },
+                          ]}
+                        >
+                          <StorybookIcon
+                            name="wolf"
+                            size={14}
+                            color={colors.factions.werewolfDanger.text}
+                          />
                           <Text
                             style={[
-                              type.caption,
-                              {
-                                color: vote.message ? colors.textPrimary : colors.textSecondary,
-                                fontStyle: "italic",
-                              },
+                              type.bodyStrong,
+                              styles.flexOne,
+                              { color: colors.inkPrimary, textAlign },
                             ]}
                           >
-                            {vote.message ? t("packMessageEntry", { message: vote.message }) : t("noPackMessage")}
+                            {t("packVoteEntry", {
+                              wolf: vote.wolfName,
+                              target: vote.targetName,
+                            })}
                           </Text>
                         </View>
+                        <Text
+                          style={[
+                            type.caption,
+                            styles.italicText,
+                            {
+                              color: vote.message
+                                ? colors.inkPrimary
+                                : colors.inkSecondary,
+                              textAlign,
+                            },
+                          ]}
+                        >
+                          {vote.message
+                            ? t("packMessageEntry", { message: vote.message })
+                            : t("noPackMessage")}
+                        </Text>
                       </View>
                     ))}
                   </View>
                 ) : (
-                  <View style={styles.firstWolfNoticeBox}>
-                    <Text style={[type.caption, { color: colors.textSecondary }]}>
-                      {t("firstWolfNotice")}
-                    </Text>
-                  </View>
+                  <Banner
+                    variant="info"
+                    message={t("firstWolfNotice")}
+                    tornEdge={false}
+                    pageMode={STORYBOOK_MODES.NIGHT}
+                  />
                 )}
 
                 <Text
-                  style={[
-                    styles.pickerTitle,
-                    type.card,
-                    { color: colors.textPrimary, marginTop: spacing.md },
-                  ]}
+                  style={[type.cardTitle, { color: colors.inkPrimary, textAlign }]}
                 >
                   {t("chooseWolfTarget")}
                 </Text>
 
-                <View style={styles.targetsList}>
+                <View style={{ gap: spacing.xs + 2 }}>
                   {scopedView.livingTargets
                     .filter(
                       (target) =>
-                        !scopedView.wolfTeammates?.some((w) => w.id === target.id) &&
-                        target.id !== currentPlayer.id,
+                        !scopedView.wolfTeammates?.some(
+                          (w) => w.id === target.id,
+                        ) && target.id !== currentPlayer.id,
                     )
                     .map((target) => {
                       const isSelected =
                         selectedTargetId === target.id ||
-                        (!selectedTargetId && scopedView.currentWolfTarget === target.id);
-                      return (
-                        <Pressable
-                          key={target.id}
-                          onPress={() => handleSelectTarget(target.id)}
-                          style={[
-                            styles.targetRow,
-                            {
-                              backgroundColor: isSelected ? colors.surfaceHover : colors.surface,
-                              borderColor: isSelected ? colors.error : colors.border,
-                            },
-                          ]}
-                        >
-                          <Text
-                            style={[
-                              styles.targetName,
-                              type.body,
-                              {
-                                color: isSelected ? colors.error : colors.textPrimary,
-                                fontWeight: isSelected ? "700" : "500",
-                              },
-                            ]}
-                          >
-                            {target.name}
-                          </Text>
-                          {isSelected && (
-                            <GothicIcon name="wolf" size={16} color={colors.error} />
-                          )}
-                        </Pressable>
-                      );
+                        (!selectedTargetId &&
+                          scopedView.currentWolfTarget === target.id);
+                      return renderTargetRow({
+                        key: target.id,
+                        label: target.name,
+                        isSelected,
+                        tone: "danger",
+                        icon: "wolf",
+                        onPress: () => handleSelectTarget(target.id),
+                      });
                     })}
                 </View>
-              </>
+              </View>
             ) : (
               /* wolfStep === "message" */
-              <View style={styles.wolfMessageSection}>
+              <View style={{ gap: spacing.sm }}>
                 {(() => {
-                  const targetId = selectedTargetId || scopedView.currentWolfTarget;
-                  const chosenTarget = scopedView.livingTargets.find((t) => t.id === targetId);
+                  const targetId =
+                    selectedTargetId || scopedView.currentWolfTarget;
+                  const chosenTarget = scopedView.livingTargets.find(
+                    (tItem) => tItem.id === targetId,
+                  );
                   return (
-                    <View style={styles.wolfTargetHighlight}>
-                      <View style={styles.inlineIconRow}>
-                        <GothicIcon name="bow" size={16} color={colors.error} />
-                        <Text style={[type.body, { color: colors.error, fontWeight: "700" }]}>
-                          {t("selectedWolfTargetLabel", { name: chosenTarget?.name || "" })}
-                        </Text>
-                      </View>
-                    </View>
+                    <Banner
+                      variant="error"
+                      message={t("selectedWolfTargetLabel", {
+                        name: chosenTarget?.name || "",
+                      })}
+                      tornEdge={false}
+                      pageMode={STORYBOOK_MODES.NIGHT}
+                    />
                   );
                 })()}
 
                 <Text
-                  style={[
-                    styles.pickerTitle,
-                    type.card,
-                    { color: colors.textPrimary, marginTop: spacing.sm },
-                  ]}
+                  style={[type.cardTitle, { color: colors.inkPrimary, textAlign }]}
                 >
                   {t("writeWolfMessageTitle")}
                 </Text>
-                <Text style={[type.caption, { color: colors.textSecondary, marginBottom: spacing.xs }]}>
+                <Text style={[type.caption, { color: colors.inkSecondary, textAlign }]}>
                   {t("writeWolfMessageSubtitle")}
                 </Text>
 
@@ -705,69 +895,66 @@ export default function PassPlayNightView({
                   value={wolfMessage}
                   onChangeText={setWolfMessage}
                   placeholder={t("writeWolfMessagePlaceholder")}
-                  placeholderTextColor={colors.textSecondary}
+                  placeholderTextColor={colors.inkMuted}
                   multiline
                   numberOfLines={3}
                   style={[
                     styles.messageInput,
+                    type.body,
                     {
-                      color: colors.textPrimary,
-                      borderColor: colors.border,
-                      backgroundColor: colors.background,
+                      color: colors.inkPrimary,
+                      borderColor: colors.borderStrong,
+                      borderWidth: borders.hairline,
+                      borderRadius: radii.md,
+                      backgroundColor: colors.surfaceElevated,
+                      padding: spacing.md,
+                      textAlign,
                     },
                   ]}
                 />
               </View>
-            )
-          )}
+            ))}
 
           {/* Black Wolf Silence Option */}
           {scopedView.hasBlackWolfAction && (
-            <View style={{ marginTop: spacing.md, borderTopWidth: 1, borderColor: colors.border, paddingTop: spacing.md }}>
-              <View style={[styles.inlineIconRow, { marginBottom: spacing.xs }]}>
-                <GothicIcon name="mute" size={16} color={colors.warning || "#f59e0b"} />
-                <Text style={[type.card, { color: colors.textPrimary }]}>
-                  Black Wolf Silence (Optional)
+            <View
+              style={{
+                marginTop: spacing.sm,
+                borderTopWidth: borders.hairline,
+                borderTopColor: colors.divider,
+                paddingTop: spacing.md,
+                gap: spacing.xs + 2,
+              }}
+            >
+              <View
+                style={[
+                  styles.inlineRow,
+                  { flexDirection: rowDirection, gap: spacing.xs },
+                ]}
+              >
+                <StorybookIcon
+                  name="lock"
+                  size={16}
+                  color={colors.semantic.warning.icon}
+                />
+                <Text style={[type.cardTitle, { color: colors.inkPrimary, textAlign }]}>
+                  {t("chooseSilenceTarget") || "Black Wolf Silence (Optional)"}
                 </Text>
               </View>
-              <Text style={[type.caption, { color: colors.textSecondary, marginBottom: spacing.xs }]}>
-                Silence one player during tomorrow&apos;s discussion. They can still vote.
-              </Text>
-              <View style={styles.targetsList}>
+              <View style={{ gap: spacing.xs + 2 }}>
                 {scopedView.livingTargets.map((target) => {
                   const isRestricted = target.id === scopedView.lastSilencedId;
                   const isSelected = blackWolfSilenceId === target.id;
-                  return (
-                    <Pressable
-                      key={target.id}
-                      disabled={isRestricted}
-                      onPress={() => setBlackWolfSilenceId(isSelected ? null : target.id)}
-                      style={[
-                        styles.targetRow,
-                        {
-                          backgroundColor: isSelected ? colors.surfaceHover : colors.surface,
-                          borderColor: isSelected ? colors.warning || "#f59e0b" : colors.border,
-                          opacity: isRestricted ? 0.4 : 1,
-                        },
-                      ]}
-                    >
-                      <Text
-                        style={[
-                          styles.targetName,
-                          type.body,
-                          {
-                            color: isSelected ? colors.warning || "#f59e0b" : colors.textPrimary,
-                            fontWeight: isSelected ? "700" : "500",
-                          },
-                        ]}
-                      >
-                        {target.name} {isRestricted ? "(Cannot repeat)" : ""}
-                      </Text>
-                      {isSelected && (
-                        <GothicIcon name="mute" size={16} color={colors.warning || "#f59e0b"} />
-                      )}
-                    </Pressable>
-                  );
+                  return renderTargetRow({
+                    key: target.id,
+                    label: `${target.name}${isRestricted ? ` (${t("silencedLastNight") || "Cannot repeat"})` : ""}`,
+                    isSelected,
+                    disabled: isRestricted,
+                    tone: "warning",
+                    icon: "lock",
+                    onPress: () =>
+                      setBlackWolfSilenceId(isSelected ? null : target.id),
+                  });
                 })}
               </View>
             </View>
@@ -775,81 +962,62 @@ export default function PassPlayNightView({
 
           {/* Mystic Wolf Investigation */}
           {scopedView.hasMysticWolfAction && (
-            <View style={{ marginTop: spacing.md, borderTopWidth: 1, borderColor: colors.border, paddingTop: spacing.md }}>
-              <View style={[styles.inlineIconRow, { marginBottom: spacing.xs }]}>
-                <GothicIcon name="eye" size={16} color="#a855f7" />
-                <Text style={[type.card, { color: colors.textPrimary }]}>
-                  Mystic Wolf Investigation
+            <View
+              style={{
+                marginTop: spacing.sm,
+                borderTopWidth: borders.hairline,
+                borderTopColor: colors.divider,
+                paddingTop: spacing.md,
+                gap: spacing.xs + 2,
+              }}
+            >
+              <View
+                style={[
+                  styles.inlineRow,
+                  { flexDirection: rowDirection, gap: spacing.xs },
+                ]}
+              >
+                <StorybookIcon
+                  name="eye"
+                  size={16}
+                  color={colors.factions.neutral.text}
+                />
+                <Text style={[type.cardTitle, { color: colors.inkPrimary, textAlign }]}>
+                  {t("mysticVision") || "Mystic Wolf Investigation"}
                 </Text>
               </View>
-              <Text style={[type.caption, { color: colors.textSecondary, marginBottom: spacing.xs }]}>
-                Discover the EXACT role of one player.
-              </Text>
               {mysticResult && (
-                <View
-                  style={[
-                    styles.investigationResultBox,
-                    {
-                      backgroundColor: "rgba(168, 85, 247, 0.15)",
-                      borderColor: "#a855f7",
-                      marginBottom: spacing.sm,
-                    },
-                  ]}
-                >
-                  <Text
-                    style={[
-                      type.body,
-                      { color: "#a855f7", fontWeight: "700", textAlign: "center" },
-                    ]}
-                  >
-                    Target: {mysticResult.targetName} • Exact Role: {mysticResult.roleName}
-                  </Text>
-                </View>
+                <Banner
+                  variant="info"
+                  message={`${mysticResult.targetName} — ${mysticResult.roleName}`}
+                  tornEdge={false}
+                  pageMode={STORYBOOK_MODES.NIGHT}
+                />
               )}
-              <View style={styles.targetsList}>
+              <View style={{ gap: spacing.xs + 2 }}>
                 {scopedView.livingTargets
                   .filter((target) => target.id !== currentPlayer.id)
-                  .map((target) => {
-                    const isSelected = mysticTargetId === target.id;
-                    return (
-                      <Pressable
-                        key={target.id}
-                        onPress={() => {
-                          setMysticTargetId(target.id);
-                          const targetPlayer = gameState.players.find((p) => p.id === target.id);
-                          const exactRole = getMysticVisibleRole(targetPlayer);
-                          const rDef = getRoleById(exactRole);
-                          setMysticResult({
-                            targetName: target.name,
-                            roleName: rDef ? localize(rDef.names) : exactRole,
-                          });
-                        }}
-                        style={[
-                          styles.targetRow,
-                          {
-                            backgroundColor: isSelected ? colors.surfaceHover : colors.surface,
-                            borderColor: isSelected ? "#a855f7" : colors.border,
-                          },
-                        ]}
-                      >
-                        <Text
-                          style={[
-                            styles.targetName,
-                            type.body,
-                            {
-                              color: isSelected ? "#a855f7" : colors.textPrimary,
-                              fontWeight: isSelected ? "700" : "500",
-                            },
-                          ]}
-                        >
-                          {target.name}
-                        </Text>
-                        {isSelected && (
-                          <GothicIcon name="eye" size={16} color="#a855f7" />
-                        )}
-                      </Pressable>
-                    );
-                  })}
+                  .map((target) =>
+                    renderTargetRow({
+                      key: target.id,
+                      label: target.name,
+                      isSelected: mysticTargetId === target.id,
+                      tone: "neutral",
+                      icon: "eye",
+                      onPress: () => {
+                        setMysticTargetId(target.id);
+                        const targetPlayer = gameState.players.find(
+                          (p) => p.id === target.id,
+                        );
+                        const exactRole = getMysticVisibleRole(targetPlayer);
+                        const rDef = getRoleById(exactRole);
+                        setMysticResult({
+                          targetName: target.name,
+                          roleName: rDef ? localize(rDef.names) : exactRole,
+                        });
+                      },
+                    }),
+                  )}
               </View>
             </View>
           )}
@@ -858,13 +1026,8 @@ export default function PassPlayNightView({
 
       {/* 3. Seer Investigation */}
       {scopedView?.roleId === "seer" && (
-        <View
-          style={[
-            styles.infoCard,
-            { backgroundColor: colors.surface, borderColor: colors.border },
-          ]}
-        >
-          <Text style={[styles.pickerTitle, type.card, { color: colors.textPrimary }]}>
+        <View style={cardSurfaceStyle}>
+          <Text style={[type.cardTitle, { color: colors.inkPrimary, textAlign }]}>
             {t("seerWakePrompt")}
           </Text>
 
@@ -873,101 +1036,52 @@ export default function PassPlayNightView({
               compact
               targetName={investigationCard.targetName}
               resultTeam={investigationCard.resultTeam}
+              pageMode={STORYBOOK_MODES.NIGHT}
             />
           )}
 
-          <View style={styles.targetsList}>
+          <View style={{ gap: spacing.xs + 2 }}>
             {scopedView.livingTargets
               .filter((target) => target.id !== currentPlayer.id)
-              .map((target) => {
-                const isSelected = selectedTargetId === target.id;
-                return (
-                  <Pressable
-                    key={target.id}
-                    onPress={() => handleSelectTarget(target.id)}
-                    style={[
-                      styles.targetRow,
-                      {
-                        backgroundColor: isSelected ? colors.surfaceHover : colors.surface,
-                        borderColor: isSelected ? colors.primary : colors.border,
-                      },
-                    ]}
-                  >
-                    <Text
-                      style={[
-                        styles.targetName,
-                        type.body,
-                        {
-                          color: isSelected ? colors.primary : colors.textPrimary,
-                          fontWeight: isSelected ? "700" : "500",
-                        },
-                      ]}
-                    >
-                      {target.name}
-                    </Text>
-                    {isSelected && (
-                      <GothicIcon name="eye" size={16} color={colors.primary} />
-                    )}
-                  </Pressable>
-                );
-              })}
+              .map((target) =>
+                renderTargetRow({
+                  key: target.id,
+                  label: target.name,
+                  isSelected: selectedTargetId === target.id,
+                  tone: "gold",
+                  icon: "eye",
+                  onPress: () => handleSelectTarget(target.id),
+                }),
+              )}
           </View>
         </View>
       )}
 
       {/* 4. Doctor Protection */}
       {scopedView?.roleId === "doctor" && (
-        <View
-          style={[
-            styles.infoCard,
-            { backgroundColor: colors.surface, borderColor: colors.border },
-          ]}
-        >
-          <Text style={[styles.pickerTitle, type.card, { color: colors.textPrimary }]}>
+        <View style={cardSurfaceStyle}>
+          <Text style={[type.cardTitle, { color: colors.inkPrimary, textAlign }]}>
             {t("doctorProtectPrompt")}
           </Text>
 
           {scopedView.lastProtectedId && (
-            <Text style={[type.caption, { color: colors.warning, marginBottom: spacing.xs }]}>
+            <Text style={[type.caption, { color: colors.semantic.warning.text, textAlign }]}>
               {t("doctorCannotRepeat")}
             </Text>
           )}
 
-          <View style={styles.targetsList}>
+          <View style={{ gap: spacing.xs + 2 }}>
             {scopedView.livingTargets.map((target) => {
               const isRestricted = target.id === scopedView.lastProtectedId;
-              const isSelected = selectedTargetId === target.id;
-              return (
-                <Pressable
-                  key={target.id}
-                  disabled={isRestricted}
-                  onPress={() => handleSelectTarget(target.id)}
-                  style={[
-                    styles.targetRow,
-                    {
-                      backgroundColor: isSelected ? colors.surfaceHover : colors.surface,
-                      borderColor: isSelected ? colors.primary : colors.border,
-                      opacity: isRestricted ? 0.4 : 1,
-                    },
-                  ]}
-                >
-                  <Text
-                    style={[
-                      styles.targetName,
-                      type.body,
-                      {
-                        color: isSelected ? colors.primary : colors.textPrimary,
-                        fontWeight: isSelected ? "700" : "500",
-                      },
-                    ]}
-                  >
-                    {target.name}
-                  </Text>
-                  {isSelected && (
-                    <GothicIcon name="shield" size={16} color={colors.primary} />
-                  )}
-                </Pressable>
-              );
+              return renderTargetRow({
+                key: target.id,
+                label: target.name,
+                isSelected: selectedTargetId === target.id,
+                disabled: isRestricted,
+                tone: "gold",
+                icon: "shield",
+                onPress: () => handleSelectTarget(target.id),
+              });
             })}
           </View>
         </View>
@@ -975,102 +1089,63 @@ export default function PassPlayNightView({
 
       {/* 5. Witch Potions */}
       {scopedView?.roleId === "witch" && (
-        <View
-          style={[
-            styles.infoCard,
-            { backgroundColor: colors.surface, borderColor: colors.border },
-          ]}
-        >
-          {/* Healing Potion (zero victim identity leak) */}
+        <View style={cardSurfaceStyle}>
           {(scopedView.healingPotions ?? 1) > 0 ? (
-            <View style={styles.potionSection}>
-              <Text style={[type.body, { color: colors.textSecondary }]}>
-                {scopedView.hasSuccessfulWolfKill
-                  ? "A player was mortally wounded by the wolves tonight."
-                  : "No player was killed by the wolves tonight."}
-              </Text>
+            <View style={{ gap: spacing.xs }}>
+              <Banner
+                variant={scopedView.hasSuccessfulWolfKill ? "error" : "info"}
+                message={
+                  scopedView.hasSuccessfulWolfKill
+                    ? t("witchVictimPartialNotification") ||
+                      "A player was mortally wounded by the wolves tonight."
+                    : t("witchNoVictim") ||
+                      "No player was killed by the wolves tonight."
+                }
+                tornEdge={false}
+                pageMode={STORYBOOK_MODES.NIGHT}
+              />
               {scopedView.hasSuccessfulWolfKill && (
-                <Pressable
+                <SealButton
+                  label={
+                    witchHeal
+                      ? t("savingVictimAnonymous") || "Revival Potion Selected"
+                      : t("saveVictimAnonymous") || "Use Healing Potion to Revive"
+                  }
+                  icon={witchHeal ? "check" : "potion"}
                   onPress={() => setWitchHeal(!witchHeal)}
-                  style={[
-                    styles.potionToggle,
-                    {
-                      backgroundColor: witchHeal ? colors.accent : colors.surface,
-                      borderColor: witchHeal ? colors.accent : colors.border,
-                      marginTop: spacing.xs,
-                    },
-                  ]}
-                >
-                  <View style={styles.inlineIconRowCenter}>
-                    <GothicIcon
-                      name="potion"
-                      size={16}
-                      color={witchHeal ? "#ffffff" : colors.textPrimary}
-                    />
-                    <Text
-                      style={[
-                        type.card,
-                        { color: witchHeal ? "#ffffff" : colors.textPrimary },
-                      ]}
-                    >
-                      {witchHeal ? "Revival Potion Selected" : "Use Healing Potion to Revive"}
-                    </Text>
-                  </View>
-                </Pressable>
+                  variant={witchHeal ? "primary" : "secondary"}
+                  size="regular"
+                  pageMode={STORYBOOK_MODES.NIGHT}
+                />
               )}
             </View>
           ) : (
-            <Text style={[type.caption, { color: colors.textSecondary }]}>
-              No healing potions remaining.
+            <Text style={[type.caption, { color: colors.inkSecondary, textAlign }]}>
+              {t("noHealingPotions") || "No healing potions remaining."}
             </Text>
           )}
 
-          {/* Poison Potion */}
           {(scopedView.poisonPotions ?? 1) > 0 ? (
-            <View style={[styles.potionSection, { marginTop: spacing.md }]}>
-              <Text style={[styles.pickerTitle, type.card, { color: colors.textPrimary }]}>
+            <View style={{ gap: spacing.xs + 2, marginTop: spacing.sm }}>
+              <Text style={[type.cardTitle, { color: colors.inkPrimary, textAlign }]}>
                 {t("witchPoisonPrompt")}
               </Text>
-              <View style={styles.targetsList}>
-                {scopedView.livingTargets.map((target) => {
-                  const isSelected = witchPoisonTargetId === target.id;
-                  return (
-                    <Pressable
-                      key={target.id}
-                      onPress={() =>
-                        setWitchPoisonTargetId(isSelected ? null : target.id)
-                      }
-                      style={[
-                        styles.targetRow,
-                        {
-                          backgroundColor: isSelected ? colors.surfaceHover : colors.surface,
-                          borderColor: isSelected ? colors.error : colors.border,
-                        },
-                      ]}
-                    >
-                      <Text
-                        style={[
-                          styles.targetName,
-                          type.body,
-                          {
-                            color: isSelected ? colors.error : colors.textPrimary,
-                            fontWeight: isSelected ? "700" : "500",
-                          },
-                        ]}
-                      >
-                        {target.name}
-                      </Text>
-                      {isSelected && (
-                        <GothicIcon name="skull" size={16} color={colors.error} />
-                      )}
-                    </Pressable>
-                  );
-                })}
-              </View>
+              {scopedView.livingTargets.map((target) => {
+                const isSelected = witchPoisonTargetId === target.id;
+                return renderTargetRow({
+                  key: target.id,
+                  label: target.name,
+                  isSelected,
+                  tone: "danger",
+                  icon: "potion",
+                  onPress: () =>
+                    setWitchPoisonTargetId(isSelected ? null : target.id),
+                });
+              })}
             </View>
           ) : (
-            <Text style={[type.caption, { color: colors.textSecondary, marginTop: spacing.xs }]}>
-              No poison potions remaining.
+            <Text style={[type.caption, { color: colors.inkSecondary, textAlign }]}>
+              {t("noPoisonPotions") || "No poison potions remaining."}
             </Text>
           )}
         </View>
@@ -1078,190 +1153,99 @@ export default function PassPlayNightView({
 
       {/* 6. Cupid Selection (Night 1 only) */}
       {scopedView?.roleId === "cupid" && scopedView.hasCupidAction && (
-        <View
-          style={[
-            styles.infoCard,
-            { backgroundColor: colors.surface, borderColor: colors.border },
-          ]}
-        >
-          <Text style={[styles.pickerTitle, type.card, { color: colors.textPrimary }]}>
+        <View style={cardSurfaceStyle}>
+          <Text style={[type.cardTitle, { color: colors.inkPrimary, textAlign }]}>
             {t("cupidSelectTwoPrompt")}
           </Text>
-
-          <View style={styles.targetsList}>
-            {scopedView.livingTargets.map((target) => {
-              const isSelected = cupidSelection.includes(target.id);
-              return (
-                <Pressable
-                  key={target.id}
-                  onPress={() => toggleCupidTarget(target.id)}
-                  style={[
-                    styles.targetRow,
-                    {
-                      backgroundColor: isSelected ? colors.surfaceHover : colors.surface,
-                      borderColor: isSelected ? colors.primary : colors.border,
-                    },
-                  ]}
-                >
-                  <Text
-                    style={[
-                      styles.targetName,
-                      type.body,
-                      {
-                        color: isSelected ? colors.primary : colors.textPrimary,
-                        fontWeight: isSelected ? "700" : "500",
-                      },
-                    ]}
-                  >
-                    {target.name}
-                  </Text>
-                  {isSelected && (
-                    <GothicIcon name="heart" size={16} color={colors.primary} />
-                  )}
-                </Pressable>
-              );
-            })}
+          <View style={{ gap: spacing.xs + 2 }}>
+            {scopedView.livingTargets.map((target) =>
+              renderTargetRow({
+                key: target.id,
+                label: target.name,
+                isSelected: cupidSelection.includes(target.id),
+                tone: "gold",
+                icon: "heart",
+                onPress: () => toggleCupidTarget(target.id),
+              }),
+            )}
           </View>
         </View>
       )}
 
       {/* 7. Bear Danger Warning (Night 1 only) */}
       {scopedView?.roleId === "bear" && scopedView.hasBearAction && (
-        <View
-          style={[
-            styles.infoCard,
-            {
-              backgroundColor:
-                scopedView.bearResult === "danger"
-                  ? "rgba(239, 68, 68, 0.15)"
-                  : "rgba(16, 185, 129, 0.15)",
-              borderColor:
-                scopedView.bearResult === "danger" ? colors.error : colors.accent,
-            },
-          ]}
-        >
-          <View style={styles.inlineIconRowCenter}>
-            <GothicIcon
-              name={scopedView.bearResult === "danger" ? "warning" : "shield"}
-              size={20}
-              color={scopedView.bearResult === "danger" ? colors.error : colors.accent}
-            />
-            <Text
-              style={[
-                type.h2,
-                {
-                  color:
-                    scopedView.bearResult === "danger" ? colors.error : colors.accent,
-                  textAlign: "center",
-                },
-              ]}
-            >
-              {scopedView.bearResult === "danger" ? "You are in danger!" : "You are safe."}
-            </Text>
-          </View>
-          <Text
-            style={[
-              type.body,
-              {
-                color: colors.textPrimary,
-                textAlign: "center",
-                marginTop: spacing.xs,
-              },
-            ]}
-          >
-            {scopedView.bearResult === "danger"
+        <Banner
+          variant={scopedView.bearResult === "danger" ? "error" : "success"}
+          title={
+            scopedView.bearResult === "danger"
+              ? t("bearGrowls") || "You are in danger!"
+              : t("bearCalm") || "You are safe."
+          }
+          message={
+            scopedView.bearResult === "danger"
               ? "At least one of the players sitting directly beside you is a Werewolf!"
-              : "Neither of the players sitting directly beside you is a Werewolf."}
-          </Text>
-        </View>
+              : "Neither of the players sitting directly beside you is a Werewolf."
+          }
+          tornEdge={false}
+          pageMode={STORYBOOK_MODES.NIGHT}
+        />
       )}
 
-      {/* 8. Wild Child (Night 1 father choice) */}
+      {/* 8. Wild Child */}
       {scopedView?.roleId === "wildChild" && (
-        <View
-          style={[
-            styles.infoCard,
-            { backgroundColor: colors.surface, borderColor: colors.border },
-          ]}
-        >
+        <View style={cardSurfaceStyle}>
           {scopedView.hasWildChildAction ? (
             <>
-              <Text style={[styles.pickerTitle, type.card, { color: colors.textPrimary }]}>
-                Choose your Role Model (Father)
+              <Text style={[type.cardTitle, { color: colors.inkPrimary, textAlign }]}>
+                {t("chooseRoleModel") || "Choose your Role Model"}
               </Text>
-              <Text style={[type.caption, { color: colors.textSecondary, marginBottom: spacing.sm }]}>
-                Choose a living Village player. If they die during the game, you will transform into a Werewolf!
+              <Text style={[type.caption, { color: colors.inkSecondary, textAlign }]}>
+                {t("wildChildWakePrompt") ||
+                  "Choose a living Village player. If they die, you will transform into a Werewolf."}
               </Text>
-              <View style={styles.targetsList}>
-                {scopedView.eligibleFathers?.map((target) => {
-                  const isSelected = wildChildFatherId === target.id;
-                  return (
-                    <Pressable
-                      key={target.id}
-                      onPress={() => setWildChildFatherId(target.id)}
-                      style={[
-                        styles.targetRow,
-                        {
-                          backgroundColor: isSelected ? colors.surfaceHover : colors.surface,
-                          borderColor: isSelected ? colors.primary : colors.border,
-                        },
-                      ]}
-                    >
-                      <Text
-                        style={[
-                          styles.targetName,
-                          type.body,
-                          {
-                            color: isSelected ? colors.primary : colors.textPrimary,
-                            fontWeight: isSelected ? "700" : "500",
-                          },
-                        ]}
-                      >
-                        {target.name}
-                      </Text>
-                      {isSelected && (
-                        <GothicIcon name="user" size={16} color={colors.primary} />
-                      )}
-                    </Pressable>
-                  );
-                })}
+              <View style={{ gap: spacing.xs + 2 }}>
+                {scopedView.eligibleFathers?.map((target) =>
+                  renderTargetRow({
+                    key: target.id,
+                    label: target.name,
+                    isSelected: wildChildFatherId === target.id,
+                    tone: "gold",
+                    icon: "heart",
+                    onPress: () => setWildChildFatherId(target.id),
+                  }),
+                )}
               </View>
             </>
           ) : (
-            <View style={styles.inlineIconRowCenter}>
-              {scopedView.isTransformed && (
-                <GothicIcon name="wolf" size={16} color={colors.error} />
-              )}
-              <Text style={[type.body, { color: colors.textSecondary, textAlign: "center" }]}>
-                {scopedView.isTransformed
+            <Banner
+              variant={scopedView.isTransformed ? "error" : "info"}
+              message={
+                scopedView.isTransformed
                   ? "Your role model has fallen! You have transformed into a Werewolf!"
-                  : "You have chosen your role model. Protect them to preserve your humanity."}
-              </Text>
-            </View>
+                  : "You have chosen your role model. Protect them to preserve your humanity."
+              }
+              tornEdge={false}
+              pageMode={STORYBOOK_MODES.NIGHT}
+            />
           )}
         </View>
       )}
 
       {/* 9. Fox Investigation */}
       {scopedView?.roleId === "fox" && (
-        <View
-          style={[
-            styles.infoCard,
-            { backgroundColor: colors.surface, borderColor: colors.border },
-          ]}
-        >
-          <Text style={[styles.pickerTitle, type.card, { color: colors.textPrimary }]}>
-            Fox Sniff (Uses remaining: {scopedView.foxUsesRemaining})
+        <View style={cardSurfaceStyle}>
+          <Text style={[type.cardTitle, { color: colors.inkPrimary, textAlign }]}>
+            {t("foxSelectThree") || "Fox Sniff"} ({scopedView.foxUsesRemaining}{" "}
+            {t("usesRemaining") || "left"})
           </Text>
           {scopedView.hasFoxAction ? (
             <>
-              <Text style={[type.caption, { color: colors.textSecondary, marginBottom: spacing.sm }]}>
-                Select the center player to investigate them and their two physical neighbors in the circle.
-              </Text>
-              <View style={styles.targetsList}>
+              <View style={{ gap: spacing.xs + 2 }}>
                 {scopedView.livingTargets?.map((target) => {
                   const N = gameState.players.length;
-                  const idx = gameState.players.findIndex((p) => p.id === target.id);
+                  const idx = gameState.players.findIndex(
+                    (p) => p.id === target.id,
+                  );
                   const left = gameState.players[(idx - 1 + N) % N];
                   const right = gameState.players[(idx + 1) % N];
                   const isSelected =
@@ -1270,88 +1254,42 @@ export default function PassPlayNightView({
                     foxTargets[1] === target.id &&
                     foxTargets[2] === right.id;
 
-                  return (
-                    <Pressable
-                      key={target.id}
-                      onPress={() => {
-                        const newTargets = [left.id, target.id, right.id];
-                        setFoxTargets(newTargets);
-                        const hasWolf = newTargets.some((tid) => {
-                          const p = gameState.players.find((pl) => pl.id === tid);
-                          return p && getFoxVisibleTeam(p) === TEAMS.WEREWOLF;
-                        });
-                        setFoxResult(hasWolf ? "wolf_detected" : "all_innocent");
-                      }}
-                      style={[
-                        styles.targetRow,
-                        {
-                          backgroundColor: isSelected ? colors.surfaceHover : colors.surface,
-                          borderColor: isSelected ? colors.primary : colors.border,
-                        },
-                      ]}
-                    >
-                      <Text
-                        style={[
-                          styles.targetName,
-                          type.body,
-                          {
-                            color: isSelected ? colors.primary : colors.textPrimary,
-                            fontWeight: isSelected ? "700" : "500",
-                          },
-                        ]}
-                      >
-                        {target.name} ({left.name}, {target.name}, {right.name})
-                      </Text>
-                      {isSelected && (
-                        <GothicIcon name="eye" size={16} color={colors.primary} />
-                      )}
-                    </Pressable>
-                  );
+                  return renderTargetRow({
+                    key: target.id,
+                    label: `${target.name} (${left.name}, ${target.name}, ${right.name})`,
+                    isSelected,
+                    tone: "gold",
+                    icon: "eye",
+                    onPress: () => {
+                      const newTargets = [left.id, target.id, right.id];
+                      setFoxTargets(newTargets);
+                      const hasWolf = newTargets.some((tid) => {
+                        const p = gameState.players.find((pl) => pl.id === tid);
+                        return p && getFoxVisibleTeam(p) === TEAMS.WEREWOLF;
+                      });
+                      setFoxResult(hasWolf ? "wolf_detected" : "all_innocent");
+                    },
+                  });
                 })}
               </View>
               {foxResult && (
-                <View
-                  style={[
-                    styles.investigationResultBox,
-                    {
-                      backgroundColor:
-                        foxResult === "wolf_detected"
-                          ? "rgba(239, 68, 68, 0.15)"
-                          : "rgba(16, 185, 129, 0.15)",
-                      borderColor:
-                        foxResult === "wolf_detected" ? colors.error : colors.accent,
-                      marginTop: spacing.md,
-                    },
-                  ]}
-                >
-                  <View style={styles.inlineIconRowCenter}>
-                    <GothicIcon
-                      name={foxResult === "wolf_detected" ? "wolf" : "check"}
-                      size={16}
-                      color={foxResult === "wolf_detected" ? colors.error : colors.accent}
-                    />
-                    <Text
-                      style={[
-                        type.body,
-                        {
-                          color:
-                            foxResult === "wolf_detected" ? colors.error : colors.accent,
-                          fontWeight: "700",
-                          textAlign: "center",
-                        },
-                      ]}
-                    >
-                      {foxResult === "wolf_detected"
-                        ? "At least one of these three players is a Werewolf! (Power lost)"
-                        : "None of these three players is a Werewolf."}
-                    </Text>
-                  </View>
-                </View>
+                <Banner
+                  variant={foxResult === "wolf_detected" ? "error" : "success"}
+                  message={
+                    foxResult === "wolf_detected"
+                      ? t("foxScentDetected") ||
+                        "At least one of these three players is a Werewolf!"
+                      : t("foxNoScent") ||
+                        "None of these three players is a Werewolf."
+                  }
+                  tornEdge={false}
+                  pageMode={STORYBOOK_MODES.NIGHT}
+                />
               )}
             </>
           ) : (
-            <Text style={[type.body, { color: colors.textSecondary, textAlign: "center" }]}>
-              The Fox has depleted their sniffing power.
+            <Text style={[type.body, styles.centered, { color: colors.inkSecondary }]}>
+              {t("foxNoScent") || "The Fox has depleted their sniffing power."}
             </Text>
           )}
         </View>
@@ -1359,50 +1297,21 @@ export default function PassPlayNightView({
 
       {/* 10. Raven Curse */}
       {scopedView?.roleId === "raven" && (
-        <View
-          style={[
-            styles.infoCard,
-            { backgroundColor: colors.surface, borderColor: colors.border },
-          ]}
-        >
-          <Text style={[styles.pickerTitle, type.card, { color: colors.textPrimary }]}>
-            Raven Curse
+        <View style={cardSurfaceStyle}>
+          <Text style={[type.cardTitle, { color: colors.inkPrimary, textAlign }]}>
+            {t("ravenNote") || "Raven Curse (+2 votes tomorrow)"}
           </Text>
-          <Text style={[type.caption, { color: colors.textSecondary, marginBottom: spacing.sm }]}>
-            Secretly curse a player. During tomorrow&apos;s vote, they will receive +2 additional votes!
-          </Text>
-          <View style={styles.targetsList}>
+          <View style={{ gap: spacing.xs + 2 }}>
             {scopedView.livingTargets?.map((target) => {
               const isSelected = ravenTargetId === target.id;
-              return (
-                <Pressable
-                  key={target.id}
-                  onPress={() => setRavenTargetId(isSelected ? null : target.id)}
-                  style={[
-                    styles.targetRow,
-                    {
-                      backgroundColor: isSelected ? colors.surfaceHover : colors.surface,
-                      borderColor: isSelected ? colors.primary : colors.border,
-                    },
-                  ]}
-                >
-                  <Text
-                    style={[
-                      styles.targetName,
-                      type.body,
-                      {
-                        color: isSelected ? colors.primary : colors.textPrimary,
-                        fontWeight: isSelected ? "700" : "500",
-                      },
-                    ]}
-                  >
-                    {target.name}
-                  </Text>
-                  {isSelected && (
-                    <GothicIcon name="scroll" size={16} color={colors.primary} />
-                  )}
-                </Pressable>
-              );
+              return renderTargetRow({
+                key: target.id,
+                label: target.name,
+                isSelected,
+                tone: "gold",
+                icon: "feather",
+                onPress: () => setRavenTargetId(isSelected ? null : target.id),
+              });
             })}
           </View>
         </View>
@@ -1410,81 +1319,47 @@ export default function PassPlayNightView({
 
       {/* 11. Three-Faced Cycle */}
       {scopedView?.roleId === "threeFaced" && (
-        <View
-          style={[
-            styles.infoCard,
-            { backgroundColor: colors.surface, borderColor: colors.border },
-          ]}
-        >
-          <View
-            style={[
-              styles.loverBanner,
-              { backgroundColor: colors.surfaceHover, borderColor: colors.primary, marginBottom: spacing.md },
-            ]}
-          >
-            <View style={styles.inlineIconRowCenter}>
-              <GothicIcon name="crest" size={16} color={colors.primary} />
-              <Text style={[styles.loverText, type.card, { color: colors.primary, textAlign: "center" }]}>
-                Tonight you assume the role of the {scopedView.threeFacedPersona?.toUpperCase()}!
-              </Text>
-            </View>
-          </View>
+        <View style={cardSurfaceStyle}>
+          <Banner
+            variant="info"
+            message={
+              t("threeFacedTurn", {
+                persona: scopedView.threeFacedPersona || "",
+              }) ||
+              `Tonight you assume the role of the ${scopedView.threeFacedPersona}!`
+            }
+            tornEdge={false}
+            pageMode={STORYBOOK_MODES.NIGHT}
+          />
 
-          {/* Persona: Doctor */}
           {scopedView.threeFacedPersona === "doctor" && (
-            <>
-              <Text style={[styles.pickerTitle, type.card, { color: colors.textPrimary }]}>
+            <View style={{ gap: spacing.xs + 2 }}>
+              <Text style={[type.cardTitle, { color: colors.inkPrimary, textAlign }]}>
                 {t("doctorProtectPrompt")}
               </Text>
               {scopedView.lastProtectedId && (
-                <Text style={[type.caption, { color: colors.warning, marginBottom: spacing.xs }]}>
+                <Text style={[type.caption, { color: colors.semantic.warning.text, textAlign }]}>
                   {t("doctorCannotRepeat")}
                 </Text>
               )}
-              <View style={styles.targetsList}>
-                {scopedView.livingTargets?.map((target) => {
-                  const isRestricted = target.id === scopedView.lastProtectedId;
-                  const isSelected = selectedTargetId === target.id;
-                  return (
-                    <Pressable
-                      key={target.id}
-                      disabled={isRestricted}
-                      onPress={() => handleSelectTarget(target.id)}
-                      style={[
-                        styles.targetRow,
-                        {
-                          backgroundColor: isSelected ? colors.surfaceHover : colors.surface,
-                          borderColor: isSelected ? colors.primary : colors.border,
-                          opacity: isRestricted ? 0.4 : 1,
-                        },
-                      ]}
-                    >
-                      <Text
-                        style={[
-                          styles.targetName,
-                          type.body,
-                          {
-                            color: isSelected ? colors.primary : colors.textPrimary,
-                            fontWeight: isSelected ? "700" : "500",
-                          },
-                        ]}
-                      >
-                        {target.name}
-                      </Text>
-                      {isSelected && (
-                        <GothicIcon name="shield" size={16} color={colors.primary} />
-                      )}
-                    </Pressable>
-                  );
-                })}
-              </View>
-            </>
+              {scopedView.livingTargets?.map((target) => {
+                const isRestricted = target.id === scopedView.lastProtectedId;
+                return renderTargetRow({
+                  key: target.id,
+                  label: target.name,
+                  isSelected: selectedTargetId === target.id,
+                  disabled: isRestricted,
+                  tone: "gold",
+                  icon: "shield",
+                  onPress: () => handleSelectTarget(target.id),
+                });
+              })}
+            </View>
           )}
 
-          {/* Persona: Seer */}
           {scopedView.threeFacedPersona === "seer" && (
-            <>
-              <Text style={[styles.pickerTitle, type.card, { color: colors.textPrimary }]}>
+            <View style={{ gap: spacing.xs + 2 }}>
+              <Text style={[type.cardTitle, { color: colors.inkPrimary, textAlign }]}>
                 {t("seerWakePrompt")}
               </Text>
               {investigationCard && (
@@ -1492,169 +1367,112 @@ export default function PassPlayNightView({
                   compact
                   targetName={investigationCard.targetName}
                   resultTeam={investigationCard.resultTeam}
+                  pageMode={STORYBOOK_MODES.NIGHT}
                 />
               )}
-              <View style={styles.targetsList}>
-                {scopedView.livingTargets?.filter((target) => target.id !== currentPlayer.id).map((target) => {
-                  const isSelected = selectedTargetId === target.id;
-                  return (
-                    <Pressable
-                      key={target.id}
-                      onPress={() => {
-                        setSelectedTargetId(target.id);
-                        const resultTeam = getSeerVisibleTeam(target);
-                        setInvestigationCard({
-                          targetName: target.name,
-                          resultTeam,
-                        });
-                      }}
-                      style={[
-                        styles.targetRow,
-                        {
-                          backgroundColor: isSelected ? colors.surfaceHover : colors.surface,
-                          borderColor: isSelected ? colors.primary : colors.border,
-                        },
-                      ]}
-                    >
-                      <Text
-                        style={[
-                          styles.targetName,
-                          type.body,
-                          {
-                            color: isSelected ? colors.primary : colors.textPrimary,
-                            fontWeight: isSelected ? "700" : "500",
-                          },
-                        ]}
-                      >
-                        {target.name}
-                      </Text>
-                      {isSelected && (
-                        <GothicIcon name="eye" size={16} color={colors.primary} />
-                      )}
-                    </Pressable>
-                  );
-                })}
-              </View>
-            </>
+              {scopedView.livingTargets
+                ?.filter((target) => target.id !== currentPlayer.id)
+                .map((target) =>
+                  renderTargetRow({
+                    key: target.id,
+                    label: target.name,
+                    isSelected: selectedTargetId === target.id,
+                    tone: "gold",
+                    icon: "eye",
+                    onPress: () => {
+                      setSelectedTargetId(target.id);
+                      const resultTeam = getSeerVisibleTeam(target);
+                      setInvestigationCard({
+                        targetName: target.name,
+                        resultTeam,
+                      });
+                    },
+                  }),
+                )}
+            </View>
           )}
 
-          {/* Persona: Witch */}
           {scopedView.threeFacedPersona === "witch" && (
-            <>
-              {(scopedView.healingPotions ?? 1) > 0 && scopedView.hasSuccessfulWolfKill && (
-                <View style={styles.potionSection}>
-                  <Text style={[type.body, { color: colors.textSecondary }]}>
-                    A player was mortally wounded by the wolves tonight.
-                  </Text>
-                  <Pressable
-                    onPress={() => setWitchHeal(!witchHeal)}
-                    style={[
-                      styles.potionToggle,
-                      {
-                        backgroundColor: witchHeal ? colors.accent : colors.surface,
-                        borderColor: witchHeal ? colors.accent : colors.border,
-                        marginTop: spacing.xs,
-                      },
-                    ]}
-                  >
-                    <View style={styles.inlineIconRowCenter}>
-                      <GothicIcon
-                        name="potion"
-                        size={16}
-                        color={witchHeal ? "#ffffff" : colors.textPrimary}
-                      />
-                      <Text
-                        style={[
-                          type.card,
-                          { color: witchHeal ? "#ffffff" : colors.textPrimary },
-                        ]}
-                      >
-                        {witchHeal ? "Revival Potion Selected" : "Use Healing Potion to Revive"}
-                      </Text>
-                    </View>
-                  </Pressable>
-                </View>
-              )}
+            <View style={{ gap: spacing.sm }}>
+              {(scopedView.healingPotions ?? 1) > 0 &&
+                scopedView.hasSuccessfulWolfKill && (
+                  <View style={{ gap: spacing.xs }}>
+                    <Banner
+                      variant="error"
+                      message={
+                        t("witchVictimPartialNotification") ||
+                        "A player was mortally wounded by the wolves tonight."
+                      }
+                      tornEdge={false}
+                      pageMode={STORYBOOK_MODES.NIGHT}
+                    />
+                    <SealButton
+                      label={
+                        witchHeal
+                          ? t("savingVictimAnonymous") ||
+                            "Revival Potion Selected"
+                          : t("saveVictimAnonymous") ||
+                            "Use Healing Potion to Revive"
+                      }
+                      icon={witchHeal ? "check" : "potion"}
+                      onPress={() => setWitchHeal(!witchHeal)}
+                      variant={witchHeal ? "primary" : "secondary"}
+                      size="regular"
+                      pageMode={STORYBOOK_MODES.NIGHT}
+                    />
+                  </View>
+                )}
               {(scopedView.poisonPotions ?? 1) > 0 && (
-                <View style={[styles.potionSection, { marginTop: spacing.md }]}>
-                  <Text style={[styles.pickerTitle, type.card, { color: colors.textPrimary }]}>
+                <View style={{ gap: spacing.xs + 2 }}>
+                  <Text style={[type.cardTitle, { color: colors.inkPrimary, textAlign }]}>
                     {t("witchPoisonPrompt")}
                   </Text>
-                  <View style={styles.targetsList}>
-                    {scopedView.livingTargets?.map((target) => {
-                      const isSelected = witchPoisonTargetId === target.id;
-                      return (
-                        <Pressable
-                          key={target.id}
-                          onPress={() =>
-                            setWitchPoisonTargetId(isSelected ? null : target.id)
-                          }
-                          style={[
-                            styles.targetRow,
-                            {
-                              backgroundColor: isSelected ? colors.surfaceHover : colors.surface,
-                              borderColor: isSelected ? colors.error : colors.border,
-                            },
-                          ]}
-                        >
-                          <Text
-                            style={[
-                              styles.targetName,
-                              type.body,
-                              {
-                                color: isSelected ? colors.error : colors.textPrimary,
-                                fontWeight: isSelected ? "700" : "500",
-                              },
-                            ]}
-                          >
-                            {target.name}
-                          </Text>
-                          {isSelected && (
-                            <GothicIcon name="skull" size={16} color={colors.error} />
-                          )}
-                        </Pressable>
-                      );
-                    })}
-                  </View>
+                  {scopedView.livingTargets?.map((target) => {
+                    const isSelected = witchPoisonTargetId === target.id;
+                    return renderTargetRow({
+                      key: target.id,
+                      label: target.name,
+                      isSelected,
+                      tone: "danger",
+                      icon: "potion",
+                      onPress: () =>
+                        setWitchPoisonTargetId(isSelected ? null : target.id),
+                    });
+                  })}
                 </View>
               )}
-            </>
+            </View>
           )}
         </View>
       )}
 
       {/* 12. Little Girl */}
       {scopedView?.isLittleGirl && (
-        <View
-          style={[
-            styles.infoCard,
-            { backgroundColor: colors.surface, borderColor: colors.border },
-          ]}
-        >
-          <View style={styles.inlineIconRowCenter}>
-            <GothicIcon name="eye" size={18} color={colors.primary} />
-            <Text style={[styles.pickerTitle, type.card, { color: colors.textPrimary, textAlign: "center", marginBottom: 0 }]}>
-              Little Girl&apos;s Secret
-            </Text>
-          </View>
-          <Text style={[type.body, { color: colors.textSecondary, textAlign: "center", marginTop: spacing.xs }]}>
-            During the werewolf night phase, you may secretly peek through your fingers to identify the werewolves.
-            Beware: if the wolves catch you looking, you will be immediately eliminated!
-          </Text>
-        </View>
+        <Banner
+          variant="info"
+          title={t("littleGirlNote") || "Little Girl's Secret"}
+          message="During the werewolf night phase, you may secretly peek through your fingers to identify the werewolves."
+          tornEdge={false}
+          pageMode={STORYBOOK_MODES.NIGHT}
+        />
       )}
 
-      {errorMsg && (
-        <Text style={[styles.errorText, type.caption, { color: colors.error }]}>
-          {errorMsg}
-        </Text>
+      {Boolean(errorMsg) && (
+        <Banner
+          variant="error"
+          message={errorMsg}
+          tornEdge={false}
+          pageMode={STORYBOOK_MODES.NIGHT}
+        />
       )}
 
       {/* Action / Done buttons */}
       {isWolf ? (
         wolfStep === "select" ? (
-          <GameButton
+          <SealButton
             label={t("nextPackMessageButton")}
+            icon="arrowForward"
+            showSeal
             onPress={() => {
               const currentTarget =
                 selectedTargetId || scopedView?.currentWolfTarget;
@@ -1665,44 +1483,51 @@ export default function PassPlayNightView({
                 setWolfStep("message");
               }
             }}
-            variant="crimson"
+            variant="danger"
             size="large"
-            hasOrnaments
-            style={styles.doneBtn}
+            pageMode={STORYBOOK_MODES.NIGHT}
+            style={styles.actionBtn}
           />
         ) : (
-          <View style={styles.wolfButtonGroup}>
-            <Pressable
+          <View
+            style={[
+              styles.wolfButtonGroup,
+              { flexDirection: rowDirection, gap: spacing.sm },
+            ]}
+          >
+            <SealButton
+              label={t("backToTargetSelection")}
+              icon="arrowBack"
+              variant="secondary"
+              size="regular"
+              pageMode={STORYBOOK_MODES.NIGHT}
               onPress={() => setWolfStep("select")}
-              style={[
-                styles.wolfBackBtn,
-                { borderColor: colors.borderStrong, backgroundColor: colors.surface },
-              ]}
-            >
-              <Text style={[type.body, { color: colors.textSecondary, fontWeight: "600" }]}>
-                ← {t("backToTargetSelection")}
-              </Text>
-            </Pressable>
-            <View style={{ flex: 2 }}>
-              <GameButton
+              style={styles.flexOne}
+            />
+            <View style={{ flex: 1.5 }}>
+              <SealButton
                 label={t("confirmAndPassWolf")}
+                icon="lock"
+                showSeal
                 onPress={handleFinishTurn}
-                variant="crimson"
+                variant="danger"
                 size="large"
-                hasOrnaments
-                style={{ width: "100%" }}
+                pageMode={STORYBOOK_MODES.NIGHT}
+                style={styles.actionBtn}
               />
             </View>
           </View>
         )
       ) : (
-        <GameButton
+        <SealButton
           label={t("hideAndPass")}
+          icon="lock"
+          showSeal
           onPress={handleFinishTurn}
-          variant="gold"
+          variant="primary"
           size="large"
-          hasOrnaments
-          style={styles.doneBtn}
+          pageMode={STORYBOOK_MODES.NIGHT}
+          style={styles.actionBtn}
         />
       )}
     </ScrollView>
@@ -1711,162 +1536,76 @@ export default function PassPlayNightView({
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  contentContainer: { padding: spacing.md, paddingBottom: spacing.xxl },
   centeredContainer: {
     flexGrow: 1,
     justifyContent: "center",
     alignItems: "center",
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.lg,
   },
   handoffCard: {
     width: "100%",
     maxWidth: 420,
-    padding: spacing.xl,
     alignItems: "center",
+    position: "relative",
+    overflow: "hidden",
+  },
+  cornerTL: {
+    position: "absolute",
+    top: 8,
+    left: 8,
+  },
+  cornerTR: {
+    position: "absolute",
+    top: 8,
+    right: 8,
   },
   shroudSeal: {
-    width: 72,
-    height: 72,
-    borderRadius: 36,
-    borderWidth: 2,
-    borderColor: "#D4AF37",
-    backgroundColor: "rgba(212, 175, 55, 0.12)",
+    width: 56,
+    height: 56,
+    borderRadius: 28,
     alignItems: "center",
     justifyContent: "center",
-    marginBottom: spacing.md,
   },
-  handoffKicker: {
-    letterSpacing: 2,
-    fontWeight: "700",
-    marginBottom: spacing.xs,
-  },
-  handoffName: { fontSize: 26, fontWeight: "900", marginBottom: spacing.sm, letterSpacing: 1 },
-  handoffNotice: { fontSize: 14, marginBottom: spacing.xl, lineHeight: 20 },
-  privacyWarning: { fontSize: 16, marginBottom: spacing.xl, lineHeight: 22 },
-  actionBtn: { width: "100%" },
-  roleCard: {
-    borderWidth: gothicBorders.beveled,
-    borderRadius: gothicBorders.radii.card,
-    padding: spacing.md,
-    marginBottom: spacing.md,
-    ...gothicElevation.low,
-  },
-  headerRow: { flexDirection: "row", alignItems: "center" },
-  headerInfo: { marginLeft: spacing.md, flex: 1 },
-  playerBadge: { fontSize: 13, fontWeight: "700", letterSpacing: 0.5 },
-  roleName: { fontSize: 20, fontWeight: "900", letterSpacing: 0.8 },
-  teamBadge: { fontSize: 12, fontWeight: "800", marginTop: 2, letterSpacing: 1 },
-  loverBanner: {
-    marginTop: spacing.sm,
-    padding: spacing.sm,
-    borderRadius: gothicBorders.radii.subtle,
-    borderWidth: 1,
-  },
-  loverText: { fontSize: 13, fontWeight: "700" },
-  inlineIconRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-  },
-  inlineIconRowCenter: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 6,
+  actionBtn: {
+    width: "100%",
   },
   infoCard: {
-    borderWidth: gothicBorders.beveled,
-    borderRadius: gothicBorders.radii.card,
-    padding: spacing.md,
-    marginBottom: spacing.md,
-    ...gothicElevation.low,
+    width: "100%",
   },
-  villagerSleepText: { fontSize: 15, lineHeight: 22, textAlign: "center", paddingVertical: spacing.md },
-  sectionSubtitle: { fontSize: 14, marginBottom: spacing.xs },
-  pickerTitle: { fontSize: 15, fontWeight: "700", marginBottom: spacing.xs },
-  targetsList: { marginTop: spacing.xs },
-  targetRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    borderWidth: gothicBorders.beveled,
-    borderRadius: gothicBorders.radii.subtle,
-    paddingVertical: spacing.sm,
-    paddingHorizontal: spacing.md,
-    marginBottom: spacing.xs,
-  },
-  targetName: { fontSize: 15 },
-  investigationResultBox: {
-    padding: spacing.md,
-    borderRadius: radii.md,
-    borderWidth: 1,
-    marginVertical: spacing.sm,
-  },
-  investigationText: { fontSize: 16 },
-  potionSection: { marginVertical: spacing.xs },
-  potionToggle: {
-    marginTop: spacing.xs,
-    padding: spacing.sm,
-    borderRadius: radii.md,
-    borderWidth: 1,
+  headerRow: {
     alignItems: "center",
   },
-  errorText: { textAlign: "center", marginBottom: spacing.sm, fontWeight: "600" },
-  doneBtn: { marginTop: spacing.sm, minHeight: 52 },
-  packDiscussionBox: {
-    marginTop: spacing.md,
-    gap: spacing.xs,
-  },
-  packDiscussionTitle: {
-    fontSize: 16,
-    fontWeight: "800",
-    marginBottom: spacing.xs,
-  },
-  wolfVoteCard: {
-    borderWidth: 1,
-    borderRadius: radii.md,
-    padding: spacing.sm,
-    gap: 4,
-  },
-  firstWolfNoticeBox: {
-    paddingVertical: spacing.xs,
-    paddingHorizontal: spacing.sm,
-    borderRadius: radii.sm,
-    backgroundColor: "rgba(239, 68, 68, 0.08)",
-    marginVertical: spacing.xs,
-  },
-  wolfMessageSection: {
-    gap: spacing.sm,
-    marginTop: spacing.sm,
-  },
-  wolfTargetHighlight: {
-    padding: spacing.sm,
-    borderRadius: radii.md,
-    backgroundColor: "rgba(239, 68, 68, 0.12)",
-    borderWidth: 1,
-    borderColor: "rgba(239, 68, 68, 0.3)",
-  },
-  messageInput: {
-    borderWidth: 1,
-    borderRadius: radii.md,
-    padding: spacing.md,
-    minHeight: 90,
-    textAlignVertical: "top",
-    fontSize: 15,
-  },
-  wolfButtonGroup: {
-    flexDirection: "row",
-    gap: spacing.sm,
-    marginTop: spacing.sm,
-    alignItems: "center",
-  },
-  wolfBackBtn: {
+  flexOne: {
     flex: 1,
-    borderWidth: 1,
-    borderRadius: radii.md,
-    paddingVertical: spacing.md,
+    minWidth: 0,
+  },
+  centered: {
+    textAlign: "center",
+  },
+  inlineRow: {
+    alignItems: "center",
+  },
+  modeBtn: {
+    flex: 1,
     alignItems: "center",
     justifyContent: "center",
+    paddingVertical: 8,
+    paddingHorizontal: 10,
+  },
+  targetRow: {
+    justifyContent: "space-between",
+    alignItems: "center",
+  },
+  wolfVoteCard: {
+    width: "100%",
+  },
+  italicText: {
+    fontStyle: "italic",
+  },
+  messageInput: {
+    minHeight: 90,
+    textAlignVertical: "top",
+  },
+  wolfButtonGroup: {
+    alignItems: "center",
   },
 });

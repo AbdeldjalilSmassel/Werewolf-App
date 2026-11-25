@@ -1,93 +1,207 @@
-import React from "react";
-import { View, Text, StyleSheet } from "react-native";
-import { useTheme, spacing, getTypography } from "../theme";
+import React, { memo } from "react";
+import { View, Text, Pressable, StyleSheet } from "react-native";
+import { useStorybookTheme, STORYBOOK_MODES } from "../theme";
 import { useI18n } from "../i18n";
 import { ABILITY_DEFINITIONS } from "../data/roles";
-import IconButton from "./IconButton";
-import GothicIcon from "./GothicIcon";
+import { StorybookIcon } from "../assets";
 
-export default function AbilityCounter({ ability, value, onChange }) {
-  const { colors } = useTheme();
-  const { localize, isRTL } = useI18n();
-  const type = getTypography(isRTL);
+const ABILITY_ICON_MAP = {
+  wolf: "wolf",
+  blood: "paw",
+  mute: "lock",
+  eye: "eye",
+  shield: "shield",
+  potion: "potion",
+  skull: "warning",
+  bow: "swords",
+  heart: "heart",
+  warning: "warning",
+  user: "users",
+  scroll: "scroll",
+};
+
+function resolveAbilityIcon(icon) {
+  return ABILITY_ICON_MAP[icon] || "sparkles";
+}
+
+function AbilityCounter({
+  ability,
+  value,
+  onChange,
+  pageMode = STORYBOOK_MODES.DAY,
+}) {
+  const {
+    colors,
+    spacing,
+    radii,
+    borders,
+    type,
+    rowDirection,
+    textAlign,
+  } = useStorybookTheme(pageMode);
+  const { localize } = useI18n();
   const definition = ABILITY_DEFINITIONS[ability.id];
+  const iconName = resolveAbilityIcon(ability.icon);
+  const decDisabled = value <= 0;
+
   return (
     <View
-      style={[styles.row, { flexDirection: isRTL ? "row-reverse" : "row" }]}
+      style={[
+        styles.row,
+        {
+          flexDirection: rowDirection,
+          gap: spacing.sm,
+          minHeight: spacing.touchMin,
+        },
+      ]}
     >
-      <GothicIcon
-        name={ability.icon}
-        size={26}
-        medallion
-        variant="gold"
-      />
+      <View
+        style={[
+          styles.iconBadge,
+          {
+            backgroundColor: colors.goldSurface,
+            borderColor: colors.goldLeaf,
+            borderWidth: borders.hairline,
+          },
+        ]}
+      >
+        <StorybookIcon name={iconName} size={15} color={colors.goldOnSurface} />
+      </View>
+
       <Text
         style={[
           styles.label,
           type.helper,
-          { color: colors.textPrimary, textAlign: isRTL ? "right" : "left" },
+          { color: colors.inkPrimary, textAlign },
         ]}
+        numberOfLines={2}
       >
         {localize(definition?.names)}
       </Text>
-      <IconButton
-        label="–"
-        onPress={() => onChange(value - 1)}
-        disabled={value <= 0}
-      />
-      <Text style={[styles.value, type.card, { color: "#FDE68A" }]}>
-        {value}
-      </Text>
-      <IconButton
-        label="+"
-        variant="gold"
-        onPress={() => onChange(value + 1)}
-      />
+
+      <View style={[styles.stepper, { flexDirection: rowDirection, gap: spacing.xs }]}>
+        <Pressable
+          onPress={() => onChange(value - 1)}
+          disabled={decDisabled}
+          accessibilityRole="button"
+          accessibilityLabel="-"
+          style={({ pressed }) => [
+            styles.stepBtn,
+            {
+              minWidth: spacing.touchMin,
+              minHeight: spacing.touchMin,
+              borderRadius: radii.sm,
+              borderWidth: borders.hairline,
+              borderColor: colors.borderStrong,
+              backgroundColor: pressed
+                ? colors.surfacePressed
+                : colors.surfaceElevated,
+              opacity: decDisabled ? 0.4 : 1,
+            },
+          ]}
+        >
+          <StorybookIcon name="minus" size={16} color={colors.inkPrimary} />
+        </Pressable>
+
+        <Text
+          style={[
+            styles.value,
+            type.cardTitle,
+            { color: colors.goldInk },
+          ]}
+        >
+          {value}
+        </Text>
+
+        <Pressable
+          onPress={() => onChange(value + 1)}
+          accessibilityRole="button"
+          accessibilityLabel="+"
+          style={({ pressed }) => [
+            styles.stepBtn,
+            {
+              minWidth: spacing.touchMin,
+              minHeight: spacing.touchMin,
+              borderRadius: radii.sm,
+              borderWidth: borders.hairline,
+              borderColor: colors.goldLeaf,
+              backgroundColor: pressed
+                ? colors.surfacePressed
+                : colors.goldSurface,
+            },
+          ]}
+        >
+          <StorybookIcon name="plus" size={16} color={colors.goldOnSurface} />
+        </Pressable>
+      </View>
     </View>
   );
 }
 
-export function AbilitySummary({ ability, value }) {
-  const { colors } = useTheme();
-  const { localize, t, isRTL } = useI18n();
+export const AbilitySummary = memo(function AbilitySummary({
+  ability,
+  value,
+  pageMode = STORYBOOK_MODES.DAY,
+}) {
+  const { colors, spacing, type, rowDirection, textAlign } =
+    useStorybookTheme(pageMode);
+  const { localize, t } = useI18n();
   const definition = ABILITY_DEFINITIONS[ability.id];
+  const iconName = resolveAbilityIcon(ability.icon);
+
   return (
     <View
       style={[
         styles.summaryRow,
-        { flexDirection: isRTL ? "row-reverse" : "row" },
+        { flexDirection: rowDirection, gap: spacing.xs + 2 },
       ]}
     >
-      <GothicIcon name={ability.icon} size={16} color={colors.primary} />
+      <StorybookIcon name={iconName} size={15} color={colors.goldInk} />
       <Text
         style={[
-          styles.summary,
-          { color: colors.textSecondary, textAlign: isRTL ? "right" : "left" },
+          type.helper,
+          { color: colors.inkSecondary, textAlign, flexShrink: 1 },
         ]}
       >
         {localize(definition?.names)}: {value} {t("remaining")}
       </Text>
     </View>
   );
-}
+});
 
 const styles = StyleSheet.create({
-  row: { alignItems: "center", gap: spacing.sm, minHeight: 48 },
+  row: {
+    alignItems: "center",
+  },
+  iconBadge: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    alignItems: "center",
+    justifyContent: "center",
+    flexShrink: 0,
+  },
   label: {
     flex: 1,
     minWidth: 0,
     flexShrink: 1,
-    fontWeight: "700",
+  },
+  stepper: {
+    alignItems: "center",
+    flexShrink: 0,
+  },
+  stepBtn: {
+    alignItems: "center",
+    justifyContent: "center",
   },
   value: {
     minWidth: 26,
     textAlign: "center",
-    fontSize: 16,
-    fontWeight: "900",
+    fontVariant: ["tabular-nums"],
   },
   summaryRow: {
     alignItems: "center",
-    gap: 8,
   },
-  summary: { fontSize: 13, lineHeight: 19, fontWeight: "600" },
 });
+
+export default memo(AbilityCounter);

@@ -1,24 +1,27 @@
 import React from "react";
 import { View, Text, StyleSheet, ScrollView } from "react-native";
-import {
-  useTheme,
-  spacing,
-  getTypography,
-  gothicBorders,
-  gothicElevation,
-} from "../../theme";
+import { useStorybookTheme, STORYBOOK_MODES } from "../../theme";
 import { useI18n } from "../../i18n";
-import GameButton from "../../components/GameButton";
-import GothicCard from "../../components/GothicCard";
-import GothicIcon from "../../components/GothicIcon";
+import { ORNAMENTS, StorybookIcon } from "../../assets";
+import { ChapterTitle, SealButton } from "../../components/storybook";
+
+const { CornerFlourish } = ORNAMENTS;
 
 export default function VoteResolutionView({
   gameState,
   onProceedToNextNight,
 }) {
-  const { colors } = useTheme();
-  const { t, isRTL } = useI18n();
-  const type = getTypography(isRTL);
+  const {
+    colors,
+    spacing,
+    radii,
+    borders,
+    elevation,
+    type,
+    rowDirection,
+    textAlign,
+  } = useStorybookTheme(STORYBOOK_MODES.DAY);
+  const { t } = useI18n();
 
   const { dayResults, nightNumber } = gameState;
   const eliminatedPlayer = gameState.players.find(
@@ -29,100 +32,171 @@ export default function VoteResolutionView({
   return (
     <ScrollView
       style={styles.container}
-      contentContainerStyle={styles.content}
+      contentContainerStyle={{
+        paddingHorizontal: spacing.lg,
+        paddingTop: spacing.sm,
+        paddingBottom: spacing.xxl,
+        gap: spacing.lg,
+      }}
       showsVerticalScrollIndicator={false}
     >
-      <GothicCard variant="dark" elevated style={styles.headerCard}>
-        <View style={styles.verdictCrest}>
-          <GothicIcon name="scales" size={30} color={colors.primary} />
+      {/* Tribunal Verdict Header Plate */}
+      <View
+        style={[
+          styles.headerCard,
+          elevation.card,
+          {
+            backgroundColor: colors.surface,
+            borderColor: colors.goldLeaf,
+            borderWidth: borders.medium,
+            borderRadius: radii.lg,
+            padding: spacing.lg,
+            gap: spacing.xs + 2,
+          },
+        ]}
+      >
+        <View pointerEvents="none" style={styles.cornerTL}>
+          <CornerFlourish color={colors.goldLeaf} size={16} position="tl" />
         </View>
-        <Text
-          style={[
-            styles.kicker,
-            type.caption,
-            { color: colors.textSecondary },
-          ]}
-        >
-          ◈ TRIBUNAL VERDICT ◈
-        </Text>
-        <Text
-          style={[
-            styles.title,
-            type.screen,
-            { color: colors.textPrimary, textAlign: "center" },
-          ]}
-        >
-          {t("voteResolutionTitle") || "VOTE RESOLUTION"}
-        </Text>
-      </GothicCard>
+        <View pointerEvents="none" style={styles.cornerTR}>
+          <CornerFlourish color={colors.goldLeaf} size={16} position="tr" />
+        </View>
 
-      <GothicCard
-        variant={eliminatedPlayer ? "crimson" : "gold"}
-        elevated
-        style={styles.resultCard}
+        <View
+          style={[
+            styles.verdictCrest,
+            {
+              backgroundColor: colors.goldSurface,
+              borderColor: colors.goldLeaf,
+              borderWidth: borders.hairline,
+            },
+          ]}
+        >
+          <StorybookIcon
+            name="scales"
+            size={26}
+            color={colors.goldOnSurface}
+          />
+        </View>
+
+        <ChapterTitle
+          kicker={t("tribunalVerdictKicker")}
+          title={t("voteResolutionTitle") || "Vote Resolution"}
+          size="chapter"
+          align="center"
+        />
+      </View>
+
+      {/* Verdict Outcome Card */}
+      <View
+        style={[
+          styles.resultCard,
+          elevation.card,
+          {
+            backgroundColor: eliminatedPlayer
+              ? colors.semantic.error.bg
+              : colors.goldSurface,
+            borderColor: eliminatedPlayer
+              ? colors.semantic.error.border
+              : colors.goldLeaf,
+            borderWidth: borders.hairline,
+            borderRadius: radii.lg,
+            padding: spacing.lg,
+            gap: spacing.md,
+          },
+        ]}
       >
         <View
-          style={{
-            flexDirection: isRTL ? "row-reverse" : "row",
-            alignItems: "center",
-            gap: spacing.sm,
-            marginBottom: spacing.xs,
-          }}
+          style={[
+            styles.resultHeaderRow,
+            { flexDirection: rowDirection, gap: spacing.sm },
+          ]}
         >
-          <GothicIcon
-            name={eliminatedPlayer ? "skull" : "village"}
-            size={20}
-            color={eliminatedPlayer ? colors.danger : colors.primary}
-            medallion
-            variant={eliminatedPlayer ? "crimson" : "gold"}
-          />
+          <View
+            style={[
+              styles.smallMedallion,
+              {
+                backgroundColor: colors.surface,
+                borderColor: eliminatedPlayer
+                  ? colors.semantic.error.border
+                  : colors.goldLeaf,
+                borderWidth: borders.hairline,
+              },
+            ]}
+          >
+            <StorybookIcon
+              name={eliminatedPlayer ? "warning" : "shield"}
+              size={18}
+              color={
+                eliminatedPlayer ? colors.semantic.error.icon : colors.goldInk
+              }
+            />
+          </View>
           <Text
             style={[
-              styles.resultText,
-              type.card,
+              type.section,
               {
-                color: eliminatedPlayer ? colors.danger : colors.primary,
-                textAlign: isRTL ? "right" : "left",
+                color: eliminatedPlayer
+                  ? colors.semantic.error.text
+                  : colors.goldOnSurface,
+                textAlign,
                 flex: 1,
               },
             ]}
           >
             {eliminatedPlayer
-              ? t("eliminatedByVillage", { name: eliminatedPlayer.name }).toUpperCase()
-              : (dayResults?.message || t("voteEndedInTie")).toUpperCase()}
+              ? t("eliminatedByVillage", { name: eliminatedPlayer.name })
+              : dayResults?.message || t("voteEndedInTie")}
           </Text>
         </View>
 
         {deaths.length > 0 && (
-          <View style={styles.deathList}>
+          <View style={{ gap: spacing.sm }}>
             {deaths.map((death) => (
               <View
                 key={death.playerId}
                 style={[
                   styles.deathRow,
                   {
+                    flexDirection: rowDirection,
                     backgroundColor: colors.surface,
-                    borderColor: colors.borderStrong,
-                    flexDirection: isRTL ? "row-reverse" : "row",
+                    borderColor: colors.semantic.error.border,
+                    borderWidth: borders.hairline,
+                    borderRadius: radii.md,
+                    padding: spacing.md,
+                    gap: spacing.sm + 2,
                   },
                 ]}
               >
-                <View style={styles.tombstoneIconBox}>
-                  <GothicIcon name="skull" size={18} color={colors.danger} />
+                <View
+                  style={[
+                    styles.smallMedallion,
+                    {
+                      backgroundColor: colors.semantic.error.bg,
+                      borderColor: colors.semantic.error.border,
+                      borderWidth: borders.hairline,
+                    },
+                  ]}
+                >
+                  <StorybookIcon
+                    name="swords"
+                    size={16}
+                    color={colors.semantic.error.icon}
+                  />
                 </View>
-                <View style={{ flex: 1 }}>
+                <View style={styles.flexCopy}>
                   <Text
                     style={[
-                      styles.deadName,
-                      { color: colors.textPrimary, textAlign: isRTL ? "right" : "left" },
+                      type.cardTitle,
+                      { color: colors.inkPrimary, textAlign },
                     ]}
                   >
                     {death.playerName}
                   </Text>
                   <Text
                     style={[
-                      type.caption,
-                      { color: colors.danger, textAlign: isRTL ? "right" : "left", fontWeight: "700" },
+                      type.helper,
+                      { color: colors.semantic.error.text, textAlign },
                     ]}
                   >
                     {death.reason === "heartbreak"
@@ -136,15 +210,15 @@ export default function VoteResolutionView({
             ))}
           </View>
         )}
-      </GothicCard>
+      </View>
 
-      <GameButton
+      <SealButton
         label={t("proceedToNextNight", { number: (nightNumber || 1) + 1 })}
         icon="moon"
+        showSeal
         onPress={onProceedToNextNight}
-        variant="gold"
+        variant="primary"
         size="large"
-        hasOrnaments
         style={styles.proceedButton}
       />
     </ScrollView>
@@ -153,59 +227,52 @@ export default function VoteResolutionView({
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  content: {
-    padding: spacing.md,
-    gap: spacing.lg,
-    paddingBottom: spacing.xxl,
-  },
   headerCard: {
-    padding: spacing.xl,
+    width: "100%",
     alignItems: "center",
-    gap: spacing.xs,
+    position: "relative",
+    overflow: "hidden",
+  },
+  cornerTL: {
+    position: "absolute",
+    top: 8,
+    left: 8,
+  },
+  cornerTR: {
+    position: "absolute",
+    top: 8,
+    right: 8,
   },
   verdictCrest: {
-    width: 68,
-    height: 68,
-    borderRadius: 34,
-    borderWidth: 2,
-    borderColor: "#D4AF37",
-    backgroundColor: "#221D15",
+    width: 56,
+    height: 56,
+    borderRadius: 28,
     alignItems: "center",
     justifyContent: "center",
-    marginBottom: spacing.xs,
-    ...gothicElevation.goldGlow,
-  },
-  kicker: {
-    letterSpacing: 2,
-    fontWeight: "700",
-  },
-  title: {
-    fontWeight: "900",
-    letterSpacing: 1.5,
   },
   resultCard: {
-    padding: spacing.lg,
-    gap: spacing.md,
+    width: "100%",
   },
-  resultText: { fontSize: 17, fontWeight: "900", lineHeight: 24, letterSpacing: 0.8 },
-  deathList: { gap: spacing.sm, marginTop: spacing.xs },
-  deathRow: {
+  resultHeaderRow: {
     alignItems: "center",
-    gap: spacing.md,
-    borderWidth: gothicBorders.beveled,
-    borderRadius: gothicBorders.radii.subtle,
-    padding: spacing.md,
   },
-  tombstoneIconBox: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: "#E63946",
-    backgroundColor: "#281519",
+  smallMedallion: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
     alignItems: "center",
     justifyContent: "center",
+    flexShrink: 0,
   },
-  deadName: { fontSize: 16, fontWeight: "800", letterSpacing: 0.5 },
-  proceedButton: { width: "100%", marginTop: spacing.md },
+  deathRow: {
+    alignItems: "center",
+  },
+  flexCopy: {
+    flex: 1,
+    minWidth: 0,
+    gap: 2,
+  },
+  proceedButton: {
+    width: "100%",
+  },
 });

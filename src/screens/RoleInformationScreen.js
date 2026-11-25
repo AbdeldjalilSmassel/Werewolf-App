@@ -7,26 +7,33 @@ import {
   Pressable,
   useWindowDimensions,
 } from "react-native";
-import {
-  useTheme,
-  spacing,
-  getTypography,
-  gothicBorders,
-} from "../theme";
+import { useStorybookTheme, STORYBOOK_MODES } from "../theme";
 import { useI18n } from "../i18n";
 import { CATEGORY_ORDER, getRolesByCategory, ALL_ROLES } from "../data/roles";
-import ScreenContainer from "../components/ScreenContainer";
-import GameButton from "../components/GameButton";
-import GothicCard from "../components/GothicCard";
-import GothicIcon from "../components/GothicIcon";
+import { ORNAMENTS, StorybookIcon } from "../assets";
+import {
+  Page,
+  ScreenHeader,
+  ChapterTitle,
+  OrnamentDivider,
+} from "../components/storybook";
 import RoleCard from "../components/RoleCard";
 
+const { CornerFlourish } = ORNAMENTS;
 const COLUMN_GAP = 12;
 
 export default function RoleInformationScreen({ navigation }) {
-  const { colors } = useTheme();
-  const { t, isRTL } = useI18n();
-  const type = getTypography(isRTL);
+  const {
+    colors,
+    spacing,
+    radii,
+    borders,
+    type,
+    isRTL,
+    rowDirection,
+    textAlign,
+  } = useStorybookTheme(STORYBOOK_MODES.DAY);
+  const { t } = useI18n();
   const [activeFilter, setActiveFilter] = useState("all");
   const [screenScrollEnabled, setScreenScrollEnabled] = useState(true);
   const { width: screenWidth } = useWindowDimensions();
@@ -48,42 +55,49 @@ export default function RoleInformationScreen({ navigation }) {
         const rolesInCategory = getRolesByCategory(category);
         if (!rolesInCategory.length) return null;
         const isWolfCat = category === "werewolf";
+        const faction = isWolfCat
+          ? colors.factions.werewolf
+          : colors.factions.village;
 
         return (
-          <View key={category} style={styles.categorySection}>
+          <View key={category} style={[styles.categorySection, { gap: spacing.sm }]}>
             <View
               style={[
                 styles.categoryHeaderRow,
-                { flexDirection: isRTL ? "row-reverse" : "row" },
+                { flexDirection: rowDirection, gap: spacing.sm },
               ]}
             >
-              <GothicIcon
-                name={isWolfCat ? "wolf" : "shield"}
-                size={24}
-                medallion
-                variant={isWolfCat ? "crimson" : "gold"}
-              />
-              <Text
+              <View
                 style={[
-                  styles.categoryTitle,
-                  type.caption,
+                  styles.categoryIconBadge,
                   {
-                    color: isWolfCat ? "#F08C89" : colors.primary,
-                    textAlign: isRTL ? "right" : "left",
+                    backgroundColor: faction.bg,
+                    borderColor: faction.border,
+                    borderWidth: borders.hairline,
                   },
                 ]}
               >
-                {t(`category_${category}`).toUpperCase()} (
-                {rolesInCategory.length})
+                <StorybookIcon
+                  name={isWolfCat ? "wolf" : "shield"}
+                  size={16}
+                  color={faction.text}
+                />
+              </View>
+              <Text
+                style={[
+                  type.kicker,
+                  {
+                    color: faction.text,
+                    textAlign,
+                  },
+                ]}
+              >
+                {t(`category_${category}`).toUpperCase()} ({rolesInCategory.length})
               </Text>
               <View
                 style={[
                   styles.categoryLine,
-                  {
-                    backgroundColor: isWolfCat
-                      ? "rgba(224, 79, 75, 0.35)"
-                      : "rgba(212, 175, 55, 0.35)",
-                  },
+                  { backgroundColor: faction.border },
                 ]}
               />
             </View>
@@ -91,7 +105,7 @@ export default function RoleInformationScreen({ navigation }) {
             <View
               style={[
                 styles.cardGrid,
-                { flexDirection: isRTL ? "row-reverse" : "row" },
+                { flexDirection: rowDirection },
               ]}
             >
               {rolesInCategory.map((role) => (
@@ -113,181 +127,171 @@ export default function RoleInformationScreen({ navigation }) {
           </View>
         );
       }),
-    [visibleCategories, isRTL, type, colors.primary, t, cardColumnWidth],
+    [
+      visibleCategories,
+      colors.factions.werewolf,
+      colors.factions.village,
+      spacing.sm,
+      rowDirection,
+      borders.hairline,
+      type.kicker,
+      textAlign,
+      t,
+      cardColumnWidth,
+    ],
+  );
+
+  const filterTabs = useMemo(
+    () => [
+      { id: "all", label: t("filterAll"), icon: "book" },
+      { id: "werewolf", label: t("category_werewolf"), icon: "wolf" },
+      { id: "village", label: t("category_village"), icon: "shield" },
+    ],
+    [t],
   );
 
   return (
-    <ScreenContainer phase="twilight">
-      <View
-        style={[
-          styles.topBar,
-          {
-            flexDirection: isRTL ? "row-reverse" : "row",
-            justifyContent: "space-between",
-          },
-        ]}
-      >
-        <GameButton
-          label={`← ${t("back")}`}
-          onPress={() => navigation.goBack()}
-          variant="iron"
-          size="compact"
-          style={styles.back}
-        />
-        <View style={styles.codexCountPill}>
-          <GothicIcon name="scroll" size={16} color="#D4AF37" />
-          <Text style={[styles.codexCountText, type.caption]}>
-            {ALL_ROLES.length} ROLES
-          </Text>
-        </View>
-      </View>
+    <Page pageMode={STORYBOOK_MODES.DAY}>
+      <ScreenHeader
+        backLabel={t("back")}
+        onBack={() => navigation.goBack()}
+        badgeText={t("rolesCountBadge", { count: ALL_ROLES.length })}
+        badgeIcon="book"
+        scenery="forest"
+      />
 
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.list}
+        contentContainerStyle={[
+          styles.list,
+          { gap: spacing.lg, paddingBottom: spacing.xxl, paddingTop: spacing.sm },
+        ]}
         scrollEnabled={screenScrollEnabled}
         nestedScrollEnabled={true}
       >
-        {/* Grimoire Header Card */}
-        <GothicCard variant="gold" style={styles.heroCard}>
-          <View
-            style={[
-              styles.heroHeaderRow,
-              { flexDirection: isRTL ? "row-reverse" : "row" },
-            ]}
-          >
-            <GothicIcon name="scroll" size={42} medallion variant="gold" />
-            <View style={styles.heroCopy}>
-              <Text
-                style={[
-                  styles.kicker,
-                  type.caption,
-                  {
-                    color: colors.primary,
-                    textAlign: isRTL ? "right" : "left",
-                  },
-                ]}
-              >
-                ANCIENT CODEX OF MILLERS HOLLOW
-              </Text>
-              <Text
-                style={[
-                  styles.title,
-                  type.screen,
-                  {
-                    color: colors.textPrimary,
-                    textAlign: isRTL ? "right" : "left",
-                  },
-                ]}
-              >
-                {t("roleInformation").toUpperCase()}
-              </Text>
-            </View>
-          </View>
-          <Text
-            style={[
-              styles.subtitle,
-              type.helper,
-              {
-                color: colors.textSecondary,
-                textAlign: isRTL ? "right" : "left",
-              },
-            ]}
-          >
-            {t("roleInformationSubtitle")}
-          </Text>
+        {/* Grimoire Header Plate */}
+        <View
+          style={[
+            styles.heroCard,
+            {
+              backgroundColor: colors.surface,
+              borderColor: colors.goldLeaf,
+              borderWidth: borders.medium,
+              borderRadius: radii.lg,
+              padding: spacing.lg,
+              gap: spacing.sm,
+            },
+          ]}
+        >
+          <CornerFlourish position="tl" color={colors.goldLeaf} size={18} />
+          <CornerFlourish position="tr" color={colors.goldLeaf} size={18} />
+          <CornerFlourish position="bl" color={colors.goldLeaf} size={18} />
+          <CornerFlourish position="br" color={colors.goldLeaf} size={18} />
+
+          <ChapterTitle
+            kicker={t("grimoireCodexKicker")}
+            title={t("roleInformation")}
+            subtitle={t("roleInformationSubtitle")}
+            align="center"
+            size="chapter"
+          />
+
+          <OrnamentDivider variant="vines" />
 
           {/* Faction Filter Tabs */}
           <View
             style={[
               styles.filterBar,
-              { flexDirection: isRTL ? "row-reverse" : "row" },
+              { flexDirection: rowDirection, gap: spacing.xs },
             ]}
           >
-            {[
-              { id: "all", label: "ALL", icon: "scroll" },
-              {
-                id: "werewolf",
-                label: t("category_werewolf"),
-                icon: "wolf",
-              },
-              {
-                id: "village",
-                label: t("category_village"),
-                icon: "shield",
-              },
-            ].map((tab) => {
+            {filterTabs.map((tab) => {
               const isActive = activeFilter === tab.id;
               const isWolfTab = tab.id === "werewolf";
+              const isVillageTab = tab.id === "village";
+              const activeBg = isWolfTab
+                ? colors.factions.werewolf.bg
+                : isVillageTab
+                ? colors.factions.village.bg
+                : colors.goldSurface;
+              const activeBorder = isWolfTab
+                ? colors.factions.werewolf.border
+                : isVillageTab
+                ? colors.factions.village.border
+                : colors.goldLeaf;
+              const activeText = isWolfTab
+                ? colors.factions.werewolf.text
+                : isVillageTab
+                ? colors.factions.village.text
+                : colors.goldOnSurface;
+
               return (
                 <Pressable
                   key={tab.id}
                   onPress={() => setActiveFilter(tab.id)}
-                  style={[
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: isActive }}
+                  style={({ pressed }) => [
                     styles.filterTab,
                     {
-                      backgroundColor: isActive
-                        ? isWolfTab
-                          ? "#281317"
-                          : "#241D11"
-                        : colors.surface,
-                      borderColor: isActive
-                        ? isWolfTab
-                          ? "#E04F4B"
-                          : "#D4AF37"
-                        : colors.border,
+                      flexDirection: rowDirection,
+                      minHeight: spacing.touchMin,
+                      backgroundColor: isActive ? activeBg : colors.surfaceSunken,
+                      borderColor: isActive ? activeBorder : colors.border,
+                      borderWidth: isActive ? borders.medium : borders.hairline,
+                      borderRadius: radii.md,
+                      paddingHorizontal: spacing.sm,
+                      gap: spacing.xs,
+                      opacity: pressed ? 0.8 : 1,
                     },
                   ]}
                 >
-                  <GothicIcon
+                  <StorybookIcon
                     name={tab.icon}
                     size={15}
-                    color={
-                      isActive
-                        ? isWolfTab
-                          ? "#F08C89"
-                          : "#FDE68A"
-                        : colors.textSecondary
-                    }
+                    color={isActive ? activeText : colors.inkMuted}
+                    isRTL={isRTL}
                   />
                   <Text
                     style={[
-                      styles.filterTabText,
                       type.caption,
                       {
-                        color: isActive
-                          ? isWolfTab
-                            ? "#F08C89"
-                            : "#FDE68A"
-                          : colors.textSecondary,
+                        color: isActive ? activeText : colors.inkSecondary,
+                        fontWeight: isActive ? "700" : "600",
                       },
                     ]}
                     numberOfLines={1}
                   >
-                    {tab.label.toUpperCase()}
+                    {tab.label}
                   </Text>
                 </Pressable>
               );
             })}
           </View>
-        </GothicCard>
+        </View>
 
+        {/* Flip Hint Callout */}
         <View
           style={[
             styles.flipHintBanner,
             {
-              backgroundColor: colors.surface,
+              backgroundColor: colors.surfaceSunken,
               borderColor: colors.borderStrong,
-              flexDirection: isRTL ? "row-reverse" : "row",
+              borderWidth: borders.hairline,
+              borderRadius: radii.md,
+              paddingHorizontal: spacing.md,
+              paddingVertical: spacing.sm,
+              flexDirection: rowDirection,
+              gap: spacing.sm,
             },
           ]}
         >
-          <GothicIcon name="reset" size={15} color={colors.primary} />
+          <StorybookIcon name="flip" size={16} color={colors.goldOnSurface} />
           <Text
             style={[
               styles.flipHintText,
               type.caption,
-              { color: colors.textSecondary, textAlign: isRTL ? "right" : "left" },
+              { color: colors.inkSecondary, textAlign },
             ]}
           >
             {t("flipCardHint")}
@@ -296,83 +300,43 @@ export default function RoleInformationScreen({ navigation }) {
 
         {renderedCategorySections}
       </ScrollView>
-    </ScreenContainer>
+    </Page>
   );
 }
 
 const styles = StyleSheet.create({
-  topBar: {
-    alignItems: "center",
-    paddingTop: spacing.xs,
-    paddingBottom: spacing.sm,
-  },
-  back: { minWidth: 92 },
-  codexCountPill: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    backgroundColor: "#141A2C",
-    borderWidth: 1,
-    borderColor: "#967341",
-    borderRadius: 999,
-    paddingHorizontal: 12,
-    paddingVertical: 5,
-  },
-  codexCountText: {
-    color: "#FDE68A",
-    fontWeight: "900",
-    letterSpacing: 1,
-  },
   heroCard: {
-    padding: spacing.md,
-    gap: spacing.sm,
+    position: "relative",
+    overflow: "hidden",
   },
-  heroHeaderRow: {
-    alignItems: "center",
-    gap: spacing.md,
-  },
-  heroCopy: {
-    flex: 1,
-  },
-  kicker: { letterSpacing: 1.8, fontWeight: "800", marginBottom: 2 },
-  title: { fontWeight: "900", letterSpacing: 1.2 },
-  subtitle: { lineHeight: 20 },
   filterBar: {
-    gap: 8,
-    marginTop: 4,
+    width: "100%",
   },
   filterTab: {
     flex: 1,
-    flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: 6,
-    paddingVertical: 8,
-    paddingHorizontal: 8,
-    borderRadius: gothicBorders.radii.subtle,
-    borderWidth: 1.5,
   },
-  filterTabText: {
-    fontWeight: "900",
-    fontSize: 10.5,
-    letterSpacing: 0.8,
+  list: {
+    width: "100%",
   },
-  list: { gap: spacing.lg, paddingBottom: spacing.xxl },
   categorySection: {
-    gap: spacing.sm,
+    width: "100%",
   },
   categoryHeaderRow: {
     alignItems: "center",
-    gap: 10,
-    marginBottom: 4,
   },
-  categoryTitle: {
-    letterSpacing: 1.4,
-    fontWeight: "900",
+  categoryIconBadge: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    alignItems: "center",
+    justifyContent: "center",
   },
   categoryLine: {
     flex: 1,
-    height: 1.5,
+    height: 1,
+    opacity: 0.55,
   },
   cardGrid: {
     flexWrap: "wrap",
@@ -380,21 +344,14 @@ const styles = StyleSheet.create({
     justifyContent: "flex-start",
   },
   flipHintBanner: {
-    flexDirection: "row",
     alignItems: "center",
-    gap: 8,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    borderRadius: gothicBorders.radii.subtle,
-    borderWidth: 1,
   },
   flipHintText: {
     flex: 1,
     lineHeight: 18,
-    fontWeight: "700",
   },
   gridItem: {
     alignItems: "center",
-    marginBottom: spacing.xs,
+    marginBottom: 4,
   },
 });

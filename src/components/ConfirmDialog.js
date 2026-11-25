@@ -1,24 +1,47 @@
 import React, { memo } from "react";
 import { Modal, View, Text, StyleSheet, ScrollView } from "react-native";
-import { useTheme, spacing, getTypography } from "../theme";
+import { useStorybookTheme, STORYBOOK_MODES } from "../theme";
 import { useI18n } from "../i18n";
-import GameButton from "./GameButton";
-import GothicCard from "./GothicCard";
-import GothicIcon from "./GothicIcon";
+import { ORNAMENTS, StorybookIcon } from "../assets";
+import { OrnamentDivider, SealButton } from "./storybook";
+
+const { CornerFlourish } = ORNAMENTS;
 
 function ConfirmDialog({
   visible,
   title,
   body,
+  message,
   confirmLabel,
   cancelLabel,
   onConfirm,
   onCancel,
   destructive = true,
+  isDestructive,
 }) {
-  const { colors } = useTheme();
-  const { isRTL } = useI18n();
-  const type = getTypography(isRTL);
+  const {
+    colors,
+    spacing,
+    radii,
+    borders,
+    elevation,
+    type,
+    rowDirection,
+    textAlign,
+  } = useStorybookTheme(STORYBOOK_MODES.DAY);
+  const { t } = useI18n();
+
+  const isDanger = typeof isDestructive === "boolean" ? isDestructive : destructive;
+  const resolvedBody = body ?? message;
+  const accentColor = isDanger
+    ? colors.semantic.error.border
+    : colors.goldLeaf;
+  const accentInk = isDanger
+    ? colors.semantic.error.text
+    : colors.goldOnSurface;
+  const accentBg = isDanger
+    ? colors.semantic.error.bg
+    : colors.goldSurface;
 
   return (
     <Modal
@@ -27,97 +50,111 @@ function ConfirmDialog({
       animationType="fade"
       onRequestClose={onCancel}
     >
-      <View style={[styles.overlay, { backgroundColor: "rgba(5, 7, 13, 0.86)" }]}>
-        <GothicCard
-          variant={destructive ? "crimson" : "gold"}
-          elevated
+      <View style={[styles.overlay, { backgroundColor: colors.scrim }]}>
+        <View
           style={[
             styles.card,
-            { direction: isRTL ? "rtl" : "ltr" },
+            elevation.floating,
+            {
+              backgroundColor: colors.surface,
+              borderColor: accentColor,
+              borderWidth: borders.medium,
+              borderRadius: radii.lg,
+              padding: spacing.lg,
+              gap: spacing.md,
+            },
           ]}
         >
+          <CornerFlourish position="tl" color={accentColor} size={18} />
+          <CornerFlourish position="tr" color={accentColor} size={18} />
+          <CornerFlourish position="bl" color={accentColor} size={18} />
+          <CornerFlourish position="br" color={accentColor} size={18} />
+
           <ScrollView
             style={styles.copy}
-            contentContainerStyle={styles.copyContent}
+            contentContainerStyle={{ gap: spacing.sm }}
             showsVerticalScrollIndicator={false}
           >
             <View
               style={[
                 styles.headerRow,
-                { flexDirection: isRTL ? "row-reverse" : "row" },
+                { flexDirection: rowDirection, gap: spacing.md },
               ]}
             >
-              <GothicIcon
-                name={destructive ? "warning" : "scroll"}
-                size={34}
-                medallion
-                variant={destructive ? "crimson" : "gold"}
-              />
+              <View
+                style={[
+                  styles.iconMedallion,
+                  {
+                    backgroundColor: accentBg,
+                    borderColor: accentColor,
+                    borderWidth: borders.hairline,
+                  },
+                ]}
+              >
+                <StorybookIcon
+                  name={isDanger ? "warning" : "scroll"}
+                  size={20}
+                  color={accentInk}
+                />
+              </View>
               <View style={styles.headerTextCol}>
                 <Text
                   style={[
-                    styles.kicker,
-                    type.caption,
-                    {
-                      color: destructive ? "#F08C89" : colors.primary,
-                      textAlign: isRTL ? "right" : "left",
-                    },
+                    type.kicker,
+                    { color: accentInk, textAlign },
                   ]}
                 >
-                  DECREE CONFIRMATION
+                  {t("decreeConfirmationKicker")}
                 </Text>
                 <Text
                   style={[
-                    styles.title,
-                    type.card,
-                    {
-                      color: colors.textPrimary,
-                      textAlign: isRTL ? "right" : "left",
-                    },
+                    type.section,
+                    { color: colors.inkPrimary, textAlign },
                   ]}
                 >
                   {title}
                 </Text>
               </View>
             </View>
-            <Text
-              style={[
-                styles.body,
-                type.body,
-                {
-                  color: colors.textSecondary,
-                  textAlign: isRTL ? "right" : "left",
-                },
-              ]}
-            >
-              {body}
-            </Text>
+
+            <OrnamentDivider variant="rule" />
+
+            {Boolean(resolvedBody) && (
+              <Text
+                style={[
+                  type.body,
+                  { color: colors.inkSecondary, textAlign },
+                ]}
+              >
+                {resolvedBody}
+              </Text>
+            )}
           </ScrollView>
+
           <View
             style={[
               styles.actions,
-              { flexDirection: isRTL ? "row-reverse" : "row" },
+              { flexDirection: rowDirection, gap: spacing.sm },
             ]}
           >
             {cancelLabel ? (
-              <GameButton
-                label={cancelLabel}
-                onPress={onCancel}
-                variant="iron"
-                size="regular"
-                style={styles.actionBtn}
-              />
+              <View style={styles.actionBtn}>
+                <SealButton
+                  label={cancelLabel}
+                  onPress={onCancel}
+                  variant="secondary"
+                />
+              </View>
             ) : null}
-            <GameButton
-              label={confirmLabel}
-              onPress={onConfirm}
-              variant={destructive ? "crimson" : "gold"}
-              size="regular"
-              hasOrnaments
-              style={styles.actionBtn}
-            />
+            <View style={styles.actionBtn}>
+              <SealButton
+                label={confirmLabel}
+                onPress={onConfirm}
+                variant={isDanger ? "danger" : "primary"}
+              />
+            </View>
           </View>
-        </GothicCard>
+        </View>
       </View>
     </Modal>
   );
@@ -133,36 +170,34 @@ const styles = StyleSheet.create({
   card: {
     width: "100%",
     maxWidth: 400,
-    padding: spacing.xl,
     maxHeight: "90%",
+    position: "relative",
+    overflow: "hidden",
   },
-  copy: { flexShrink: 1 },
-  copyContent: { paddingBottom: spacing.xs },
+  copy: {
+    flexShrink: 1,
+  },
   headerRow: {
     alignItems: "center",
-    gap: spacing.md,
-    marginBottom: spacing.md,
+  },
+  iconMedallion: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    alignItems: "center",
+    justifyContent: "center",
   },
   headerTextCol: {
     flex: 1,
+    minWidth: 0,
   },
-  kicker: {
-    letterSpacing: 1.8,
-    fontWeight: "800",
-    marginBottom: 2,
+  actions: {
+    width: "100%",
   },
-  title: {
-    fontSize: 19,
-    lineHeight: 24,
-    fontWeight: "900",
-    letterSpacing: 0.8,
+  actionBtn: {
+    flex: 1,
+    minWidth: 110,
   },
-  body: {
-    lineHeight: 22,
-    marginBottom: spacing.xl,
-  },
-  actions: { gap: spacing.sm },
-  actionBtn: { flex: 1, minWidth: 120 },
 });
 
 export default memo(ConfirmDialog);

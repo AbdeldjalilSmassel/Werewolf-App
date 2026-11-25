@@ -1,35 +1,45 @@
 import React, { useState } from "react";
 import { View, Text, StyleSheet, ScrollView, Pressable } from "react-native";
-import {
-  useTheme,
-  spacing,
-  getTypography,
-  gothicBorders,
-} from "../../theme";
+import { useStorybookTheme, STORYBOOK_MODES } from "../../theme";
 import { useI18n } from "../../i18n";
-import GameButton from "../../components/GameButton";
-import GothicCard from "../../components/GothicCard";
+import { ORNAMENTS, StorybookIcon } from "../../assets";
+import {
+  ChapterTitle,
+  OrnamentDivider,
+  SealButton,
+  StatusChip,
+  Banner,
+} from "../../components/storybook";
 import RoleCard from "../../components/RoleCard";
-import GothicIcon from "../../components/GothicIcon";
+
+const { CornerFlourish } = ORNAMENTS;
 
 export default function DeathTriggerView({
   gameState,
   activeTrigger,
   onSubmitDeathTrigger,
 }) {
-  const { colors } = useTheme();
-  const { t, isRTL } = useI18n();
-  const type = getTypography(isRTL);
+  const {
+    colors,
+    spacing,
+    radii,
+    borders,
+    elevation,
+    type,
+    rowDirection,
+    textAlign,
+  } = useStorybookTheme(STORYBOOK_MODES.DAY);
+  const { t } = useI18n();
 
   const [selectedTargetId, setSelectedTargetId] = useState(null);
   const [errorMsg, setErrorMsg] = useState(null);
 
   const livingPlayers = gameState.players.filter((p) => p.alive);
-  const hunterName = activeTrigger?.hunterName || "Hunter";
+  const hunterName = activeTrigger?.hunterName || t("player");
 
   const handleShoot = () => {
     if (!selectedTargetId) {
-      setErrorMsg("Please select a player to eliminate.");
+      setErrorMsg(t("pleaseSelectTarget"));
       return;
     }
     const res = onSubmitDeathTrigger({ targetId: selectedTargetId });
@@ -39,10 +49,36 @@ export default function DeathTriggerView({
   return (
     <ScrollView
       style={styles.container}
-      contentContainerStyle={styles.content}
+      contentContainerStyle={{
+        paddingHorizontal: spacing.lg,
+        paddingTop: spacing.sm,
+        paddingBottom: spacing.xxl,
+        gap: spacing.md,
+      }}
       showsVerticalScrollIndicator={false}
     >
-      <GothicCard variant="crimson" elevated style={styles.headerCard}>
+      {/* Fallen Hunter Header Plate */}
+      <View
+        style={[
+          styles.headerCard,
+          elevation.card,
+          {
+            backgroundColor: colors.surface,
+            borderColor: colors.semantic.error.border,
+            borderWidth: borders.medium,
+            borderRadius: radii.lg,
+            padding: spacing.lg,
+            gap: spacing.xs + 2,
+          },
+        ]}
+      >
+        <View pointerEvents="none" style={styles.cornerTL}>
+          <CornerFlourish color={colors.goldLeaf} size={16} position="tl" />
+        </View>
+        <View pointerEvents="none" style={styles.cornerTR}>
+          <CornerFlourish color={colors.goldLeaf} size={16} position="tr" />
+        </View>
+
         <RoleCard
           role="hunter"
           size="medium"
@@ -51,68 +87,55 @@ export default function DeathTriggerView({
           showFaction={false}
           style={{ marginBottom: spacing.xs }}
         />
+
+        <ChapterTitle
+          kicker={t("hunterLastRitesKicker")}
+          title={t("hunterShoots")}
+          subtitle={t("hunterHasFallen", { name: hunterName })}
+          size="chapter"
+          align="center"
+        />
+
+        <OrnamentDivider variant="paw" />
+
         <Text
           style={[
-            styles.kicker,
-            type.caption,
-            { color: colors.textSecondary },
-          ]}
-        >
-          ◈ LAST RITES OF THE FALLEN HUNTER ◈
-        </Text>
-        <Text
-          style={[
-            styles.title,
-            type.screen,
-            { color: colors.danger, textAlign: "center" },
-          ]}
-        >
-          HUNTER&apos;S DYING SHOT!
-        </Text>
-        <Text
-          style={[
-            styles.subtitle,
-            type.card,
-            { color: colors.textPrimary, textAlign: "center" },
-          ]}
-        >
-          {hunterName} has fallen!
-        </Text>
-        <View style={styles.divider} />
-        <Text
-          style={[
-            styles.prompt,
             type.body,
-            { color: colors.textSecondary, textAlign: "center" },
+            styles.centered,
+            { color: colors.inkSecondary, paddingHorizontal: spacing.xs },
           ]}
         >
           {t("hunterDeathPrompt")}
         </Text>
-      </GothicCard>
+      </View>
 
-      {errorMsg && (
-        <View style={styles.errorRow}>
-          <GothicIcon name="warning" size={16} color={colors.danger} />
-          <Text style={[styles.error, { color: colors.danger }]}>
-            {errorMsg}
-          </Text>
-        </View>
+      {Boolean(errorMsg) && (
+        <Banner variant="error" message={errorMsg} tornEdge={false} />
       )}
 
-      <View style={styles.section}>
-        <View style={[styles.sectionHeaderRow, { flexDirection: isRTL ? "row-reverse" : "row" }]}>
-          <GothicIcon name="bow" size={16} color={colors.danger} />
+      <View style={{ gap: spacing.sm }}>
+        <View
+          style={[
+            styles.sectionHeaderRow,
+            { flexDirection: rowDirection, gap: spacing.xs + 2 },
+          ]}
+        >
+          <StorybookIcon
+            name="swords"
+            size={16}
+            color={colors.semantic.error.icon}
+          />
           <Text
             style={[
-              styles.sectionTitle,
-              type.card,
-              { color: colors.danger, textAlign: isRTL ? "right" : "left" },
+              type.kicker,
+              { color: colors.semantic.error.text, textAlign },
             ]}
           >
-            SELECT TARGET TO ELIMINATE:
+            {t("selectTargetToEliminate")}
           </Text>
         </View>
-        <View style={styles.playerList}>
+
+        <View style={{ gap: spacing.sm }}>
           {livingPlayers.map((player) => {
             const isSelected = selectedTargetId === player.id;
             return (
@@ -122,50 +145,58 @@ export default function DeathTriggerView({
                   setSelectedTargetId(player.id);
                   setErrorMsg(null);
                 }}
-                style={[
+                accessibilityRole="button"
+                accessibilityState={{ selected: isSelected }}
+                style={({ pressed }) => [
                   styles.playerCard,
                   {
+                    flexDirection: rowDirection,
+                    minHeight: spacing.touchMin + 8,
                     backgroundColor: isSelected
-                      ? colors.selectedCrimsonSurface || colors.surfaceElevated
+                      ? colors.semantic.error.bg
+                      : pressed
+                      ? colors.surfacePressed
                       : colors.surface,
                     borderColor: isSelected
-                      ? colors.danger
+                      ? colors.semantic.error.border
                       : colors.borderStrong,
-                    flexDirection: isRTL ? "row-reverse" : "row",
+                    borderWidth: isSelected ? borders.medium : borders.hairline,
+                    borderRadius: radii.md,
+                    paddingHorizontal: spacing.md,
+                    paddingVertical: spacing.sm + 2,
+                    gap: spacing.sm,
                   },
                 ]}
               >
-                <GothicIcon
-                  name="user"
+                <StorybookIcon
+                  name="users"
                   size={16}
-                  color={isSelected ? colors.danger : colors.textSecondary}
+                  color={
+                    isSelected
+                      ? colors.semantic.error.icon
+                      : colors.inkMuted
+                  }
                 />
                 <Text
                   style={[
+                    isSelected ? type.cardTitle : type.bodyStrong,
                     styles.playerName,
-                    type.body,
                     {
-                      color: colors.textPrimary,
-                      textAlign: isRTL ? "right" : "left",
+                      color: isSelected
+                        ? colors.semantic.error.text
+                        : colors.inkPrimary,
+                      textAlign,
                     },
                   ]}
                 >
                   {player.name}
                 </Text>
                 {isSelected && (
-                  <View style={styles.selectedIndicatorRow}>
-                    <GothicIcon name="bow" size={14} color={colors.danger} />
-                    <Text
-                      style={{
-                        color: colors.danger,
-                        fontWeight: "900",
-                        letterSpacing: 1,
-                        fontSize: 12,
-                      }}
-                    >
-                      TARGET ACQUIRED
-                    </Text>
-                  </View>
+                  <StatusChip
+                    label={t("targetAcquired")}
+                    tone="danger"
+                    icon="swords"
+                  />
                 )}
               </Pressable>
             );
@@ -173,12 +204,12 @@ export default function DeathTriggerView({
         </View>
       </View>
 
-      <GameButton
+      <SealButton
         label={t("hunterShoots")}
-        icon="bow"
-        variant="crimson"
+        icon="swords"
+        showSeal
+        variant="danger"
         size="large"
-        hasOrnaments
         onPress={handleShoot}
         style={styles.button}
       />
@@ -188,62 +219,36 @@ export default function DeathTriggerView({
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  content: {
-    padding: spacing.md,
-    gap: spacing.lg,
-    paddingBottom: spacing.xxl,
-  },
   headerCard: {
-    padding: spacing.xl,
+    width: "100%",
     alignItems: "center",
-    gap: spacing.xs,
+    position: "relative",
+    overflow: "hidden",
   },
-  kicker: {
-    letterSpacing: 2,
-    fontWeight: "700",
-    marginBottom: 2,
+  cornerTL: {
+    position: "absolute",
+    top: 8,
+    left: 8,
   },
-  title: { fontWeight: "900", letterSpacing: 1.5 },
-  subtitle: { fontWeight: "800", marginTop: 2 },
-  divider: {
-    width: "45%",
-    height: 1,
-    backgroundColor: "rgba(230, 57, 70, 0.35)",
-    marginVertical: spacing.xs,
+  cornerTR: {
+    position: "absolute",
+    top: 8,
+    right: 8,
   },
-  prompt: {
-    lineHeight: 22,
-    marginTop: spacing.xs,
-    paddingHorizontal: spacing.sm,
+  centered: {
+    textAlign: "center",
   },
-  errorRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 6,
-  },
-  error: { fontWeight: "700", textAlign: "center" },
-  section: { gap: spacing.sm },
   sectionHeaderRow: {
     alignItems: "center",
-    gap: 6,
   },
-  sectionTitle: { fontSize: 15, fontWeight: "900", letterSpacing: 1.2 },
-  playerList: { gap: spacing.xs },
   playerCard: {
-    minHeight: 52,
-    borderWidth: gothicBorders.beveled,
-    borderRadius: gothicBorders.radii.subtle,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
     alignItems: "center",
-    gap: spacing.sm,
   },
-  playerName: { flex: 1, fontWeight: "700" },
-  selectedIndicatorRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
+  playerName: {
+    flex: 1,
+    minWidth: 0,
   },
-  button: { width: "100%", marginTop: spacing.md },
+  button: {
+    width: "100%",
+  },
 });

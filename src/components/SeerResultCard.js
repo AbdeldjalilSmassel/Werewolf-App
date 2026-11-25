@@ -1,11 +1,13 @@
 import React, { memo } from "react";
 import { View, Text, StyleSheet } from "react-native";
-import { useTheme, spacing, getTypography, gothicBorders } from "../theme";
+import { useStorybookTheme, STORYBOOK_MODES } from "../theme";
 import { useI18n } from "../i18n";
 import { TEAMS } from "../game/engine/constants";
-import GothicCard from "./GothicCard";
+import { ORNAMENTS, StorybookIcon } from "../assets";
+import { StatusChip } from "./storybook";
 import RoleCard from "./RoleCard";
-import GothicIcon from "./GothicIcon";
+
+const { CornerFlourish } = ORNAMENTS;
 
 /**
  * Shared unmistakable Seer / Three-Faced Seer investigation result display.
@@ -16,18 +18,22 @@ const SeerResultCard = memo(function SeerResultCard({
   resultTeam,
   compact = false,
   footer = null,
+  pageMode = STORYBOOK_MODES.NIGHT,
 }) {
-  const { colors } = useTheme();
-  const { t, isRTL } = useI18n();
-  const type = getTypography(isRTL);
+  const {
+    colors,
+    spacing,
+    radii,
+    borders,
+    elevation,
+    type,
+    rowDirection,
+    textAlign,
+  } = useStorybookTheme(pageMode);
+  const { t } = useI18n();
 
   const isWolf = resultTeam === TEAMS.WEREWOLF;
-  const accentColor = isWolf
-    ? colors.danger || "#E63946"
-    : colors.success || "#10B981";
-  const badgeBg = isWolf
-    ? "rgba(224, 79, 75, 0.18)"
-    : "rgba(16, 185, 129, 0.16)";
+  const tone = isWolf ? colors.factions.werewolfDanger : colors.semantic.success;
   const teamLabel = isWolf ? t("teamWerewolf") : t("teamVillage");
   const verdictBadge = isWolf
     ? t("seerResultWerewolfBadge") || "WEREWOLF"
@@ -39,43 +45,37 @@ const SeerResultCard = memo(function SeerResultCard({
       <View
         style={[
           styles.compactWrap,
+          elevation.card,
           {
-            backgroundColor: isWolf ? "#241115" : "#0F221C",
-            borderColor: accentColor,
-            flexDirection: isRTL ? "row-reverse" : "row",
+            flexDirection: rowDirection,
+            backgroundColor: tone.bg,
+            borderColor: tone.border,
+            borderWidth: borders.medium,
+            borderRadius: radii.md,
+            padding: spacing.md,
+            marginVertical: spacing.sm,
+            gap: spacing.md,
           },
         ]}
       >
-        <RoleCard role={cardRoleId} size="micro" selected showName={false} />
-        <View style={styles.compactTextCol}>
-          <View
-            style={[
-              styles.badgePill,
-              {
-                backgroundColor: badgeBg,
-                borderColor: accentColor,
-                alignSelf: isRTL ? "flex-end" : "flex-start",
-                flexDirection: isRTL ? "row-reverse" : "row",
-              },
-            ]}
-          >
-            <GothicIcon
-              name={isWolf ? "wolf" : "shield"}
-              size={14}
-              color={accentColor}
-            />
-            <Text style={[type.caption, { color: accentColor, fontWeight: "900" }]}>
-              {verdictBadge}
-            </Text>
-          </View>
+        <RoleCard
+          role={cardRoleId}
+          size="micro"
+          selected
+          showName={false}
+          pageMode={pageMode}
+        />
+        <View style={[styles.compactTextCol, { gap: spacing.xs }]}>
+          <StatusChip
+            label={verdictBadge}
+            tone={isWolf ? "danger" : "success"}
+            icon={isWolf ? "wolf" : "shield"}
+            pageMode={pageMode}
+          />
           <Text
             style={[
-              type.body,
-              {
-                color: colors.textPrimary,
-                fontWeight: "700",
-                textAlign: isRTL ? "right" : "left",
-              },
+              type.bodyStrong,
+              { color: tone.text, textAlign },
             ]}
           >
             {t("seerInvestigationResult", { name: targetName, team: teamLabel })}
@@ -86,56 +86,77 @@ const SeerResultCard = memo(function SeerResultCard({
   }
 
   return (
-    <GothicCard
-      variant={isWolf ? "crimson" : "gold"}
-      elevated
+    <View
       style={[
         styles.fullCard,
+        elevation.floating,
         {
-          borderColor: accentColor,
-          backgroundColor: isWolf ? "#1E0F14" : "#111D1B",
+          backgroundColor: colors.surface,
+          borderColor: tone.border,
+          borderWidth: borders.medium,
+          borderRadius: radii.lg,
+          padding: spacing.lg,
+          gap: spacing.md,
         },
       ]}
     >
+      <View pointerEvents="none" style={styles.cornerTL}>
+        <CornerFlourish color={colors.goldLeaf} size={16} position="tl" />
+      </View>
+      <View pointerEvents="none" style={styles.cornerTR}>
+        <CornerFlourish color={colors.goldLeaf} size={16} position="tr" />
+      </View>
+
       <Text
         style={[
-          styles.kicker,
-          type.caption,
-          { color: isWolf ? "#FCA5A5" : "#A7F3D0" },
+          type.kicker,
+          styles.centered,
+          { color: tone.text },
         ]}
       >
-        ◈ {t("privateResult") || "SEER VISION"} ◈
+        {t("privateResult") || "SEER VISION"}
       </Text>
 
       <View style={styles.cardArtWrap}>
-        <RoleCard role={cardRoleId} size="compact" selected showName={false} />
+        <RoleCard
+          role={cardRoleId}
+          size="compact"
+          selected
+          showName={false}
+          pageMode={pageMode}
+        />
       </View>
 
       <View
         style={[
           styles.verdictBanner,
           {
-            backgroundColor: badgeBg,
-            borderColor: accentColor,
-            flexDirection: isRTL ? "row-reverse" : "row",
+            flexDirection: rowDirection,
+            backgroundColor: tone.bg,
+            borderColor: tone.border,
+            borderWidth: borders.hairline,
+            borderRadius: radii.md,
+            paddingVertical: spacing.sm + 2,
+            paddingHorizontal: spacing.md,
+            gap: spacing.sm,
           },
         ]}
       >
-        <GothicIcon
+        <StorybookIcon
           name={isWolf ? "wolf" : "shield"}
-          size={22}
-          color={accentColor}
+          size={20}
+          color={tone.text}
         />
-        <Text style={[styles.verdictText, type.card, { color: accentColor }]}>
+        <Text style={[type.section, styles.centered, { color: tone.text }]}>
           {verdictBadge}
         </Text>
       </View>
 
       <Text
         style={[
-          styles.targetLine,
-          type.body,
-          { color: colors.textPrimary, textAlign: "center" },
+          type.bodyStrong,
+          styles.centered,
+          { color: colors.inkPrimary },
         ]}
       >
         {t("investigationResultTeam", {
@@ -145,7 +166,7 @@ const SeerResultCard = memo(function SeerResultCard({
       </Text>
 
       {footer}
-    </GothicCard>
+    </View>
   );
 });
 
@@ -153,29 +174,30 @@ export default SeerResultCard;
 
 const styles = StyleSheet.create({
   compactWrap: {
-    padding: spacing.md,
-    borderRadius: gothicBorders.radii.subtle,
-    borderWidth: 1.5,
-    marginVertical: spacing.sm,
     alignItems: "center",
-    gap: spacing.md,
   },
   compactTextCol: {
     flex: 1,
-    gap: spacing.xs,
+    minWidth: 0,
   },
   fullCard: {
     width: "100%",
     maxWidth: 360,
-    padding: spacing.xl,
-    borderWidth: 2,
-    gap: spacing.md,
+    position: "relative",
+    overflow: "hidden",
   },
-  kicker: {
+  cornerTL: {
+    position: "absolute",
+    top: 8,
+    left: 8,
+  },
+  cornerTR: {
+    position: "absolute",
+    top: 8,
+    right: 8,
+  },
+  centered: {
     textAlign: "center",
-    fontWeight: "900",
-    letterSpacing: 1.4,
-    textTransform: "uppercase",
   },
   cardArtWrap: {
     alignItems: "center",
@@ -184,29 +206,5 @@ const styles = StyleSheet.create({
   verdictBanner: {
     alignItems: "center",
     justifyContent: "center",
-    gap: spacing.sm,
-    paddingVertical: spacing.sm,
-    paddingHorizontal: spacing.md,
-    borderRadius: gothicBorders.radii.subtle,
-    borderWidth: 1.5,
-  },
-  verdictText: {
-    fontSize: 18,
-    fontWeight: "900",
-    letterSpacing: 1.3,
-    textAlign: "center",
-  },
-  badgePill: {
-    alignItems: "center",
-    gap: 6,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 3,
-    borderRadius: 999,
-    borderWidth: 1,
-  },
-  targetLine: {
-    fontSize: 16,
-    fontWeight: "700",
-    lineHeight: 24,
   },
 });

@@ -6,113 +6,109 @@ import {
   ScrollView,
   Pressable,
 } from "react-native";
-import {
-  useTheme,
-  spacing,
-  getTypography,
-  gothicBorders,
-  gothicElevation,
-} from "../theme";
+import { useStorybookTheme, STORYBOOK_MODES } from "../theme";
 import { useI18n } from "../i18n";
-import ScreenContainer from "../components/ScreenContainer";
-import GameButton from "../components/GameButton";
-import GothicCard from "../components/GothicCard";
-import GothicIcon from "../components/GothicIcon";
+import { ORNAMENTS, StorybookIcon } from "../assets";
+import {
+  Page,
+  ScreenHeader,
+  ChapterTitle,
+  OrnamentDivider,
+} from "../components/storybook";
 import { GUIDE_HUBS, localizeGuide } from "../data/guides";
 
+const { CornerFlourish } = ORNAMENTS;
+
+function mapHubIcon(hubId) {
+  switch (hubId) {
+    case "howToPlay":
+      return "book";
+    case "gameSettings":
+      return "settings";
+    case "roleInteractions":
+      return "swords";
+    default:
+      return "scroll";
+  }
+}
+
 export default function GuideHubScreen({ navigation }) {
-  const { colors } = useTheme();
-  const { t, language, isRTL } = useI18n();
-  const type = getTypography(isRTL);
+  const {
+    colors,
+    spacing,
+    radii,
+    borders,
+    elevation,
+    type,
+    isRTL,
+    rowDirection,
+    textAlign,
+  } = useStorybookTheme(STORYBOOK_MODES.DAY);
+  const { t, language } = useI18n();
 
   return (
-    <ScreenContainer phase="twilight">
-      {/* Top Bar */}
-      <View
-        style={[
-          styles.topBar,
-          {
-            flexDirection: isRTL ? "row-reverse" : "row",
-            justifyContent: "space-between",
-          },
-        ]}
-      >
-        <GameButton
-          label={`← ${t("back")}`}
-          onPress={() => navigation.goBack()}
-          variant="iron"
-          size="compact"
-          style={styles.backButton}
-        />
-        <View style={styles.hubCountPill}>
-          <GothicIcon name="scroll" size={16} color="#D4AF37" />
-          <Text style={[styles.hubCountText, type.caption]}>
-            {GUIDE_HUBS.length} {t("guides").toUpperCase()}
-          </Text>
-        </View>
-      </View>
+    <Page pageMode={STORYBOOK_MODES.DAY}>
+      <ScreenHeader
+        backLabel={t("back")}
+        onBack={() => navigation.goBack()}
+        badgeText={`${GUIDE_HUBS.length} ${t("guides")}`}
+        badgeIcon="compass"
+        scenery="village"
+      />
 
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.list}
+        contentContainerStyle={[
+          styles.list,
+          { gap: spacing.md, paddingBottom: spacing.xxl, paddingTop: spacing.sm },
+        ]}
       >
-        {/* Hero Header Card */}
-        <GothicCard variant="gold" style={styles.heroCard}>
-          <View
-            style={[
-              styles.heroHeaderRow,
-              { flexDirection: isRTL ? "row-reverse" : "row" },
-            ]}
-          >
-            <GothicIcon name="scroll" size={44} medallion variant="gold" />
-            <View style={styles.heroHeaderCopy}>
-              <Text
-                style={[
-                  styles.heroKicker,
-                  type.caption,
-                  {
-                    color: colors.primary,
-                    textAlign: isRTL ? "right" : "left",
-                  },
-                ]}
-              >
-                TOWN ARCHIVES & RULES
-              </Text>
-              <Text
-                style={[
-                  styles.heroTitle,
-                  type.displayMedium,
-                  {
-                    color: colors.textPrimary,
-                    textAlign: isRTL ? "right" : "left",
-                  },
-                ]}
-              >
-                {t("guides")}
-              </Text>
-            </View>
-          </View>
+        {/* Hero Header Plate */}
+        <View
+          style={[
+            styles.heroCard,
+            {
+              backgroundColor: colors.surface,
+              borderColor: colors.goldLeaf,
+              borderWidth: borders.medium,
+              borderRadius: radii.lg,
+              padding: spacing.lg,
+              gap: spacing.sm,
+            },
+          ]}
+        >
+          <CornerFlourish position="tl" color={colors.goldLeaf} size={18} />
+          <CornerFlourish position="tr" color={colors.goldLeaf} size={18} />
+          <CornerFlourish position="bl" color={colors.goldLeaf} size={18} />
+          <CornerFlourish position="br" color={colors.goldLeaf} size={18} />
 
-          <Text
-            style={[
-              styles.heroDescription,
-              type.body,
-              {
-                color: colors.textSecondary,
-                textAlign: isRTL ? "right" : "left",
-              },
-            ]}
-          >
-            {t("guidesSubtitle")}
-          </Text>
-        </GothicCard>
+          <ChapterTitle
+            kicker={t("guideArchivesKicker")}
+            title={t("guides")}
+            subtitle={t("guidesSubtitle")}
+            align="center"
+            size="chapter"
+          />
 
-        {/* 3 Guide Hub Cards */}
-        <View style={styles.sectionsList}>
+          <OrnamentDivider variant="vines" />
+        </View>
+
+        {/* 3 Guide Hub Chapter Cards */}
+        <View style={[styles.sectionsList, { gap: spacing.md }]}>
           {GUIDE_HUBS.map((hub) => {
             const title = localizeGuide(hub.title, language);
             const subtitle = localizeGuide(hub.subtitle, language);
             const kicker = localizeGuide(hub.kicker, language);
+            const isDangerAccent = hub.id === "roleInteractions";
+            const accentBg = isDangerAccent
+              ? colors.factions.werewolf.bg
+              : colors.goldSurface;
+            const accentBorder = isDangerAccent
+              ? colors.factions.werewolf.border
+              : colors.goldLeaf;
+            const accentInk = isDangerAccent
+              ? colors.factions.werewolf.text
+              : colors.goldOnSurface;
 
             return (
               <Pressable
@@ -122,42 +118,56 @@ export default function GuideHubScreen({ navigation }) {
                 accessibilityLabel={title}
                 style={({ pressed }) => [
                   styles.hubCard,
+                  elevation.card,
                   {
                     backgroundColor: colors.surface,
                     borderColor: colors.borderStrong,
-                    flexDirection: isRTL ? "row-reverse" : "row",
+                    borderWidth: borders.hairline,
+                    borderRadius: radii.lg,
+                    padding: spacing.md,
+                    gap: spacing.md,
+                    flexDirection: rowDirection,
+                    opacity: pressed ? 0.86 : 1,
+                    transform: [{ scale: pressed ? 0.99 : 1 }],
                   },
-                  gothicElevation.ironDepth,
-                  pressed && styles.hubCardPressed,
                 ]}
               >
-                <GothicIcon
-                  name={hub.icon}
-                  size={40}
-                  medallion
-                  variant={hub.id === "howToPlay" ? "gold" : hub.id === "gameSettings" ? "brass" : "crimson"}
-                />
+                <View
+                  style={[
+                    styles.hubMedallion,
+                    {
+                      backgroundColor: accentBg,
+                      borderColor: accentBorder,
+                      borderWidth: borders.medium,
+                      borderRadius: radii.pill,
+                    },
+                  ]}
+                >
+                  <StorybookIcon
+                    name={mapHubIcon(hub.id)}
+                    size={22}
+                    color={accentInk}
+                  />
+                </View>
 
-                <View style={styles.hubCopy}>
+                <View style={[styles.hubCopy, { gap: spacing.xxs }]}>
                   <Text
                     style={[
-                      styles.hubKicker,
-                      type.caption,
+                      type.kicker,
                       {
-                        color: colors.primary,
-                        textAlign: isRTL ? "right" : "left",
+                        color: accentInk,
+                        textAlign,
                       },
                     ]}
                   >
-                    {kicker.toUpperCase()}
+                    {kicker}
                   </Text>
                   <Text
                     style={[
-                      styles.hubTitle,
-                      type.headlineMedium,
+                      type.section,
                       {
-                        color: colors.textPrimary,
-                        textAlign: isRTL ? "right" : "left",
+                        color: colors.inkPrimary,
+                        textAlign,
                       },
                     ]}
                   >
@@ -165,11 +175,10 @@ export default function GuideHubScreen({ navigation }) {
                   </Text>
                   <Text
                     style={[
-                      styles.hubSubtitle,
                       type.bodySmall,
                       {
-                        color: colors.textSecondary,
-                        textAlign: isRTL ? "right" : "left",
+                        color: colors.inkSecondary,
+                        textAlign,
                       },
                     ]}
                   >
@@ -178,114 +187,48 @@ export default function GuideHubScreen({ navigation }) {
                 </View>
 
                 <View style={styles.arrowContainer}>
-                  <Text style={[styles.arrowText, { color: colors.primary }]}>
-                    {isRTL ? "←" : "→"}
-                  </Text>
+                  <StorybookIcon
+                    name="chevron"
+                    size={18}
+                    color={colors.goldOnSurface}
+                    isRTL={isRTL}
+                  />
                 </View>
               </Pressable>
             );
           })}
         </View>
       </ScrollView>
-    </ScreenContainer>
+    </Page>
   );
 }
 
 const styles = StyleSheet.create({
-  topBar: {
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.sm,
-    paddingBottom: spacing.xs,
-    alignItems: "center",
-  },
-  backButton: {
-    minWidth: 90,
-  },
-  hubCountPill: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 20,
-    backgroundColor: "rgba(21, 27, 44, 0.8)",
-    borderWidth: 1,
-    borderColor: "#D4AF37",
-  },
-  hubCountText: {
-    color: "#D4AF37",
-    fontWeight: "800",
-    letterSpacing: 1,
-    fontSize: 11,
-  },
   list: {
-    paddingHorizontal: spacing.lg,
-    paddingBottom: spacing.xxl,
-    gap: spacing.md,
+    width: "100%",
   },
   heroCard: {
-    padding: spacing.md,
-    gap: spacing.sm,
-  },
-  heroHeaderRow: {
-    alignItems: "center",
-    gap: spacing.md,
-  },
-  heroHeaderCopy: {
-    flex: 1,
-    gap: 2,
-  },
-  heroKicker: {
-    letterSpacing: 1.5,
-    fontWeight: "800",
-    fontSize: 10,
-  },
-  heroTitle: {
-    fontSize: 22,
-    fontWeight: "900",
-  },
-  heroDescription: {
-    fontSize: 13.5,
-    lineHeight: 19,
-    opacity: 0.9,
+    position: "relative",
+    overflow: "hidden",
   },
   sectionsList: {
-    gap: spacing.md,
-    marginTop: spacing.xs,
+    width: "100%",
   },
   hubCard: {
-    borderRadius: gothicBorders.radii.card,
-    borderWidth: gothicBorders.beveled,
-    padding: spacing.md,
     alignItems: "center",
-    gap: spacing.md,
+    minHeight: 84,
   },
-  hubCardPressed: {
-    opacity: 0.88,
-    transform: [{ scale: 0.985 }],
+  hubMedallion: {
+    width: 46,
+    height: 46,
+    alignItems: "center",
+    justifyContent: "center",
   },
   hubCopy: {
     flex: 1,
-    gap: 3,
-  },
-  hubKicker: {
-    fontSize: 10,
-    fontWeight: "800",
-    letterSpacing: 1.2,
-  },
-  hubTitle: {
-    fontSize: 16.5,
-    fontWeight: "800",
-  },
-  hubSubtitle: {
-    fontSize: 12.5,
-    lineHeight: 17,
+    minWidth: 0,
   },
   arrowContainer: {
-    paddingHorizontal: 4,
-  },
-  arrowText: {
-    fontSize: 20,
-    fontWeight: "900",
+    paddingHorizontal: 2,
   },
 });

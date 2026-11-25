@@ -7,28 +7,64 @@ import {
   Pressable,
   TextInput,
 } from "react-native";
-import {
-  useTheme,
-  spacing,
-  getTypography,
-  gothicBorders,
-  gothicElevation,
-} from "../theme";
+import { useStorybookTheme, STORYBOOK_MODES } from "../theme";
 import { useI18n } from "../i18n";
-import ScreenContainer from "../components/ScreenContainer";
-import GameButton from "../components/GameButton";
-import GothicCard from "../components/GothicCard";
-import GothicIcon from "../components/GothicIcon";
+import { ORNAMENTS, StorybookIcon } from "../assets";
+import {
+  Page,
+  ScreenHeader,
+  ChapterTitle,
+  OrnamentDivider,
+} from "../components/storybook";
 import {
   ROLE_INTERACTIONS,
   SITUATION_INTERACTIONS,
   localizeGuide,
 } from "../data/guides";
 
+const { CornerFlourish } = ORNAMENTS;
+
+function mapRoleIcon(icon, isWolf) {
+  switch (icon) {
+    case "wolf":
+      return "wolf";
+    case "eye":
+      return "eye";
+    case "potion":
+      return "potion";
+    case "shield":
+      return "shield";
+    case "heart":
+      return "heart";
+    case "crown":
+      return "crown";
+    case "feather":
+      return "feather";
+    case "swords":
+      return "swords";
+    case "moon":
+      return "moon";
+    case "paw":
+      return "paw";
+    case "scales":
+      return "scales";
+    default:
+      return isWolf ? "wolf" : "scroll";
+  }
+}
+
 export default function GuideInteractionsScreen({ navigation }) {
-  const { colors } = useTheme();
-  const { t, language, isRTL } = useI18n();
-  const type = getTypography(isRTL);
+  const {
+    colors,
+    spacing,
+    radii,
+    borders,
+    type,
+    isRTL,
+    rowDirection,
+    textAlign,
+  } = useStorybookTheme(STORYBOOK_MODES.DAY);
+  const { t, language } = useI18n();
 
   const [activeTab, setActiveTab] = useState("role"); // "role" | "situation"
   const [expandedItems, setExpandedItems] = useState({});
@@ -70,7 +106,7 @@ export default function GuideInteractionsScreen({ navigation }) {
           (r) =>
             localizeGuide(r.short, language) +
             " " +
-            localizeGuide(r.detail, language)
+            localizeGuide(r.detail, language),
         )
         .join(" ")
         .toLowerCase();
@@ -88,157 +124,161 @@ export default function GuideInteractionsScreen({ navigation }) {
     });
   }, [searchQuery, language]);
 
-  return (
-    <ScreenContainer phase="twilight">
-      {/* Top Bar */}
-      <View
-        style={[
-          styles.topBar,
+  const headerActions = (
+    <View style={[styles.topActionsRow, { flexDirection: rowDirection, gap: spacing.xs }]}>
+      <Pressable
+        onPress={handleExpandAll}
+        accessibilityRole="button"
+        style={({ pressed }) => [
+          styles.actionPill,
           {
-            flexDirection: isRTL ? "row-reverse" : "row",
-            justifyContent: "space-between",
+            backgroundColor: colors.goldSurface,
+            borderColor: colors.goldLeaf,
+            borderWidth: borders.hairline,
+            borderRadius: radii.pill,
+            opacity: pressed ? 0.78 : 1,
           },
         ]}
       >
-        <GameButton
-          label={`← ${t("back")}`}
-          onPress={() => navigation.goBack()}
-          variant="iron"
-          size="compact"
-          style={styles.backButton}
-        />
-        <View style={styles.topActionsRow}>
-          <Pressable
-            onPress={handleExpandAll}
-            style={({ pressed }) => [
-              styles.actionPill,
-              { borderColor: colors.border },
-              pressed && { opacity: 0.7 },
-            ]}
-          >
-            <Text style={[styles.actionPillText, { color: colors.primary }]}>
-              {t("expandAll")}
-            </Text>
-          </Pressable>
-          <Pressable
-            onPress={handleCollapseAll}
-            style={({ pressed }) => [
-              styles.actionPill,
-              { borderColor: colors.border },
-              pressed && { opacity: 0.7 },
-            ]}
-          >
-            <Text style={[styles.actionPillText, { color: colors.textSecondary }]}>
-              {t("collapseAll")}
-            </Text>
-          </Pressable>
-        </View>
-      </View>
+        <Text style={[type.caption, { color: colors.goldOnSurface, fontWeight: "700" }]}>
+          {t("expandAll")}
+        </Text>
+      </Pressable>
+      <Pressable
+        onPress={handleCollapseAll}
+        accessibilityRole="button"
+        style={({ pressed }) => [
+          styles.actionPill,
+          {
+            backgroundColor: colors.surface,
+            borderColor: colors.borderStrong,
+            borderWidth: borders.hairline,
+            borderRadius: radii.pill,
+            opacity: pressed ? 0.78 : 1,
+          },
+        ]}
+      >
+        <Text style={[type.caption, { color: colors.inkSecondary }]}>
+          {t("collapseAll")}
+        </Text>
+      </Pressable>
+    </View>
+  );
+
+  return (
+    <Page pageMode={STORYBOOK_MODES.DAY}>
+      <ScreenHeader
+        backLabel={t("back")}
+        onBack={() => navigation.goBack()}
+        rightSlot={headerActions}
+      />
 
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.list}
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={[
+          styles.list,
+          { gap: spacing.md, paddingBottom: spacing.xxl, paddingTop: spacing.sm },
+        ]}
       >
-        {/* Header Hero Card */}
-        <GothicCard variant="gold" style={styles.heroCard}>
-          <View
-            style={[
-              styles.heroRow,
-              { flexDirection: isRTL ? "row-reverse" : "row" },
-            ]}
-          >
-            <GothicIcon name="swords" size={38} medallion variant="crimson" />
-            <View style={styles.heroCopy}>
-              <Text
-                style={[
-                  styles.heroKicker,
-                  type.caption,
-                  {
-                    color: colors.primary,
-                    textAlign: isRTL ? "right" : "left",
-                  },
-                ]}
-              >
-                ROLE CODEX & SCENARIOS
-              </Text>
-              <Text
-                style={[
-                  styles.heroTitle,
-                  type.headlineLarge,
-                  {
-                    color: colors.textPrimary,
-                    textAlign: isRTL ? "right" : "left",
-                  },
-                ]}
-              >
-                {t("roleInteractions")}
-              </Text>
-            </View>
-          </View>
-          <Text
-            style={[
-              styles.heroSubtitle,
-              type.body,
-              {
-                color: colors.textSecondary,
-                textAlign: isRTL ? "right" : "left",
-              },
-            ]}
-          >
-            {t("interactionsSubtitle")}
-          </Text>
-        </GothicCard>
+        {/* Header Hero Plate */}
+        <View
+          style={[
+            styles.heroCard,
+            {
+              backgroundColor: colors.surface,
+              borderColor: colors.goldLeaf,
+              borderWidth: borders.medium,
+              borderRadius: radii.lg,
+              padding: spacing.lg,
+              gap: spacing.sm,
+            },
+          ]}
+        >
+          <CornerFlourish position="tl" color={colors.goldLeaf} size={18} />
+          <CornerFlourish position="tr" color={colors.goldLeaf} size={18} />
+          <CornerFlourish position="bl" color={colors.goldLeaf} size={18} />
+          <CornerFlourish position="br" color={colors.goldLeaf} size={18} />
+
+          <ChapterTitle
+            kicker={t("guideInteractionsKicker")}
+            title={t("roleInteractions")}
+            subtitle={t("interactionsSubtitle")}
+            align="center"
+            size="chapter"
+          />
+
+          <OrnamentDivider variant="vines" />
+        </View>
 
         {/* Tab Switcher: By Role vs By Situation */}
         <View
           style={[
             styles.tabBar,
-            { flexDirection: isRTL ? "row-reverse" : "row" },
+            { flexDirection: rowDirection, gap: spacing.sm },
           ]}
         >
-          <Pressable
-            onPress={() => {
-              setActiveTab("role");
-              setExpandedItems({});
-            }}
-            style={[
-              styles.tabButton,
-              activeTab === "role"
-                ? [styles.tabButtonActive, { borderColor: colors.primary, backgroundColor: "#292011" }]
-                : { borderColor: colors.border, backgroundColor: colors.surfaceElevated },
-            ]}
-          >
-            <Text
-              style={[
-                styles.tabButtonText,
-                { color: activeTab === "role" ? "#FDE68A" : colors.textSecondary },
-              ]}
-            >
-              {t("byRole")} ({ROLE_INTERACTIONS.length})
-            </Text>
-          </Pressable>
-
-          <Pressable
-            onPress={() => {
-              setActiveTab("situation");
-              setExpandedItems({});
-            }}
-            style={[
-              styles.tabButton,
-              activeTab === "situation"
-                ? [styles.tabButtonActive, { borderColor: colors.primary, backgroundColor: "#292011" }]
-                : { borderColor: colors.border, backgroundColor: colors.surfaceElevated },
-            ]}
-          >
-            <Text
-              style={[
-                styles.tabButtonText,
-                { color: activeTab === "situation" ? "#FDE68A" : colors.textSecondary },
-              ]}
-            >
-              {t("bySituation")} ({SITUATION_INTERACTIONS.length})
-            </Text>
-          </Pressable>
+          {[
+            {
+              id: "role",
+              label: `${t("byRole")} (${ROLE_INTERACTIONS.length})`,
+              icon: "book",
+            },
+            {
+              id: "situation",
+              label: `${t("bySituation")} (${SITUATION_INTERACTIONS.length})`,
+              icon: "scales",
+            },
+          ].map((tab) => {
+            const isActive = activeTab === tab.id;
+            return (
+              <Pressable
+                key={tab.id}
+                onPress={() => {
+                  setActiveTab(tab.id);
+                  setExpandedItems({});
+                }}
+                accessibilityRole="button"
+                accessibilityState={{ selected: isActive }}
+                style={({ pressed }) => [
+                  styles.tabButton,
+                  {
+                    flexDirection: rowDirection,
+                    minHeight: spacing.touchMin,
+                    backgroundColor: isActive
+                      ? colors.goldSurface
+                      : colors.surface,
+                    borderColor: isActive
+                      ? colors.goldLeaf
+                      : colors.borderStrong,
+                    borderWidth: isActive ? borders.medium : borders.hairline,
+                    borderRadius: radii.md,
+                    paddingHorizontal: spacing.sm,
+                    gap: spacing.xs,
+                    opacity: pressed ? 0.8 : 1,
+                  },
+                ]}
+              >
+                <StorybookIcon
+                  name={tab.icon}
+                  size={16}
+                  color={isActive ? colors.goldOnSurface : colors.inkMuted}
+                />
+                <Text
+                  style={[
+                    type.bodySmall,
+                    {
+                      color: isActive ? colors.goldOnSurface : colors.inkSecondary,
+                      fontWeight: isActive ? "700" : "600",
+                    },
+                  ]}
+                  numberOfLines={1}
+                >
+                  {tab.label}
+                </Text>
+              </Pressable>
+            );
+          })}
         </View>
 
         {/* Search Bar */}
@@ -247,37 +287,48 @@ export default function GuideInteractionsScreen({ navigation }) {
             styles.searchBar,
             {
               backgroundColor: colors.surface,
-              borderColor: colors.border,
-              flexDirection: isRTL ? "row-reverse" : "row",
+              borderColor: colors.borderStrong,
+              borderWidth: borders.hairline,
+              borderRadius: radii.md,
+              paddingHorizontal: spacing.md,
+              minHeight: spacing.touchMin,
+              flexDirection: rowDirection,
+              gap: spacing.sm,
             },
           ]}
         >
-          <GothicIcon name="eye" size={18} color={colors.textSecondary} />
+          <StorybookIcon name="eye" size={18} color={colors.inkMuted} />
           <TextInput
             value={searchQuery}
             onChangeText={setSearchQuery}
             placeholder={t("searchPlaceholder")}
-            placeholderTextColor={colors.textSecondary}
+            placeholderTextColor={colors.inkMuted}
             style={[
               styles.searchInput,
+              type.body,
               {
-                color: colors.textPrimary,
-                textAlign: isRTL ? "right" : "left",
+                color: colors.inkPrimary,
+                textAlign,
               },
             ]}
           />
           {searchQuery.length > 0 && (
-            <Pressable onPress={() => setSearchQuery("")} hitSlop={8}>
-              <Text style={{ color: colors.textSecondary, fontSize: 16 }}>✕</Text>
+            <Pressable
+              onPress={() => setSearchQuery("")}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel={t("close")}
+            >
+              <StorybookIcon name="close" size={16} color={colors.inkSecondary} />
             </Pressable>
           )}
         </View>
 
         {/* Tab 1: By Role */}
-        {activeTab === "role" && (
-          filteredRoles.length === 0 ? (
-            <View style={styles.noResultsBox}>
-              <Text style={[styles.noResultsText, { color: colors.textSecondary }]}>
+        {activeTab === "role" &&
+          (filteredRoles.length === 0 ? (
+            <View style={[styles.noResultsBox, { paddingVertical: spacing.xl }]}>
+              <Text style={[type.body, { color: colors.inkMuted, textAlign: "center" }]}>
                 {t("noResults")}
               </Text>
             </View>
@@ -286,37 +337,64 @@ export default function GuideInteractionsScreen({ navigation }) {
               const isExpanded = !!expandedItems[role.roleId];
               const roleName = localizeGuide(role.roleName, language);
               const summary = localizeGuide(role.summary, language);
+              const isWolf = role.roleId.toLowerCase().includes("wolf");
+              const faction = isWolf
+                ? colors.factions.werewolf
+                : colors.factions.village;
 
               return (
-                <GothicCard
+                <View
                   key={role.roleId}
-                  variant={isExpanded ? "dark" : "iron"}
-                  style={styles.card}
+                  style={[
+                    styles.card,
+                    {
+                      backgroundColor: isExpanded
+                        ? colors.surface
+                        : colors.surfaceSunken,
+                      borderColor: isExpanded
+                        ? faction.border
+                        : colors.borderStrong,
+                      borderWidth: isExpanded ? borders.medium : borders.hairline,
+                      borderRadius: radii.lg,
+                      padding: spacing.md,
+                    },
+                  ]}
                 >
                   <Pressable
                     onPress={() => toggleItem(role.roleId)}
                     accessibilityRole="button"
                     accessibilityLabel={roleName}
+                    accessibilityState={{ expanded: isExpanded }}
                     style={[
                       styles.cardHeader,
-                      { flexDirection: isRTL ? "row-reverse" : "row" },
+                      {
+                        flexDirection: rowDirection,
+                        gap: spacing.md,
+                        minHeight: spacing.touchMin,
+                      },
                     ]}
                   >
-                    <GothicIcon
-                      name={role.icon || "scroll"}
-                      size={28}
-                      medallion
-                      variant={role.roleId.toLowerCase().includes("wolf") ? "crimson" : "brass"}
-                    />
-                    <View style={styles.cardTitleCopy}>
+                    <View
+                      style={[
+                        styles.cardIconBadge,
+                        {
+                          backgroundColor: faction.bg,
+                          borderColor: faction.border,
+                          borderWidth: borders.hairline,
+                        },
+                      ]}
+                    >
+                      <StorybookIcon
+                        name={mapRoleIcon(role.icon, isWolf)}
+                        size={18}
+                        color={faction.text}
+                      />
+                    </View>
+                    <View style={[styles.cardTitleCopy, { gap: 2 }]}>
                       <Text
                         style={[
-                          styles.cardTitleText,
-                          type.headlineSmall,
-                          {
-                            color: colors.textPrimary,
-                            textAlign: isRTL ? "right" : "left",
-                          },
+                          type.card,
+                          { color: colors.inkPrimary, textAlign },
                         ]}
                       >
                         {roleName}
@@ -324,12 +402,8 @@ export default function GuideInteractionsScreen({ navigation }) {
                       {summary ? (
                         <Text
                           style={[
-                            styles.cardSummaryText,
                             type.caption,
-                            {
-                              color: colors.textSecondary,
-                              textAlign: isRTL ? "right" : "left",
-                            },
+                            { color: colors.inkSecondary, textAlign },
                           ]}
                           numberOfLines={isExpanded ? undefined : 2}
                         >
@@ -337,43 +411,45 @@ export default function GuideInteractionsScreen({ navigation }) {
                         </Text>
                       ) : null}
                     </View>
-                    <View style={styles.chevronBox}>
-                      <Text style={[styles.chevronText, { color: colors.primary }]}>
-                        {isExpanded ? "▲" : "▼"}
-                      </Text>
-                    </View>
+                    <StorybookIcon
+                      name={isExpanded ? "chevronUp" : "chevronDown"}
+                      size={18}
+                      color={colors.goldOnSurface}
+                    />
                   </Pressable>
 
                   {isExpanded && (
-                    <View style={styles.expandedContent}>
-                      <View
-                        style={[
-                          styles.dividerLine,
-                          { backgroundColor: colors.border },
-                        ]}
-                      />
+                    <View
+                      style={[
+                        styles.expandedContent,
+                        { marginTop: spacing.md, gap: spacing.md },
+                      ]}
+                    >
+                      <OrnamentDivider variant="rule" />
                       {role.rules.map((rule, idx) => {
                         const short = localizeGuide(rule.short, language);
                         const detail = localizeGuide(rule.detail, language);
 
                         return (
-                          <View key={idx} style={styles.ruleItem}>
+                          <View key={idx} style={[styles.ruleItem, { gap: 4 }]}>
                             <View
                               style={[
                                 styles.ruleShortRow,
-                                { flexDirection: isRTL ? "row-reverse" : "row" },
+                                { flexDirection: rowDirection, gap: spacing.xs },
                               ]}
                             >
-                              <Text style={[styles.bulletPoint, { color: colors.primary }]}>
-                                ◆
-                              </Text>
+                              <View
+                                style={[
+                                  styles.bulletDot,
+                                  { backgroundColor: faction.border },
+                                ]}
+                              />
                               <Text
                                 style={[
-                                  styles.ruleShortText,
-                                  type.headlineSmall,
+                                  type.bodyStrong,
                                   {
-                                    color: "#FDE68A",
-                                    textAlign: isRTL ? "right" : "left",
+                                    color: colors.inkPrimary,
+                                    textAlign,
                                     flex: 1,
                                   },
                                 ]}
@@ -384,13 +460,12 @@ export default function GuideInteractionsScreen({ navigation }) {
                             {detail ? (
                               <Text
                                 style={[
-                                  styles.ruleDetailText,
                                   type.bodySmall,
                                   {
-                                    color: colors.textSecondary,
-                                    textAlign: isRTL ? "right" : "left",
-                                    paddingLeft: isRTL ? 0 : 16,
-                                    paddingRight: isRTL ? 16 : 0,
+                                    color: colors.inkSecondary,
+                                    textAlign,
+                                    paddingLeft: isRTL ? 0 : 14,
+                                    paddingRight: isRTL ? 14 : 0,
                                   },
                                 ]}
                               >
@@ -402,17 +477,16 @@ export default function GuideInteractionsScreen({ navigation }) {
                       })}
                     </View>
                   )}
-                </GothicCard>
+                </View>
               );
             })
-          )
-        )}
+          ))}
 
         {/* Tab 2: By Situation */}
-        {activeTab === "situation" && (
-          filteredSituations.length === 0 ? (
-            <View style={styles.noResultsBox}>
-              <Text style={[styles.noResultsText, { color: colors.textSecondary }]}>
+        {activeTab === "situation" &&
+          (filteredSituations.length === 0 ? (
+            <View style={[styles.noResultsBox, { paddingVertical: spacing.xl }]}>
+              <Text style={[type.body, { color: colors.inkMuted, textAlign: "center" }]}>
                 {t("noResults")}
               </Text>
             </View>
@@ -423,35 +497,58 @@ export default function GuideInteractionsScreen({ navigation }) {
               const answer = localizeGuide(item.answer, language);
 
               return (
-                <GothicCard
+                <View
                   key={item.id}
-                  variant={isExpanded ? "dark" : "iron"}
-                  style={styles.card}
+                  style={[
+                    styles.card,
+                    {
+                      backgroundColor: isExpanded
+                        ? colors.surface
+                        : colors.surfaceSunken,
+                      borderColor: isExpanded
+                        ? colors.goldLeaf
+                        : colors.borderStrong,
+                      borderWidth: isExpanded ? borders.medium : borders.hairline,
+                      borderRadius: radii.lg,
+                      padding: spacing.md,
+                    },
+                  ]}
                 >
                   <Pressable
                     onPress={() => toggleItem(item.id)}
                     accessibilityRole="button"
                     accessibilityLabel={question}
+                    accessibilityState={{ expanded: isExpanded }}
                     style={[
                       styles.cardHeader,
-                      { flexDirection: isRTL ? "row-reverse" : "row" },
+                      {
+                        flexDirection: rowDirection,
+                        gap: spacing.md,
+                        minHeight: spacing.touchMin,
+                      },
                     ]}
                   >
-                    <GothicIcon
-                      name="scales"
-                      size={28}
-                      medallion
-                      variant="gold"
-                    />
-                    <View style={styles.cardTitleCopy}>
+                    <View
+                      style={[
+                        styles.cardIconBadge,
+                        {
+                          backgroundColor: colors.goldSurface,
+                          borderColor: colors.goldLeaf,
+                          borderWidth: borders.hairline,
+                        },
+                      ]}
+                    >
+                      <StorybookIcon
+                        name="scales"
+                        size={18}
+                        color={colors.goldOnSurface}
+                      />
+                    </View>
+                    <View style={[styles.cardTitleCopy, { gap: 2 }]}>
                       <Text
                         style={[
-                          styles.cardTitleText,
-                          type.headlineSmall,
-                          {
-                            color: colors.textPrimary,
-                            textAlign: isRTL ? "right" : "left",
-                          },
+                          type.card,
+                          { color: colors.inkPrimary, textAlign },
                         ]}
                       >
                         {question}
@@ -459,12 +556,8 @@ export default function GuideInteractionsScreen({ navigation }) {
                       {!isExpanded && answer ? (
                         <Text
                           style={[
-                            styles.cardSummaryText,
                             type.caption,
-                            {
-                              color: colors.textSecondary,
-                              textAlign: isRTL ? "right" : "left",
-                            },
+                            { color: colors.inkSecondary, textAlign },
                           ]}
                           numberOfLines={1}
                         >
@@ -472,42 +565,46 @@ export default function GuideInteractionsScreen({ navigation }) {
                         </Text>
                       ) : null}
                     </View>
-                    <View style={styles.chevronBox}>
-                      <Text style={[styles.chevronText, { color: colors.primary }]}>
-                        {isExpanded ? "▲" : "▼"}
-                      </Text>
-                    </View>
+                    <StorybookIcon
+                      name={isExpanded ? "chevronUp" : "chevronDown"}
+                      size={18}
+                      color={colors.goldOnSurface}
+                    />
                   </Pressable>
 
                   {isExpanded && (
-                    <View style={styles.expandedContent}>
+                    <View
+                      style={[
+                        styles.expandedContent,
+                        { marginTop: spacing.md, gap: spacing.sm },
+                      ]}
+                    >
+                      <OrnamentDivider variant="rule" />
                       <View
                         style={[
-                          styles.dividerLine,
-                          { backgroundColor: colors.border },
+                          styles.situationRulingBlock,
+                          {
+                            backgroundColor: colors.goldSurface,
+                            borderColor: colors.goldLeaf,
+                            borderWidth: borders.hairline,
+                            borderRadius: radii.md,
+                            padding: spacing.sm,
+                            gap: spacing.xxs,
+                          },
                         ]}
-                      />
-                      <View style={styles.situationRulingBlock}>
+                      >
                         <Text
                           style={[
-                            styles.situationRulingLabel,
-                            type.caption,
-                            {
-                              color: colors.primary,
-                              textAlign: isRTL ? "right" : "left",
-                            },
+                            type.kicker,
+                            { color: colors.goldOnSurface, textAlign },
                           ]}
                         >
-                          {t("rulingLabel").toUpperCase()}
+                          {t("rulingLabel")}
                         </Text>
                         <Text
                           style={[
-                            styles.situationRulingText,
                             type.body,
-                            {
-                              color: colors.textPrimary,
-                              textAlign: isRTL ? "right" : "left",
-                            },
+                            { color: colors.inkPrimary, textAlign },
                           ]}
                         >
                           {answer}
@@ -515,178 +612,83 @@ export default function GuideInteractionsScreen({ navigation }) {
                       </View>
                     </View>
                   )}
-                </GothicCard>
+                </View>
               );
             })
-          )
-        )}
+          ))}
       </ScrollView>
-    </ScreenContainer>
+    </Page>
   );
 }
 
 const styles = StyleSheet.create({
-  topBar: {
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.sm,
-    paddingBottom: spacing.xs,
-    alignItems: "center",
-  },
-  backButton: {
-    minWidth: 90,
-  },
   topActionsRow: {
-    flexDirection: "row",
-    gap: 8,
+    alignItems: "center",
   },
   actionPill: {
     paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 16,
-    borderWidth: 1,
-    backgroundColor: "rgba(21, 27, 44, 0.6)",
-  },
-  actionPillText: {
-    fontSize: 11,
-    fontWeight: "700",
+    paddingVertical: 6,
+    minHeight: 34,
+    justifyContent: "center",
   },
   list: {
-    paddingHorizontal: spacing.lg,
-    paddingBottom: spacing.xxl,
-    gap: spacing.md,
+    width: "100%",
   },
   heroCard: {
-    padding: spacing.md,
-    gap: spacing.xs,
-  },
-  heroRow: {
-    alignItems: "center",
-    gap: spacing.md,
-  },
-  heroCopy: {
-    flex: 1,
-    gap: 2,
-  },
-  heroKicker: {
-    letterSpacing: 1.5,
-    fontWeight: "800",
-    fontSize: 10,
-  },
-  heroTitle: {
-    fontSize: 20,
-    fontWeight: "900",
-  },
-  heroSubtitle: {
-    fontSize: 13,
-    lineHeight: 18,
-    opacity: 0.9,
+    position: "relative",
+    overflow: "hidden",
   },
   tabBar: {
-    flexDirection: "row",
-    gap: spacing.sm,
+    width: "100%",
   },
   tabButton: {
     flex: 1,
-    paddingVertical: 10,
-    borderRadius: gothicBorders.radii.card,
-    borderWidth: 1.5,
     alignItems: "center",
     justifyContent: "center",
   },
-  tabButtonActive: {
-    ...gothicElevation.low,
-  },
-  tabButtonText: {
-    fontSize: 13,
-    fontWeight: "800",
-    letterSpacing: 0.5,
-  },
   searchBar: {
-    borderRadius: gothicBorders.radii.card,
-    borderWidth: 1,
-    paddingHorizontal: spacing.md,
-    paddingVertical: 8,
     alignItems: "center",
-    gap: spacing.sm,
   },
   searchInput: {
     flex: 1,
-    fontSize: 14,
     paddingVertical: 0,
   },
   card: {
-    padding: spacing.md,
+    width: "100%",
   },
   cardHeader: {
     alignItems: "center",
-    gap: spacing.md,
+  },
+  cardIconBadge: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    alignItems: "center",
+    justifyContent: "center",
   },
   cardTitleCopy: {
     flex: 1,
-    gap: 2,
-  },
-  cardTitleText: {
-    fontSize: 16,
-    fontWeight: "800",
-  },
-  cardSummaryText: {
-    fontSize: 12,
-    lineHeight: 16,
-  },
-  chevronBox: {
-    paddingHorizontal: 4,
-  },
-  chevronText: {
-    fontSize: 12,
-    fontWeight: "900",
+    minWidth: 0,
   },
   expandedContent: {
-    marginTop: spacing.md,
-    gap: spacing.md,
-  },
-  dividerLine: {
-    height: 1,
-    marginBottom: spacing.xs,
-    opacity: 0.6,
+    width: "100%",
   },
   ruleItem: {
-    gap: 4,
+    width: "100%",
   },
   ruleShortRow: {
     alignItems: "flex-start",
-    gap: 8,
   },
-  bulletPoint: {
-    fontSize: 10,
-    marginTop: 4,
-  },
-  ruleShortText: {
-    fontSize: 14,
-    fontWeight: "700",
-    lineHeight: 18,
-  },
-  ruleDetailText: {
-    fontSize: 12.5,
-    lineHeight: 18,
+  bulletDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    marginTop: 7,
   },
   situationRulingBlock: {
-    gap: 4,
-  },
-  situationRulingLabel: {
-    fontSize: 10,
-    fontWeight: "800",
-    letterSpacing: 1.2,
-  },
-  situationRulingText: {
-    fontSize: 14,
-    lineHeight: 21,
+    width: "100%",
   },
   noResultsBox: {
-    paddingVertical: spacing.xl,
     alignItems: "center",
-  },
-  noResultsText: {
-    fontSize: 14,
-    fontStyle: "italic",
   },
 });

@@ -7,24 +7,60 @@ import {
   Pressable,
   TextInput,
 } from "react-native";
-import {
-  useTheme,
-  spacing,
-  getTypography,
-  gothicBorders,
-  gothicElevation,
-} from "../theme";
+import { useStorybookTheme, STORYBOOK_MODES } from "../theme";
 import { useI18n } from "../i18n";
-import ScreenContainer from "../components/ScreenContainer";
-import GameButton from "../components/GameButton";
-import GothicCard from "../components/GothicCard";
-import GothicIcon from "../components/GothicIcon";
+import { ORNAMENTS, StorybookIcon } from "../assets";
+import {
+  Page,
+  ScreenHeader,
+  ChapterTitle,
+  OrnamentDivider,
+  StatusChip,
+} from "../components/storybook";
 import { GAME_SETTINGS_GUIDES, localizeGuide } from "../data/guides";
 
+const { CornerFlourish } = ORNAMENTS;
+
+function mapSettingIcon(icon) {
+  switch (icon) {
+    case "crown":
+      return "crown";
+    case "potion":
+      return "potion";
+    case "wolf":
+      return "wolf";
+    case "eye":
+      return "eye";
+    case "scales":
+    case "gavel":
+      return "scales";
+    case "timer":
+    case "clock":
+      return "timer";
+    case "moon":
+      return "moon";
+    case "feather":
+      return "feather";
+    case "shield":
+      return "shield";
+    case "skull":
+      return "warning";
+    default:
+      return "settings";
+  }
+}
+
 export default function GuideSettingsScreen({ navigation }) {
-  const { colors } = useTheme();
-  const { t, language, isRTL } = useI18n();
-  const type = getTypography(isRTL);
+  const {
+    colors,
+    spacing,
+    radii,
+    borders,
+    type,
+    rowDirection,
+    textAlign,
+  } = useStorybookTheme(STORYBOOK_MODES.DAY);
+  const { t, language } = useI18n();
 
   const [expandedSettings, setExpandedSettings] = useState({ mayorOption: true });
   const [searchQuery, setSearchQuery] = useState("");
@@ -67,106 +103,92 @@ export default function GuideSettingsScreen({ navigation }) {
     });
   }, [searchQuery, language]);
 
-  return (
-    <ScreenContainer phase="twilight">
-      {/* Top Bar */}
-      <View
-        style={[
-          styles.topBar,
+  const headerActions = (
+    <View style={[styles.topActionsRow, { flexDirection: rowDirection, gap: spacing.xs }]}>
+      <Pressable
+        onPress={handleExpandAll}
+        accessibilityRole="button"
+        style={({ pressed }) => [
+          styles.actionPill,
           {
-            flexDirection: isRTL ? "row-reverse" : "row",
-            justifyContent: "space-between",
+            backgroundColor: colors.goldSurface,
+            borderColor: colors.goldLeaf,
+            borderWidth: borders.hairline,
+            borderRadius: radii.pill,
+            opacity: pressed ? 0.78 : 1,
           },
         ]}
       >
-        <GameButton
-          label={`← ${t("back")}`}
-          onPress={() => navigation.goBack()}
-          variant="iron"
-          size="compact"
-          style={styles.backButton}
-        />
-        <View style={styles.topActionsRow}>
-          <Pressable
-            onPress={handleExpandAll}
-            style={({ pressed }) => [
-              styles.actionPill,
-              { borderColor: colors.border },
-              pressed && { opacity: 0.7 },
-            ]}
-          >
-            <Text style={[styles.actionPillText, { color: colors.primary }]}>
-              {t("expandAll")}
-            </Text>
-          </Pressable>
-          <Pressable
-            onPress={handleCollapseAll}
-            style={({ pressed }) => [
-              styles.actionPill,
-              { borderColor: colors.border },
-              pressed && { opacity: 0.7 },
-            ]}
-          >
-            <Text style={[styles.actionPillText, { color: colors.textSecondary }]}>
-              {t("collapseAll")}
-            </Text>
-          </Pressable>
-        </View>
-      </View>
+        <Text style={[type.caption, { color: colors.goldOnSurface, fontWeight: "700" }]}>
+          {t("expandAll")}
+        </Text>
+      </Pressable>
+      <Pressable
+        onPress={handleCollapseAll}
+        accessibilityRole="button"
+        style={({ pressed }) => [
+          styles.actionPill,
+          {
+            backgroundColor: colors.surface,
+            borderColor: colors.borderStrong,
+            borderWidth: borders.hairline,
+            borderRadius: radii.pill,
+            opacity: pressed ? 0.78 : 1,
+          },
+        ]}
+      >
+        <Text style={[type.caption, { color: colors.inkSecondary }]}>
+          {t("collapseAll")}
+        </Text>
+      </Pressable>
+    </View>
+  );
+
+  return (
+    <Page pageMode={STORYBOOK_MODES.DAY}>
+      <ScreenHeader
+        backLabel={t("back")}
+        onBack={() => navigation.goBack()}
+        rightSlot={headerActions}
+      />
 
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.list}
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={[
+          styles.list,
+          { gap: spacing.md, paddingBottom: spacing.xxl, paddingTop: spacing.sm },
+        ]}
       >
-        {/* Header Hero Card */}
-        <GothicCard variant="gold" style={styles.heroCard}>
-          <View
-            style={[
-              styles.heroRow,
-              { flexDirection: isRTL ? "row-reverse" : "row" },
-            ]}
-          >
-            <GothicIcon name="cog" size={38} medallion variant="gold" />
-            <View style={styles.heroCopy}>
-              <Text
-                style={[
-                  styles.heroKicker,
-                  type.caption,
-                  {
-                    color: colors.primary,
-                    textAlign: isRTL ? "right" : "left",
-                  },
-                ]}
-              >
-                14 CONFIGURABLE MECHANICS
-              </Text>
-              <Text
-                style={[
-                  styles.heroTitle,
-                  type.headlineLarge,
-                  {
-                    color: colors.textPrimary,
-                    textAlign: isRTL ? "right" : "left",
-                  },
-                ]}
-              >
-                {t("settingsExplained")}
-              </Text>
-            </View>
-          </View>
-          <Text
-            style={[
-              styles.heroSubtitle,
-              type.body,
-              {
-                color: colors.textSecondary,
-                textAlign: isRTL ? "right" : "left",
-              },
-            ]}
-          >
-            {t("settingsSubtitle")}
-          </Text>
-        </GothicCard>
+        {/* Header Hero Plate */}
+        <View
+          style={[
+            styles.heroCard,
+            {
+              backgroundColor: colors.surface,
+              borderColor: colors.goldLeaf,
+              borderWidth: borders.medium,
+              borderRadius: radii.lg,
+              padding: spacing.lg,
+              gap: spacing.sm,
+            },
+          ]}
+        >
+          <CornerFlourish position="tl" color={colors.goldLeaf} size={18} />
+          <CornerFlourish position="tr" color={colors.goldLeaf} size={18} />
+          <CornerFlourish position="bl" color={colors.goldLeaf} size={18} />
+          <CornerFlourish position="br" color={colors.goldLeaf} size={18} />
+
+          <ChapterTitle
+            kicker={t("guideSettingsKicker", { count: GAME_SETTINGS_GUIDES.length })}
+            title={t("settingsExplained")}
+            subtitle={t("settingsSubtitle")}
+            align="center"
+            size="chapter"
+          />
+
+          <OrnamentDivider variant="vines" />
+        </View>
 
         {/* Search Bar */}
         <View
@@ -174,36 +196,47 @@ export default function GuideSettingsScreen({ navigation }) {
             styles.searchBar,
             {
               backgroundColor: colors.surface,
-              borderColor: colors.border,
-              flexDirection: isRTL ? "row-reverse" : "row",
+              borderColor: colors.borderStrong,
+              borderWidth: borders.hairline,
+              borderRadius: radii.md,
+              paddingHorizontal: spacing.md,
+              minHeight: spacing.touchMin,
+              flexDirection: rowDirection,
+              gap: spacing.sm,
             },
           ]}
         >
-          <GothicIcon name="eye" size={18} color={colors.textSecondary} />
+          <StorybookIcon name="eye" size={18} color={colors.inkMuted} />
           <TextInput
             value={searchQuery}
             onChangeText={setSearchQuery}
             placeholder={t("searchPlaceholder")}
-            placeholderTextColor={colors.textSecondary}
+            placeholderTextColor={colors.inkMuted}
             style={[
               styles.searchInput,
+              type.body,
               {
-                color: colors.textPrimary,
-                textAlign: isRTL ? "right" : "left",
+                color: colors.inkPrimary,
+                textAlign,
               },
             ]}
           />
           {searchQuery.length > 0 && (
-            <Pressable onPress={() => setSearchQuery("")} hitSlop={8}>
-              <Text style={{ color: colors.textSecondary, fontSize: 16 }}>✕</Text>
+            <Pressable
+              onPress={() => setSearchQuery("")}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel={t("close")}
+            >
+              <StorybookIcon name="close" size={16} color={colors.inkSecondary} />
             </Pressable>
           )}
         </View>
 
         {/* Settings List */}
         {filteredSettings.length === 0 ? (
-          <View style={styles.noResultsBox}>
-            <Text style={[styles.noResultsText, { color: colors.textSecondary }]}>
+          <View style={[styles.noResultsBox, { paddingVertical: spacing.xl }]}>
+            <Text style={[type.body, { color: colors.inkMuted, textAlign: "center" }]}>
               {t("noResults")}
             </Text>
           </View>
@@ -218,93 +251,90 @@ export default function GuideSettingsScreen({ navigation }) {
             const details = item.details ? localizeGuide(item.details, language) : null;
 
             return (
-              <GothicCard
+              <View
                 key={item.id}
-                variant={isExpanded ? "dark" : "iron"}
-                style={styles.settingCard}
+                style={[
+                  styles.settingCard,
+                  {
+                    backgroundColor: isExpanded ? colors.surface : colors.surfaceSunken,
+                    borderColor: isExpanded ? colors.goldLeaf : colors.borderStrong,
+                    borderWidth: isExpanded ? borders.medium : borders.hairline,
+                    borderRadius: radii.lg,
+                    padding: spacing.md,
+                  },
+                ]}
               >
                 <Pressable
                   onPress={() => toggleSetting(item.id)}
                   accessibilityRole="button"
                   accessibilityLabel={title}
+                  accessibilityState={{ expanded: isExpanded }}
                   style={[
                     styles.settingHeader,
-                    { flexDirection: isRTL ? "row-reverse" : "row" },
+                    { flexDirection: rowDirection, gap: spacing.md, minHeight: spacing.touchMin },
                   ]}
                 >
-                  <GothicIcon
-                    name={item.icon || "cog"}
-                    size={28}
-                    medallion
-                    variant="brass"
-                  />
-                  <View style={styles.settingTitleCopy}>
+                  <View
+                    style={[
+                      styles.settingIconBadge,
+                      {
+                        backgroundColor: colors.goldSurface,
+                        borderColor: colors.goldLeaf,
+                        borderWidth: borders.hairline,
+                      },
+                    ]}
+                  >
+                    <StorybookIcon
+                      name={mapSettingIcon(item.icon)}
+                      size={18}
+                      color={colors.goldOnSurface}
+                    />
+                  </View>
+                  <View style={[styles.settingTitleCopy, { gap: spacing.xs }]}>
                     <Text
                       style={[
-                        styles.settingTitleText,
-                        type.headlineSmall,
+                        type.card,
                         {
-                          color: colors.textPrimary,
-                          textAlign: isRTL ? "right" : "left",
+                          color: colors.inkPrimary,
+                          textAlign,
                         },
                       ]}
                     >
                       {title}
                     </Text>
-                    <View
-                      style={[
-                        styles.badgeRow,
-                        { flexDirection: isRTL ? "row-reverse" : "row" },
-                      ]}
-                    >
-                      <View style={styles.defaultBadge}>
-                        <Text style={styles.defaultBadgeLabel}>
-                          {t("defaultLabel")}:
-                        </Text>
-                        <Text style={styles.defaultBadgeValue}>
-                          {defaultValue}
-                        </Text>
-                      </View>
+                    <View style={[styles.badgeRow, { flexDirection: rowDirection }]}>
+                      <StatusChip
+                        label={`${t("defaultLabel")}: ${defaultValue}`}
+                        tone="village"
+                        compact
+                      />
                     </View>
                   </View>
-                  <View style={styles.chevronBox}>
-                    <Text style={[styles.chevronText, { color: colors.primary }]}>
-                      {isExpanded ? "▲" : "▼"}
-                    </Text>
-                  </View>
+                  <StorybookIcon
+                    name={isExpanded ? "chevronUp" : "chevronDown"}
+                    size={18}
+                    color={colors.goldOnSurface}
+                  />
                 </Pressable>
 
                 {isExpanded && (
-                  <View style={styles.expandedContent}>
-                    <View
-                      style={[
-                        styles.dividerLine,
-                        { backgroundColor: colors.border },
-                      ]}
-                    />
+                  <View style={[styles.expandedContent, { marginTop: spacing.md, gap: spacing.sm }]}>
+                    <OrnamentDivider variant="rule" />
 
                     {/* What it does */}
                     <View style={styles.infoBlock}>
                       <Text
                         style={[
-                          styles.blockLabel,
-                          type.caption,
-                          {
-                            color: colors.primary,
-                            textAlign: isRTL ? "right" : "left",
-                          },
+                          type.kicker,
+                          { color: colors.goldOnSurface, textAlign },
                         ]}
                       >
-                        {t("whatItDoes").toUpperCase()}
+                        {t("whatItDoes")}
                       </Text>
                       <Text
                         style={[
-                          styles.blockText,
                           type.body,
-                          {
-                            color: colors.textPrimary,
-                            textAlign: isRTL ? "right" : "left",
-                          },
+                          { color: colors.inkPrimary, textAlign },
                         ]}
                       >
                         {whatItDoes}
@@ -315,24 +345,16 @@ export default function GuideSettingsScreen({ navigation }) {
                     <View style={styles.infoBlock}>
                       <Text
                         style={[
-                          styles.blockLabel,
-                          type.caption,
-                          {
-                            color: colors.primary,
-                            textAlign: isRTL ? "right" : "left",
-                          },
+                          type.kicker,
+                          { color: colors.goldOnSurface, textAlign },
                         ]}
                       >
-                        {t("optionsLabel").toUpperCase()}
+                        {t("optionsLabel")}
                       </Text>
                       <Text
                         style={[
-                          styles.blockText,
                           type.bodySmall,
-                          {
-                            color: colors.textSecondary,
-                            textAlign: isRTL ? "right" : "left",
-                          },
+                          { color: colors.inkSecondary, textAlign },
                         ]}
                       >
                         {options}
@@ -343,53 +365,49 @@ export default function GuideSettingsScreen({ navigation }) {
                     <View style={styles.infoBlock}>
                       <Text
                         style={[
-                          styles.blockLabel,
-                          type.caption,
-                          {
-                            color: colors.primary,
-                            textAlign: isRTL ? "right" : "left",
-                          },
+                          type.kicker,
+                          { color: colors.goldOnSurface, textAlign },
                         ]}
                       >
-                        {t("whyItExists").toUpperCase()}
+                        {t("whyItExists")}
                       </Text>
                       <Text
                         style={[
-                          styles.blockText,
                           type.bodySmall,
-                          {
-                            color: colors.textPrimary,
-                            textAlign: isRTL ? "right" : "left",
-                          },
+                          { color: colors.inkPrimary, textAlign },
                         ]}
                       >
                         {whyItExists}
                       </Text>
                     </View>
 
-                    {/* Details and Edge Cases (if applicable) */}
+                    {/* Details and Edge Cases */}
                     {details && (
-                      <View style={styles.infoBlock}>
+                      <View
+                        style={[
+                          styles.detailsCallout,
+                          {
+                            backgroundColor: colors.semantic.warning.bg,
+                            borderColor: colors.semantic.warning.border,
+                            borderWidth: borders.hairline,
+                            borderRadius: radii.md,
+                            padding: spacing.sm,
+                            gap: spacing.xxs,
+                          },
+                        ]}
+                      >
                         <Text
                           style={[
-                            styles.blockLabel,
-                            type.caption,
-                            {
-                              color: "#FDE68A",
-                              textAlign: isRTL ? "right" : "left",
-                            },
+                            type.kicker,
+                            { color: colors.semantic.warning.text, textAlign },
                           ]}
                         >
-                          {t("detailsAndEdgeCases").toUpperCase()}
+                          {t("detailsAndEdgeCases")}
                         </Text>
                         <Text
                           style={[
-                            styles.blockText,
                             type.bodySmall,
-                            {
-                              color: colors.textSecondary,
-                              textAlign: isRTL ? "right" : "left",
-                            },
+                            { color: colors.semantic.warning.text, textAlign },
                           ]}
                         >
                           {details}
@@ -398,159 +416,69 @@ export default function GuideSettingsScreen({ navigation }) {
                     )}
                   </View>
                 )}
-              </GothicCard>
+              </View>
             );
           })
         )}
       </ScrollView>
-    </ScreenContainer>
+    </Page>
   );
 }
 
 const styles = StyleSheet.create({
-  topBar: {
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.sm,
-    paddingBottom: spacing.xs,
-    alignItems: "center",
-  },
-  backButton: {
-    minWidth: 90,
-  },
   topActionsRow: {
-    flexDirection: "row",
-    gap: 8,
+    alignItems: "center",
   },
   actionPill: {
     paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 16,
-    borderWidth: 1,
-    backgroundColor: "rgba(21, 27, 44, 0.6)",
-  },
-  actionPillText: {
-    fontSize: 11,
-    fontWeight: "700",
+    paddingVertical: 6,
+    minHeight: 34,
+    justifyContent: "center",
   },
   list: {
-    paddingHorizontal: spacing.lg,
-    paddingBottom: spacing.xxl,
-    gap: spacing.md,
+    width: "100%",
   },
   heroCard: {
-    padding: spacing.md,
-    gap: spacing.xs,
-  },
-  heroRow: {
-    alignItems: "center",
-    gap: spacing.md,
-  },
-  heroCopy: {
-    flex: 1,
-    gap: 2,
-  },
-  heroKicker: {
-    letterSpacing: 1.5,
-    fontWeight: "800",
-    fontSize: 10,
-  },
-  heroTitle: {
-    fontSize: 20,
-    fontWeight: "900",
-  },
-  heroSubtitle: {
-    fontSize: 13,
-    lineHeight: 18,
-    opacity: 0.9,
+    position: "relative",
+    overflow: "hidden",
   },
   searchBar: {
-    borderRadius: gothicBorders.radii.card,
-    borderWidth: 1,
-    paddingHorizontal: spacing.md,
-    paddingVertical: 8,
     alignItems: "center",
-    gap: spacing.sm,
   },
   searchInput: {
     flex: 1,
-    fontSize: 14,
     paddingVertical: 0,
   },
   settingCard: {
-    padding: spacing.md,
+    width: "100%",
   },
   settingHeader: {
     alignItems: "center",
-    gap: spacing.md,
+  },
+  settingIconBadge: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    alignItems: "center",
+    justifyContent: "center",
   },
   settingTitleCopy: {
     flex: 1,
-    gap: 4,
-  },
-  settingTitleText: {
-    fontSize: 16,
-    fontWeight: "800",
+    minWidth: 0,
   },
   badgeRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-  },
-  defaultBadge: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 6,
-    backgroundColor: "rgba(212, 175, 55, 0.12)",
-    borderWidth: 1,
-    borderColor: "rgba(212, 175, 55, 0.35)",
-  },
-  defaultBadgeLabel: {
-    fontSize: 10,
-    color: "#D4AF37",
-    fontWeight: "700",
-  },
-  defaultBadgeValue: {
-    fontSize: 10,
-    color: "#FDE68A",
-    fontWeight: "800",
-  },
-  chevronBox: {
-    paddingHorizontal: 4,
-  },
-  chevronText: {
-    fontSize: 12,
-    fontWeight: "900",
+    flexWrap: "wrap",
   },
   expandedContent: {
-    marginTop: spacing.md,
-    gap: spacing.sm,
-  },
-  dividerLine: {
-    height: 1,
-    marginBottom: spacing.xs,
-    opacity: 0.6,
+    width: "100%",
   },
   infoBlock: {
-    gap: 2,
+    gap: 3,
   },
-  blockLabel: {
-    fontSize: 10,
-    fontWeight: "800",
-    letterSpacing: 1.1,
-  },
-  blockText: {
-    fontSize: 13,
-    lineHeight: 19,
+  detailsCallout: {
+    width: "100%",
   },
   noResultsBox: {
-    paddingVertical: spacing.xl,
     alignItems: "center",
-  },
-  noResultsText: {
-    fontSize: 14,
-    fontStyle: "italic",
   },
 });

@@ -12,36 +12,26 @@ import {
   Platform,
   useWindowDimensions,
 } from "react-native";
-import {
-  useTheme,
-  spacing,
-  radii,
-  getTypography,
-  gothicBorders,
-  gothicElevation,
-} from "../theme";
+import { useStorybookTheme, STORYBOOK_MODES } from "../theme";
 import { useI18n } from "../i18n";
 import { useGame } from "../context/GameContext";
-import {
-  CATEGORY_ORDER,
-  CONFIGURABLE_ROLES,
-  FALLBACK_ROLE,
-  MAYOR_ROLE,
-  getRoleById,
-  getRolesByCategory,
-} from "../data/roles";
+import { FALLBACK_ROLE, getRoleById } from "../data/roles";
 import { countAssignedRoles } from "../game/distribution";
 import { ASSIGNMENT_MODES } from "../game/validation";
 import { checkInitialComposition } from "../game/engine/WinCondition";
-import ScreenContainer from "../components/ScreenContainer";
-import GameButton from "../components/GameButton";
-import GothicCard from "../components/GothicCard";
-import GothicIcon from "../components/GothicIcon";
-import ParchmentBanner from "../components/ParchmentBanner";
+import { StorybookIcon } from "../assets";
+import {
+  Page,
+  ScreenHeader,
+  OrnamentDivider,
+  SealButton,
+  Banner,
+  StatusChip,
+  Dialog,
+} from "../components/storybook";
+import SetupStepIndicator from "../components/SetupStepIndicator";
 import RoleCard from "../components/RoleCard";
 import RoleInfoModal from "../components/RoleInfoModal";
-import ConfirmDialog from "../components/ConfirmDialog";
-import SetupStepIndicator from "../components/SetupStepIndicator";
 
 const COLUMN_GAP = 12;
 
@@ -62,36 +52,94 @@ function errorKeyFor(code) {
   }
 }
 
-const StageDivider = memo(function StageDivider({ icon, title, accent = "gold", isRTL }) {
-  const type = getTypography(isRTL);
-  const isCrimson = accent === "crimson";
-  const color = isCrimson ? "#F08C89" : "#D4AF37";
-  const lineColor = isCrimson
-    ? "rgba(185, 43, 39, 0.38)"
-    : "rgba(150, 115, 65, 0.38)";
+const SegmentedChoice = memo(function SegmentedChoice({
+  label,
+  options,
+  activeValue,
+  activeDescription,
+  onSelect,
+}) {
+  const {
+    colors,
+    spacing,
+    radii,
+    borders,
+    type,
+    rowDirection,
+    textAlign,
+  } = useStorybookTheme(STORYBOOK_MODES.DAY);
+
   return (
-    <View
-      style={[
-        styles.stageDivider,
-        { flexDirection: isRTL ? "row-reverse" : "row" },
-      ]}
-    >
-      <GothicIcon
-        name={icon}
-        size={24}
-        medallion
-        variant={isCrimson ? "crimson" : "gold"}
-      />
-      <Text
+    <View style={{ gap: spacing.xs }}>
+      <Text style={[type.bodyStrong, { color: colors.inkPrimary, textAlign }]}>
+        {label}
+      </Text>
+      <View
         style={[
-          styles.stageDividerTitle,
-          type.caption,
-          { color, textAlign: isRTL ? "right" : "left" },
+          styles.segmentedTrack,
+          {
+            flexDirection: rowDirection,
+            backgroundColor: colors.surfaceSunken,
+            borderColor: colors.border,
+            borderWidth: borders.hairline,
+            borderRadius: radii.sm,
+            padding: spacing.xxs,
+            gap: spacing.xxs,
+          },
         ]}
       >
-        {title.toUpperCase()}
-      </Text>
-      <View style={[styles.stageDividerLine, { backgroundColor: lineColor }]} />
+        {options.map((opt) => {
+          const active = opt.value === activeValue;
+          return (
+            <Pressable
+              key={String(opt.value)}
+              onPress={() => onSelect(opt.value)}
+              accessibilityRole="radio"
+              accessibilityState={{ selected: active }}
+              style={({ pressed }) => [
+                styles.segmentedBtn,
+                {
+                  flexDirection: rowDirection,
+                  minHeight: spacing.touchMin,
+                  borderRadius: radii.xs + 2,
+                  paddingHorizontal: spacing.sm,
+                  gap: spacing.xs,
+                  backgroundColor: active ? colors.goldSurface : "transparent",
+                  borderColor: active ? colors.goldLeaf : "transparent",
+                  borderWidth: borders.hairline,
+                  opacity: pressed ? 0.85 : 1,
+                },
+              ]}
+            >
+              {Boolean(opt.icon) && (
+                <StorybookIcon
+                  name={opt.icon}
+                  size={15}
+                  color={active ? colors.goldOnSurface : colors.inkMuted}
+                />
+              )}
+              <Text
+                style={[
+                  type.caption,
+                  {
+                    color: active ? colors.goldOnSurface : colors.inkSecondary,
+                    flexShrink: 1,
+                    textAlign: "center",
+                  },
+                ]}
+                numberOfLines={2}
+              >
+                {opt.label}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+      {Boolean(activeDescription) && (
+        <Text style={[type.helper, { color: colors.inkSecondary, textAlign }]}>
+          {activeDescription}
+        </Text>
+      )}
     </View>
   );
 });
@@ -101,11 +149,18 @@ const PlayerNameInputRow = memo(function PlayerNameInputRow({
   value,
   errorText,
   placeholder,
-  isRTL,
-  colors,
   onChangeName,
 }) {
-  const type = getTypography(isRTL);
+  const {
+    colors,
+    spacing,
+    radii,
+    borders,
+    type,
+    rowDirection,
+    textAlign,
+  } = useStorybookTheme(STORYBOOK_MODES.DAY);
+
   const handleChangeText = useCallback(
     (nextValue) => {
       onChangeName(index, nextValue);
@@ -114,51 +169,70 @@ const PlayerNameInputRow = memo(function PlayerNameInputRow({
   );
 
   return (
-    <View style={styles.nameRowContainer}>
+    <View style={{ gap: spacing.xxs }}>
       <View
         style={[
           styles.nameInputRow,
-          { flexDirection: isRTL ? "row-reverse" : "row" },
+          { flexDirection: rowDirection, gap: spacing.sm },
         ]}
       >
-        <View style={styles.seatIndexBadge}>
-          <Text style={styles.seatIndexText}>{index + 1}</Text>
+        <View
+          style={[
+            styles.seatBadge,
+            {
+              backgroundColor: colors.goldSurface,
+              borderColor: colors.goldLeaf,
+              borderWidth: borders.hairline,
+              borderRadius: radii.sm,
+              minHeight: spacing.touchMin,
+            },
+          ]}
+        >
+          <Text style={[type.caption, { color: colors.goldOnSurface }]}>
+            {index + 1}
+          </Text>
         </View>
         <TextInput
           value={value}
           onChangeText={handleChangeText}
           placeholder={placeholder}
-          placeholderTextColor={colors.textTertiary}
+          placeholderTextColor={colors.inkMuted}
           autoCorrect={false}
           multiline={false}
           numberOfLines={1}
           textAlignVertical="center"
           style={[
-            styles.nameInput,
             type.body,
+            styles.nameInput,
             {
-              color: colors.textPrimary,
+              color: colors.inkPrimary,
               backgroundColor: colors.surfaceElevated,
-              borderColor: errorText ? colors.danger : colors.border,
-              textAlign: isRTL ? "right" : "left",
+              borderColor: errorText
+                ? colors.semantic.error.border
+                : colors.borderStrong,
+              borderWidth: errorText ? borders.medium : borders.hairline,
+              borderRadius: radii.sm,
+              paddingHorizontal: spacing.md,
+              minHeight: spacing.touchMin,
+              textAlign,
             },
           ]}
         />
       </View>
-      {errorText ? (
+      {Boolean(errorText) && (
         <Text
           style={[
-            styles.fieldErrorText,
             type.helper,
             {
-              color: "#FF858D",
-              textAlign: isRTL ? "right" : "left",
+              color: colors.semantic.error.text,
+              textAlign,
+              paddingHorizontal: spacing.xs,
             },
           ]}
         >
           • {errorText}
         </Text>
-      ) : null}
+      )}
     </View>
   );
 });
@@ -167,8 +241,6 @@ const ManualPlayerAssignmentRow = memo(function ManualPlayerAssignmentRow({
   index,
   label,
   roleId,
-  isRTL,
-  colors,
   localize,
   unassignedLabelText,
   tapToChooseText,
@@ -176,10 +248,22 @@ const ManualPlayerAssignmentRow = memo(function ManualPlayerAssignmentRow({
   onSelectPlayer,
   onOpenInfo,
 }) {
-  const type = getTypography(isRTL);
+  const {
+    colors,
+    spacing,
+    radii,
+    borders,
+    type,
+    rowDirection,
+    textAlign,
+  } = useStorybookTheme(STORYBOOK_MODES.DAY);
+
   const role = roleId ? getRoleById(roleId) : null;
   const isWerewolf =
     role?.category === "werewolf" || role?.category === "werewolves";
+  const factionPal = isWerewolf
+    ? colors.factions.werewolf
+    : colors.factions.village;
 
   const handlePress = useCallback(() => {
     onSelectPlayer(index);
@@ -193,62 +277,49 @@ const ManualPlayerAssignmentRow = memo(function ManualPlayerAssignmentRow({
     <Pressable
       onPress={handlePress}
       delayPressIn={50}
+      accessibilityRole="button"
+      accessibilityLabel={`${label} ${role ? localize(role.names) : unassignedLabelText}`}
       style={({ pressed }) => [
-        styles.playerRow,
+        styles.manualRow,
         {
-          flexDirection: isRTL ? "row-reverse" : "row",
-          backgroundColor: role
-            ? isWerewolf
-              ? "#261216"
-              : "#231C11"
-            : colors.surface,
-          borderColor: role
-            ? isWerewolf
-              ? "#E04F4B"
-              : colors.primary
-            : colors.borderStrong,
+          flexDirection: rowDirection,
+          backgroundColor: role ? factionPal.bg : colors.surface,
+          borderColor: role ? factionPal.border : colors.borderStrong,
+          borderWidth: borders.hairline,
           borderStyle: role ? "solid" : "dashed",
+          borderRadius: radii.md,
+          padding: spacing.sm,
+          gap: spacing.md,
+          opacity: pressed ? 0.86 : 1,
         },
-        pressed && styles.pressed,
       ]}
     >
       <RoleCard
         role={role}
         faceDown={!role}
         size="roster"
-        selected={!!role}
-        showName={!!role}
+        selected={Boolean(role)}
+        showName={Boolean(role)}
         showFaction={false}
       />
 
-      <View style={styles.playerInfoColumn}>
+      <View style={[styles.flex, { gap: spacing.xs }]}>
         <View
           style={[
-            styles.playerHeaderLine,
-            { flexDirection: isRTL ? "row-reverse" : "row" },
+            styles.manualHeader,
+            { flexDirection: rowDirection, gap: spacing.xs },
           ]}
         >
-          <View
-            style={[
-              styles.indexBadge,
-              {
-                backgroundColor: colors.surfaceElevated,
-                borderColor: colors.borderStrong,
-              },
-            ]}
-          >
-            <Text style={[type.caption, { color: colors.primary }]}>
-              #{index + 1}
-            </Text>
-          </View>
+          <StatusChip
+            label={`#${index + 1}`}
+            tone="muted"
+            pageMode={STORYBOOK_MODES.DAY}
+          />
           <Text
             style={[
-              styles.playerName,
-              type.card,
-              {
-                color: colors.textPrimary,
-                textAlign: isRTL ? "right" : "left",
-              },
+              type.cardTitle,
+              styles.flex,
+              { color: colors.inkPrimary, textAlign },
             ]}
             numberOfLines={1}
           >
@@ -260,24 +331,16 @@ const ManualPlayerAssignmentRow = memo(function ManualPlayerAssignmentRow({
           <>
             <Text
               style={[
-                styles.assignedRoleTitle,
-                type.card,
-                {
-                  color: isWerewolf ? "#F08C89" : colors.primary,
-                  textAlign: isRTL ? "right" : "left",
-                },
+                type.bodyStrong,
+                { color: factionPal.text, textAlign },
               ]}
             >
-              ◈ {localize(role.names).toUpperCase()} ◈
+              {localize(role.names)}
             </Text>
             <Text
               style={[
-                styles.roleDesc,
-                type.caption,
-                {
-                  color: colors.textSecondary,
-                  textAlign: isRTL ? "right" : "left",
-                },
+                type.helper,
+                { color: colors.inkSecondary, textAlign },
               ]}
               numberOfLines={2}
             >
@@ -287,12 +350,8 @@ const ManualPlayerAssignmentRow = memo(function ManualPlayerAssignmentRow({
         ) : (
           <Text
             style={[
-              styles.unassignedLabel,
               type.helper,
-              {
-                color: colors.warning || colors.primary,
-                textAlign: isRTL ? "right" : "left",
-              },
+              { color: colors.semantic.warning.text, textAlign },
             ]}
           >
             {unassignedLabelText} — {tapToChooseText}
@@ -301,26 +360,27 @@ const ManualPlayerAssignmentRow = memo(function ManualPlayerAssignmentRow({
 
         <View
           style={[
-            styles.rowActionLine,
-            { flexDirection: isRTL ? "row-reverse" : "row" },
+            styles.manualActions,
+            { flexDirection: rowDirection, gap: spacing.sm, marginTop: spacing.xs },
           ]}
         >
           <View
             style={[
               styles.choosePill,
               {
-                backgroundColor: role ? colors.surface : colors.primary,
-                borderColor: colors.primary,
+                backgroundColor: role ? colors.surfaceElevated : colors.waxPrimary,
+                borderColor: role ? factionPal.border : colors.waxBorder,
+                borderWidth: borders.hairline,
+                borderRadius: radii.sm,
+                paddingHorizontal: spacing.md,
+                paddingVertical: spacing.xs + 2,
               },
             ]}
           >
             <Text
               style={[
                 type.caption,
-                {
-                  color: role ? colors.primary : colors.onPrimary,
-                  fontWeight: "900",
-                },
+                { color: role ? factionPal.text : colors.onWax },
               ]}
             >
               {role ? changeRoleText : tapToChooseText}
@@ -331,15 +391,22 @@ const ManualPlayerAssignmentRow = memo(function ManualPlayerAssignmentRow({
             <Pressable
               onPress={handleInfoPress}
               hitSlop={8}
-              style={[
+              accessibilityRole="button"
+              accessibilityLabel={localize(role.names)}
+              style={({ pressed }) => [
                 styles.infoBtn,
                 {
-                  backgroundColor: colors.surface,
+                  minWidth: 38,
+                  minHeight: 38,
+                  borderRadius: radii.pill,
+                  backgroundColor: colors.surfaceElevated,
                   borderColor: colors.borderStrong,
+                  borderWidth: borders.hairline,
+                  opacity: pressed ? 0.75 : 1,
                 },
               ]}
             >
-              <Text style={styles.infoBtnText}>i</Text>
+              <StorybookIcon name="info" size={16} color={colors.inkPrimary} />
             </Pressable>
           )}
         </View>
@@ -349,9 +416,18 @@ const ManualPlayerAssignmentRow = memo(function ManualPlayerAssignmentRow({
 });
 
 export default function GameSetupPlayersScreen({ navigation }) {
-  const { colors } = useTheme();
-  const { t, localize, isRTL } = useI18n();
-  const type = getTypography(isRTL);
+  const {
+    colors,
+    spacing,
+    radii,
+    borders,
+    elevation,
+    type,
+    isRTL,
+    rowDirection,
+    textAlign,
+  } = useStorybookTheme(STORYBOOK_MODES.DAY);
+  const { t, localize } = useI18n();
   const {
     setup,
     setAssignmentMode,
@@ -374,7 +450,6 @@ export default function GameSetupPlayersScreen({ navigation }) {
 
   const isManualMode = setup.assignmentMode === ASSIGNMENT_MODES.MANUAL;
 
-  // The configured pool of roles established on Screen 1
   const configuredPool = useMemo(() => {
     const pool = { ...(setup.roleQuantities || {}) };
     const assignedRolesCount = countAssignedRoles(pool);
@@ -386,7 +461,6 @@ export default function GameSetupPlayersScreen({ navigation }) {
     return pool;
   }, [setup.roleQuantities, setup.playerCount]);
 
-  // Unique list of role definitions that exist in this configured pool
   const poolRoleDefinitions = useMemo(() => {
     const list = [];
     for (const [roleId, count] of Object.entries(configuredPool)) {
@@ -400,7 +474,6 @@ export default function GameSetupPlayersScreen({ navigation }) {
     return list;
   }, [configuredPool]);
 
-  // Manual role assignments array normalized to setup.playerCount
   const manualRoleIds = useMemo(
     () =>
       Array.from(
@@ -410,7 +483,6 @@ export default function GameSetupPlayersScreen({ navigation }) {
     [setup.playerCount, setup.manualRoleIds],
   );
 
-  // Tally how many copies of each role are currently assigned
   const assignedRoleCounts = useMemo(() => {
     const counts = {};
     manualRoleIds.forEach((roleId) => {
@@ -428,12 +500,10 @@ export default function GameSetupPlayersScreen({ navigation }) {
     return Math.max(0, totalInPool - alreadyAssigned);
   }, [configuredPool, assignedRoleCounts]);
 
-  // Step 2 Validation (Player Names & Manual Assignments)
   const validation = useMemo(() => {
     const errors = [];
     const fieldErrors = {};
 
-    // 1. Names validation (if collectPlayerNames)
     if (setup.collectPlayerNames) {
       const trimmedNames = [];
       let hasEmpty = false;
@@ -469,7 +539,6 @@ export default function GameSetupPlayersScreen({ navigation }) {
       }
     }
 
-    // 2. Manual role assignment validation
     let werewolfCount = 0;
     let villagerCount = 0;
     let assignedCount = 0;
@@ -501,7 +570,8 @@ export default function GameSetupPlayersScreen({ navigation }) {
         const comp = checkInitialComposition({
           werewolfCount,
           villagerCount,
-          wolfWinCondition: setup.settings?.wolfWinCondition ?? setup.settings?.werewolfWinCondition,
+          wolfWinCondition:
+            setup.settings?.wolfWinCondition ?? setup.settings?.werewolfWinCondition,
         });
         if (!comp.valid) {
           if (comp.code === "NO_WEREWOLF") {
@@ -574,7 +644,6 @@ export default function GameSetupPlayersScreen({ navigation }) {
       if (selectedPlayerIndex === null) return;
       setManualRoleAt(selectedPlayerIndex, roleId);
 
-      // Automatically advance to the next unassigned seat if available
       const nextUnassigned = manualRoleIds.findIndex(
         (existingRole, idx) => idx !== selectedPlayerIndex && !existingRole,
       );
@@ -595,215 +664,129 @@ export default function GameSetupPlayersScreen({ navigation }) {
     return t("playerSeatNumber", { number: selectedPlayerIndex + 1 });
   }, [selectedPlayerIndex, setup.collectPlayerNames, setup.playerNames, t]);
 
-  const renderSelectCard = ({
-    active,
-    onPress,
-    icon,
-    title,
-    description,
-  }) => (
-    <Pressable
-      onPress={onPress}
-      style={({ pressed }) => [
-        styles.modeCard,
-        {
-          backgroundColor: active ? "#231C11" : colors.surface,
-          borderColor: active ? colors.primary : colors.border,
-          flexDirection: isRTL ? "row-reverse" : "row",
-        },
-        active ? gothicElevation.goldGlow : gothicElevation.low,
-        pressed && { opacity: 0.9 },
-      ]}
-    >
-      <GothicIcon
-        name={icon}
-        size={38}
-        medallion
-        variant={active ? "gold" : "stone"}
-      />
-      <View style={styles.modeCardCopy}>
-        <Text
-          style={[
-            styles.modeTitle,
-            {
-              color: active ? "#FDE68A" : colors.textPrimary,
-              textAlign: isRTL ? "right" : "left",
-            },
-          ]}
-        >
-          {title}
-        </Text>
-        <Text
-          style={[
-            type.caption,
-            {
-              color: colors.textSecondary,
-              marginTop: 3,
-              lineHeight: 17,
-              textAlign: isRTL ? "right" : "left",
-            },
-          ]}
-        >
-          {description}
-        </Text>
-      </View>
-      <View
-        style={[
-          styles.radioSeal,
-          {
-            borderColor: active ? "#D4AF37" : colors.border,
-            backgroundColor: active ? "#D4AF37" : "transparent",
-          },
-        ]}
-      >
-        {active && <GothicIcon name="check" size={12} color="#120D03" />}
-      </View>
-    </Pressable>
+  const assignmentOptions = useMemo(
+    () => [
+      { value: ASSIGNMENT_MODES.RANDOM, label: t("randomAssignment"), icon: "sparkles" },
+      { value: ASSIGNMENT_MODES.MANUAL, label: t("manualAssignment"), icon: "crown" },
+    ],
+    [t],
   );
 
+  const nameCollectionOptions = useMemo(
+    () => [
+      { value: true, label: t("namesEnteredBefore"), icon: "feather" },
+      { value: false, label: t("namesEnteredPassing"), icon: "moon" },
+    ],
+    [t],
+  );
+
+  const footerErrorText =
+    validation.errors.length > 0
+      ? validation.errors
+          .map((err) => `• ${t(errorKeyFor(err.code), err.params)}`)
+          .join("\n")
+      : null;
+
   return (
-    <ScreenContainer>
+    <Page pageMode={STORYBOOK_MODES.DAY} padded={false}>
       <KeyboardAvoidingView
-        style={styles.keyboardAvoid}
+        style={styles.flex}
         behavior={Platform.OS === "ios" ? "padding" : undefined}
         keyboardVerticalOffset={Platform.OS === "ios" ? 64 : 0}
       >
+        {/* ScrollView keeps scrolling-over-inputs working cleanly */}
         <ScrollView
           showsVerticalScrollIndicator={false}
-          contentContainerStyle={[styles.scroll, { flexGrow: 1 }]}
+          contentContainerStyle={{
+            flexGrow: 1,
+            paddingHorizontal: spacing.lg,
+            paddingTop: spacing.xs,
+            paddingBottom: spacing.xl,
+            gap: spacing.md,
+          }}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
           nestedScrollEnabled={true}
         >
-          {/* Top Bar with Back and Home */}
+          <ScreenHeader
+            backLabel={t("back")}
+            onBack={() => navigation.goBack()}
+            badgeText={`${setup.playerCount} ${t("players")}`}
+            badgeIcon="users"
+            pageMode={STORYBOOK_MODES.DAY}
+          />
+
+          <SetupStepIndicator currentStep={2} totalSteps={3} />
+
+          {/* Mode Choices Card */}
           <View
             style={[
-              styles.topBar,
+              styles.surfaceCard,
+              elevation.card,
               {
-                flexDirection: isRTL ? "row-reverse" : "row",
-                justifyContent: "space-between",
+                backgroundColor: colors.surface,
+                borderColor: colors.borderStrong,
+                borderWidth: borders.hairline,
+                borderRadius: radii.md,
+                padding: spacing.md,
+                gap: spacing.md,
               },
             ]}
           >
-            <GameButton
-              label={`← ${t("back")}`}
-              onPress={() => navigation.goBack()}
-              variant="iron"
-              size="compact"
-              style={styles.homeButton}
+            <SegmentedChoice
+              label={t("roleAssignment")}
+              options={assignmentOptions}
+              activeValue={setup.assignmentMode}
+              activeDescription={
+                isManualMode
+                  ? t("manualAssignmentDesc")
+                  : t("randomAssignmentDesc")
+              }
+              onSelect={setAssignmentMode}
             />
-            <View style={styles.topSealBadge}>
-              <GothicIcon name="wolf" size={20} />
-              <Text style={[styles.topSealText, type.caption]}>
-                {setup.playerCount} {t("players").toUpperCase()}
-              </Text>
-            </View>
+
+            <View
+              style={{
+                height: borders.hairline,
+                backgroundColor: colors.divider,
+              }}
+            />
+
+            <SegmentedChoice
+              label={t("playerNamesMode")}
+              options={nameCollectionOptions}
+              activeValue={Boolean(setup.collectPlayerNames)}
+              activeDescription={
+                setup.collectPlayerNames
+                  ? t("namesEnteredBeforeDesc")
+                  : t("namesEnteredPassingDesc")
+              }
+              onSelect={setCollectPlayerNames}
+            />
           </View>
 
-          {/* Step Indicator */}
-          <SetupStepIndicator currentStep={2} totalSteps={3} />
-
-          {/* Screen Title Header */}
-          <View style={styles.headerBlock}>
-            <Text
-              style={[
-                styles.kicker,
-                type.gothicKicker,
-                { color: colors.primary, textAlign: isRTL ? "right" : "left" },
-              ]}
-            >
-              {t("step2Title").toUpperCase()}
-            </Text>
-            <Text
-              style={[
-                styles.header,
-                type.gothicTitle,
-                {
-                  color: colors.textPrimary,
-                  textAlign: isRTL ? "right" : "left",
-                },
-              ]}
-            >
-              {t("step2Title").toUpperCase()}
-            </Text>
-            <Text
-              style={[
-                styles.subtitle,
-                type.helper,
-                {
-                  color: colors.textSecondary,
-                  textAlign: isRTL ? "right" : "left",
-                },
-              ]}
-            >
-              {t("step2Subtitle")}
-            </Text>
-          </View>
-
-          {/* 1. Role Assignment Mode */}
-          <StageDivider
-            icon="swords"
-            title={t("roleAssignment")}
-            accent="gold"
-            isRTL={isRTL}
-          />
-          <View style={styles.modeContainer}>
-            {renderSelectCard({
-              active: !isManualMode,
-              onPress: () => setAssignmentMode(ASSIGNMENT_MODES.RANDOM),
-              icon: "swords",
-              title: t("randomAssignment"),
-              description: t("randomAssignmentDesc"),
-            })}
-            {renderSelectCard({
-              active: isManualMode,
-              onPress: () => setAssignmentMode(ASSIGNMENT_MODES.MANUAL),
-              icon: "crown",
-              title: t("manualAssignment"),
-              description: t("manualAssignmentDesc"),
-            })}
-          </View>
-
-          {/* 2. Player Names Collection Mode */}
-          <StageDivider
-            icon="scroll"
-            title={t("playerNamesMode")}
-            accent="gold"
-            isRTL={isRTL}
-          />
-          <View style={styles.modeContainer}>
-            {renderSelectCard({
-              active: setup.collectPlayerNames,
-              onPress: () => setCollectPlayerNames(true),
-              icon: "scroll",
-              title: t("namesEnteredBefore"),
-              description: t("namesEnteredBeforeDesc"),
-            })}
-            {renderSelectCard({
-              active: !setup.collectPlayerNames,
-              onPress: () => setCollectPlayerNames(false),
-              icon: "moon",
-              title: t("namesEnteredPassing"),
-              description: t("namesEnteredPassingDesc"),
-            })}
-          </View>
-
-          {/* 3. Player Names Input List (Shown if collectPlayerNames is true) */}
+          {/* Player Name Inputs */}
           {setup.collectPlayerNames && (
-            <GothicCard variant="iron" style={styles.namesCard}>
-              <Text
-                style={[
-                  styles.categoryTitle,
-                  type.caption,
-                  {
-                    color: colors.primary,
-                    textAlign: isRTL ? "right" : "left",
-                    marginBottom: spacing.sm,
-                  },
-                ]}
-              >
-                ◈ {t("playerNames").toUpperCase()} ◈
-              </Text>
+            <View
+              style={[
+                styles.surfaceCard,
+                elevation.card,
+                {
+                  backgroundColor: colors.surface,
+                  borderColor: colors.borderStrong,
+                  borderWidth: borders.hairline,
+                  borderRadius: radii.md,
+                  padding: spacing.md,
+                  gap: spacing.sm,
+                },
+              ]}
+            >
+              <OrnamentDivider
+                label={t("playerNames")}
+                icon="feather"
+                pageMode={STORYBOOK_MODES.DAY}
+                style={{ marginVertical: 0 }}
+              />
               {Array.from({ length: setup.playerCount }, (_, index) => {
                 const errorKey = validation.fieldErrors[index];
                 return (
@@ -813,83 +796,79 @@ export default function GameSetupPlayersScreen({ navigation }) {
                     value={setup.playerNames[index] || ""}
                     errorText={errorKey ? t(errorKey) : null}
                     placeholder={t("playerNameNumber", { number: index + 1 })}
-                    isRTL={isRTL}
-                    colors={colors}
                     onChangeName={setPlayerNameAt}
                   />
                 );
               })}
-            </GothicCard>
+            </View>
           )}
 
-          {/* 4. Manual Role Assignment (Shown if isManualMode is true) */}
+          {/* Manual Role Assignment */}
           {isManualMode && (
-            <View style={styles.manualBlock}>
-              <StageDivider
+            <View style={{ gap: spacing.sm }}>
+              <OrnamentDivider
+                label={t("manualAssignmentTitle")}
                 icon="crown"
-                title={t("manualAssignmentTitle")}
-                accent="gold"
-                isRTL={isRTL}
-              />
-              <ParchmentBanner
-                title={`👑 ${t("manualAssignmentTitle")}`}
-                subtitle={
-                  setup.collectPlayerNames
-                    ? t("manualAssignmentSubtitle")
-                    : t("manualAssignmentSubtitle") +
-                      " (" +
-                      t("playerSeatNumber", { number: 1 }) +
-                      " – " +
-                      t("playerSeatNumber", { number: setup.playerCount }) +
-                      ")"
-                }
+                pageMode={STORYBOOK_MODES.DAY}
+                style={{ marginVertical: spacing.xs }}
               />
 
-              {/* Helper Quick Actions */}
+              <Banner
+                variant="info"
+                tornEdge={false}
+                message={
+                  setup.collectPlayerNames
+                    ? t("manualAssignmentSubtitle")
+                    : `${t("manualAssignmentSubtitle")} (${t("playerSeatNumber", {
+                        number: 1,
+                      })} – ${t("playerSeatNumber", { number: setup.playerCount })})`
+                }
+                pageMode={STORYBOOK_MODES.DAY}
+              />
+
               <View
                 style={[
                   styles.helperActionsRow,
-                  { flexDirection: isRTL ? "row-reverse" : "row" },
+                  { flexDirection: rowDirection, gap: spacing.sm },
                 ]}
               >
-                <GameButton
+                <SealButton
                   label={t("fillRemainingVillagers")}
                   onPress={handleFillRemainingVillagers}
                   disabled={
                     validation.unassignedCount === 0 ||
                     availableVillagersToFill === 0
                   }
-                  variant="iron"
+                  variant="secondary"
                   size="compact"
-                  style={styles.helperBtn}
+                  pageMode={STORYBOOK_MODES.DAY}
+                  style={styles.flex}
                 />
-                <GameButton
+                <SealButton
                   label={t("clearAllAssignments")}
                   onPress={handleClearManualRoles}
                   disabled={validation.assignedCount === 0}
-                  variant="iron"
+                  variant="ghost"
                   size="compact"
-                  style={styles.helperBtn}
+                  pageMode={STORYBOOK_MODES.DAY}
+                  style={styles.flex}
                 />
               </View>
 
               {availableVillagersToFill === 0 && validation.unassignedCount > 0 && (
-                <Text
-                  style={[
-                    styles.helperNote,
-                    type.helper,
-                    {
-                      color: colors.textSecondary,
-                      textAlign: isRTL ? "right" : "left",
-                    },
-                  ]}
-                >
-                  {t("noVillagersInPoolNote")}
-                </Text>
+                <Banner
+                  variant="warning"
+                  tornEdge={false}
+                  message={t("noVillagersInPoolNote")}
+                  pageMode={STORYBOOK_MODES.DAY}
+                />
               )}
 
               {fillFeedback && (
-                <ParchmentBanner
+                <Banner
+                  variant={
+                    fillFeedback.remainingUnassigned > 0 ? "warning" : "success"
+                  }
                   title={
                     fillFeedback.remainingUnassigned > 0
                       ? t("filledVillagersPartialTitle", {
@@ -899,36 +878,32 @@ export default function GameSetupPlayersScreen({ navigation }) {
                           filled: fillFeedback.filledCount,
                         })
                   }
-                  subtitle={
+                  message={
                     fillFeedback.remainingUnassigned > 0
                       ? t("filledVillagersPartialDesc", {
                           remaining: fillFeedback.remainingUnassigned,
                         })
                       : t("filledVillagersAllDesc")
                   }
-                  accent={
-                    fillFeedback.remainingUnassigned > 0 ? "crimson" : "gold"
-                  }
+                  onDismiss={() => setFillFeedback(null)}
+                  dismissLabel={t("close")}
+                  pageMode={STORYBOOK_MODES.DAY}
                 />
               )}
 
-              {/* Player/Seat Assignment List */}
-              <View style={styles.playerList}>
+              <View style={{ gap: spacing.sm }}>
                 {Array.from({ length: setup.playerCount }, (_, index) => {
                   const label =
                     setup.collectPlayerNames && setup.playerNames[index]
                       ? setup.playerNames[index].trim()
                       : t("playerSeatNumber", { number: index + 1 });
                   const roleId = manualRoleIds[index];
-
                   return (
                     <ManualPlayerAssignmentRow
                       key={`manual-player-${index}`}
                       index={index}
                       label={label}
                       roleId={roleId}
-                      isRTL={isRTL}
-                      colors={colors}
                       localize={localize}
                       unassignedLabelText={t("unassignedRole")}
                       tapToChooseText={t("tapToChooseRole")}
@@ -942,95 +917,51 @@ export default function GameSetupPlayersScreen({ navigation }) {
             </View>
           )}
 
-          {/* Validation Errors Card */}
-          {validation.errors.length > 0 && (
-            <GothicCard variant="crimson" style={styles.validationCard}>
-              <View
-                style={[
-                  styles.validationHeaderRow,
-                  { flexDirection: isRTL ? "row-reverse" : "row" },
-                ]}
-              >
-                <GothicIcon
-                  name="warning"
-                  size={24}
-                  medallion
-                  variant="crimson"
-                />
-                <Text
-                  style={[
-                    styles.validationTitle,
-                    type.section,
-                    {
-                      color: "#F08C89",
-                      textAlign: isRTL ? "right" : "left",
-                    },
-                  ]}
-                >
-                  {t("covenantErrors") || "COVENANT IMPERFECTIONS"}
-                </Text>
-              </View>
-              {validation.errors.map((err) => (
-                <Text
-                  key={err.code}
-                  style={[
-                    styles.errorText,
-                    type.helper,
-                    {
-                      color: "#FFD6D8",
-                      textAlign: isRTL ? "right" : "left",
-                      marginTop: 4,
-                    },
-                  ]}
-                >
-                  • {t(errorKeyFor(err.code), err.params)}
-                </Text>
-              ))}
-            </GothicCard>
-          )}
-
           {validation.valid && (
-            <ParchmentBanner
+            <Banner
+              variant="success"
+              tornEdge={false}
               title={t("configReady")}
-              subtitle={t("step2Subtitle")}
+              message={t("step2Subtitle")}
+              pageMode={STORYBOOK_MODES.DAY}
             />
           )}
         </ScrollView>
 
-        {/* Sticky Footer */}
+        {/* Docked Parchment Footer */}
         <View
           style={[
             styles.footer,
+            elevation.floating,
             {
-              backgroundColor: colors.background,
-              borderTopColor: "rgba(150, 115, 65, 0.3)",
+              backgroundColor: colors.surfaceElevated,
+              borderTopColor: colors.borderStrong,
+              borderTopWidth: borders.hairline,
+              paddingHorizontal: spacing.lg,
+              paddingTop: spacing.sm,
+              paddingBottom: spacing.md,
+              gap: spacing.sm,
             },
           ]}
         >
-          <View
-            style={[
-              styles.footerButtonRow,
-              { flexDirection: isRTL ? "row-reverse" : "row" },
-            ]}
-          >
-            <GameButton
-              label={`← ${t("back")}`}
-              onPress={() => navigation.goBack()}
-              variant="iron"
-              size="large"
-              style={{ flex: 1 }}
+          {Boolean(footerErrorText) && (
+            <Banner
+              variant="error"
+              tornEdge={false}
+              message={footerErrorText}
+              pageMode={STORYBOOK_MODES.DAY}
             />
-            <GameButton
-              label={`${t("next")} →`}
-              icon={validation.valid ? "swords" : undefined}
-              onPress={handleNext}
-              disabled={!validation.valid}
-              variant={validation.valid ? "gold" : "iron"}
-              size="large"
-              hasOrnaments={true}
-              style={{ flex: 2 }}
-            />
-          </View>
+          )}
+
+          <SealButton
+            label={t("nextToRules")}
+            icon="arrowForward"
+            onPress={handleNext}
+            disabled={!validation.valid}
+            variant="primary"
+            size="large"
+            pageMode={STORYBOOK_MODES.DAY}
+          />
         </View>
       </KeyboardAvoidingView>
 
@@ -1041,13 +972,23 @@ export default function GameSetupPlayersScreen({ navigation }) {
         animationType="slide"
         onRequestClose={() => setSelectedPlayerIndex(null)}
       >
-        <View style={styles.modalOverlay}>
+        <View
+          style={[
+            styles.modalOverlay,
+            { backgroundColor: colors.scrim },
+          ]}
+        >
           <View
             style={[
               styles.modalSheet,
+              elevation.floating,
               {
-                backgroundColor: colors.background,
-                borderColor: colors.primary,
+                backgroundColor: colors.canvas,
+                borderTopColor: colors.borderStrong,
+                borderTopWidth: borders.medium,
+                borderTopLeftRadius: radii.lg,
+                borderTopRightRadius: radii.lg,
+                direction: isRTL ? "rtl" : "ltr",
               },
             ]}
           >
@@ -1055,43 +996,31 @@ export default function GameSetupPlayersScreen({ navigation }) {
               style={[
                 styles.modalHeader,
                 {
-                  borderBottomColor: colors.border,
-                  flexDirection: isRTL ? "row-reverse" : "row",
+                  borderBottomColor: colors.divider,
+                  borderBottomWidth: borders.hairline,
+                  padding: spacing.md,
+                  flexDirection: rowDirection,
+                  gap: spacing.sm,
                 },
               ]}
             >
-              <View style={{ flex: 1 }}>
-                <Text
-                  style={[
-                    styles.modalKicker,
-                    type.caption,
-                    {
-                      color: colors.primary,
-                      textAlign: isRTL ? "right" : "left",
-                    },
-                  ]}
-                >
-                  ◈ {t("manualAssignmentKicker")} ◈
+              <View style={styles.flex}>
+                <Text style={[type.kicker, { color: colors.goldInk, textAlign }]}>
+                  {t("manualAssignmentKicker")}
                 </Text>
                 <Text
-                  style={[
-                    styles.modalTitle,
-                    type.card,
-                    {
-                      color: colors.textPrimary,
-                      textAlign: isRTL ? "right" : "left",
-                    },
-                  ]}
+                  style={[type.section, { color: colors.inkPrimary, textAlign }]}
                   numberOfLines={1}
                 >
                   {t("chooseRoleForPlayer", { name: activePlayerLabel })}
                 </Text>
               </View>
-              <GameButton
+              <SealButton
                 label={t("close")}
                 onPress={() => setSelectedPlayerIndex(null)}
-                variant="iron"
+                variant="secondary"
                 size="compact"
+                pageMode={STORYBOOK_MODES.DAY}
               />
             </View>
 
@@ -1099,14 +1028,17 @@ export default function GameSetupPlayersScreen({ navigation }) {
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
-              contentContainerStyle={[
-                styles.playerTabsScroll,
-                { flexDirection: isRTL ? "row-reverse" : "row" },
-              ]}
-              style={[
-                styles.playerTabsBar,
-                { borderBottomColor: colors.border },
-              ]}
+              contentContainerStyle={{
+                flexDirection: rowDirection,
+                paddingHorizontal: spacing.md,
+                paddingVertical: spacing.sm,
+                gap: spacing.xs,
+              }}
+              style={{
+                maxHeight: 58,
+                borderBottomColor: colors.divider,
+                borderBottomWidth: borders.hairline,
+              }}
             >
               {Array.from({ length: setup.playerCount }, (_, idx) => {
                 const label =
@@ -1122,16 +1054,20 @@ export default function GameSetupPlayersScreen({ navigation }) {
                     key={`seat-tab-${idx}`}
                     onPress={() => setSelectedPlayerIndex(idx)}
                     style={[
-                      styles.playerTabChip,
+                      styles.seatTabChip,
                       {
                         backgroundColor: isCurrent
-                          ? colors.selectedSurface || colors.surfaceElevated
+                          ? colors.goldSurface
                           : colors.surface,
                         borderColor: isCurrent
-                          ? colors.primary
+                          ? colors.goldLeaf
                           : assignedRole
                           ? colors.borderStrong
                           : colors.border,
+                        borderWidth: borders.hairline,
+                        borderRadius: radii.pill,
+                        paddingHorizontal: spacing.md,
+                        paddingVertical: spacing.xs + 2,
                       },
                     ]}
                   >
@@ -1140,31 +1076,33 @@ export default function GameSetupPlayersScreen({ navigation }) {
                         type.caption,
                         {
                           color: isCurrent
-                            ? colors.primary
+                            ? colors.goldOnSurface
                             : assignedRole
-                            ? colors.textPrimary
-                            : colors.textSecondary,
-                          fontWeight: isCurrent ? "900" : "700",
+                            ? colors.inkPrimary
+                            : colors.inkMuted,
                         },
                       ]}
                     >
                       #{idx + 1} {label}
-                      {assignedRole ? ` • ${localize(assignedRole.names)}` : " • ?"}
+                      {assignedRole ? ` · ${localize(assignedRole.names)}` : " · ?"}
                     </Text>
                   </Pressable>
                 );
               })}
             </ScrollView>
 
-            {/* Available Roles from Screen 1 Pool */}
+            {/* Pool roles grid */}
             <ScrollView
               showsVerticalScrollIndicator={false}
-              contentContainerStyle={styles.modalCardList}
+              contentContainerStyle={{
+                padding: spacing.md,
+                paddingBottom: spacing.xl,
+              }}
             >
               <View
                 style={[
                   styles.cardGrid,
-                  { flexDirection: isRTL ? "row-reverse" : "row" },
+                  { flexDirection: rowDirection, gap: COLUMN_GAP },
                 ]}
               >
                 {poolRoleDefinitions.map((role) => {
@@ -1180,9 +1118,17 @@ export default function GameSetupPlayersScreen({ navigation }) {
                     <Pressable
                       onPress={() => setInfoRole(role)}
                       hitSlop={6}
-                      style={styles.infoPill}
+                      style={[
+                        styles.infoPill,
+                        {
+                          backgroundColor: colors.surfaceElevated,
+                          borderColor: colors.goldLeaf,
+                          borderWidth: borders.hairline,
+                          borderRadius: radii.pill,
+                        },
+                      ]}
                     >
-                      <Text style={styles.infoPillText}>i</Text>
+                      <StorybookIcon name="info" size={14} color={colors.goldOnSurface} />
                     </Pressable>
                   );
 
@@ -1192,7 +1138,7 @@ export default function GameSetupPlayersScreen({ navigation }) {
                       style={{
                         width: modalCardWidth,
                         alignItems: "center",
-                        opacity: isExhausted ? 0.4 : 1,
+                        opacity: isExhausted ? 0.42 : 1,
                       }}
                     >
                       <RoleCard
@@ -1212,11 +1158,7 @@ export default function GameSetupPlayersScreen({ navigation }) {
                         <Text
                           style={[
                             type.caption,
-                            {
-                              color: colors.textSecondary,
-                              marginTop: 2,
-                              fontSize: 10,
-                            },
+                            { color: colors.inkMuted, marginTop: spacing.xxs },
                           ]}
                         >
                           {t("poolExhausted")}
@@ -1227,15 +1169,15 @@ export default function GameSetupPlayersScreen({ navigation }) {
                 })}
               </View>
 
-              {/* Button to clear role on this seat */}
               {selectedPlayerIndex !== null &&
                 manualRoleIds[selectedPlayerIndex] && (
                   <View style={{ marginTop: spacing.md, alignItems: "center" }}>
-                    <GameButton
+                    <SealButton
                       label={t("unassignedRole")}
                       onPress={() => handleSelectRoleForPlayer(null)}
-                      variant="iron"
+                      variant="secondary"
                       size="compact"
+                      pageMode={STORYBOOK_MODES.DAY}
                     />
                   </View>
                 )}
@@ -1246,324 +1188,106 @@ export default function GameSetupPlayersScreen({ navigation }) {
 
       <RoleInfoModal
         role={infoRole}
-        visible={!!infoRole}
+        visible={Boolean(infoRole)}
         onClose={() => setInfoRole(null)}
       />
 
-      <ConfirmDialog
+      <Dialog
         visible={leaveVisible}
+        destructive
         title={t("leaveConfirmTitle")}
-        message={t("leaveConfirmBody")}
-        confirmText={t("leaveGame")}
-        cancelText={t("cancel")}
+        body={t("leaveConfirmBody")}
+        confirmLabel={t("leaveGame")}
+        cancelLabel={t("cancel")}
         onConfirm={() => {
           setLeaveVisible(false);
           navigation.navigate("Main");
         }}
         onCancel={() => setLeaveVisible(false)}
+        pageMode={STORYBOOK_MODES.DAY}
       />
-    </ScreenContainer>
+    </Page>
   );
 }
 
 const styles = StyleSheet.create({
-  keyboardAvoid: {
+  flex: {
     flex: 1,
+    minWidth: 0,
   },
-  scroll: {
-    paddingHorizontal: spacing.md,
-    paddingTop: spacing.xs,
-    paddingBottom: 110,
+  surfaceCard: {
+    width: "100%",
   },
-  topBar: {
-    alignItems: "center",
-    marginBottom: spacing.xs,
+  segmentedTrack: {
+    width: "100%",
+    alignItems: "stretch",
   },
-  homeButton: {
-    alignSelf: "flex-start",
-  },
-  topSealBadge: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: "#18140E",
-    borderWidth: 1,
-    borderColor: "rgba(212, 175, 55, 0.45)",
-    borderRadius: radii.full,
-    paddingVertical: 5,
-    paddingHorizontal: 12,
-    gap: 8,
-  },
-  topSealText: {
-    color: "#FDE68A",
-    fontWeight: "900",
-    letterSpacing: 1,
-  },
-  headerBlock: {
-    marginBottom: spacing.md,
-    marginTop: spacing.xs,
-  },
-  kicker: {
-    marginBottom: 2,
-  },
-  header: {
-    fontSize: 24,
-    lineHeight: 28,
-  },
-  subtitle: {
-    marginTop: 4,
-  },
-  stageDivider: {
-    alignItems: "center",
-    marginVertical: spacing.md,
-    gap: 10,
-  },
-  stageDividerTitle: {
-    fontWeight: "900",
-    letterSpacing: 1.2,
-  },
-  stageDividerLine: {
+  segmentedBtn: {
     flex: 1,
-    height: 1,
-  },
-  modeContainer: {
-    gap: spacing.sm,
-    marginBottom: spacing.xs,
-  },
-  modeCard: {
-    borderWidth: 1.5,
-    borderRadius: radii.md,
-    padding: spacing.md,
-    alignItems: "center",
-    gap: 12,
-  },
-  modeCardCopy: {
-    flex: 1,
-  },
-  modeTitle: {
-    fontSize: 16,
-    fontWeight: "800",
-  },
-  radioSeal: {
-    width: 22,
-    height: 22,
-    borderRadius: 11,
-    borderWidth: 1.5,
     alignItems: "center",
     justifyContent: "center",
-  },
-  namesCard: {
-    padding: spacing.md,
-    marginVertical: spacing.sm,
-  },
-  categoryTitle: {
-    fontWeight: "900",
-    letterSpacing: 1,
-  },
-  nameRowContainer: {
-    marginBottom: spacing.sm,
+    paddingVertical: 6,
   },
   nameInputRow: {
     alignItems: "center",
-    gap: spacing.sm,
   },
-  seatIndexBadge: {
-    width: 32,
-    height: 32,
-    borderRadius: radii.sm,
-    backgroundColor: "#18140E",
-    borderWidth: 1,
-    borderColor: "rgba(212, 175, 55, 0.4)",
+  seatBadge: {
+    width: 38,
     alignItems: "center",
     justifyContent: "center",
-  },
-  seatIndexText: {
-    color: "#FDE68A",
-    fontWeight: "900",
-    fontSize: 13,
   },
   nameInput: {
     flex: 1,
-    minHeight: 42,
-    borderRadius: radii.sm,
-    borderWidth: 1,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: Platform.OS === "ios" ? 10 : 6,
-  },
-  fieldErrorText: {
-    marginTop: 4,
-    paddingHorizontal: 40,
-    fontSize: 11,
-  },
-  manualBlock: {
-    marginTop: spacing.sm,
   },
   helperActionsRow: {
-    gap: 10,
-    marginVertical: spacing.sm,
-  },
-  helperNote: {
-    paddingHorizontal: spacing.xs,
-    fontSize: 12,
-    marginBottom: spacing.xs,
-  },
-  helperBtn: {
-    flex: 1,
-  },
-  playerList: {
-    gap: spacing.sm,
-    marginBottom: spacing.md,
-  },
-  playerRow: {
-    borderRadius: radii.md,
-    borderWidth: 1.5,
-    padding: spacing.sm,
+    width: "100%",
     alignItems: "center",
-    gap: spacing.md,
   },
-  pressed: {
-    opacity: 0.85,
-  },
-  playerInfoColumn: {
-    flex: 1,
-    gap: 4,
-  },
-  playerHeaderLine: {
+  manualRow: {
     alignItems: "center",
-    gap: 8,
   },
-  indexBadge: {
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 4,
-    borderWidth: 1,
-  },
-  playerName: {
-    flex: 1,
-    fontWeight: "800",
-  },
-  assignedRoleTitle: {
-    fontWeight: "900",
-    fontSize: 14,
-  },
-  roleDesc: {
-    lineHeight: 16,
-  },
-  unassignedLabel: {
-    fontStyle: "italic",
-  },
-  rowActionLine: {
+  manualHeader: {
     alignItems: "center",
-    justifyContent: "space-between",
-    marginTop: 4,
+  },
+  manualActions: {
+    alignItems: "center",
   },
   choosePill: {
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: radii.full,
-    borderWidth: 1,
-  },
-  infoBtn: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    borderWidth: 1,
     alignItems: "center",
     justifyContent: "center",
   },
-  infoBtnText: {
-    color: "#D4AF37",
-    fontWeight: "700",
-    fontSize: 12,
-  },
-  validationCard: {
-    padding: spacing.md,
-    marginBottom: spacing.md,
-  },
-  validationHeaderRow: {
+  infoBtn: {
     alignItems: "center",
-    gap: 8,
-    marginBottom: 4,
-  },
-  validationTitle: {
-    fontWeight: "900",
-  },
-  errorText: {
-    lineHeight: 18,
+    justifyContent: "center",
   },
   footer: {
-    position: "absolute",
-    bottom: 0,
-    left: 0,
-    right: 0,
-    borderTopWidth: 1,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-  },
-  footerButtonRow: {
-    alignItems: "center",
-    gap: 10,
+    width: "100%",
   },
   modalOverlay: {
     flex: 1,
-    backgroundColor: "rgba(0, 0, 0, 0.75)",
     justifyContent: "flex-end",
   },
   modalSheet: {
-    maxHeight: "85%",
-    borderTopLeftRadius: radii.lg,
-    borderTopRightRadius: radii.lg,
-    borderWidth: 2,
-    borderBottomWidth: 0,
-    padding: spacing.md,
+    maxHeight: "88%",
+    minHeight: "62%",
+    overflow: "hidden",
   },
   modalHeader: {
     alignItems: "center",
-    paddingBottom: spacing.sm,
-    borderBottomWidth: 1,
   },
-  modalKicker: {
-    letterSpacing: 1,
-  },
-  modalTitle: {
-    fontSize: 17,
-    fontWeight: "900",
-  },
-  playerTabsBar: {
-    maxHeight: 46,
-    borderBottomWidth: 1,
-    marginVertical: spacing.xs,
-  },
-  playerTabsScroll: {
-    gap: 6,
-    paddingVertical: 6,
-  },
-  playerTabChip: {
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: radii.full,
-    borderWidth: 1,
-  },
-  modalCardList: {
-    paddingVertical: spacing.md,
+  seatTabChip: {
+    alignItems: "center",
+    justifyContent: "center",
   },
   cardGrid: {
     flexWrap: "wrap",
     justifyContent: "space-between",
-    rowGap: spacing.sm,
+    rowGap: 14,
   },
   infoPill: {
-    width: 22,
-    height: 22,
-    borderRadius: 11,
-    backgroundColor: "rgba(0, 0, 0, 0.6)",
-    borderWidth: 1,
-    borderColor: "#D4AF37",
+    width: 26,
+    height: 26,
     alignItems: "center",
     justifyContent: "center",
-  },
-  infoPillText: {
-    color: "#FDE68A",
-    fontSize: 11,
-    fontWeight: "700",
   },
 });

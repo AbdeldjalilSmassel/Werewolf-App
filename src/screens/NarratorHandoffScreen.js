@@ -7,26 +7,36 @@ import {
   BackHandler,
   useWindowDimensions,
 } from "react-native";
-import {
-  useTheme,
-  spacing,
-  getTypography,
-  gothicBorders,
-} from "../theme";
+import { useStorybookTheme, STORYBOOK_MODES } from "../theme";
 import { useI18n } from "../i18n";
 import { useGame } from "../context/GameContext";
 import { getSanitizedHandoffSummary } from "../game/revealFlow";
-import ScreenContainer from "../components/ScreenContainer";
-import GameButton from "../components/GameButton";
-import GothicCard from "../components/GothicCard";
-import GothicIcon from "../components/GothicIcon";
-import ConfirmDialog from "../components/ConfirmDialog";
+import { ORNAMENTS, SCENERY, StorybookIcon } from "../assets";
+import {
+  Page,
+  ChapterTitle,
+  OrnamentDivider,
+  SealButton,
+  StatusChip,
+  Dialog,
+} from "../components/storybook";
 import RoleCard from "../components/RoleCard";
 
+const { CornerFlourish } = ORNAMENTS;
+const { CrescentMoonScene } = SCENERY;
+
 export default function NarratorHandoffScreen({ navigation }) {
-  const { colors } = useTheme();
-  const { t, isRTL } = useI18n();
-  const type = getTypography(isRTL);
+  const {
+    colors,
+    spacing,
+    radii,
+    borders,
+    elevation,
+    type,
+    isRTL,
+    rowDirection,
+  } = useStorybookTheme(STORYBOOK_MODES.NIGHT);
+  const { t } = useI18n();
   const { width: screenWidth } = useWindowDimensions();
   const sealedCardWidth = Math.min(200, Math.max(164, Math.round(screenWidth * 0.46)));
 
@@ -67,7 +77,7 @@ export default function NarratorHandoffScreen({ navigation }) {
   }, []);
 
   if (!assignments || !isComplete) {
-    return <ScreenContainer phase="night" />;
+    return <Page pageMode={STORYBOOK_MODES.NIGHT} />;
   }
 
   const sanitizedSummary = getSanitizedHandoffSummary({ assignments });
@@ -92,89 +102,133 @@ export default function NarratorHandoffScreen({ navigation }) {
   };
 
   return (
-    <ScreenContainer phase="night">
+    <Page pageMode={STORYBOOK_MODES.NIGHT} padded={false}>
       <View
         style={[
           styles.topBar,
-          { flexDirection: isRTL ? "row-reverse" : "row" },
+          {
+            flexDirection: rowDirection,
+            paddingHorizontal: spacing.lg,
+            paddingTop: spacing.sm,
+            gap: spacing.sm,
+            marginBottom: spacing.sm,
+          },
         ]}
       >
-        <GameButton
+        <SealButton
           label={t("restartGame")}
           onPress={() => setRestartVisible(true)}
-          variant="iron"
+          variant="secondary"
           size="compact"
+          pageMode={STORYBOOK_MODES.NIGHT}
           style={styles.topBtn}
         />
-        <GameButton
+        <SealButton
           label={t("returnToMainScreen")}
           onPress={() => setLeaveVisible(true)}
-          variant="iron"
+          variant="secondary"
           size="compact"
+          pageMode={STORYBOOK_MODES.NIGHT}
           style={styles.topBtn}
         />
       </View>
 
       <ScrollView
-        contentContainerStyle={styles.center}
+        contentContainerStyle={[
+          styles.center,
+          {
+            paddingHorizontal: spacing.lg,
+            paddingTop: spacing.xs,
+            paddingBottom: spacing.xxl,
+          },
+        ]}
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.contentColumn}>
-          <View style={styles.cardWrapper}>
-            <View pointerEvents="none" style={styles.sealedAura} />
+          <CrescentMoonScene
+            moonColor={colors.sceneryMoon}
+            accentColor={colors.goldLeaf}
+            width={104}
+            height={46}
+            style={styles.moonAccent}
+          />
+
+          <View style={[styles.cardWrapper, { marginBottom: spacing.md }]}>
             <RoleCard
               faceDown
               selected
               width={sealedCardWidth}
+              pageMode={STORYBOOK_MODES.NIGHT}
               style={styles.faceDownCard}
             />
           </View>
 
-          <GothicCard variant="gold" elevated style={styles.handoffPanel}>
-            <View
-              style={[
-                styles.sealBadgeRow,
-                { flexDirection: isRTL ? "row-reverse" : "row" },
-              ]}
-            >
-              <GothicIcon name="lock" size={24} medallion variant="gold" />
-              <Text
-                style={[
-                  styles.kicker,
-                  type.caption,
-                  { color: colors.primary },
-                ]}
-              >
-                {t("narratorHandoffKicker").toUpperCase()}
-              </Text>
+          <View
+            style={[
+              styles.handoffPanel,
+              elevation.card,
+              {
+                backgroundColor: colors.surface,
+                borderColor: colors.goldLeaf,
+                borderWidth: borders.medium,
+                borderRadius: radii.lg,
+                padding: spacing.lg,
+                gap: spacing.sm,
+              },
+            ]}
+          >
+            <View pointerEvents="none" style={styles.cornerTL}>
+              <CornerFlourish color={colors.goldLeaf} size={16} position="tl" />
+            </View>
+            <View pointerEvents="none" style={styles.cornerTR}>
+              <CornerFlourish color={colors.goldLeaf} size={16} position="tr" />
+            </View>
+            <View pointerEvents="none" style={styles.cornerBL}>
+              <CornerFlourish color={colors.goldLeaf} size={16} position="bl" />
+            </View>
+            <View pointerEvents="none" style={styles.cornerBR}>
+              <CornerFlourish color={colors.goldLeaf} size={16} position="br" />
             </View>
 
-            <Text
-              style={[
-                styles.title,
-                type.screen,
-                { color: "#FDE68A", textAlign: "center" },
-              ]}
-            >
-              {t("passPhoneToNarratorTitle")}
-            </Text>
+            <StatusChip
+              label={t("narratorHandoffKicker")}
+              icon="lock"
+              tone="village"
+              pageMode={STORYBOOK_MODES.NIGHT}
+              style={styles.centerChip}
+            />
+
+            <ChapterTitle
+              title={t("passPhoneToNarratorTitle")}
+              size="chapter"
+              align="center"
+              pageMode={STORYBOOK_MODES.NIGHT}
+            />
+
+            <OrnamentDivider
+              variant="moon"
+              pageMode={STORYBOOK_MODES.NIGHT}
+            />
 
             <View
               style={[
                 styles.instructionBanner,
                 {
-                  backgroundColor: "#231C11",
-                  borderColor: "#967341",
+                  backgroundColor: colors.surfaceElevated,
+                  borderColor: colors.borderStrong,
+                  borderWidth: borders.hairline,
+                  borderRadius: radii.md,
+                  paddingVertical: spacing.md,
+                  paddingHorizontal: spacing.md,
                 },
               ]}
             >
               <Text
                 style={[
-                  styles.instructionText,
-                  type.body,
+                  type.bodyStrong,
+                  styles.centeredText,
                   {
-                    color: colors.textPrimary,
-                    textAlign: "center",
+                    color: colors.inkPrimary,
                     writingDirection: isRTL ? "rtl" : "ltr",
                   },
                 ]}
@@ -184,70 +238,86 @@ export default function NarratorHandoffScreen({ navigation }) {
             </View>
 
             {sanitizedSummary.totalPlayers > 0 && (
-              <Text
+              <View
                 style={[
-                  styles.countNotice,
-                  type.helper,
-                  {
-                    color: colors.textSecondary,
-                    textAlign: "center",
-                    writingDirection: isRTL ? "rtl" : "ltr",
-                  },
+                  styles.countRow,
+                  { flexDirection: rowDirection, gap: spacing.xs + 2 },
                 ]}
               >
-                {t("allPlayersReceived", {
-                  count: sanitizedSummary.totalPlayers,
-                })}
-              </Text>
+                <StorybookIcon
+                  name="users"
+                  size={15}
+                  color={colors.goldInk}
+                />
+                <Text
+                  style={[
+                    type.helper,
+                    styles.centeredText,
+                    {
+                      color: colors.goldInk,
+                      writingDirection: isRTL ? "rtl" : "ltr",
+                    },
+                  ]}
+                >
+                  {t("allPlayersReceived", {
+                    count: sanitizedSummary.totalPlayers,
+                  })}
+                </Text>
+              </View>
             )}
 
             <Text
               style={[
-                styles.privacyNotice,
                 type.caption,
+                styles.privacyNotice,
                 {
-                  color: colors.textTertiary,
-                  textAlign: "center",
+                  color: colors.inkMuted,
                   writingDirection: isRTL ? "rtl" : "ltr",
+                  paddingHorizontal: spacing.xs,
                 },
               ]}
             >
               {t("narratorHandoffPrivacyNotice")}
             </Text>
 
-            <GameButton
+            <SealButton
               label={t("narratorContinueButton")}
               icon="scroll"
+              showSeal
               onPress={handleNarratorContinue}
-              variant="gold"
+              variant="primary"
               size="large"
-              hasOrnaments
-              style={styles.continueBtn}
+              pageMode={STORYBOOK_MODES.NIGHT}
+              style={{ marginTop: spacing.sm, width: "100%" }}
             />
-          </GothicCard>
+          </View>
         </View>
       </ScrollView>
 
-      <ConfirmDialog
+      <Dialog
         visible={restartVisible}
         title={t("restartConfirmTitle")}
         body={t("restartConfirmBody")}
         confirmLabel={t("restart")}
         cancelLabel={t("cancel")}
+        destructive
+        pageMode={STORYBOOK_MODES.NIGHT}
         onConfirm={handleRestart}
         onCancel={() => setRestartVisible(false)}
       />
 
-      <ConfirmDialog
+      <Dialog
         visible={leaveVisible}
         title={t("leaveConfirmTitle")}
         body={t("leaveConfirmBody")}
         confirmLabel={t("leaveGame")}
         cancelLabel={t("cancel")}
+        destructive
+        pageMode={STORYBOOK_MODES.NIGHT}
         onConfirm={handleLeave}
         onCancel={() => setLeaveVisible(false)}
       />
-    </ScreenContainer>
+    </Page>
   );
 }
 
@@ -255,90 +325,75 @@ const styles = StyleSheet.create({
   topBar: {
     alignItems: "stretch",
     justifyContent: "space-between",
-    gap: spacing.sm,
-    marginBottom: spacing.sm,
   },
-  topBtn: { flex: 1, minWidth: 0 },
+  topBtn: {
+    flex: 1,
+    minWidth: 0,
+  },
   center: {
     flexGrow: 1,
     alignItems: "center",
     justifyContent: "center",
-    paddingHorizontal: spacing.md,
-    paddingTop: spacing.xs,
-    paddingBottom: spacing.xxl,
   },
   contentColumn: {
     width: "100%",
-    maxWidth: 390,
+    maxWidth: 400,
     alignItems: "center",
+  },
+  moonAccent: {
+    marginBottom: 2,
   },
   cardWrapper: {
-    marginBottom: spacing.md,
     alignItems: "center",
     justifyContent: "center",
-    position: "relative",
-  },
-  sealedAura: {
-    position: "absolute",
-    width: 220,
-    height: 220,
-    borderRadius: 110,
-    backgroundColor: "rgba(212, 175, 55, 0.08)",
-    borderWidth: 1,
-    borderColor: "rgba(212, 175, 55, 0.18)",
   },
   faceDownCard: {
-    marginVertical: spacing.xs,
+    marginVertical: 4,
   },
   handoffPanel: {
     width: "100%",
     alignItems: "center",
-    padding: spacing.lg,
-    gap: spacing.xs,
+    position: "relative",
+    overflow: "hidden",
   },
-  sealBadgeRow: {
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
-    marginBottom: 2,
+  cornerTL: {
+    position: "absolute",
+    top: 6,
+    left: 6,
   },
-  kicker: {
-    letterSpacing: 1.8,
-    fontWeight: "800",
+  cornerTR: {
+    position: "absolute",
+    top: 6,
+    right: 6,
   },
-  title: {
-    fontSize: 22,
-    lineHeight: 28,
-    fontWeight: "900",
-    letterSpacing: 1,
-    marginBottom: spacing.xs,
+  cornerBL: {
+    position: "absolute",
+    bottom: 6,
+    left: 6,
+  },
+  cornerBR: {
+    position: "absolute",
+    bottom: 6,
+    right: 6,
+  },
+  centerChip: {
+    alignSelf: "center",
   },
   instructionBanner: {
     width: "100%",
-    paddingVertical: spacing.md,
-    paddingHorizontal: spacing.md,
-    borderRadius: gothicBorders.radii.subtle,
-    borderWidth: 1,
-    marginVertical: spacing.xs,
     alignItems: "center",
     justifyContent: "center",
   },
-  instructionText: {
-    fontSize: 15,
-    fontWeight: "700",
-    lineHeight: 22,
+  centeredText: {
+    textAlign: "center",
   },
-  countNotice: {
+  countRow: {
+    alignItems: "center",
+    justifyContent: "center",
     marginTop: 2,
-    lineHeight: 19,
   },
   privacyNotice: {
+    textAlign: "center",
     marginTop: 2,
-    lineHeight: 17,
-    paddingHorizontal: spacing.xs,
-  },
-  continueBtn: {
-    marginTop: spacing.md,
-    width: "100%",
   },
 });

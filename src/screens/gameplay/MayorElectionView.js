@@ -6,17 +6,16 @@ import {
   ScrollView,
   Pressable,
 } from "react-native";
-import {
-  useTheme,
-  spacing,
-  getTypography,
-  gothicBorders,
-  gothicElevation,
-} from "../../theme";
+import { useStorybookTheme, STORYBOOK_MODES } from "../../theme";
 import { useI18n } from "../../i18n";
-import GameButton from "../../components/GameButton";
-import GothicCard from "../../components/GothicCard";
-import GothicIcon from "../../components/GothicIcon";
+import { ORNAMENTS, StorybookIcon } from "../../assets";
+import {
+  ChapterTitle,
+  OrnamentDivider,
+  SealButton,
+} from "../../components/storybook";
+
+const { CornerFlourish } = ORNAMENTS;
 
 export default function MayorElectionView({
   gameState,
@@ -24,16 +23,29 @@ export default function MayorElectionView({
   onResolveElection,
   onProceedToDiscussion,
 }) {
-  const { colors } = useTheme();
-  const { t, isRTL } = useI18n();
-  const type = getTypography(isRTL);
+  const {
+    colors,
+    spacing,
+    radii,
+    borders,
+    elevation,
+    type,
+    rowDirection,
+    textAlign,
+  } = useStorybookTheme(STORYBOOK_MODES.DAY);
+  const { t } = useI18n();
 
   const { players, mayorElection, mayorPlayerId } = gameState;
   const livingPlayers = players.filter((p) => p.alive);
-  const candidates = mayorElection?.candidates || livingPlayers.map((p) => p.id);
-  const eligibleCandidates = livingPlayers.filter((p) => candidates.includes(p.id));
+  const candidates =
+    mayorElection?.candidates || livingPlayers.map((p) => p.id);
+  const eligibleCandidates = livingPlayers.filter((p) =>
+    candidates.includes(p.id),
+  );
 
-  const [selectedMayorId, setSelectedMayorId] = useState(mayorPlayerId || null);
+  const [selectedMayorId, setSelectedMayorId] = useState(
+    mayorPlayerId || null,
+  );
 
   // If already resolved or elected
   if (mayorElection?.resolved || mayorPlayerId) {
@@ -42,53 +54,80 @@ export default function MayorElectionView({
     );
     return (
       <ScrollView
-        contentContainerStyle={styles.centeredContainer}
+        contentContainerStyle={[
+          styles.centeredContainer,
+          { paddingHorizontal: spacing.lg, paddingVertical: spacing.lg },
+        ]}
         showsVerticalScrollIndicator={false}
-        style={{ flex: 1, backgroundColor: colors.background }}
+        style={styles.container}
       >
-        <GothicCard variant="gold" elevated style={styles.card}>
-          <View style={styles.mayorCrest}>
-            <GothicIcon name="crown" size={30} color={colors.primary} />
+        <View
+          style={[
+            styles.card,
+            elevation.card,
+            {
+              backgroundColor: colors.surface,
+              borderColor: colors.goldLeaf,
+              borderWidth: borders.medium,
+              borderRadius: radii.lg,
+              padding: spacing.lg,
+              gap: spacing.md,
+            },
+          ]}
+        >
+          <View pointerEvents="none" style={styles.cornerTL}>
+            <CornerFlourish color={colors.goldLeaf} size={16} position="tl" />
           </View>
-          <Text
+          <View pointerEvents="none" style={styles.cornerTR}>
+            <CornerFlourish color={colors.goldLeaf} size={16} position="tr" />
+          </View>
+
+          <View
             style={[
-              styles.kicker,
-              type.caption,
-              { color: colors.textSecondary },
+              styles.mayorCrest,
+              {
+                backgroundColor: colors.goldSurface,
+                borderColor: colors.goldLeaf,
+                borderWidth: borders.hairline,
+              },
             ]}
           >
-            ◈ MILLERS HOLLOW LEADERSHIP ◈
-          </Text>
-          <Text
-            style={[
-              styles.title,
-              type.screen,
-              { color: colors.primary, textAlign: "center" },
-            ]}
-          >
-            {t("mayorElectedTitle").toUpperCase()}
-          </Text>
+            <StorybookIcon
+              name="crown"
+              size={26}
+              color={colors.goldOnSurface}
+            />
+          </View>
+
+          <ChapterTitle
+            kicker={t("mayorLeadershipKicker")}
+            title={t("mayorElectedTitle")}
+            size="chapter"
+            align="center"
+          />
+
+          <OrnamentDivider variant="vines" />
 
           <Text
             style={[
-              styles.name,
-              type.title,
-              { color: colors.textPrimary, textAlign: "center", marginVertical: spacing.md },
+              type.section,
+              styles.centeredText,
+              { color: colors.inkPrimary },
             ]}
           >
             {t("mayorElectedNotice", { name: electedPlayer?.name || "" })}
           </Text>
 
-          <GameButton
+          <SealButton
             label={t("continue")}
-            icon="speech"
+            icon="sun"
+            showSeal
             onPress={onProceedToDiscussion}
-            variant="gold"
+            variant="primary"
             size="large"
-            hasOrnaments
             style={styles.actionBtn}
           />
-        </GothicCard>
+        </View>
       </ScrollView>
     );
   }
@@ -99,7 +138,6 @@ export default function MayorElectionView({
 
   const handleConfirmElection = () => {
     if (!selectedMayorId) return;
-    // Set all living players voting for selectedMayorId so resolveMayorElection elects them
     for (const p of livingPlayers) {
       onSubmitVote(p.id, selectedMayorId);
     }
@@ -108,102 +146,143 @@ export default function MayorElectionView({
 
   return (
     <ScrollView
-      style={[styles.container, { backgroundColor: colors.background }]}
-      contentContainerStyle={styles.contentContainer}
+      style={styles.container}
+      contentContainerStyle={{
+        paddingHorizontal: spacing.lg,
+        paddingTop: spacing.sm,
+        paddingBottom: spacing.xxl,
+        gap: spacing.md,
+      }}
+      showsVerticalScrollIndicator={false}
     >
-      <GothicCard variant="dark" elevated style={styles.headerCard}>
-        <View style={styles.mayorCrest}>
-          <GothicIcon name="crown" size={30} color={colors.primary} />
-        </View>
-        <Text
-          style={[
-            styles.kicker,
-            type.caption,
-            { color: colors.textSecondary },
-          ]}
-        >
-          ◈ MILLERS HOLLOW CIVIC COUNCIL ◈
-        </Text>
-        <Text
-          style={[
-            styles.title,
-            type.screen,
-            { color: colors.textPrimary, textAlign: "center" },
-          ]}
-        >
-          {t("mayorElectionTitle").toUpperCase()}
-        </Text>
-        <Text
-          style={[
-            styles.instructions,
-            type.body,
-            { color: colors.textSecondary, textAlign: "center", marginTop: 4 },
-          ]}
-        >
-          {t("mayorElectionDesc")}
-        </Text>
-      </GothicCard>
-
-      <Text
+      <View
         style={[
-          type.caption,
+          styles.headerCard,
+          elevation.card,
           {
-            color: colors.primary,
-            fontWeight: "800",
-            marginBottom: spacing.sm,
-            letterSpacing: 1,
-            textAlign: isRTL ? "right" : "left",
+            backgroundColor: colors.surface,
+            borderColor: colors.goldLeaf,
+            borderWidth: borders.medium,
+            borderRadius: radii.lg,
+            padding: spacing.lg,
+            gap: spacing.xs + 2,
           },
         ]}
       >
-        ◈ {t("chooseMayorPrompt").toUpperCase()}
+        <View pointerEvents="none" style={styles.cornerTL}>
+          <CornerFlourish color={colors.goldLeaf} size={16} position="tl" />
+        </View>
+        <View pointerEvents="none" style={styles.cornerTR}>
+          <CornerFlourish color={colors.goldLeaf} size={16} position="tr" />
+        </View>
+
+        <View
+          style={[
+            styles.mayorCrest,
+            {
+              backgroundColor: colors.goldSurface,
+              borderColor: colors.goldLeaf,
+              borderWidth: borders.hairline,
+            },
+          ]}
+        >
+          <StorybookIcon
+            name="crown"
+            size={26}
+            color={colors.goldOnSurface}
+          />
+        </View>
+
+        <ChapterTitle
+          kicker={t("villageCouncilKicker")}
+          title={t("mayorElectionTitle")}
+          subtitle={t("mayorElectionDesc")}
+          size="chapter"
+          align="center"
+        />
+      </View>
+
+      <Text style={[type.kicker, { color: colors.goldInk, textAlign }]}>
+        {t("chooseMayorPrompt")}
       </Text>
 
-      <View style={styles.candidatesList}>
+      <View style={{ gap: spacing.sm }}>
         {eligibleCandidates.map((player) => {
           const isSelected = selectedMayorId === player.id;
           return (
             <Pressable
               key={player.id}
               onPress={() => handleElectDirectly(player.id)}
-              style={[
+              accessibilityRole="button"
+              accessibilityState={{ selected: isSelected }}
+              style={({ pressed }) => [
                 styles.candidateRow,
                 {
+                  flexDirection: rowDirection,
+                  minHeight: spacing.touchMin + 6,
                   backgroundColor: isSelected
-                    ? colors.selectedSurface || colors.surfaceElevated
+                    ? colors.goldSurface
+                    : pressed
+                    ? colors.surfacePressed
                     : colors.surface,
-                  borderColor: isSelected ? colors.primary : colors.borderStrong,
+                  borderColor: isSelected
+                    ? colors.goldLeaf
+                    : colors.borderStrong,
+                  borderWidth: isSelected ? borders.medium : borders.hairline,
+                  borderRadius: radii.md,
+                  paddingHorizontal: spacing.md,
+                  paddingVertical: spacing.sm + 2,
+                  gap: spacing.sm,
                 },
               ]}
             >
               <Text
                 style={[
+                  isSelected ? type.cardTitle : type.bodyStrong,
                   styles.candidateName,
-                  type.body,
                   {
-                    color: isSelected ? colors.primary : colors.textPrimary,
-                    fontWeight: isSelected ? "800" : "600",
+                    color: isSelected
+                      ? colors.goldOnSurface
+                      : colors.inkPrimary,
+                    textAlign,
                   },
                 ]}
               >
                 {player.name}
               </Text>
-              {isSelected && (
-                <GothicIcon name="crown" size={18} color={colors.primary} />
-              )}
+              <View
+                style={[
+                  styles.checkCircle,
+                  {
+                    backgroundColor: isSelected
+                      ? colors.waxPrimary
+                      : colors.surfaceElevated,
+                    borderColor: isSelected ? colors.waxBorder : colors.border,
+                    borderWidth: borders.hairline,
+                  },
+                ]}
+              >
+                {isSelected && (
+                  <StorybookIcon
+                    name="crown"
+                    size={13}
+                    color={colors.onWax}
+                  />
+                )}
+              </View>
             </Pressable>
           );
         })}
       </View>
 
-      <GameButton
+      <SealButton
         label={t("confirmMayorVote")}
         icon="crown"
+        showSeal
         onPress={handleConfirmElection}
         disabled={!selectedMayorId}
-        variant="gold"
+        variant="primary"
         size="large"
-        hasOrnaments
         style={styles.actionBtn}
       />
     </ScrollView>
@@ -212,55 +291,61 @@ export default function MayorElectionView({
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  contentContainer: { padding: spacing.md, paddingBottom: spacing.xxl },
   centeredContainer: {
     flexGrow: 1,
     justifyContent: "center",
     alignItems: "center",
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.lg,
   },
   card: {
     width: "100%",
     maxWidth: 420,
-    padding: spacing.xl,
     alignItems: "center",
+    position: "relative",
+    overflow: "hidden",
+  },
+  headerCard: {
+    width: "100%",
+    alignItems: "center",
+    position: "relative",
+    overflow: "hidden",
+  },
+  cornerTL: {
+    position: "absolute",
+    top: 8,
+    left: 8,
+  },
+  cornerTR: {
+    position: "absolute",
+    top: 8,
+    right: 8,
   },
   mayorCrest: {
-    width: 68,
-    height: 68,
-    borderRadius: 34,
-    borderWidth: 2,
-    borderColor: "#D4AF37",
-    backgroundColor: "#221D15",
+    width: 56,
+    height: 56,
+    borderRadius: 28,
     alignItems: "center",
     justifyContent: "center",
-    marginBottom: spacing.xs,
-    ...gothicElevation.goldGlow,
   },
-  kicker: {
-    letterSpacing: 2,
-    fontWeight: "700",
-    marginBottom: 2,
+  centeredText: {
+    textAlign: "center",
   },
-  title: { fontWeight: "900", letterSpacing: 1.2 },
-  name: { fontSize: 22, fontWeight: "800" },
-  instructions: { fontSize: 14, lineHeight: 20 },
-  actionBtn: { width: "100%" },
-  headerCard: {
-    padding: spacing.lg,
-    marginBottom: spacing.lg,
-    alignItems: "center",
+  actionBtn: {
+    width: "100%",
   },
-  candidatesList: { gap: spacing.sm, marginBottom: spacing.lg },
   candidateRow: {
-    flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    borderWidth: gothicBorders.beveled,
-    borderRadius: gothicBorders.radii.subtle,
-    padding: spacing.md,
-    minHeight: 52,
   },
-  candidateName: { fontSize: 16 },
+  candidateName: {
+    flex: 1,
+    minWidth: 0,
+  },
+  checkCircle: {
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    alignItems: "center",
+    justifyContent: "center",
+    flexShrink: 0,
+  },
 });

@@ -6,28 +6,37 @@ import {
   ScrollView,
   Pressable,
 } from "react-native";
-import {
-  useTheme,
-  spacing,
-  getTypography,
-  gothicBorders,
-  gothicElevation,
-} from "../../theme";
+import { useStorybookTheme, STORYBOOK_MODES } from "../../theme";
 import { useI18n } from "../../i18n";
 import { HANDOFF_STAGES } from "../../game/engine/constants";
 import { PLAYER_STATUS, hasStatus } from "../../game/engine/PlayerStatusSystem";
-import GameButton from "../../components/GameButton";
-import GothicCard from "../../components/GothicCard";
-import GothicIcon from "../../components/GothicIcon";
+import { ORNAMENTS, StorybookIcon } from "../../assets";
+import {
+  ChapterTitle,
+  OrnamentDivider,
+  SealButton,
+  StatusChip,
+  Banner,
+} from "../../components/storybook";
+
+const { CornerFlourish } = ORNAMENTS;
 
 export default function PassPlayVotingView({
   gameState,
   onSetStage,
   onSubmitVote,
 }) {
-  const { colors } = useTheme();
-  const { t, isRTL } = useI18n();
-  const type = getTypography(isRTL);
+  const {
+    colors,
+    spacing,
+    radii,
+    borders,
+    elevation,
+    type,
+    rowDirection,
+    textAlign,
+  } = useStorybookTheme(STORYBOOK_MODES.DAY);
+  const { t } = useI18n();
 
   const { passPlay, players } = gameState;
   const currentVoterId = passPlay?.handoffQueue?.[passPlay?.handoffIndex];
@@ -37,7 +46,6 @@ export default function PassPlayVotingView({
   const [selectedCandidateId, setSelectedCandidateId] = useState(null);
   const [errorMsg, setErrorMsg] = useState(null);
 
-  // Reset selected candidate whenever voter changes
   useEffect(() => {
     setSelectedCandidateId(null);
     setErrorMsg(null);
@@ -55,53 +63,71 @@ export default function PassPlayVotingView({
   if (stage === HANDOFF_STAGES.HANDOFF) {
     return (
       <ScrollView
-        contentContainerStyle={styles.centeredContainer}
+        contentContainerStyle={[
+          styles.centeredContainer,
+          { paddingHorizontal: spacing.lg, paddingVertical: spacing.lg },
+        ]}
         showsVerticalScrollIndicator={false}
-        style={{ flex: 1, backgroundColor: colors.background }}
+        style={styles.container}
       >
-        <GothicCard variant="dark" elevated style={styles.card}>
-          <View style={styles.ballotCrest}>
-            <GothicIcon name="scales" size={30} color={colors.primary} />
+        <View
+          style={[
+            styles.card,
+            elevation.card,
+            {
+              backgroundColor: colors.surface,
+              borderColor: colors.goldLeaf,
+              borderWidth: borders.medium,
+              borderRadius: radii.lg,
+              padding: spacing.lg,
+              gap: spacing.md,
+            },
+          ]}
+        >
+          <View pointerEvents="none" style={styles.cornerTL}>
+            <CornerFlourish color={colors.goldLeaf} size={16} position="tl" />
           </View>
-          <Text
+          <View pointerEvents="none" style={styles.cornerTR}>
+            <CornerFlourish color={colors.goldLeaf} size={16} position="tr" />
+          </View>
+
+          <View
             style={[
-              styles.kicker,
-              type.caption,
-              { color: colors.textSecondary },
+              styles.ballotCrest,
+              {
+                backgroundColor: colors.goldSurface,
+                borderColor: colors.goldLeaf,
+                borderWidth: borders.hairline,
+              },
             ]}
           >
-            ◈ SECRET TRIBUNAL BALLOT ◈
-          </Text>
+            <StorybookIcon
+              name="scales"
+              size={26}
+              color={colors.goldOnSurface}
+            />
+          </View>
 
-          <Text
-            style={[
-              styles.name,
-              type.h2,
-              { color: colors.primary, textAlign: "center" },
-            ]}
-          >
-            {t("givePhoneTo", { name: currentVoter.name })}
-          </Text>
+          <ChapterTitle
+            kicker={t("tribunalKicker")}
+            title={t("givePhoneTo", { name: currentVoter.name })}
+            subtitle={t("secretVotingInstructions")}
+            size="chapter"
+            align="center"
+          />
 
-          <Text
-            style={[
-              styles.notice,
-              type.body,
-              { color: colors.textSecondary, textAlign: "center" },
-            ]}
-          >
-            {t("secretVotingInstructions")}
-          </Text>
+          <OrnamentDivider variant="vines" />
 
-          <GameButton
+          <SealButton
             label={t("imReady")}
+            icon="check"
+            showSeal
             onPress={() => onSetStage(HANDOFF_STAGES.CONFIRM)}
-            variant="gold"
+            variant="primary"
             size="large"
-            hasOrnaments
             style={styles.actionBtn}
           />
-        </GothicCard>
+        </View>
       </ScrollView>
     );
   }
@@ -112,53 +138,71 @@ export default function PassPlayVotingView({
   if (stage === HANDOFF_STAGES.CONFIRM) {
     return (
       <ScrollView
-        contentContainerStyle={styles.centeredContainer}
+        contentContainerStyle={[
+          styles.centeredContainer,
+          { paddingHorizontal: spacing.lg, paddingVertical: spacing.lg },
+        ]}
         showsVerticalScrollIndicator={false}
-        style={{ flex: 1, backgroundColor: colors.background }}
+        style={styles.container}
       >
-        <GothicCard variant="gold" elevated style={styles.card}>
-          <View style={styles.ballotCrest}>
-            <GothicIcon name="lock" size={30} color={colors.primary} />
+        <View
+          style={[
+            styles.card,
+            elevation.card,
+            {
+              backgroundColor: colors.surface,
+              borderColor: colors.goldLeaf,
+              borderWidth: borders.medium,
+              borderRadius: radii.lg,
+              padding: spacing.lg,
+              gap: spacing.md,
+            },
+          ]}
+        >
+          <View pointerEvents="none" style={styles.cornerTL}>
+            <CornerFlourish color={colors.goldLeaf} size={16} position="tl" />
           </View>
-          <Text
-            style={[
-              styles.kicker,
-              type.caption,
-              { color: colors.textSecondary },
-            ]}
-          >
-            ◈ PRIVATE BALLOT ◈
-          </Text>
-          <Text
-            style={[
-              styles.name,
-              type.h2,
-              { color: colors.primary, textAlign: "center" },
-            ]}
-          >
-            {currentVoter.name}
-          </Text>
+          <View pointerEvents="none" style={styles.cornerTR}>
+            <CornerFlourish color={colors.goldLeaf} size={16} position="tr" />
+          </View>
 
-          <Text
+          <View
             style={[
-              styles.notice,
-              type.body,
-              { color: colors.textSecondary, textAlign: "center" },
+              styles.ballotCrest,
+              {
+                backgroundColor: colors.goldSurface,
+                borderColor: colors.goldLeaf,
+                borderWidth: borders.hairline,
+              },
             ]}
           >
-            {t("ensurePrivate")}
-          </Text>
+            <StorybookIcon
+              name="lock"
+              size={26}
+              color={colors.goldOnSurface}
+            />
+          </View>
 
-          <GameButton
+          <ChapterTitle
+            kicker={t("privateBallotKicker")}
+            title={currentVoter.name}
+            subtitle={t("ensurePrivate")}
+            size="chapter"
+            align="center"
+          />
+
+          <OrnamentDivider variant="vines" />
+
+          <SealButton
             label={t("castVote")}
             icon="scales"
+            showSeal
             onPress={() => onSetStage(HANDOFF_STAGES.ACTIVE)}
-            variant="gold"
+            variant="primary"
             size="large"
-            hasOrnaments
             style={styles.actionBtn}
           />
-        </GothicCard>
+        </View>
       </ScrollView>
     );
   }
@@ -172,7 +216,8 @@ export default function PassPlayVotingView({
       return;
     }
 
-    const voteTarget = selectedCandidateId === "ABSTAIN" ? null : selectedCandidateId;
+    const voteTarget =
+      selectedCandidateId === "ABSTAIN" ? null : selectedCandidateId;
     setSelectedCandidateId(null);
     setErrorMsg(null);
     onSubmitVote(currentVoter.id, voteTarget);
@@ -180,45 +225,46 @@ export default function PassPlayVotingView({
 
   return (
     <ScrollView
-      style={[styles.container, { backgroundColor: colors.background }]}
-      contentContainerStyle={styles.contentContainer}
+      style={styles.container}
+      contentContainerStyle={{
+        paddingHorizontal: spacing.lg,
+        paddingTop: spacing.sm,
+        paddingBottom: spacing.xxl,
+        gap: spacing.md,
+      }}
+      showsVerticalScrollIndicator={false}
     >
-      <GothicCard
-        variant="gold"
-        elevated
-        style={styles.ballotHeader}
+      <View
+        style={[
+          styles.ballotHeader,
+          elevation.card,
+          {
+            backgroundColor: colors.surface,
+            borderColor: colors.goldLeaf,
+            borderWidth: borders.medium,
+            borderRadius: radii.lg,
+            padding: spacing.lg,
+            gap: spacing.xs + 2,
+          },
+        ]}
       >
-        <Text
-          style={[
-            styles.kicker,
-            type.caption,
-            { color: colors.textSecondary, textAlign: isRTL ? "right" : "left" },
-          ]}
-        >
-          ◈ SECRET CONDEMNATION BALLOT ◈
-        </Text>
-        <Text
-          style={[
-            styles.voterName,
-            type.h2,
-            { color: colors.primary, textAlign: isRTL ? "right" : "left" },
-          ]}
-        >
-          {t("secretBallotFor", { name: currentVoter.name })}
-        </Text>
-        <Text
-          style={[
-            styles.ballotInstructions,
-            type.body,
-            { color: colors.textSecondary, textAlign: isRTL ? "right" : "left" },
-          ]}
-        >
-          {t("secretVotingInstructions")}
-        </Text>
-      </GothicCard>
+        <View pointerEvents="none" style={styles.cornerTL}>
+          <CornerFlourish color={colors.goldLeaf} size={14} position="tl" />
+        </View>
+        <View pointerEvents="none" style={styles.cornerTR}>
+          <CornerFlourish color={colors.goldLeaf} size={14} position="tr" />
+        </View>
+
+        <ChapterTitle
+          kicker={t("privateBallotKicker")}
+          title={t("secretBallotFor", { name: currentVoter.name })}
+          subtitle={t("secretVotingInstructions")}
+          size="section"
+        />
+      </View>
 
       {/* Living Candidates List */}
-      <View style={styles.candidatesList}>
+      <View style={{ gap: spacing.sm }}>
         {livingPlayers.map((player) => {
           const isSelected = selectedCandidateId === player.id;
           const isSelf = player.id === currentVoter.id;
@@ -241,14 +287,26 @@ export default function PassPlayVotingView({
                 setErrorMsg(null);
                 setSelectedCandidateId(player.id);
               }}
-              style={[
+              accessibilityRole="button"
+              accessibilityState={{ selected: isSelected }}
+              style={({ pressed }) => [
                 styles.candidateRow,
                 {
+                  flexDirection: rowDirection,
+                  minHeight: spacing.touchMin + 8,
                   backgroundColor: isSelected
-                    ? colors.selectedCrimsonSurface || colors.surfaceElevated
+                    ? colors.semantic.error.bg
+                    : pressed
+                    ? colors.surfacePressed
                     : colors.surface,
-                  borderColor: isSelected ? colors.danger : colors.borderStrong,
-                  flexDirection: isRTL ? "row-reverse" : "row",
+                  borderColor: isSelected
+                    ? colors.semantic.error.border
+                    : colors.borderStrong,
+                  borderWidth: isSelected ? borders.medium : borders.hairline,
+                  borderRadius: radii.md,
+                  paddingVertical: spacing.sm + 2,
+                  paddingHorizontal: spacing.md,
+                  gap: spacing.sm,
                 },
               ]}
             >
@@ -256,55 +314,85 @@ export default function PassPlayVotingView({
                 style={[
                   styles.avatarCircle,
                   {
-                    borderColor: isSelected ? colors.danger : colors.border,
+                    borderColor: isSelected
+                      ? colors.semantic.error.border
+                      : colors.border,
+                    borderWidth: borders.hairline,
                     backgroundColor: colors.surfaceElevated,
                   },
                 ]}
               >
-                <GothicIcon
-                  name={isMayor ? "crown" : isSilenced ? "mute" : "user"}
+                <StorybookIcon
+                  name={isMayor ? "crown" : isSilenced ? "lock" : "users"}
                   size={15}
-                  color={isSelected ? colors.danger : isMayor ? colors.primary : colors.textSecondary}
+                  color={
+                    isSelected
+                      ? colors.semantic.error.icon
+                      : isMayor
+                      ? colors.goldInk
+                      : colors.inkMuted
+                  }
                 />
               </View>
 
               <View style={styles.candidateTextCol}>
                 <Text
                   style={[
-                    styles.candidateName,
-                    type.body,
+                    isSelected ? type.cardTitle : type.bodyStrong,
                     {
-                      color: isSelected ? "#FF858D" : colors.textPrimary,
-                      fontWeight: isSelected ? "800" : "600",
-                      textAlign: isRTL ? "right" : "left",
+                      color: isSelected
+                        ? colors.semantic.error.text
+                        : colors.inkPrimary,
+                      textAlign,
                     },
                   ]}
                 >
                   {player.name} {isSelf ? `(${t("you") || "You"})` : ""}
                 </Text>
                 {(isMayor || isSilenced) && (
-                  <Text
+                  <View
                     style={[
-                      styles.candidateBadge,
-                      type.caption,
-                      { color: isMayor ? colors.primary : colors.danger, textAlign: isRTL ? "right" : "left" },
+                      styles.chipRow,
+                      { flexDirection: rowDirection, gap: spacing.xxs },
                     ]}
                   >
-                    {isMayor ? `${t("mayorBadge") || "Mayor"}` : ""}
-                    {isMayor && isSilenced ? " • " : ""}
-                    {isSilenced ? "Silenced" : ""}
-                  </Text>
+                    {isMayor && (
+                      <StatusChip
+                        label={t("mayorBadge") || "Mayor"}
+                        tone="village"
+                        icon="crown"
+                      />
+                    )}
+                    {isSilenced && (
+                      <StatusChip
+                        label={t("silence") || "Silenced"}
+                        tone="muted"
+                        icon="lock"
+                      />
+                    )}
+                  </View>
                 )}
               </View>
 
               <View
                 style={[
                   styles.radioCircle,
-                  { borderColor: isSelected ? colors.danger : colors.borderStrong },
+                  {
+                    borderColor: isSelected
+                      ? colors.waxPrimary
+                      : colors.borderStrong,
+                    backgroundColor: isSelected
+                      ? colors.waxPrimary
+                      : colors.surfaceElevated,
+                  },
                 ]}
               >
                 {isSelected && (
-                  <View style={[styles.radioDot, { backgroundColor: colors.danger }]} />
+                  <StorybookIcon
+                    name="check"
+                    size={13}
+                    color={colors.onWax}
+                  />
                 )}
               </View>
             </Pressable>
@@ -317,17 +405,32 @@ export default function PassPlayVotingView({
             setErrorMsg(null);
             setSelectedCandidateId("ABSTAIN");
           }}
-          style={[
+          accessibilityRole="button"
+          accessibilityState={{ selected: selectedCandidateId === "ABSTAIN" }}
+          style={({ pressed }) => [
             styles.candidateRow,
             {
+              flexDirection: rowDirection,
+              minHeight: spacing.touchMin + 8,
               backgroundColor:
                 selectedCandidateId === "ABSTAIN"
-                  ? colors.selectedSurface || colors.surfaceElevated
+                  ? colors.goldSurface
+                  : pressed
+                  ? colors.surfacePressed
                   : colors.surface,
               borderColor:
-                selectedCandidateId === "ABSTAIN" ? colors.primary : colors.border,
+                selectedCandidateId === "ABSTAIN"
+                  ? colors.goldLeaf
+                  : colors.border,
+              borderWidth:
+                selectedCandidateId === "ABSTAIN"
+                  ? borders.medium
+                  : borders.hairline,
               borderStyle: "dashed",
-              flexDirection: isRTL ? "row-reverse" : "row",
+              borderRadius: radii.md,
+              paddingVertical: spacing.sm + 2,
+              paddingHorizontal: spacing.md,
+              gap: spacing.sm,
             },
           ]}
         >
@@ -335,30 +438,38 @@ export default function PassPlayVotingView({
             style={[
               styles.avatarCircle,
               {
-                borderColor: selectedCandidateId === "ABSTAIN" ? colors.primary : colors.border,
+                borderColor:
+                  selectedCandidateId === "ABSTAIN"
+                    ? colors.goldLeaf
+                    : colors.border,
+                borderWidth: borders.hairline,
                 backgroundColor: colors.surfaceElevated,
               },
             ]}
           >
-            <GothicIcon
+            <StorybookIcon
               name="scales"
               size={15}
-              color={selectedCandidateId === "ABSTAIN" ? colors.primary : colors.textSecondary}
+              color={
+                selectedCandidateId === "ABSTAIN"
+                  ? colors.goldOnSurface
+                  : colors.inkSecondary
+              }
             />
           </View>
           <View style={styles.candidateTextCol}>
             <Text
               style={[
-                styles.candidateName,
-                type.body,
+                selectedCandidateId === "ABSTAIN"
+                  ? type.bodyStrong
+                  : type.body,
+                styles.italicText,
                 {
                   color:
                     selectedCandidateId === "ABSTAIN"
-                      ? colors.primary
-                      : colors.textSecondary,
-                  fontStyle: "italic",
-                  fontWeight: selectedCandidateId === "ABSTAIN" ? "800" : "500",
-                  textAlign: isRTL ? "right" : "left",
+                      ? colors.goldOnSurface
+                      : colors.inkSecondary,
+                  textAlign,
                 },
               ]}
             >
@@ -368,33 +479,37 @@ export default function PassPlayVotingView({
           <View
             style={[
               styles.radioCircle,
-              { borderColor: selectedCandidateId === "ABSTAIN" ? colors.primary : colors.borderStrong },
+              {
+                borderColor:
+                  selectedCandidateId === "ABSTAIN"
+                    ? colors.goldLeaf
+                    : colors.borderStrong,
+                backgroundColor:
+                  selectedCandidateId === "ABSTAIN"
+                    ? colors.waxPrimary
+                    : colors.surfaceElevated,
+              },
             ]}
           >
             {selectedCandidateId === "ABSTAIN" && (
-              <View style={[styles.radioDot, { backgroundColor: colors.primary }]} />
+              <StorybookIcon name="check" size={13} color={colors.onWax} />
             )}
           </View>
         </Pressable>
       </View>
 
-      {errorMsg && (
-        <View style={styles.errorRow}>
-          <GothicIcon name="warning" size={16} color={colors.danger} />
-          <Text style={[styles.errorText, type.caption, { color: colors.danger }]}>
-            {errorMsg}
-          </Text>
-        </View>
+      {Boolean(errorMsg) && (
+        <Banner variant="error" message={errorMsg} tornEdge={false} />
       )}
 
-      {/* Confirm & Hide Screen */}
-      <GameButton
+      <SealButton
         label={t("hideAndPass")}
+        icon="lock"
+        showSeal
         onPress={handleConfirmVote}
-        variant="crimson"
+        variant="primary"
         size="large"
-        hasOrnaments
-        style={styles.doneBtn}
+        style={styles.actionBtn}
       />
     </ScrollView>
   );
@@ -402,89 +517,75 @@ export default function PassPlayVotingView({
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  contentContainer: { padding: spacing.md, paddingBottom: spacing.xxl },
   centeredContainer: {
     flexGrow: 1,
     justifyContent: "center",
     alignItems: "center",
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.lg,
   },
   card: {
     width: "100%",
     maxWidth: 420,
-    padding: spacing.xl,
     alignItems: "center",
-    gap: spacing.xs,
+    position: "relative",
+    overflow: "hidden",
+  },
+  ballotHeader: {
+    width: "100%",
+    position: "relative",
+    overflow: "hidden",
+  },
+  cornerTL: {
+    position: "absolute",
+    top: 8,
+    left: 8,
+  },
+  cornerTR: {
+    position: "absolute",
+    top: 8,
+    right: 8,
   },
   ballotCrest: {
-    width: 68,
-    height: 68,
-    borderRadius: 34,
-    borderWidth: 2,
-    borderColor: "#D4AF37",
-    backgroundColor: "#221D15",
+    width: 56,
+    height: 56,
+    borderRadius: 28,
     alignItems: "center",
     justifyContent: "center",
-    marginBottom: spacing.xs,
-    ...gothicElevation.goldGlow,
   },
-  kicker: {
-    letterSpacing: 2,
-    fontWeight: "700",
-    marginBottom: 2,
+  actionBtn: {
+    width: "100%",
   },
-  name: { fontSize: 26, fontWeight: "900", marginBottom: spacing.xs, letterSpacing: 1 },
-  notice: { fontSize: 14, marginBottom: spacing.xl, lineHeight: 20 },
-  actionBtn: { width: "100%" },
-  ballotHeader: {
-    padding: spacing.md,
-    marginBottom: spacing.md,
-  },
-  voterName: { fontSize: 20, fontWeight: "900", marginBottom: spacing.xs, letterSpacing: 0.8 },
-  ballotInstructions: { fontSize: 14, lineHeight: 20 },
-  candidatesList: { marginBottom: spacing.md },
   candidateRow: {
     justifyContent: "space-between",
     alignItems: "center",
-    borderWidth: gothicBorders.beveled,
-    borderRadius: gothicBorders.radii.subtle,
-    paddingVertical: spacing.md,
-    paddingHorizontal: spacing.md,
-    marginBottom: spacing.sm,
-    gap: spacing.sm,
   },
   avatarCircle: {
     width: 36,
     height: 36,
     borderRadius: 18,
+    alignItems: "center",
+    justifyContent: "center",
+    flexShrink: 0,
+  },
+  candidateTextCol: {
+    flex: 1,
+    minWidth: 0,
+    gap: 2,
+  },
+  chipRow: {
+    flexWrap: "wrap",
+    alignItems: "center",
+    marginTop: 2,
+  },
+  radioCircle: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
     borderWidth: 1.5,
     alignItems: "center",
     justifyContent: "center",
+    flexShrink: 0,
   },
-  candidateTextCol: { flex: 1, minWidth: 0 },
-  candidateName: { fontSize: 16 },
-  candidateBadge: { fontSize: 11, fontWeight: "700", marginTop: 2 },
-  radioCircle: {
-    width: 22,
-    height: 22,
-    borderRadius: 11,
-    borderWidth: 2,
-    alignItems: "center",
-    justifyContent: "center",
+  italicText: {
+    fontStyle: "italic",
   },
-  radioDot: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
-  },
-  errorRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 6,
-    marginBottom: spacing.sm,
-  },
-  errorText: { textAlign: "center", fontWeight: "700" },
-  doneBtn: { width: "100%" },
 });

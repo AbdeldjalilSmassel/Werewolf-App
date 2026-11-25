@@ -12,25 +12,25 @@ import {
   Pressable,
   useWindowDimensions,
 } from "react-native";
-import {
-  useTheme,
-  spacing,
-  typography,
-  getTypography,
-  gothicBorders,
-  gothicElevation,
-} from "../theme";
+import { useStorybookTheme, STORYBOOK_MODES } from "../theme";
 import { useI18n } from "../i18n";
 import { useGame } from "../context/GameContext";
 import { getRoleById } from "../data/roles";
-import ScreenContainer from "../components/ScreenContainer";
-import GameButton from "../components/GameButton";
-import GothicCard from "../components/GothicCard";
-import GothicIcon from "../components/GothicIcon";
-import ParchmentBanner from "../components/ParchmentBanner";
+import { ORNAMENTS, SCENERY, StorybookIcon } from "../assets";
+import {
+  Page,
+  ChapterTitle,
+  OrnamentDivider,
+  SealButton,
+  Banner,
+  StatusChip,
+  Dialog,
+} from "../components/storybook";
 import ProgressBadge from "../components/ProgressBadge";
-import ConfirmDialog from "../components/ConfirmDialog";
 import RoleCard from "../components/RoleCard";
+
+const { CornerFlourish } = ORNAMENTS;
+const { CrescentMoonScene } = SCENERY;
 
 const PHASE = {
   NAME_ENTRY: "name-entry",
@@ -40,9 +40,18 @@ const PHASE = {
 };
 
 export default function RoleRevealScreen({ navigation }) {
-  const { colors } = useTheme();
-  const { t, localize, isRTL } = useI18n();
-  const type = getTypography(isRTL);
+  const {
+    colors,
+    spacing,
+    radii,
+    borders,
+    elevation,
+    type,
+    isRTL,
+    rowDirection,
+    textAlign,
+  } = useStorybookTheme(STORYBOOK_MODES.NIGHT);
+  const { t, localize } = useI18n();
   const { width: screenWidth } = useWindowDimensions();
   const heroCardWidth = Math.min(276, Math.max(220, Math.round(screenWidth * 0.7)));
   const faceDownWidth = Math.min(220, Math.max(180, Math.round(screenWidth * 0.54)));
@@ -167,36 +176,41 @@ export default function RoleRevealScreen({ navigation }) {
   }, [resetSetup, navigation]);
 
   if (!currentAssignment || phase === PHASE.HIDDEN) {
-    return <ScreenContainer phase="night" />;
+    return <Page pageMode={STORYBOOK_MODES.NIGHT} />;
   }
 
-  const backdropPhase =
-    phase === PHASE.REVEALED
-      ? isWerewolfFaction
-        ? "werewolfWin"
-        : "twilight"
-      : "night";
+  const revealAccent = isWerewolfFaction
+    ? colors.factions.werewolfDanger
+    : colors.factions.village;
 
   return (
-    <ScreenContainer phase={backdropPhase}>
+    <Page pageMode={STORYBOOK_MODES.NIGHT} padded={false}>
       <View
         style={[
           styles.topBar,
-          { flexDirection: isRTL ? "row-reverse" : "row" },
+          {
+            flexDirection: rowDirection,
+            paddingHorizontal: spacing.lg,
+            paddingTop: spacing.sm,
+            gap: spacing.sm,
+            marginBottom: spacing.sm,
+          },
         ]}
       >
-        <GameButton
+        <SealButton
           label={t("restartGame")}
           onPress={() => setRestartVisible(true)}
-          variant="iron"
+          variant="secondary"
           size="compact"
+          pageMode={STORYBOOK_MODES.NIGHT}
           style={styles.topBtn}
         />
-        <GameButton
+        <SealButton
           label={t("returnToMainScreen")}
           onPress={() => setLeaveVisible(true)}
-          variant="iron"
+          variant="secondary"
           size="compact"
+          pageMode={STORYBOOK_MODES.NIGHT}
           style={styles.topBtn}
         />
       </View>
@@ -206,6 +220,8 @@ export default function RoleRevealScreen({ navigation }) {
           current: currentPlayerIndex + 1,
           total: totalPlayers,
         })}
+        icon="moon"
+        pageMode={STORYBOOK_MODES.NIGHT}
       />
 
       <KeyboardAvoidingView
@@ -213,7 +229,14 @@ export default function RoleRevealScreen({ navigation }) {
         behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
         <ScrollView
-          contentContainerStyle={styles.center}
+          contentContainerStyle={[
+            styles.center,
+            {
+              paddingHorizontal: spacing.lg,
+              paddingTop: spacing.xs,
+              paddingBottom: spacing.xxl + spacing.lg,
+            },
+          ]}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
           scrollEnabled={phase !== PHASE.REVEALED || !isCardFlipped}
@@ -221,47 +244,85 @@ export default function RoleRevealScreen({ navigation }) {
         >
           {phase === PHASE.NAME_ENTRY && (
             <View style={styles.contentColumn}>
-              <View style={styles.cardWrapper}>
-                <View pointerEvents="none" style={styles.sealedAura} />
+              <CrescentMoonScene
+                moonColor={colors.sceneryMoon}
+                accentColor={colors.goldLeaf}
+                width={96}
+                height={42}
+                style={styles.moonAccent}
+              />
+
+              <View style={[styles.cardWrapper, { marginBottom: spacing.md }]}>
                 <RoleCard
                   faceDown
                   neutralBack
                   width={faceDownWidth}
+                  pageMode={STORYBOOK_MODES.NIGHT}
                   style={styles.faceDownCard}
                 />
               </View>
 
-              <View style={styles.sealTitleRow}>
-                <GothicIcon name="lock" size={26} medallion variant="gold" />
-                <Text
+              <View style={[styles.sealTitleRow, { flexDirection: rowDirection, gap: spacing.sm }]}>
+                <View
                   style={[
-                    styles.mysteryTitle,
-                    type.card,
-                    { color: colors.primary },
+                    styles.lockMedallion,
+                    {
+                      backgroundColor: colors.goldSurface,
+                      borderColor: colors.goldLeaf,
+                      borderWidth: borders.hairline,
+                    },
                   ]}
                 >
-                  {t("secretRole")}
-                </Text>
+                  <StorybookIcon name="lock" size={16} color={colors.goldOnSurface} />
+                </View>
+                <ChapterTitle
+                  title={t("secretRole")}
+                  size="section"
+                  align="center"
+                  pageMode={STORYBOOK_MODES.NIGHT}
+                  style={styles.inlineChapterTitle}
+                />
               </View>
               <Text
                 style={[
-                  styles.mysteryHint,
                   type.helper,
-                  { color: colors.textSecondary },
+                  styles.mysteryHint,
+                  {
+                    color: colors.inkSecondary,
+                    marginTop: spacing.xs,
+                    paddingHorizontal: spacing.sm,
+                  },
                 ]}
               >
                 {t("secretRoleHint")}
               </Text>
 
-              <GothicCard variant="iron" style={styles.nameEntryPanel}>
+              <View
+                style={[
+                  styles.bookPanel,
+                  elevation.card,
+                  {
+                    backgroundColor: colors.surface,
+                    borderColor: colors.borderStrong,
+                    borderWidth: borders.hairline,
+                    borderRadius: radii.lg,
+                    padding: spacing.lg,
+                    marginTop: spacing.md,
+                    gap: spacing.sm,
+                  },
+                ]}
+              >
+                <View pointerEvents="none" style={styles.cornerTL}>
+                  <CornerFlourish color={colors.goldLeaf} size={14} position="tl" />
+                </View>
+                <View pointerEvents="none" style={styles.cornerTR}>
+                  <CornerFlourish color={colors.goldLeaf} size={14} position="tr" />
+                </View>
+
                 <Text
                   style={[
-                    styles.prompt,
-                    type.card,
-                    {
-                      color: colors.textPrimary,
-                      textAlign: isRTL ? "right" : "left",
-                    },
+                    type.cardTitle,
+                    { color: colors.inkPrimary, textAlign },
                   ]}
                 >
                   {t("enterYourName")}
@@ -269,15 +330,23 @@ export default function RoleRevealScreen({ navigation }) {
                 <TextInput
                   style={[
                     styles.input,
+                    type.bodyStrong,
                     {
-                      color: colors.textPrimary,
-                      borderColor: nameError ? colors.danger : colors.primary,
+                      color: colors.inkPrimary,
+                      borderColor: nameError
+                        ? colors.semantic.error.border
+                        : colors.goldLeaf,
+                      borderWidth: borders.medium,
+                      borderRadius: radii.md,
                       backgroundColor: colors.surfaceElevated,
-                      textAlign: isRTL ? "right" : "left",
+                      paddingHorizontal: spacing.md,
+                      paddingVertical: spacing.sm + 2,
+                      minHeight: spacing.touchMin + 6,
+                      textAlign,
                     },
                   ]}
                   placeholder={t("namePlaceholder")}
-                  placeholderTextColor={colors.textTertiary}
+                  placeholderTextColor={colors.inkMuted}
                   value={name}
                   onChangeText={(val) => {
                     setName(val);
@@ -287,80 +356,108 @@ export default function RoleRevealScreen({ navigation }) {
                   returnKeyType="done"
                   onSubmitEditing={handleReveal}
                 />
-                {nameError && (
-                  <Text
-                    style={[
-                      styles.errorText,
-                      {
-                        color: "#F08C89",
-                        textAlign: isRTL ? "right" : "left",
-                      },
-                    ]}
-                  >
-                    •{" "}
-                    {t(
+                {Boolean(nameError) && (
+                  <Banner
+                    variant="error"
+                    message={t(
                       nameError === "duplicate"
                         ? "nameAlreadyUsed"
                         : "nameRequired",
                     )}
-                  </Text>
+                    tornEdge={false}
+                    pageMode={STORYBOOK_MODES.NIGHT}
+                  />
                 )}
 
-                <GameButton
+                <SealButton
                   label={t("revealMyRole")}
                   icon="eye"
+                  showSeal
                   onPress={handleReveal}
-                  variant="gold"
+                  variant="primary"
                   size="large"
-                  hasOrnaments
-                  style={{ marginTop: spacing.md, width: "100%" }}
+                  pageMode={STORYBOOK_MODES.NIGHT}
+                  style={{ marginTop: spacing.xs, width: "100%" }}
                 />
-              </GothicCard>
+              </View>
             </View>
           )}
 
           {phase === PHASE.READY_TO_REVEAL && (
             <View style={styles.contentColumn}>
-              <View style={styles.cardWrapper}>
-                <View pointerEvents="none" style={styles.sealedAura} />
+              <View style={[styles.cardWrapper, { marginBottom: spacing.md }]}>
                 <RoleCard
                   faceDown
                   neutralBack
                   selected
                   width={heroCardWidth}
                   onPress={handleReadyReveal}
+                  pageMode={STORYBOOK_MODES.NIGHT}
                   style={styles.faceDownCard}
                 />
               </View>
 
-              <GothicCard variant="gold" style={styles.handoffPanel}>
-                {/* Commanding Next-Player Heraldic Seal */}
+              <View
+                style={[
+                  styles.bookPanel,
+                  elevation.card,
+                  {
+                    backgroundColor: colors.surface,
+                    borderColor: colors.goldLeaf,
+                    borderWidth: borders.medium,
+                    borderRadius: radii.lg,
+                    padding: spacing.lg,
+                    gap: spacing.md,
+                  },
+                ]}
+              >
+                <View pointerEvents="none" style={styles.cornerTL}>
+                  <CornerFlourish color={colors.goldLeaf} size={16} position="tl" />
+                </View>
+                <View pointerEvents="none" style={styles.cornerTR}>
+                  <CornerFlourish color={colors.goldLeaf} size={16} position="tr" />
+                </View>
+                <View pointerEvents="none" style={styles.cornerBL}>
+                  <CornerFlourish color={colors.goldLeaf} size={16} position="bl" />
+                </View>
+                <View pointerEvents="none" style={styles.cornerBR}>
+                  <CornerFlourish color={colors.goldLeaf} size={16} position="br" />
+                </View>
+
+                {/* Next-Player Nameplate */}
                 <View style={styles.handoffBadgeContainer}>
                   <View
                     style={[
                       styles.handoffKickerRow,
-                      { flexDirection: isRTL ? "row-reverse" : "row" },
+                      { flexDirection: rowDirection, gap: spacing.xs + 2 },
                     ]}
                   >
-                    <GothicIcon name="crown" size={14} color="#D4AF37" />
-                    <Text
-                      style={[
-                        styles.handoffKickerText,
-                        type.caption,
-                        { color: "#D4AF37" },
-                      ]}
-                    >
-                      {t("nextPlayer").toUpperCase()}
+                    <StorybookIcon name="crown" size={14} color={colors.goldInk} />
+                    <Text style={[type.kicker, { color: colors.goldInk }]}>
+                      {t("nextPlayer")}
                     </Text>
-                    <GothicIcon name="crown" size={14} color="#D4AF37" />
+                    <StorybookIcon name="crown" size={14} color={colors.goldInk} />
                   </View>
 
-                  <View style={styles.handoffNameplate}>
+                  <View
+                    style={[
+                      styles.handoffNameplate,
+                      {
+                        backgroundColor: colors.goldSurface,
+                        borderColor: colors.goldLeaf,
+                        borderWidth: borders.hairline,
+                        borderRadius: radii.md,
+                        paddingVertical: spacing.sm,
+                        paddingHorizontal: spacing.md,
+                        marginTop: spacing.xs,
+                      },
+                    ]}
+                  >
                     <Text
                       style={[
+                        type.hero,
                         styles.handoffPlayerName,
-                        type.display,
-                        { color: "#FDE68A" },
+                        { color: colors.goldOnSurface },
                       ]}
                       numberOfLines={1}
                       adjustsFontSizeToFit
@@ -370,30 +467,45 @@ export default function RoleRevealScreen({ navigation }) {
                   </View>
                 </View>
 
-                {/* High-visibility phone passing banner */}
+                {/* High-visibility phone passing callout */}
                 <View
                   style={[
                     styles.instructionBanner,
                     {
-                      backgroundColor: "#1F1610",
-                      borderColor: "#967341",
+                      backgroundColor: colors.surfaceElevated,
+                      borderColor: colors.borderStrong,
+                      borderWidth: borders.hairline,
+                      borderRadius: radii.md,
+                      paddingVertical: spacing.sm + 4,
+                      paddingHorizontal: spacing.md,
+                      gap: spacing.xs,
                     },
                   ]}
                 >
                   <View
                     style={[
                       styles.instructionTitleRow,
-                      { flexDirection: isRTL ? "row-reverse" : "row" },
+                      { flexDirection: rowDirection, gap: spacing.sm },
                     ]}
                   >
-                    <GothicIcon name="user" size={24} medallion variant="gold" />
+                    <View
+                      style={[
+                        styles.lockMedallion,
+                        {
+                          backgroundColor: colors.goldSurface,
+                          borderColor: colors.goldLeaf,
+                          borderWidth: borders.hairline,
+                        },
+                      ]}
+                    >
+                      <StorybookIcon name="users" size={16} color={colors.goldOnSurface} />
+                    </View>
                     <Text
                       style={[
-                        styles.instructionText,
-                        type.card,
+                        type.bodyStrong,
                         {
-                          color: "#FFF4DA",
-                          textAlign: isRTL ? "right" : "left",
+                          color: colors.inkPrimary,
+                          textAlign,
                           flex: 1,
                         },
                       ]}
@@ -405,11 +517,10 @@ export default function RoleRevealScreen({ navigation }) {
                   </View>
                   <Text
                     style={[
-                      styles.instructionSubtitle,
-                      type.caption,
+                      type.helper,
                       {
-                        color: "#C4A062",
-                        textAlign: isRTL ? "right" : "left",
+                        color: colors.inkSecondary,
+                        textAlign,
                       },
                     ]}
                   >
@@ -419,75 +530,50 @@ export default function RoleRevealScreen({ navigation }) {
                   </Text>
                 </View>
 
-                <GameButton
+                <SealButton
                   label={t("revealMyRole")}
                   icon="eye"
+                  showSeal
                   onPress={handleReadyReveal}
-                  variant="gold"
+                  variant="primary"
                   size="large"
-                  hasOrnaments
-                  style={{ marginTop: spacing.xs, width: "100%" }}
+                  pageMode={STORYBOOK_MODES.NIGHT}
+                  style={styles.fullWidth}
                 />
-              </GothicCard>
+              </View>
             </View>
           )}
 
           {phase === PHASE.REVEALED && (
             <View style={styles.contentColumn}>
-              <View
-                style={[
-                  styles.factionSealPill,
-                  {
-                    backgroundColor: isWerewolfFaction ? "#261216" : "#231C11",
-                    borderColor: isWerewolfFaction ? "#9E2A2B" : "#967341",
-                  },
-                ]}
-              >
-                <GothicIcon
-                  name={isWerewolfFaction ? "wolf" : "shield"}
-                  size={16}
-                  color={isWerewolfFaction ? "#F08C89" : "#D4AF37"}
-                />
-                <Text
-                  style={[
-                    styles.youAre,
-                    type.caption,
-                    {
-                      color: isWerewolfFaction ? "#F08C89" : "#E5C168",
-                    },
-                  ]}
-                >
-                  {t("youAre").toUpperCase()}
-                </Text>
-              </View>
+              <StatusChip
+                label={t("youAre")}
+                icon={isWerewolfFaction ? "wolf" : "shield"}
+                tone={isWerewolfFaction ? "danger" : "village"}
+                pageMode={STORYBOOK_MODES.NIGHT}
+                style={{ alignSelf: "center", marginBottom: spacing.xs }}
+              />
 
               <Text
                 style={[
+                  type.hero,
                   styles.roleName,
-                  type.display,
                   {
-                    color: isWerewolfFaction ? "#F08C89" : "#FDE68A",
+                    color: revealAccent.text,
+                    marginBottom: spacing.xs,
                   },
                 ]}
               >
-                {localize(role.names).toUpperCase()}
+                {localize(role.names)}
               </Text>
 
-              <View style={styles.cardWrapper}>
-                <View
-                  pointerEvents="none"
-                  style={[
-                    styles.revealedAura,
-                    {
-                      backgroundColor: isWerewolfFaction
-                        ? "rgba(185, 43, 39, 0.16)"
-                        : "rgba(212, 175, 55, 0.14)",
-                      borderColor: isWerewolfFaction
-                        ? "rgba(224, 79, 75, 0.35)"
-                        : "rgba(212, 175, 55, 0.32)",
-                    },
-                  ]}
-                />
+              <OrnamentDivider
+                variant={isWerewolfFaction ? "paw" : "moon"}
+                pageMode={STORYBOOK_MODES.NIGHT}
+                style={{ marginBottom: spacing.sm }}
+              />
+
+              <View style={[styles.cardWrapper, { marginBottom: spacing.sm }]}>
                 <RoleCard
                   role={role}
                   playerId={currentAssignment?.playerId}
@@ -496,6 +582,7 @@ export default function RoleRevealScreen({ navigation }) {
                   showName={true}
                   showFaction={true}
                   showShortDescription={true}
+                  pageMode={STORYBOOK_MODES.NIGHT}
                   style={styles.revealedCard}
                   flippable={true}
                   flipped={isCardFlipped}
@@ -515,27 +602,34 @@ export default function RoleRevealScreen({ navigation }) {
                 style={({ pressed }) => [
                   styles.flipInstructionBanner,
                   {
-                    borderColor: isWerewolfFaction
-                      ? "rgba(224, 79, 75, 0.45)"
-                      : "rgba(212, 175, 55, 0.45)",
-                    backgroundColor: isWerewolfFaction ? "#231115" : "#1F1A12",
-                    flexDirection: isRTL ? "row-reverse" : "row",
+                    flexDirection: rowDirection,
+                    borderColor: revealAccent.border,
+                    borderWidth: borders.hairline,
+                    borderRadius: radii.md,
+                    backgroundColor: pressed
+                      ? colors.surfacePressed
+                      : revealAccent.bg,
+                    minHeight: spacing.touchMin,
+                    paddingVertical: spacing.sm,
+                    paddingHorizontal: spacing.md,
+                    marginTop: spacing.xs,
+                    marginBottom: spacing.sm,
+                    gap: spacing.sm,
                   },
-                  pressed && styles.flipInstructionPressed,
                 ]}
               >
-                <GothicIcon
-                  name={isCardFlipped ? "reset" : "scroll"}
-                  size={15}
-                  color={isWerewolfFaction ? "#F08C89" : "#D4AF37"}
+                <StorybookIcon
+                  name={isCardFlipped ? "flip" : "book"}
+                  size={16}
+                  color={revealAccent.text}
                 />
                 <Text
                   style={[
-                    styles.flipInstructionText,
                     type.caption,
                     {
-                      color: isWerewolfFaction ? "#FFD6D8" : "#FDE68A",
-                      textAlign: isRTL ? "right" : "left",
+                      color: revealAccent.text,
+                      textAlign,
+                      flexShrink: 1,
                     },
                   ]}
                 >
@@ -545,40 +639,45 @@ export default function RoleRevealScreen({ navigation }) {
                 </Text>
               </Pressable>
 
-              <GameButton
+              <SealButton
                 label={t("hideRole")}
                 icon="lock"
+                showSeal
                 onPress={handleHide}
-                variant="crimson"
+                variant="primary"
                 size="large"
-                hasOrnaments
-                style={{ marginTop: spacing.lg, width: "100%" }}
+                pageMode={STORYBOOK_MODES.NIGHT}
+                style={{ marginTop: spacing.md, width: "100%" }}
               />
             </View>
           )}
         </ScrollView>
       </KeyboardAvoidingView>
 
-      <ConfirmDialog
+      <Dialog
         visible={restartVisible}
         title={t("restartConfirmTitle")}
         body={t("restartConfirmBody")}
         confirmLabel={t("restart")}
         cancelLabel={t("cancel")}
+        destructive
+        pageMode={STORYBOOK_MODES.NIGHT}
         onConfirm={handleRestart}
         onCancel={() => setRestartVisible(false)}
       />
 
-      <ConfirmDialog
+      <Dialog
         visible={leaveVisible}
         title={t("leaveConfirmTitle")}
         body={t("leaveConfirmBody")}
         confirmLabel={t("leaveGame")}
         cancelLabel={t("cancel")}
+        destructive
+        pageMode={STORYBOOK_MODES.NIGHT}
         onConfirm={handleLeave}
         onCancel={() => setLeaveVisible(false)}
       />
-    </ScreenContainer>
+    </Page>
   );
 }
 
@@ -586,10 +685,11 @@ const styles = StyleSheet.create({
   topBar: {
     alignItems: "stretch",
     justifyContent: "space-between",
-    gap: spacing.sm,
-    marginBottom: spacing.sm,
   },
-  topBtn: { flex: 1, minWidth: 0 },
+  topBtn: {
+    flex: 1,
+    minWidth: 0,
+  },
   keyboardAvoid: {
     flex: 1,
     width: "100%",
@@ -598,212 +698,104 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     alignItems: "center",
     justifyContent: "center",
-    paddingHorizontal: spacing.md,
-    paddingTop: spacing.xs,
-    paddingBottom: spacing.xxl + 24,
   },
   contentColumn: {
     width: "100%",
-    maxWidth: 390,
+    maxWidth: 400,
     alignItems: "center",
+  },
+  moonAccent: {
+    marginBottom: 2,
   },
   cardWrapper: {
-    marginBottom: spacing.md,
     alignItems: "center",
     justifyContent: "center",
-    position: "relative",
   },
-  sealedAura: {
-    position: "absolute",
-    width: 240,
-    height: 240,
-    borderRadius: 120,
-    backgroundColor: "rgba(212, 175, 55, 0.08)",
-    borderWidth: 1,
-    borderColor: "rgba(212, 175, 55, 0.16)",
+  faceDownCard: {
+    marginVertical: 4,
   },
-  revealedAura: {
-    position: "absolute",
-    width: 290,
-    height: 290,
-    borderRadius: 145,
-    borderWidth: 1.5,
+  revealedCard: {
+    marginVertical: 4,
   },
   sealTitleRow: {
-    flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: 10,
   },
-  nameEntryPanel: {
-    width: "100%",
-    marginTop: spacing.md,
+  inlineChapterTitle: {
+    width: "auto",
   },
-  handoffPanel: {
-    width: "100%",
+  lockMedallion: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
     alignItems: "center",
-    gap: spacing.sm,
-    paddingVertical: spacing.md,
+    justifyContent: "center",
+    flexShrink: 0,
+  },
+  mysteryHint: {
+    textAlign: "center",
+  },
+  bookPanel: {
+    width: "100%",
+    position: "relative",
+    overflow: "hidden",
+  },
+  cornerTL: {
+    position: "absolute",
+    top: 6,
+    left: 6,
+  },
+  cornerTR: {
+    position: "absolute",
+    top: 6,
+    right: 6,
+  },
+  cornerBL: {
+    position: "absolute",
+    bottom: 6,
+    left: 6,
+  },
+  cornerBR: {
+    position: "absolute",
+    bottom: 6,
+    right: 6,
+  },
+  input: {
+    width: "100%",
   },
   handoffBadgeContainer: {
     width: "100%",
     alignItems: "center",
-    marginBottom: 2,
   },
   handoffKickerRow: {
-    flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: 8,
-    marginBottom: 4,
-  },
-  handoffKickerText: {
-    letterSpacing: 2,
-    fontWeight: "900",
-    fontSize: 11,
   },
   handoffNameplate: {
     width: "100%",
-    paddingVertical: 6,
-    paddingHorizontal: 12,
-    backgroundColor: "rgba(35, 28, 17, 0.7)",
-    borderRadius: gothicBorders.radii.subtle,
-    borderWidth: 1.5,
-    borderColor: "rgba(212, 175, 55, 0.55)",
     alignItems: "center",
     justifyContent: "center",
   },
   handoffPlayerName: {
-    fontSize: 28,
-    lineHeight: 34,
-    fontWeight: "900",
-    letterSpacing: 1.2,
     textAlign: "center",
   },
   instructionBanner: {
     width: "100%",
-    paddingVertical: spacing.sm + 4,
-    paddingHorizontal: spacing.md,
-    borderRadius: gothicBorders.radii.subtle,
-    borderWidth: 1.5,
-    gap: 6,
   },
   instructionTitleRow: {
     alignItems: "center",
-    gap: 10,
-  },
-  instructionText: {
-    fontSize: 16,
-    lineHeight: 22,
-    fontWeight: "900",
-  },
-  instructionSubtitle: {
-    fontSize: 12.5,
-    lineHeight: 18,
-    fontWeight: "600",
-    paddingHorizontal: 2,
-  },
-  faceDownCard: {
-    marginVertical: spacing.xs,
-  },
-  flipInstructionRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 7,
-    marginTop: 2,
-    marginBottom: spacing.xs,
-    paddingHorizontal: spacing.md,
-  },
-  flipInstructionText: {
-    fontSize: 12.5,
-    fontWeight: "700",
-    letterSpacing: 0.3,
-  },
-  revealedCard: {
-    marginVertical: spacing.xs,
-  },
-  mysteryTitle: {
-    fontSize: 22,
-    lineHeight: 28,
-    fontWeight: "900",
-    letterSpacing: 1.2,
-    textAlign: "center",
-  },
-  mysteryHint: {
-    fontSize: 14,
-    lineHeight: 20,
-    textAlign: "center",
-    marginTop: spacing.xs,
-    paddingHorizontal: spacing.sm,
-  },
-  prompt: {
-    width: "100%",
-    marginBottom: spacing.sm,
-    fontWeight: "800",
-  },
-  input: {
-    width: "100%",
-    borderWidth: gothicBorders.beveled,
-    borderRadius: gothicBorders.radii.subtle,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
-    ...typography.body,
-    minHeight: 52,
-    fontWeight: "700",
-  },
-  errorText: {
-    width: "100%",
-    marginTop: spacing.xs,
-    ...typography.helper,
-    fontWeight: "800",
-  },
-  factionSealPill: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    paddingHorizontal: 14,
-    paddingVertical: 5,
-    borderRadius: 999,
-    borderWidth: 1,
-    marginBottom: 6,
-  },
-  youAre: {
-    letterSpacing: 2.2,
-    fontWeight: "900",
-    textAlign: "center",
   },
   roleName: {
     maxWidth: "100%",
-    fontSize: 28,
-    lineHeight: 34,
-    letterSpacing: 1.5,
-    fontWeight: "900",
     textAlign: "center",
-    marginBottom: spacing.sm,
-  },
-  roleBanner: {
-    width: "100%",
-    marginTop: spacing.sm,
   },
   flipInstructionBanner: {
     width: "100%",
     maxWidth: 320,
-    borderWidth: 1,
-    borderRadius: 8,
-    paddingVertical: 8,
-    paddingHorizontal: 12,
     alignItems: "center",
     justifyContent: "center",
-    marginTop: 4,
-    marginBottom: spacing.sm,
-    gap: 8,
   },
-  flipInstructionPressed: {
-    opacity: 0.8,
-  },
-  flipInstructionText: {
-    fontWeight: "700",
-    letterSpacing: 0.3,
+  fullWidth: {
+    width: "100%",
   },
 });

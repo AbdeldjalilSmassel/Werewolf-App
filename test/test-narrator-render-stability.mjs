@@ -246,6 +246,8 @@ function installHarnessHooks(memoryStorage) {
         Pressable: makeHost("rn-pressable"),
         TouchableOpacity: makeHost("rn-touchable"),
         Image: makeHost("rn-image"),
+        ImageBackground: makeHost("rn-image-bg"),
+        ActivityIndicator: makeHost("rn-activity"),
         Modal: ({ visible, children }) =>
           visible ? React.createElement("rn-modal", null, children) : null,
         TextInput: makeHost("rn-input"),
@@ -253,12 +255,14 @@ function installHarnessHooks(memoryStorage) {
           create: (s) => s,
           flatten: (s) => (Array.isArray(s) ? Object.assign({}, ...s.filter(Boolean)) : s || {}),
           hairlineWidth: 1,
+          absoluteFillObject: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0 },
         },
         Platform: { OS: "android", select: (o) => o.android ?? o.default },
         Animated: {
           Value: AnimatedValue,
           View: makeHost("rn-animated-view"),
           timing: () => ({ start: (cb) => cb && cb({ finished: true }) }),
+          parallel: () => ({ start: (cb) => cb && cb({ finished: true }) }),
         },
         Easing: { out: () => () => {}, cubic: () => {} },
         AccessibilityInfo: { isReduceMotionEnabled: async () => false },
@@ -289,6 +293,22 @@ function installHarnessHooks(memoryStorage) {
         SafeAreaProvider: ({ children }) => children,
         SafeAreaView: ({ children }) => React.createElement("rn-safearea", null, children),
         useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
+      };
+    }
+    if (request === "react-native-svg") {
+      const React = origLoad.call(this, "react", parent, isMain);
+      const makeSvg = (tag) => ({ children }) => React.createElement(tag, null, children);
+      const Svg = makeSvg("rn-svg");
+      return {
+        __esModule: true,
+        default: Svg,
+        Svg,
+        Path: makeSvg("rn-svg-path"),
+        Circle: makeSvg("rn-svg-circle"),
+        Line: makeSvg("rn-svg-line"),
+        Polyline: makeSvg("rn-svg-polyline"),
+        Rect: makeSvg("rn-svg-rect"),
+        G: makeSvg("rn-svg-g"),
       };
     }
     return origLoad.call(this, request, parent, isMain);

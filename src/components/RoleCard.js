@@ -11,8 +11,13 @@ import {
   AccessibilityInfo,
   Platform,
 } from "react-native";
-import { getTypography, gothicElevation } from "../theme";
-import GothicIcon from "./GothicIcon";
+import {
+  getTypography,
+  useStorybookTheme,
+  STORYBOOK_MODES,
+  STORYBOOK_NIGHT_COLORS,
+} from "../theme";
+import { StorybookIcon, ORNAMENTS, CREST_ASSET } from "../assets";
 import { useI18n } from "../i18n";
 import { getRoleById } from "../data/roles";
 import {
@@ -21,6 +26,8 @@ import {
   ARTWORK_ASPECT_RATIO,
 } from "../data/roleCards";
 
+const { CornerFlourish } = ORNAMENTS;
+
 export const CARD_LORE_FONT_FAMILY = Platform.select({
   ios: "Georgia",
   android: "serif",
@@ -28,7 +35,7 @@ export const CARD_LORE_FONT_FAMILY = Platform.select({
   default: "serif",
 });
 
-const WEREWOLF_CREST = require("../../assets/werewolf-crest.png");
+const WEREWOLF_CREST = CREST_ASSET;
 
 const SIZES = {
   hero: { width: 252, height: 396, radius: 14, borderWidth: 2.5 },
@@ -103,7 +110,9 @@ export function renderFormattedRoleMechanics(text, isRTL, isWerewolf, numericWid
             style={[
               styles.bulletGem,
               {
-                color: isWerewolf ? "#E04F4B" : "#D4AF37",
+                color: isWerewolf
+                  ? STORYBOOK_NIGHT_COLORS.factions.werewolf.text
+                  : STORYBOOK_NIGHT_COLORS.goldInk,
                 marginRight: isRTL ? 0 : 2,
                 marginLeft: isRTL ? 2 : 0,
               },
@@ -140,7 +149,9 @@ export function renderFormattedRoleMechanics(text, isRTL, isWerewolf, numericWid
               <Text
                 style={{
                   fontWeight: "800",
-                  color: isWerewolf ? "#FFD6D8" : "#FDE68A",
+                  color: isWerewolf
+                    ? STORYBOOK_NIGHT_COLORS.factions.werewolf.text
+                    : STORYBOOK_NIGHT_COLORS.goldInk,
                 }}
               >
                 {heading}:{" "}
@@ -210,11 +221,14 @@ function RoleCard({
   statusBadge,
   onPress,
   accessibilityLabel,
+  pageMode = STORYBOOK_MODES.DAY,
   style,
   testID,
 }) {
   const { t, localize, isRTL } = useI18n();
   const type = getTypography(isRTL);
+  const { colors: sbColors, elevation: sbElevation } = useStorybookTheme(pageMode);
+  const nightBack = STORYBOOK_NIGHT_COLORS;
 
   const role = typeof roleProp === "string" ? getRoleById(roleProp) : roleProp;
   const resolvedRoleId =
@@ -415,28 +429,35 @@ function RoleCard({
       ? { ...baseDim, aspectRatio: ARTWORK_ASPECT_RATIO }
       : baseDim;
 
-  // Collectible dark medieval frame colors
+  const isNeutral = role?.category === "neutral";
+  const isSelfFramedArt = resolvedRoleId === "mayor";
+  const factionPalette = isWerewolf
+    ? sbColors.factions.werewolf
+    : isNeutral
+    ? sbColors.factions.neutral
+    : sbColors.factions.village;
+  const nightFactionPalette = isWerewolf
+    ? nightBack.factions.werewolf
+    : isNeutral
+    ? nightBack.factions.neutral
+    : nightBack.factions.village;
+
+  // Illuminated Storybook tipped-in book-plate framing colors (Day & Night aware)
   const borderColor = faceDown
     ? selected
-      ? "#D4AF37"
-      : "#967341"
+      ? sbColors.goldLeaf
+      : sbColors.borderStrong
     : disabled
-    ? "#3B4254"
-    : isWerewolf
-    ? selected
-      ? "#E04F4B"
-      : "#9E2A2B"
+    ? sbColors.border
     : selected
-    ? "#D4AF37"
-    : "#967341";
+    ? factionPalette.border
+    : sbColors.borderStrong;
 
-  const glowStyle = disabled
-    ? gothicElevation.low
+  const glowStyle = disabled || isSmallCard
+    ? sbElevation.none
     : selected
-    ? isWerewolf
-      ? gothicElevation.crimsonGlow
-      : gothicElevation.goldGlow
-    : gothicElevation.ironDepth;
+    ? sbElevation.card
+    : sbElevation.none;
 
   const roleName = role ? localize(role.names) : "";
   const factionLabel = isWerewolf ? t("teamWerewolf") : t("teamVillage");
@@ -458,29 +479,31 @@ function RoleCard({
           .filter(Boolean)
           .join(", "));
 
-  const plaqueBg = selected
-    ? isWerewolf
-      ? "#281317"
-      : "#231C12"
-    : isWerewolf
-    ? "#1A1118"
-    : "#121829";
+  const plaqueBg = selected ? factionPalette.bg : sbColors.surface;
+  const plaqueBorderColor = selected ? factionPalette.border : sbColors.divider;
+  const plaqueTitleColor = disabled
+    ? sbColors.inkDisabled
+    : selected
+    ? factionPalette.text
+    : sbColors.inkPrimary;
+  const plaqueFactionColor = disabled
+    ? sbColors.inkDisabled
+    : factionPalette.text;
 
   const innerCornerColor = disabled
-    ? "#525866"
-    : isWerewolf
-    ? "#E04F4B"
-    : "#D4AF37";
+    ? sbColors.border
+    : selected
+    ? sbColors.goldLeaf
+    : sbColors.borderStrong;
 
   const innerHairlineColor = disabled
-    ? "rgba(138, 130, 117, 0.25)"
-    : isWerewolf
-    ? selected
-      ? "rgba(224, 79, 75, 0.65)"
-      : "rgba(185, 43, 39, 0.42)"
+    ? sbColors.border
     : selected
-    ? "rgba(212, 175, 55, 0.65)"
-    : "rgba(150, 115, 65, 0.42)";
+    ? factionPalette.border
+    : sbColors.borderStrong;
+
+  const matPadding = isSmallCard || isSelfFramedArt ? 0 : numericWidth >= 180 ? 5 : 3;
+  const cornerFlourishSize = numericWidth >= 180 ? 16 : 12;
 
   const resolvedStatusBadge =
     statusBadge !== undefined && statusBadge !== null ? statusBadge : null;
@@ -489,51 +512,64 @@ function RoleCard({
     <View
       style={[
         styles.cardFace,
-        { borderRadius: Math.max(2, dim.radius - 2) },
+        {
+          borderRadius: Math.max(2, dim.radius - 2),
+          backgroundColor: sbColors.cardMat,
+        },
       ]}
     >
       <View
         style={[
-          styles.artworkViewport,
+          styles.artworkMat,
           {
-            backgroundColor: cardMeta.backgroundColor || "#0E1323",
+            padding: matPadding,
+            backgroundColor: sbColors.cardMat,
           },
         ]}
       >
-        {cardAsset && (
-          <Image
-            source={cardAsset}
-            fadeDuration={0}
-            style={[
-              styles.artworkImage,
-              cardMeta.imageScale && cardMeta.imageScale !== 1
-                ? { transform: [{ scale: cardMeta.imageScale }] }
-                : null,
-            ]}
-            resizeMode="contain"
-          />
-        )}
+        <View
+          style={[
+            styles.artworkViewport,
+            {
+              backgroundColor: cardMeta.backgroundColor || sbColors.cardPlateBg,
+              borderRadius: Math.max(2, dim.radius - 5),
+              borderWidth: isSelfFramedArt || isSmallCard ? 0 : 1,
+              borderColor: sbColors.border,
+            },
+          ]}
+        >
+          {cardAsset && (
+            <Image
+              source={cardAsset}
+              fadeDuration={0}
+              style={[
+                styles.artworkImage,
+                cardMeta.imageScale && cardMeta.imageScale !== 1
+                  ? { transform: [{ scale: cardMeta.imageScale }] }
+                  : null,
+              ]}
+              resizeMode="contain"
+            />
+          )}
 
-        {/* Subtle dim overlay when disabled or eliminated */}
-        {disabled && (
-          <View pointerEvents="none" style={styles.disabledOverlay} />
-        )}
+          {/* Subtle dim overlay when disabled or eliminated */}
+          {disabled && (
+            <View
+              pointerEvents="none"
+              style={[styles.disabledOverlay, { backgroundColor: sbColors.scrim }]}
+            />
+          )}
+        </View>
       </View>
 
-      {/* Non-overlapping integrated bottom nameplate plaque */}
+      {/* Non-overlapping integrated storybook ribbon nameplate */}
       {shouldShowFooter && (
         <View
           style={[
             styles.plaque,
             {
               backgroundColor: plaqueBg,
-              borderTopColor: isWerewolf
-                ? selected
-                  ? "#E04F4B"
-                  : "rgba(185, 43, 39, 0.65)"
-                : selected
-                ? "#D4AF37"
-                : "rgba(150, 115, 65, 0.65)",
+              borderTopColor: plaqueBorderColor,
             },
           ]}
         >
@@ -542,9 +578,7 @@ function RoleCard({
               <View
                 style={[
                   styles.factionDot,
-                  {
-                    backgroundColor: isWerewolf ? "#E04F4B" : "#D4AF37",
-                  },
+                  { backgroundColor: plaqueFactionColor },
                 ]}
               />
               <Text
@@ -552,7 +586,7 @@ function RoleCard({
                   styles.factionText,
                   type.caption,
                   {
-                    color: isWerewolf ? "#F08C89" : "#E5C168",
+                    color: plaqueFactionColor,
                     fontSize:
                       numericWidth >= 220
                         ? 9.5
@@ -568,9 +602,7 @@ function RoleCard({
               <View
                 style={[
                   styles.factionDot,
-                  {
-                    backgroundColor: isWerewolf ? "#E04F4B" : "#D4AF37",
-                  },
+                  { backgroundColor: plaqueFactionColor },
                 ]}
               />
             </View>
@@ -580,7 +612,7 @@ function RoleCard({
               styles.roleTitle,
               type.card,
               {
-                color: disabled ? "#8A8275" : "#F2E8D5",
+                color: plaqueTitleColor,
                 fontSize:
                   numericWidth >= 220
                     ? 14
@@ -600,11 +632,7 @@ function RoleCard({
               <View
                 style={[
                   styles.shortDescDivider,
-                  {
-                    backgroundColor: isWerewolf
-                      ? "rgba(224, 79, 75, 0.35)"
-                      : "rgba(212, 175, 55, 0.35)",
-                  },
+                  { backgroundColor: plaqueBorderColor, opacity: 0.45 },
                 ]}
               />
               <Text
@@ -613,7 +641,7 @@ function RoleCard({
                   type.body,
                   {
                     fontFamily: isRTL ? undefined : CARD_LORE_FONT_FAMILY,
-                    color: isWerewolf ? "#F6C5C7" : "#F2E8D5",
+                    color: sbColors.inkSecondary,
                     fontSize:
                       numericWidth >= 220
                         ? 11
@@ -639,26 +667,30 @@ function RoleCard({
         </View>
       )}
 
-      {/* Inner beveled hairline border with gothic corner brackets */}
-      <View
-        pointerEvents="none"
-        style={[
-          styles.innerBorder,
-          {
-            top: isSmallCard ? 2.5 : 3.5,
-            left: isSmallCard ? 2.5 : 3.5,
-            right: isSmallCard ? 2.5 : 3.5,
-            bottom: isSmallCard ? 2.5 : 3.5,
-            borderColor: innerHairlineColor,
-            borderRadius: Math.max(2, dim.radius - 4),
-          },
-        ]}
-      >
-        <View style={[styles.cornerTL, { borderColor: innerCornerColor }]} />
-        <View style={[styles.cornerTR, { borderColor: innerCornerColor }]} />
-        <View style={[styles.cornerBL, { borderColor: innerCornerColor }]} />
-        <View style={[styles.cornerBR, { borderColor: innerCornerColor }]} />
-      </View>
+      {/* Subtle botanical corner flourishes on tipped-in plate */}
+      {!isSmallCard && !isSelfFramedArt && (
+        <View
+          pointerEvents="none"
+          style={[
+            styles.innerBorder,
+            {
+              top: 3,
+              left: 3,
+              right: 3,
+              bottom: 3,
+              borderColor: "transparent",
+              borderRadius: Math.max(2, dim.radius - 4),
+            },
+          ]}
+        >
+          <View style={styles.flourishTL}>
+            <CornerFlourish color={innerCornerColor} size={cornerFlourishSize} position="tl" />
+          </View>
+          <View style={styles.flourishTR}>
+            <CornerFlourish color={innerCornerColor} size={cornerFlourishSize} position="tr" />
+          </View>
+        </View>
+      )}
 
       {/* Top-left status badge if provided */}
       {resolvedStatusBadge !== null && (
@@ -671,15 +703,15 @@ function RoleCard({
           style={[
             styles.badge,
             {
-              backgroundColor: isWerewolf ? "#6E1418" : "#2D2310",
-              borderColor: isWerewolf ? "#E04F4B" : "#D4AF37",
+              backgroundColor: factionPalette.accent,
+              borderColor: factionPalette.border,
             },
           ]}
         >
           <Text
             style={[
               styles.badgeText,
-              { color: isWerewolf ? "#FFD6D8" : "#FDE68A" },
+              { color: factionPalette.onAccent },
             ]}
           >
             {badge}
@@ -811,14 +843,14 @@ function RoleCard({
     [canFlip, roleDescription, isRTL, isWerewolf, numericWidth, type],
   );
 
-  // Reverse Lore/Description side for flippable role cards
+  // Reverse Lore/Description side for flippable role cards (Moonlit Indigo book-lining folio)
   const descriptionBackContent = canFlip ? (
     <View
       style={[
         styles.loreBackOuter,
         {
           borderRadius: Math.max(2, dim.radius - 2),
-          backgroundColor: isWerewolf ? "#110B10" : "#0B0F1C",
+          backgroundColor: nightBack.surfaceSunken,
         },
       ]}
       onTouchStart={handleTouchStart}
@@ -829,8 +861,8 @@ function RoleCard({
         style={[
           styles.loreBackChamber,
           {
-            backgroundColor: isWerewolf ? "#1A1016" : "#111626",
-            borderColor: innerHairlineColor,
+            backgroundColor: nightBack.surface,
+            borderColor: nightFactionPalette.border,
             borderRadius: Math.max(2, dim.radius - 4),
             paddingHorizontal: numericWidth >= 200 ? 12 : numericWidth >= 145 ? 9 : 7,
             paddingTop: numericWidth >= 200 ? 11 : numericWidth >= 145 ? 8 : 6,
@@ -838,11 +870,13 @@ function RoleCard({
           },
         ]}
       >
-        {/* Gothic corner brackets matching front face */}
-        <View pointerEvents="none" style={[styles.cornerTL, { borderColor: innerCornerColor }]} />
-        <View pointerEvents="none" style={[styles.cornerTR, { borderColor: innerCornerColor }]} />
-        <View pointerEvents="none" style={[styles.cornerBL, { borderColor: innerCornerColor }]} />
-        <View pointerEvents="none" style={[styles.cornerBR, { borderColor: innerCornerColor }]} />
+        {/* Botanical corner flourishes matching storybook folio */}
+        <View pointerEvents="none" style={styles.flourishTL}>
+          <CornerFlourish color={nightBack.goldLeaf} size={12} position="tl" />
+        </View>
+        <View pointerEvents="none" style={styles.flourishTR}>
+          <CornerFlourish color={nightBack.goldLeaf} size={12} position="tr" />
+        </View>
 
         {/* Header: Faction & Role Title (tappable to flip back) */}
         <View style={styles.loreHeaderPressable}>
@@ -855,7 +889,7 @@ function RoleCard({
             <View
               style={[
                 styles.factionDot,
-                { backgroundColor: isWerewolf ? "#E04F4B" : "#D4AF37" },
+                { backgroundColor: nightFactionPalette.text },
               ]}
             />
             <Text
@@ -863,7 +897,7 @@ function RoleCard({
                 styles.factionText,
                 type.caption,
                 {
-                  color: isWerewolf ? "#F08C89" : "#E5C168",
+                  color: nightFactionPalette.text,
                   fontSize: numericWidth >= 200 ? 9.5 : numericWidth >= 145 ? 8 : 7,
                 },
               ]}
@@ -874,7 +908,7 @@ function RoleCard({
             <View
               style={[
                 styles.factionDot,
-                { backgroundColor: isWerewolf ? "#E04F4B" : "#D4AF37" },
+                { backgroundColor: nightFactionPalette.text },
               ]}
             />
           </View>
@@ -884,7 +918,7 @@ function RoleCard({
               styles.loreRoleTitle,
               type.card,
               {
-                color: isWerewolf ? "#FFD6D8" : "#FDE68A",
+                color: nightBack.inkPrimary,
                 fontSize:
                   numericWidth >= 200
                     ? 14.5
@@ -902,27 +936,19 @@ function RoleCard({
             <View
               style={[
                 styles.loreDividerLine,
-                {
-                  backgroundColor: isWerewolf
-                    ? "rgba(224, 79, 75, 0.42)"
-                    : "rgba(212, 175, 55, 0.42)",
-                },
+                { backgroundColor: nightFactionPalette.border, opacity: 0.65 },
               ]}
             />
             <View
               style={[
                 styles.loreDividerGem,
-                { backgroundColor: isWerewolf ? "#E04F4B" : "#D4AF37" },
+                { backgroundColor: nightBack.goldLeaf },
               ]}
             />
             <View
               style={[
                 styles.loreDividerLine,
-                {
-                  backgroundColor: isWerewolf
-                    ? "rgba(224, 79, 75, 0.42)"
-                    : "rgba(212, 175, 55, 0.42)",
-                },
+                { backgroundColor: nightFactionPalette.border, opacity: 0.65 },
               ]}
             />
           </View>
@@ -960,19 +986,15 @@ function RoleCard({
               style={[
                 styles.scrollHintBadge,
                 {
-                  borderColor: isWerewolf
-                    ? "rgba(224, 79, 75, 0.45)"
-                    : "rgba(212, 175, 55, 0.45)",
-                  backgroundColor: isWerewolf
-                    ? "rgba(35, 17, 21, 0.92)"
-                    : "rgba(27, 24, 18, 0.92)",
+                  borderColor: nightFactionPalette.border,
+                  backgroundColor: nightBack.surfaceElevated,
                 },
               ]}
             >
               <Text
                 style={[
                   styles.scrollHintGlyph,
-                  { color: isWerewolf ? "#F08C89" : "#D4AF37" },
+                  { color: nightBack.goldInk },
                 ]}
               >
                 ▾
@@ -986,9 +1008,7 @@ function RoleCard({
           style={[
             styles.loreFooterRow,
             {
-              borderTopColor: isWerewolf
-                ? "rgba(224, 79, 75, 0.25)"
-                : "rgba(212, 175, 55, 0.25)",
+              borderTopColor: nightBack.border,
               flexDirection: isRTL ? "row-reverse" : "row",
             },
           ]}
@@ -998,7 +1018,7 @@ function RoleCard({
               styles.loreFlipBackHint,
               type.caption,
               {
-                color: isWerewolf ? "#F08C89" : "#D4AF37",
+                color: nightBack.goldInk,
                 fontSize: numericWidth >= 200 ? 9.5 : 8,
               },
             ]}
@@ -1074,7 +1094,7 @@ function RoleCard({
               borderRadius: dim.radius,
               borderColor,
               borderWidth: dim.borderWidth,
-              backgroundColor: "#0E1323",
+              backgroundColor: sbColors.cardMat,
               opacity: frontOpacity,
               transform: [{ perspective: 1000 }, { rotateY: frontRotateY }],
               zIndex: isFlipped ? 0 : 2,
@@ -1093,9 +1113,9 @@ function RoleCard({
             faceDimensions,
             {
               borderRadius: dim.radius,
-              borderColor,
+              borderColor: nightFactionPalette.border,
               borderWidth: dim.borderWidth,
-              backgroundColor: isWerewolf ? "#110B10" : "#0B0F1C",
+              backgroundColor: nightBack.surfaceSunken,
               opacity: backOpacity,
               transform: [{ perspective: 1000 }, { rotateY: backRotateY }],
               zIndex: isFlipped ? 2 : 0,
@@ -1119,7 +1139,7 @@ function RoleCard({
           borderRadius: dim.radius,
           borderColor,
           borderWidth: dim.borderWidth,
-          backgroundColor: "#0E1323",
+          backgroundColor: faceDown ? nightBack.surfaceSunken : sbColors.cardMat,
         },
         glowStyle,
         style,
@@ -1130,36 +1150,72 @@ function RoleCard({
       accessibilityLabel={!onPress ? computedA11yLabel : undefined}
     >
       {faceDown ? (
-        // Face-down ornate medieval card back with wolf-and-moon crest
+        // Face-down Illuminated Storybook sealed card back with crest
         <View
           style={[
             styles.cardBack,
-            { borderRadius: Math.max(2, dim.radius - 2) },
+            {
+              borderRadius: Math.max(2, dim.radius - 2),
+              backgroundColor: nightBack.surfaceSunken,
+            },
           ]}
         >
-          <View style={styles.backLattice}>
+          <View
+            style={[
+              styles.backLattice,
+              {
+                backgroundColor: nightBack.surface,
+                borderColor: nightBack.borderStrong,
+              },
+            ]}
+          >
             <View
               style={[
                 styles.backInnerBorder,
-                { borderColor: selected ? "#D4AF37" : "#967341" },
+                {
+                  borderColor: selected ? nightBack.goldLeaf : nightBack.borderStrong,
+                  backgroundColor: nightBack.canvas,
+                },
               ]}
             >
-              {/* Subtle geometric cross-axis filigree lines */}
-              <View pointerEvents="none" style={styles.backAxisVertical} />
-              <View pointerEvents="none" style={styles.backAxisHorizontal} />
+              <View
+                pointerEvents="none"
+                style={[styles.backAxisVertical, { backgroundColor: nightBack.border }]}
+              />
+              <View
+                pointerEvents="none"
+                style={[styles.backAxisHorizontal, { backgroundColor: nightBack.border }]}
+              />
 
-              <View style={[styles.cornerTL, { borderColor: "#D4AF37" }]} />
-              <View style={[styles.cornerTR, { borderColor: "#D4AF37" }]} />
-              <View style={[styles.cornerBL, { borderColor: "#D4AF37" }]} />
-              <View style={[styles.cornerBR, { borderColor: "#D4AF37" }]} />
+              <View style={styles.flourishTL}>
+                <CornerFlourish color={nightBack.goldLeaf} size={13} position="tl" />
+              </View>
+              <View style={styles.flourishTR}>
+                <CornerFlourish color={nightBack.goldLeaf} size={13} position="tr" />
+              </View>
+              <View style={styles.flourishBL}>
+                <CornerFlourish color={nightBack.goldLeaf} size={13} position="bl" />
+              </View>
+              <View style={styles.flourishBR}>
+                <CornerFlourish color={nightBack.goldLeaf} size={13} position="br" />
+              </View>
 
               <View style={styles.backSeal}>
                 {!isSmallCard && (
-                  <View style={styles.backDiamondAccent} />
+                  <View
+                    style={[
+                      styles.backDiamondAccent,
+                      { backgroundColor: nightBack.goldLeaf },
+                    ]}
+                  />
                 )}
                 <View
                   style={[
                     styles.backSealOuterRing,
+                    {
+                      borderColor: nightBack.goldLeaf,
+                      backgroundColor: nightBack.surfaceElevated,
+                    },
                     isSmallCard && {
                       width: 34,
                       height: 34,
@@ -1176,15 +1232,19 @@ function RoleCard({
                   <View
                     style={[
                       styles.backSealInnerRing,
+                      {
+                        borderColor: nightBack.borderStrong,
+                        backgroundColor: nightBack.canvas,
+                      },
                       isSmallCard && { borderRadius: 14 },
                       numericWidth >= 200 && { borderRadius: 38 },
                     ]}
                   >
                     {neutralBack ? (
-                      <GothicIcon
+                      <StorybookIcon
                         name="lock"
-                        size={isSmallCard ? 16 : numericWidth >= 200 ? 38 : 26}
-                        color={selected ? "#FDE68A" : "#D4AF37"}
+                        size={isSmallCard ? 16 : numericWidth >= 200 ? 34 : 24}
+                        color={nightBack.goldInk}
                       />
                     ) : (
                       <Image
@@ -1202,16 +1262,21 @@ function RoleCard({
                       style={[
                         styles.backTitle,
                         type.caption,
+                        { color: nightBack.goldInk },
                         numericWidth >= 200 && { fontSize: 11, letterSpacing: 2 },
-                        neutralBack && { color: selected ? "#FDE68A" : "#D4AF37" },
                       ]}
                       numberOfLines={1}
                     >
                       {neutralBack
                         ? (t("secretRoleCard") || "SECRET ROLE").toUpperCase()
-                        : "THE WEREWOLF"}
+                        : t("appName").toUpperCase()}
                     </Text>
-                    <View style={styles.backRule} />
+                    <View
+                      style={[
+                        styles.backRule,
+                        { backgroundColor: nightBack.borderStrong },
+                      ]}
+                    />
                   </View>
                 )}
               </View>
@@ -1284,7 +1349,10 @@ const styles = StyleSheet.create({
     flexDirection: "column",
     position: "relative",
     overflow: "hidden",
-    backgroundColor: "#0E1323",
+  },
+  artworkMat: {
+    flex: 1,
+    width: "100%",
   },
   artworkViewport: {
     flex: 1,
@@ -1300,48 +1368,14 @@ const styles = StyleSheet.create({
   },
   disabledOverlay: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: "rgba(8, 11, 20, 0.44)",
   },
   innerBorder: {
     position: "absolute",
-    borderWidth: 1,
   },
-  cornerTL: {
-    position: "absolute",
-    top: 2,
-    left: 2,
-    width: 7,
-    height: 7,
-    borderTopWidth: 1.5,
-    borderLeftWidth: 1.5,
-  },
-  cornerTR: {
-    position: "absolute",
-    top: 2,
-    right: 2,
-    width: 7,
-    height: 7,
-    borderTopWidth: 1.5,
-    borderRightWidth: 1.5,
-  },
-  cornerBL: {
-    position: "absolute",
-    bottom: 2,
-    left: 2,
-    width: 7,
-    height: 7,
-    borderBottomWidth: 1.5,
-    borderLeftWidth: 1.5,
-  },
-  cornerBR: {
-    position: "absolute",
-    bottom: 2,
-    right: 2,
-    width: 7,
-    height: 7,
-    borderBottomWidth: 1.5,
-    borderRightWidth: 1.5,
-  },
+  flourishTL: { position: "absolute", top: 3, left: 3 },
+  flourishTR: { position: "absolute", top: 3, right: 3 },
+  flourishBL: { position: "absolute", bottom: 3, left: 3 },
+  flourishBR: { position: "absolute", bottom: 3, right: 3 },
   plaque: {
     width: "100%",
     borderTopWidth: 1.5,
@@ -1521,16 +1555,13 @@ const styles = StyleSheet.create({
   // Collectible Sealed Card Back styles
   cardBack: {
     flex: 1,
-    backgroundColor: "#0B0F1C",
     padding: 5,
   },
   backLattice: {
     flex: 1,
-    backgroundColor: "#13192B",
     borderRadius: 6,
     padding: 5,
     borderWidth: 1,
-    borderColor: "rgba(150, 115, 65, 0.35)",
   },
   backInnerBorder: {
     flex: 1,
@@ -1539,7 +1570,6 @@ const styles = StyleSheet.create({
     position: "relative",
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#090D18",
     overflow: "hidden",
   },
   backAxisVertical: {
@@ -1547,14 +1577,14 @@ const styles = StyleSheet.create({
     top: 0,
     bottom: 0,
     width: 1,
-    backgroundColor: "rgba(212, 175, 55, 0.12)",
+    opacity: 0.45,
   },
   backAxisHorizontal: {
     position: "absolute",
     left: 0,
     right: 0,
     height: 1,
-    backgroundColor: "rgba(212, 175, 55, 0.12)",
+    opacity: 0.45,
   },
   backSeal: {
     alignItems: "center",
@@ -1565,7 +1595,6 @@ const styles = StyleSheet.create({
   backDiamondAccent: {
     width: 6,
     height: 6,
-    backgroundColor: "#D4AF37",
     transform: [{ rotate: "45deg" }],
     opacity: 0.85,
   },
@@ -1574,8 +1603,6 @@ const styles = StyleSheet.create({
     height: 64,
     borderRadius: 32,
     borderWidth: 1.5,
-    borderColor: "#D4AF37",
-    backgroundColor: "#141A2C",
     padding: 3,
     alignItems: "center",
     justifyContent: "center",
@@ -1586,8 +1613,6 @@ const styles = StyleSheet.create({
     height: "100%",
     borderRadius: 28,
     borderWidth: 1,
-    borderColor: "rgba(212, 175, 55, 0.45)",
-    backgroundColor: "#0B0F1C",
     alignItems: "center",
     justifyContent: "center",
     overflow: "hidden",
@@ -1601,7 +1626,6 @@ const styles = StyleSheet.create({
     gap: 3,
   },
   backTitle: {
-    color: "#D4AF37",
     fontWeight: "900",
     letterSpacing: 1.6,
     fontSize: 9.5,
@@ -1610,7 +1634,6 @@ const styles = StyleSheet.create({
   backRule: {
     width: 32,
     height: 1.5,
-    backgroundColor: "#967341",
     borderRadius: 1,
   },
 });

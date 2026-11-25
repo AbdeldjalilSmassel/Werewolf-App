@@ -5,22 +5,13 @@ import {
   StyleSheet,
   ScrollView,
   Pressable,
-  useWindowDimensions,
 } from "react-native";
-import {
-  useTheme,
-  spacing,
-  radii,
-  getTypography,
-  gothicBorders,
-  gothicElevation,
-} from "../theme";
+import { useStorybookTheme, STORYBOOK_MODES } from "../theme";
 import { useI18n } from "../i18n";
 import { useGame } from "../context/GameContext";
 import {
   CATEGORIES,
   FALLBACK_ROLE,
-  MAYOR_ROLE,
   getRoleById,
 } from "../data/roles";
 import { countAssignedRoles } from "../game/distribution";
@@ -37,88 +28,215 @@ import {
   validateGameSettings,
   isSettingsDefault,
 } from "../game/settings";
-import ScreenContainer from "../components/ScreenContainer";
-import GameButton from "../components/GameButton";
-import GothicCard from "../components/GothicCard";
-import GothicIcon from "../components/GothicIcon";
-import ParchmentBanner from "../components/ParchmentBanner";
-import IconButton from "../components/IconButton";
-import ConfirmDialog from "../components/ConfirmDialog";
+import { StorybookIcon } from "../assets";
+import {
+  Page,
+  ScreenHeader,
+  OrnamentDivider,
+  SealButton,
+  Banner,
+  StatusChip,
+  SettingRow,
+  Dialog,
+} from "../components/storybook";
 import SetupStepIndicator from "../components/SetupStepIndicator";
 
-const SummaryLine = memo(function SummaryLine({ label, value, colors, isRTL, highlight }) {
-  const type = getTypography(isRTL);
+const OptionChipGroup = memo(function OptionChipGroup({ options }) {
+  const {
+    colors,
+    spacing,
+    radii,
+    borders,
+    type,
+    rowDirection,
+  } = useStorybookTheme(STORYBOOK_MODES.DAY);
+
   return (
     <View
       style={[
-        styles.summaryLine,
-        { flexDirection: isRTL ? "row-reverse" : "row" },
+        styles.chipsWrap,
+        { flexDirection: rowDirection, gap: spacing.xs },
       ]}
     >
-      <Text
-        style={{
-          color: colors.textSecondary,
-          ...type.helper,
-          flex: 1,
-          minWidth: 0,
-          textAlign: isRTL ? "right" : "left",
-        }}
-      >
-        {label}
-      </Text>
-      <Text
-        style={{
-          color: highlight ? "#FDE68A" : colors.textPrimary,
-          ...type.helper,
-          fontWeight: "800",
-          flexShrink: 0,
-          textAlign: isRTL ? "left" : "right",
-        }}
-      >
-        {value}
-      </Text>
+      {options.map((opt) => (
+        <Pressable
+          key={opt.key || opt.label}
+          onPress={opt.onPress}
+          accessibilityRole="radio"
+          accessibilityState={{ selected: Boolean(opt.active) }}
+          style={({ pressed }) => [
+            styles.chipBtn,
+            {
+              minHeight: spacing.touchMin,
+              paddingHorizontal: spacing.md,
+              paddingVertical: spacing.xs,
+              borderRadius: radii.sm,
+              backgroundColor: opt.active
+                ? colors.goldSurface
+                : colors.surfaceElevated,
+              borderColor: opt.active ? colors.goldLeaf : colors.borderStrong,
+              borderWidth: opt.active ? borders.medium : borders.hairline,
+              opacity: pressed ? 0.8 : 1,
+            },
+          ]}
+        >
+          <Text
+            style={[
+              type.caption,
+              {
+                color: opt.active ? colors.goldOnSurface : colors.inkSecondary,
+                textAlign: "center",
+              },
+            ]}
+          >
+            {opt.label}
+          </Text>
+        </Pressable>
+      ))}
     </View>
   );
 });
 
-const StageDivider = memo(function StageDivider({ icon, title, accent = "gold", isRTL }) {
-  const type = getTypography(isRTL);
-  const isCrimson = accent === "crimson";
-  const color = isCrimson ? "#F08C89" : "#D4AF37";
-  const lineColor = isCrimson
-    ? "rgba(185, 43, 39, 0.38)"
-    : "rgba(150, 115, 65, 0.38)";
+const SubSettingBlock = memo(function SubSettingBlock({
+  title,
+  description,
+  children,
+  withTopDivider = false,
+}) {
+  const { colors, spacing, borders, type, textAlign } = useStorybookTheme(
+    STORYBOOK_MODES.DAY,
+  );
+  return (
+    <View
+      style={{
+        paddingTop: withTopDivider ? spacing.md : 0,
+        borderTopWidth: withTopDivider ? borders.hairline : 0,
+        borderTopColor: colors.divider,
+        gap: spacing.xs,
+      }}
+    >
+      <Text style={[type.bodyStrong, { color: colors.inkPrimary, textAlign }]}>
+        {title}
+      </Text>
+      {Boolean(description) && (
+        <Text style={[type.helper, { color: colors.inkSecondary, textAlign }]}>
+          {description}
+        </Text>
+      )}
+      <View style={{ marginTop: spacing.xs }}>{children}</View>
+    </View>
+  );
+});
+
+const PotionStepperRow = memo(function PotionStepperRow({
+  label,
+  iconName,
+  value,
+  onDecrement,
+  onIncrement,
+}) {
+  const {
+    colors,
+    spacing,
+    radii,
+    borders,
+    type,
+    rowDirection,
+    textAlign,
+  } = useStorybookTheme(STORYBOOK_MODES.DAY);
+
   return (
     <View
       style={[
-        styles.stageDivider,
-        { flexDirection: isRTL ? "row-reverse" : "row" },
+        styles.potionRow,
+        {
+          flexDirection: rowDirection,
+          gap: spacing.sm,
+          paddingVertical: spacing.xs,
+        },
       ]}
     >
-      <GothicIcon
-        name={icon}
-        size={24}
-        medallion
-        variant={isCrimson ? "crimson" : "gold"}
+      <StorybookIcon
+        name={iconName}
+        size={17}
+        color={
+          iconName === "warning"
+            ? colors.semantic.error.icon
+            : colors.semantic.success.icon
+        }
       />
       <Text
         style={[
-          styles.stageDividerTitle,
-          type.caption,
-          { color, textAlign: isRTL ? "right" : "left" },
+          type.body,
+          styles.flex,
+          { color: colors.inkPrimary, textAlign },
         ]}
       >
-        {title.toUpperCase()}
+        {label}
       </Text>
-      <View style={[styles.stageDividerLine, { backgroundColor: lineColor }]} />
+      <Pressable
+        onPress={onDecrement}
+        disabled={value <= 0}
+        accessibilityRole="button"
+        style={[
+          styles.miniStepBtn,
+          {
+            minWidth: spacing.touchMin,
+            minHeight: spacing.touchMin,
+            borderRadius: radii.sm,
+            backgroundColor: colors.surfaceSunken,
+            borderColor: colors.borderStrong,
+            borderWidth: borders.hairline,
+            opacity: value <= 0 ? 0.35 : 1,
+          },
+        ]}
+      >
+        <StorybookIcon name="minus" size={16} color={colors.inkPrimary} />
+      </Pressable>
+      <Text
+        style={[
+          type.cardTitle,
+          styles.potionCount,
+          { color: colors.goldInk },
+        ]}
+      >
+        {value}
+      </Text>
+      <Pressable
+        onPress={onIncrement}
+        disabled={value >= 5}
+        accessibilityRole="button"
+        style={[
+          styles.miniStepBtn,
+          {
+            minWidth: spacing.touchMin,
+            minHeight: spacing.touchMin,
+            borderRadius: radii.sm,
+            backgroundColor: colors.goldSurface,
+            borderColor: colors.goldLeaf,
+            borderWidth: borders.hairline,
+            opacity: value >= 5 ? 0.35 : 1,
+          },
+        ]}
+      >
+        <StorybookIcon name="plus" size={16} color={colors.goldOnSurface} />
+      </Pressable>
     </View>
   );
 });
 
 export default function GameSetupSettingsScreen({ navigation }) {
-  const { colors } = useTheme();
-  const { t, localize, isRTL } = useI18n();
-  const type = getTypography(isRTL);
+  const {
+    colors,
+    spacing,
+    radii,
+    borders,
+    elevation,
+    type,
+    rowDirection,
+    textAlign,
+  } = useStorybookTheme(STORYBOOK_MODES.DAY);
+  const { t, localize } = useI18n();
   const {
     setup,
     updateGameSettings,
@@ -128,11 +246,21 @@ export default function GameSetupSettingsScreen({ navigation }) {
     startManualDistribution,
   } = useGame();
 
+  const [summaryExpanded, setSummaryExpanded] = useState(false);
+  const [openGroups, setOpenGroups] = useState({
+    werewolves: true,
+    voting: false,
+    roles: false,
+    timers: false,
+  });
   const [leaveVisible, setLeaveVisible] = useState(false);
   const [resetConfirmVisible, setResetConfirmVisible] = useState(false);
   const startLockRef = useRef(false);
 
-  // Derive complete configured role pool from Screen 1
+  const toggleGroup = useCallback((key) => {
+    setOpenGroups((prev) => ({ ...prev, [key]: !prev[key] }));
+  }, []);
+
   const configuredPool = useMemo(() => {
     const pool = { ...(setup.roleQuantities || {}) };
     const assignedRolesCount = countAssignedRoles(pool);
@@ -168,7 +296,6 @@ export default function GameSetupSettingsScreen({ navigation }) {
     return { werewolfCount, villagerCount };
   }, [poolRolesList, setup.playerCount]);
 
-  // Validate pre-game settings & roster composition against chosen win condition
   const settingsValidation = useMemo(
     () => validateGameSettings(setup.settings, setup.roleQuantities),
     [setup.settings, setup.roleQuantities],
@@ -205,917 +332,852 @@ export default function GameSetupSettingsScreen({ navigation }) {
     navigation,
   ]);
 
-  const renderOptionChip = (label, active, onPress) => (
-    <Pressable
-      key={label}
-      onPress={onPress}
-      style={({ pressed }) => [
-        styles.chipBtn,
-        {
-          backgroundColor: active ? "#231C11" : colors.surface,
-          borderColor: active ? colors.primary : colors.border,
-        },
-        active && gothicElevation.goldGlow,
-        pressed && { opacity: 0.8 },
-      ]}
-    >
-      <Text
-        style={[
-          styles.chipBtnText,
-          type.caption,
-          {
-            color: active ? "#FDE68A" : colors.textSecondary,
-            fontWeight: active ? "900" : "600",
-          },
-        ]}
-      >
-        {label}
-      </Text>
-    </Pressable>
-  );
+  const hasRoleSpecificSettings = useMemo(() => {
+    const keys = [
+      "witchVictimInfo",
+      "witchPotions",
+      "threeFacedPotions",
+      "seerResultAnnouncement",
+      "foxResultAnnouncement",
+      "bearWarningAnnouncement",
+      "mysticWolfRevealAnnouncement",
+      "priestAlphaInteraction",
+    ];
+    return keys.some((k) => isSettingVisible(k, setup.roleQuantities));
+  }, [setup.roleQuantities]);
+
+  // Inline active previews for collapsed topic groups
+  const wolfWinTitle = useMemo(() => {
+    const match = WOLF_WIN_CONDITION_OPTIONS.find(
+      (opt) => opt.id === selectedWolfWinCondition,
+    );
+    return match ? t(match.titleKey) : "";
+  }, [selectedWolfWinCondition, t]);
+
+  const votingPreview = useMemo(() => {
+    const tieKey =
+      setup.settings?.voteTiePolicy === "no_elimination"
+        ? "setting_voteTiePolicy_no_elimination"
+        : setup.settings?.voteTiePolicy === "random"
+        ? "setting_voteTiePolicy_random"
+        : "setting_voteTiePolicy_revote";
+    return t(tieKey);
+  }, [setup.settings?.voteTiePolicy, t]);
+
+  const timerPreview = useMemo(() => {
+    const val = setup.settings?.discussionTimer ?? "none";
+    return t(`setting_discussionTimer_${val}`);
+  }, [setup.settings?.discussionTimer, t]);
+
+  const footerErrors = useMemo(() => {
+    const lines = [];
+    if (!compositionCheck.valid) {
+      lines.push(
+        compositionCheck.code === "NO_WEREWOLF"
+          ? `• ${t("errorNoWerewolf")}`
+          : `• ${t("errorWolvesAlreadyWin", {
+              werewolfCount: rosterTeamCounts.werewolfCount,
+              villagerCount: rosterTeamCounts.villagerCount,
+            })}`,
+      );
+    }
+    settingsValidation.errors.forEach(() => {
+      lines.push(`• ${t("errorRavenNapRequired")}`);
+    });
+    return lines.join("\n");
+  }, [compositionCheck, rosterTeamCounts, settingsValidation.errors, t]);
+
+  const ravenVisible = isSettingVisible("ravenNapTiming", setup.roleQuantities);
+  const ravenMissing = ravenVisible && !setup.settings?.ravenNapTiming;
 
   return (
-    <ScreenContainer>
+    <Page pageMode={STORYBOOK_MODES.DAY} padded={false}>
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.scroll}
+        contentContainerStyle={{
+          paddingHorizontal: spacing.lg,
+          paddingTop: spacing.xs,
+          paddingBottom: spacing.xl,
+          gap: spacing.md,
+        }}
         keyboardShouldPersistTaps="handled"
       >
-        {/* Top Bar with Back and Home buttons */}
-        <View
-          style={[
-            styles.topBar,
-            {
-              flexDirection: isRTL ? "row-reverse" : "row",
-              justifyContent: "space-between",
-            },
-          ]}
-        >
-          <GameButton
-            label={`← ${t("back")}`}
-            onPress={() => navigation.goBack()}
-            variant="iron"
-            size="compact"
-            style={styles.homeButton}
-          />
-          <View style={styles.topSealBadge}>
-            <GothicIcon name="wolf" size={20} />
-            <Text style={[styles.topSealText, type.caption]}>
-              {setup.playerCount} {t("players").toUpperCase()}
-            </Text>
-          </View>
-        </View>
+        <ScreenHeader
+          backLabel={t("back")}
+          onBack={() => navigation.goBack()}
+          badgeText={`${setup.playerCount} ${t("players")}`}
+          badgeIcon="users"
+          scenery="village"
+          pageMode={STORYBOOK_MODES.DAY}
+        />
 
-        {/* Step Indicator */}
         <SetupStepIndicator currentStep={3} totalSteps={3} />
 
-        {/* Screen Title Header */}
-        <View style={styles.headerBlock}>
-          <Text
-            style={[
-              styles.kicker,
-              type.gothicKicker,
-              { color: colors.primary, textAlign: isRTL ? "right" : "left" },
-            ]}
-          >
-            {t("step3Title").toUpperCase()}
-          </Text>
-          <Text
-            style={[
-              styles.header,
-              type.gothicTitle,
-              {
-                color: colors.textPrimary,
-                textAlign: isRTL ? "right" : "left",
-              },
-            ]}
-          >
-            {t("step3Title").toUpperCase()}
-          </Text>
-          <Text
-            style={[
-              styles.subtitle,
-              type.helper,
-              {
-                color: colors.textSecondary,
-                textAlign: isRTL ? "right" : "left",
-              },
-            ]}
-          >
-            {t("step3Subtitle")}
-          </Text>
-        </View>
-
-        {/* 1. Complete Game Summary Card */}
-        <StageDivider
-          icon="scroll"
+        {/* Collapsible Story Summary */}
+        <SettingRow
           title={t("gameSummary")}
-          accent="gold"
-          isRTL={isRTL}
-        />
-        <GothicCard variant="gold" hasCorners style={styles.summaryCard}>
-          <SummaryLine
-            label={t("numberOfPlayers")}
-            value={String(setup.playerCount)}
-            colors={colors}
-            isRTL={isRTL}
-            highlight
-          />
-          <SummaryLine
-            label={t("gameMode")}
-            value={
-              setup.gameMode === GAME_MODES.PASS_AND_PLAY
-                ? t("modePassAndPlay")
-                : t("modeNarrator")
-            }
-            colors={colors}
-            isRTL={isRTL}
-          />
-          <SummaryLine
-            label={t("mayorOption")}
-            value={
-              setup.mayorOption === MAYOR_OPTIONS.ROLE
-                ? t("mayorOptionRole")
-                : t("mayorOptionElected")
-            }
-            colors={colors}
-            isRTL={isRTL}
-          />
-          <SummaryLine
-            label={t("roleAssignment")}
-            value={
-              setup.assignmentMode === ASSIGNMENT_MODES.MANUAL
-                ? t("manualAssignment")
-                : t("randomAssignment")
-            }
-            colors={colors}
-            isRTL={isRTL}
-          />
-          <SummaryLine
-            label={t("playerNamesMode")}
-            value={
-              setup.collectPlayerNames
-                ? t("namesEnteredBefore")
-                : t("namesEnteredPassing")
-            }
-            colors={colors}
-            isRTL={isRTL}
-          />
-
-          <View style={styles.summaryDivider} />
-
-          <Text
-            style={[
-              styles.rosterKicker,
-              type.caption,
-              { color: colors.primary, textAlign: isRTL ? "right" : "left" },
-            ]}
-          >
-            ◈ {t("selectedRoles").toUpperCase()} ◈
-          </Text>
-          <View
-            style={[
-              styles.rolesChipsWrap,
-              { flexDirection: isRTL ? "row-reverse" : "row" },
-            ]}
-          >
-            {poolRolesList.map(({ role, quantity }) => (
-              <View
-                key={role.id}
-                style={[
-                  styles.rolePill,
-                  {
-                    borderColor:
-                      role.category === "werewolf"
-                        ? "rgba(224, 79, 75, 0.5)"
-                        : "rgba(212, 175, 55, 0.4)",
-                    backgroundColor:
-                      role.category === "werewolf" ? "#261216" : "#1B1710",
-                  },
-                ]}
-              >
-                <Text
-                  style={[
-                    styles.rolePillText,
-                    type.caption,
-                    {
-                      color:
-                        role.category === "werewolf" ? "#F08C89" : "#FDE68A",
-                    },
-                  ]}
-                >
-                  {localize(role.names)} ×{quantity}
-                </Text>
-              </View>
-            ))}
-          </View>
-        </GothicCard>
-
-        {/* 2. Pre-Game Settings Header */}
-        <StageDivider
-          icon="swords"
-          title={t("preGameSettings")}
-          accent="gold"
-          isRTL={isRTL}
-        />
-
-        {/* Pre-Game Settings Actions */}
-        <View
-          style={[
-            styles.settingsActionsRow,
-            { flexDirection: isRTL ? "row-reverse" : "row" },
-          ]}
+          description={`${
+            setup.gameMode === GAME_MODES.PASS_AND_PLAY
+              ? t("modePassAndPlay")
+              : t("modeNarrator")
+          } · ${
+            setup.mayorOption === MAYOR_OPTIONS.ROLE
+              ? t("mayorOptionRole")
+              : t("mayorOptionElected")
+          }`}
+          valuePreview={
+            summaryExpanded
+              ? t("summaryTapToCollapse")
+              : t("summaryTapToExpand")
+          }
+          icon="scroll"
+          collapsible
+          expanded={summaryExpanded}
+          onToggleExpand={() => setSummaryExpanded((v) => !v)}
+          pageMode={STORYBOOK_MODES.DAY}
         >
-          <GameButton
-            label={t("resetSettingsToDefault")}
-            onPress={() => setResetConfirmVisible(true)}
-            disabled={isSettingsDefault(setup.settings, setup)}
-            variant="iron"
-            size="compact"
-          />
-        </View>
-
-        {/* Setting: Werewolf Win Condition (3 Options, Option 1 Default) */}
-        {isSettingVisible("wolfWinCondition", setup.roleQuantities) && (
-          <GothicCard variant="iron" style={styles.settingCard}>
+          <View style={{ gap: spacing.sm }}>
             <View
               style={[
-                styles.settingHeaderRow,
-                { flexDirection: isRTL ? "row-reverse" : "row" },
+                styles.summaryMetaRow,
+                { flexDirection: rowDirection, gap: spacing.xs },
               ]}
             >
-              <Text
-                style={[
-                  styles.settingTitle,
-                  type.card,
+              <StatusChip
+                label={`${t("category_werewolf")}: ${rosterTeamCounts.werewolfCount}`}
+                tone="werewolf"
+                icon="paw"
+                pageMode={STORYBOOK_MODES.DAY}
+              />
+              <StatusChip
+                label={`${t("category_village")}: ${rosterTeamCounts.villagerCount}`}
+                tone="village"
+                icon="shield"
+                pageMode={STORYBOOK_MODES.DAY}
+              />
+              <StatusChip
+                label={
+                  setup.assignmentMode === ASSIGNMENT_MODES.MANUAL
+                    ? t("manualAssignment")
+                    : t("randomAssignment")
+                }
+                tone="muted"
+                pageMode={STORYBOOK_MODES.DAY}
+              />
+            </View>
+
+            <View
+              style={[
+                styles.chipsWrap,
+                { flexDirection: rowDirection, gap: spacing.xs },
+              ]}
+            >
+              {poolRolesList.map(({ role, quantity }) => (
+                <StatusChip
+                  key={role.id}
+                  label={`${localize(role.names)} ×${quantity}`}
+                  tone={role.category === "werewolf" ? "werewolf" : "village"}
+                  pageMode={STORYBOOK_MODES.DAY}
+                />
+              ))}
+            </View>
+          </View>
+        </SettingRow>
+
+        {/* Required Setting Spotlight (Auto-Expanded & Wax-Red when Missing) */}
+        {ravenVisible && (
+          <SettingRow
+            title={t("setting_ravenNapTiming")}
+            description={t("setting_ravenNapTiming_desc")}
+            icon="feather"
+            requiredLabel={t("requiredSettingBadge")}
+            missingRequired={ravenMissing}
+            pageMode={STORYBOOK_MODES.DAY}
+          >
+            <View style={{ gap: spacing.sm }}>
+              <OptionChipGroup
+                options={[
                   {
-                    color: colors.textPrimary,
-                    textAlign: isRTL ? "right" : "left",
+                    key: "before_votes",
+                    label: t("setting_ravenNapTiming_before_votes"),
+                    active: setup.settings?.ravenNapTiming === "before_votes",
+                    onPress: () =>
+                      updateGameSettings({ ravenNapTiming: "before_votes" }),
+                  },
+                  {
+                    key: "after_votes",
+                    label: t("setting_ravenNapTiming_after_votes"),
+                    active: setup.settings?.ravenNapTiming === "after_votes",
+                    onPress: () =>
+                      updateGameSettings({ ravenNapTiming: "after_votes" }),
                   },
                 ]}
-              >
-                {t("setting_werewolfWinCondition")}
-              </Text>
-            </View>
-            <Text
-              style={[
-                styles.settingDesc,
-                type.helper,
-                {
-                  color: colors.textSecondary,
-                  textAlign: isRTL ? "right" : "left",
-                },
-              ]}
-            >
-              {t("setting_werewolfWinCondition_desc")}
-            </Text>
-            <View style={styles.winConditionList}>
-              {WOLF_WIN_CONDITION_OPTIONS.map((opt) => {
-                const active = selectedWolfWinCondition === opt.id;
-                return (
-                  <Pressable
-                    key={opt.id}
-                    testID={`wolf-win-option-${opt.id}`}
-                    onPress={() => updateGameSettings({ wolfWinCondition: opt.id })}
-                    style={({ pressed }) => [
-                      styles.winConditionOption,
-                      {
-                        backgroundColor: active ? "#231C11" : colors.surface,
-                        borderColor: active ? colors.primary : colors.border,
-                      },
-                      active && gothicElevation.goldGlow,
-                      pressed && { opacity: 0.85 },
-                    ]}
-                  >
-                    <View
-                      style={[
-                        styles.winConditionHeaderRow,
-                        { flexDirection: isRTL ? "row-reverse" : "row" },
-                      ]}
-                    >
-                      <Text
-                        style={[
-                          styles.winConditionTitle,
-                          type.caption,
-                          {
-                            color: active ? "#FDE68A" : colors.textPrimary,
-                            textAlign: isRTL ? "right" : "left",
-                          },
-                        ]}
-                      >
-                        {t(opt.titleKey)}
-                      </Text>
-                      {opt.isDefault && (
-                        <View style={styles.defaultBadge}>
-                          <Text style={styles.defaultBadgeText}>
-                            {t("defaultBadge")}
-                          </Text>
-                        </View>
-                      )}
-                    </View>
-                    <Text
-                      style={[
-                        styles.winConditionDesc,
-                        type.helper,
-                        {
-                          color: colors.textSecondary,
-                          textAlign: isRTL ? "right" : "left",
-                        },
-                      ]}
-                    >
-                      {t(opt.descKey)}
-                    </Text>
-                    <Text
-                      style={[
-                        styles.winConditionExample,
-                        type.caption,
-                        {
-                          color: active ? "#E5C158" : colors.textMuted || colors.textSecondary,
-                          textAlign: isRTL ? "right" : "left",
-                        },
-                      ]}
-                    >
-                      {t(opt.exampleKey)}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-          </GothicCard>
-        )}
-
-        {/* Setting: Raven's Nap Timing (REQUIRED IF RAVEN PRESENT) */}
-        {isSettingVisible("ravenNapTiming", setup.roleQuantities) && (
-          <GothicCard
-            variant={!setup.settings?.ravenNapTiming ? "crimson" : "iron"}
-            style={styles.settingCard}
-          >
-            <View
-              style={[
-                styles.settingHeaderRow,
-                { flexDirection: isRTL ? "row-reverse" : "row" },
-              ]}
-            >
-              <Text style={[styles.settingTitle, type.card, { color: colors.textPrimary }]}>
-                {t("setting_ravenNapTiming")}
-              </Text>
-              <View style={styles.requiredBadge}>
-                <Text style={styles.requiredBadgeText}>
-                  * {t("requiredSettingBadge")}
-                </Text>
-              </View>
-            </View>
-            <Text style={[styles.settingDesc, type.helper, { color: colors.textSecondary }]}>
-              {t("setting_ravenNapTiming_desc")}
-            </Text>
-            <View
-              style={[
-                styles.chipsContainer,
-                { flexDirection: isRTL ? "row-reverse" : "row" },
-              ]}
-            >
-              {renderOptionChip(
-                t("setting_ravenNapTiming_before_votes"),
-                setup.settings?.ravenNapTiming === "before_votes",
-                () => updateGameSettings({ ravenNapTiming: "before_votes" }),
-              )}
-              {renderOptionChip(
-                t("setting_ravenNapTiming_after_votes"),
-                setup.settings?.ravenNapTiming === "after_votes",
-                () => updateGameSettings({ ravenNapTiming: "after_votes" }),
-              )}
-            </View>
-            {!setup.settings?.ravenNapTiming && (
-              <Text style={styles.inlineSettingError}>
-                • {t("errorRavenNapRequired")}
-              </Text>
-            )}
-          </GothicCard>
-        )}
-
-        {/* Setting: Role Reveal on Death */}
-        {isSettingVisible("deathRoleReveal", setup.roleQuantities) && (
-          <GothicCard variant="iron" style={styles.settingCard}>
-            <Text style={[styles.settingTitle, type.card, { color: colors.textPrimary }]}>
-              {t("setting_deathRoleReveal")}
-            </Text>
-            <Text style={[styles.settingDesc, type.helper, { color: colors.textSecondary }]}>
-              {t("setting_deathRoleReveal_desc")}
-            </Text>
-            <View
-              style={[
-                styles.chipsContainer,
-                { flexDirection: isRTL ? "row-reverse" : "row" },
-              ]}
-            >
-              {renderOptionChip(
-                t("setting_deathRoleReveal_none"),
-                setup.settings?.deathRoleReveal === "none",
-                () => updateGameSettings({ deathRoleReveal: "none" }),
-              )}
-              {renderOptionChip(
-                t("setting_deathRoleReveal_role"),
-                setup.settings?.deathRoleReveal === "role",
-                () => updateGameSettings({ deathRoleReveal: "role" }),
-              )}
-              {renderOptionChip(
-                t("setting_deathRoleReveal_allegiance"),
-                setup.settings?.deathRoleReveal === "allegiance",
-                () => updateGameSettings({ deathRoleReveal: "allegiance" }),
-              )}
-            </View>
-          </GothicCard>
-        )}
-
-        {/* Setting: Vote Tie Policy */}
-        {isSettingVisible("voteTiePolicy", setup.roleQuantities) && (
-          <GothicCard variant="iron" style={styles.settingCard}>
-            <Text style={[styles.settingTitle, type.card, { color: colors.textPrimary }]}>
-              {t("setting_voteTiePolicy")}
-            </Text>
-            <Text style={[styles.settingDesc, type.helper, { color: colors.textSecondary }]}>
-              {t("setting_voteTiePolicy_desc")}
-            </Text>
-            <View
-              style={[
-                styles.chipsContainer,
-                { flexDirection: isRTL ? "row-reverse" : "row" },
-              ]}
-            >
-              {renderOptionChip(
-                t("setting_voteTiePolicy_no_elimination"),
-                setup.settings?.voteTiePolicy === "no_elimination",
-                () => updateGameSettings({ voteTiePolicy: "no_elimination" }),
-              )}
-              {renderOptionChip(
-                t("setting_voteTiePolicy_revote"),
-                setup.settings?.voteTiePolicy === "revote",
-                () => updateGameSettings({ voteTiePolicy: "revote" }),
-              )}
-              {renderOptionChip(
-                t("setting_voteTiePolicy_random"),
-                setup.settings?.voteTiePolicy === "random",
-                () => updateGameSettings({ voteTiePolicy: "random" }),
-              )}
-            </View>
-          </GothicCard>
-        )}
-
-        {/* Setting: Werewolves Can Target Own Team */}
-        {isSettingVisible("wolvesCanTargetOwnTeam", setup.roleQuantities) && (
-          <GothicCard variant="iron" style={styles.settingCard}>
-            <Text style={[styles.settingTitle, type.card, { color: colors.textPrimary }]}>
-              {t("setting_wolvesCanTargetOwnTeam")}
-            </Text>
-            <Text style={[styles.settingDesc, type.helper, { color: colors.textSecondary }]}>
-              {t("setting_wolvesCanTargetOwnTeam_desc")}
-            </Text>
-            <View
-              style={[
-                styles.chipsContainer,
-                { flexDirection: isRTL ? "row-reverse" : "row" },
-              ]}
-            >
-              {renderOptionChip(
-                t("setting_wolvesCanTargetOwnTeam_yes"),
-                setup.settings?.wolvesCanTargetOwnTeam === true,
-                () => updateGameSettings({ wolvesCanTargetOwnTeam: true }),
-              )}
-              {renderOptionChip(
-                t("setting_wolvesCanTargetOwnTeam_no"),
-                setup.settings?.wolvesCanTargetOwnTeam === false,
-                () => updateGameSettings({ wolvesCanTargetOwnTeam: false }),
-              )}
-            </View>
-          </GothicCard>
-        )}
-
-        {/* Setting: Witch Victim Info */}
-        {isSettingVisible("witchVictimInfo", setup.roleQuantities) && (
-          <GothicCard variant="iron" style={styles.settingCard}>
-            <Text style={[styles.settingTitle, type.card, { color: colors.textPrimary }]}>
-              {t("setting_witchVictimInfo")}
-            </Text>
-            <Text style={[styles.settingDesc, type.helper, { color: colors.textSecondary }]}>
-              {t("setting_witchVictimInfo_desc")}
-            </Text>
-            <View
-              style={[
-                styles.chipsContainer,
-                { flexDirection: isRTL ? "row-reverse" : "row" },
-              ]}
-            >
-              {renderOptionChip(
-                t("setting_witchVictimInfo_full"),
-                setup.settings?.witchVictimInfo === "full",
-                () => updateGameSettings({ witchVictimInfo: "full" }),
-              )}
-              {renderOptionChip(
-                t("setting_witchVictimInfo_partial"),
-                setup.settings?.witchVictimInfo === "partial",
-                () => updateGameSettings({ witchVictimInfo: "partial" }),
-              )}
-            </View>
-          </GothicCard>
-        )}
-
-        {/* Setting: Witch Potions (Healing & Poison) */}
-        {isSettingVisible("witchPotions", setup.roleQuantities) && (
-          <GothicCard variant="gold" style={styles.settingCard}>
-            <View
-              style={[
-                styles.potionHeaderRow,
-                { flexDirection: isRTL ? "row-reverse" : "row" },
-              ]}
-            >
-              <GothicIcon name="potion" size={26} medallion variant="emerald" />
-              <Text style={[styles.settingTitle, type.card, { color: colors.textPrimary }]}>
-                {t("witchConfiguration")}
-              </Text>
-            </View>
-            <Text style={[styles.settingDesc, type.helper, { color: colors.textSecondary }]}>
-              {t("setting_witchPotions_desc")}
-            </Text>
-            {[
-              ["witchHealingPotions", t("healingPotions"), "potion"],
-              ["witchPoisonPotions", t("poisonPotions"), "skull"],
-            ].map(([key, label, iconName]) => (
-              <View
-                key={key}
-                style={[
-                  styles.potionRow,
-                  { flexDirection: isRTL ? "row-reverse" : "row" },
-                ]}
-              >
-                <GothicIcon
-                  name={iconName}
-                  size={18}
-                  color={iconName === "skull" ? "#E04F4B" : "#52B788"}
-                />
-                <Text style={[styles.potionLabel, { color: colors.textPrimary }]}>
-                  {label}
-                </Text>
-                <IconButton
-                  label="–"
-                  onPress={() => setWitchPotionQuantity(key, Math.max(0, setup[key] - 1))}
-                  disabled={!setup[key]}
-                />
-                <Text style={[styles.potionCount, { color: "#FDE68A" }]}>
-                  {setup[key]}
-                </Text>
-                <IconButton
-                  label="+"
-                  variant="gold"
-                  onPress={() => setWitchPotionQuantity(key, Math.min(5, setup[key] + 1))}
-                  disabled={setup[key] >= 5}
-                />
-              </View>
-            ))}
-          </GothicCard>
-        )}
-
-        {/* Setting: Three-Faced Potions */}
-        {isSettingVisible("threeFacedPotions", setup.roleQuantities) && (
-          <GothicCard variant="gold" style={styles.settingCard}>
-            <View
-              style={[
-                styles.potionHeaderRow,
-                { flexDirection: isRTL ? "row-reverse" : "row" },
-              ]}
-            >
-              <GothicIcon name="potion" size={26} medallion variant="emerald" />
-              <Text style={[styles.settingTitle, type.card, { color: colors.textPrimary }]}>
-                {t("setting_threeFacedPotions")}
-              </Text>
-            </View>
-            <Text style={[styles.settingDesc, type.helper, { color: colors.textSecondary }]}>
-              {t("setting_threeFacedPotions_desc")}
-            </Text>
-            {[
-              ["threeFacedHealingPotions", t("healingPotions"), "potion"],
-              ["threeFacedPoisonPotions", t("poisonPotions"), "skull"],
-            ].map(([key, label, iconName]) => {
-              const currentVal = setup.settings?.[key] ?? 1;
-              return (
-                <View
-                  key={key}
-                  style={[
-                    styles.potionRow,
-                    { flexDirection: isRTL ? "row-reverse" : "row" },
-                  ]}
-                >
-                  <GothicIcon
-                    name={iconName}
-                    size={18}
-                    color={iconName === "skull" ? "#E04F4B" : "#52B788"}
-                  />
-                  <Text style={[styles.potionLabel, { color: colors.textPrimary }]}>
-                    {label}
-                  </Text>
-                  <IconButton
-                    label="–"
-                    onPress={() =>
-                      updateGameSettings({
-                        [key]: Math.max(0, currentVal - 1),
-                      })
-                    }
-                    disabled={currentVal <= 0}
-                  />
-                  <Text style={[styles.potionCount, { color: "#FDE68A" }]}>
-                    {currentVal}
-                  </Text>
-                  <IconButton
-                    label="+"
-                    variant="gold"
-                    onPress={() =>
-                      updateGameSettings({
-                        [key]: Math.min(5, currentVal + 1),
-                      })
-                    }
-                    disabled={currentVal >= 5}
-                  />
-                </View>
-              );
-            })}
-          </GothicCard>
-        )}
-
-        {/* Setting: Seer Result Announcement */}
-        {isSettingVisible("seerResultAnnouncement", setup.roleQuantities) && (
-          <GothicCard variant="iron" style={styles.settingCard}>
-            <Text style={[styles.settingTitle, type.card, { color: colors.textPrimary }]}>
-              {t("setting_seerResultAnnouncement")}
-            </Text>
-            <Text style={[styles.settingDesc, type.helper, { color: colors.textSecondary }]}>
-              {t("setting_seerResultAnnouncement_desc")}
-            </Text>
-            <View
-              style={[
-                styles.chipsContainer,
-                { flexDirection: isRTL ? "row-reverse" : "row" },
-              ]}
-            >
-              {renderOptionChip(
-                t("setting_seerResultAnnouncement_announced"),
-                setup.settings?.seerResultAnnouncement === "announced",
-                () => updateGameSettings({ seerResultAnnouncement: "announced" }),
-              )}
-              {renderOptionChip(
-                t("setting_seerResultAnnouncement_only_seer"),
-                setup.settings?.seerResultAnnouncement === "only_seer",
-                () => updateGameSettings({ seerResultAnnouncement: "only_seer" }),
-              )}
-            </View>
-          </GothicCard>
-        )}
-
-        {/* Setting: Fox Result Announcement */}
-        {isSettingVisible("foxResultAnnouncement", setup.roleQuantities) && (
-          <GothicCard variant="iron" style={styles.settingCard}>
-            <Text style={[styles.settingTitle, type.card, { color: colors.textPrimary }]}>
-              {t("setting_foxResultAnnouncement")}
-            </Text>
-            <Text style={[styles.settingDesc, type.helper, { color: colors.textSecondary }]}>
-              {t("setting_foxResultAnnouncement_desc")}
-            </Text>
-            <View
-              style={[
-                styles.chipsContainer,
-                { flexDirection: isRTL ? "row-reverse" : "row" },
-              ]}
-            >
-              {renderOptionChip(
-                t("setting_foxResultAnnouncement_announced"),
-                setup.settings?.foxResultAnnouncement === "announced",
-                () => updateGameSettings({ foxResultAnnouncement: "announced" }),
-              )}
-              {renderOptionChip(
-                t("setting_foxResultAnnouncement_only_fox"),
-                setup.settings?.foxResultAnnouncement === "only_fox",
-                () => updateGameSettings({ foxResultAnnouncement: "only_fox" }),
-              )}
-            </View>
-          </GothicCard>
-        )}
-
-        {/* Setting: Bear Warning Announcement */}
-        {isSettingVisible("bearWarningAnnouncement", setup.roleQuantities) && (
-          <GothicCard variant="iron" style={styles.settingCard}>
-            <Text style={[styles.settingTitle, type.card, { color: colors.textPrimary }]}>
-              {t("setting_bearWarningAnnouncement")}
-            </Text>
-            <Text style={[styles.settingDesc, type.helper, { color: colors.textSecondary }]}>
-              {t("setting_bearWarningAnnouncement_desc")}
-            </Text>
-            <View
-              style={[
-                styles.chipsContainer,
-                { flexDirection: isRTL ? "row-reverse" : "row" },
-              ]}
-            >
-              {renderOptionChip(
-                t("setting_bearWarningAnnouncement_announced"),
-                setup.settings?.bearWarningAnnouncement === "announced",
-                () => updateGameSettings({ bearWarningAnnouncement: "announced" }),
-              )}
-              {renderOptionChip(
-                t("setting_bearWarningAnnouncement_only_bear"),
-                setup.settings?.bearWarningAnnouncement === "only_bear",
-                () => updateGameSettings({ bearWarningAnnouncement: "only_bear" }),
-              )}
-            </View>
-          </GothicCard>
-        )}
-
-        {/* Setting: Mystic Wolf Reveal Announcement */}
-        {isSettingVisible("mysticWolfRevealAnnouncement", setup.roleQuantities) && (
-          <GothicCard variant="iron" style={styles.settingCard}>
-            <Text style={[styles.settingTitle, type.card, { color: colors.textPrimary }]}>
-              {t("setting_mysticWolfRevealAnnouncement")}
-            </Text>
-            <Text style={[styles.settingDesc, type.helper, { color: colors.textSecondary }]}>
-              {t("setting_mysticWolfRevealAnnouncement_desc")}
-            </Text>
-            <View
-              style={[
-                styles.chipsContainer,
-                { flexDirection: isRTL ? "row-reverse" : "row" },
-              ]}
-            >
-              {renderOptionChip(
-                t("setting_mysticWolfRevealAnnouncement_announced"),
-                setup.settings?.mysticWolfRevealAnnouncement === "announced",
-                () =>
-                  updateGameSettings({
-                    mysticWolfRevealAnnouncement: "announced",
-                  }),
-              )}
-              {renderOptionChip(
-                t("setting_mysticWolfRevealAnnouncement_only_mystic_wolf"),
-                setup.settings?.mysticWolfRevealAnnouncement === "only_mystic_wolf",
-                () =>
-                  updateGameSettings({
-                    mysticWolfRevealAnnouncement: "only_mystic_wolf",
-                  }),
-              )}
-            </View>
-          </GothicCard>
-        )}
-
-        {/* Setting: Priest + Alpha Wolf Interaction */}
-        {isSettingVisible("priestAlphaInteraction", setup.roleQuantities) && (
-          <GothicCard variant="iron" style={styles.settingCard}>
-            <Text style={[styles.settingTitle, type.card, { color: colors.textPrimary }]}>
-              {t("setting_priestAlphaInteraction")}
-            </Text>
-            <Text style={[styles.settingDesc, type.helper, { color: colors.textSecondary }]}>
-              {t("setting_priestAlphaInteraction_desc")}
-            </Text>
-            <View
-              style={[
-                styles.chipsContainer,
-                { flexDirection: isRTL ? "row-reverse" : "row" },
-              ]}
-            >
-              {renderOptionChip(
-                t("setting_priestAlphaInteraction_target_dies"),
-                setup.settings?.priestAlphaInteraction === "target_dies",
-                () => updateGameSettings({ priestAlphaInteraction: "target_dies" }),
-              )}
-              {renderOptionChip(
-                t("setting_priestAlphaInteraction_target_wolf"),
-                setup.settings?.priestAlphaInteraction === "target_wolf",
-                () => updateGameSettings({ priestAlphaInteraction: "target_wolf" }),
-              )}
-            </View>
-          </GothicCard>
-        )}
-
-        {/* Setting: Discussion Timer */}
-        {isSettingVisible("discussionTimer", setup.roleQuantities) && (
-          <GothicCard variant="iron" style={styles.settingCard}>
-            <Text style={[styles.settingTitle, type.card, { color: colors.textPrimary }]}>
-              {t("setting_discussionTimer")}
-            </Text>
-            <Text style={[styles.settingDesc, type.helper, { color: colors.textSecondary }]}>
-              {t("setting_discussionTimer_desc")}
-            </Text>
-            <View
-              style={[
-                styles.chipsContainer,
-                { flexDirection: isRTL ? "row-reverse" : "row" },
-              ]}
-            >
-              {renderOptionChip(
-                t("setting_discussionTimer_none"),
-                setup.settings?.discussionTimer === "none",
-                () => updateGameSettings({ discussionTimer: "none" }),
-              )}
-              {renderOptionChip(
-                t("setting_discussionTimer_60"),
-                setup.settings?.discussionTimer === 60,
-                () => updateGameSettings({ discussionTimer: 60 }),
-              )}
-              {renderOptionChip(
-                t("setting_discussionTimer_120"),
-                setup.settings?.discussionTimer === 120,
-                () => updateGameSettings({ discussionTimer: 120 }),
-              )}
-              {renderOptionChip(
-                t("setting_discussionTimer_180"),
-                setup.settings?.discussionTimer === 180,
-                () => updateGameSettings({ discussionTimer: 180 }),
-              )}
-              {renderOptionChip(
-                t("setting_discussionTimer_300"),
-                setup.settings?.discussionTimer === 300,
-                () => updateGameSettings({ discussionTimer: 300 }),
-              )}
-            </View>
-          </GothicCard>
-        )}
-
-        <View style={{ height: 20 }} />
-      </ScrollView>
-
-      {/* Sticky Footer with Start Game & Back Button */}
-      <View
-        style={[
-          styles.footer,
-          {
-            backgroundColor: colors.background,
-            borderTopColor: "rgba(150, 115, 65, 0.3)",
-          },
-        ]}
-      >
-        {(!settingsValidation.valid || !compositionCheck.valid) && (
-          <View
-            style={[
-              styles.footerWarningBox,
-              { flexDirection: isRTL ? "row-reverse" : "row" },
-            ]}
-          >
-            <GothicIcon name="warning" size={18} color="#F08C89" />
-            <View style={{ flex: 1 }}>
-              {!compositionCheck.valid && (
+              />
+              {ravenMissing && (
                 <Text
                   style={[
-                    styles.footerWarningText,
-                    { textAlign: isRTL ? "right" : "left" },
-                  ]}
-                >
-                  •{" "}
-                  {compositionCheck.code === "NO_WEREWOLF"
-                    ? t("errorNoWerewolf")
-                    : t("errorWolvesAlreadyWin", {
-                        werewolfCount: rosterTeamCounts.werewolfCount,
-                        villagerCount: rosterTeamCounts.villagerCount,
-                      })}
-                </Text>
-              )}
-              {settingsValidation.errors.map((err) => (
-                <Text
-                  key={err.code}
-                  style={[
-                    styles.footerWarningText,
-                    { textAlign: isRTL ? "right" : "left" },
+                    type.helper,
+                    { color: colors.semantic.error.text, textAlign },
                   ]}
                 >
                   • {t("errorRavenNapRequired")}
                 </Text>
-              ))}
+              )}
             </View>
-          </View>
+          </SettingRow>
         )}
 
+        {/* Section Header + Reset to Defaults */}
         <View
           style={[
-            styles.footerButtonRow,
-            { flexDirection: isRTL ? "row-reverse" : "row" },
+            styles.rulesHeaderRow,
+            { flexDirection: rowDirection, gap: spacing.sm },
           ]}
         >
-          <GameButton
-            label={`← ${t("back")}`}
-            onPress={() => navigation.goBack()}
-            variant="iron"
-            size="large"
-            style={{ flex: 1 }}
-          />
-          <GameButton
-            label={`⚔️ ${t("startGame").toUpperCase()}`}
-            icon={canStartGame ? "swords" : undefined}
-            onPress={handleStartGame}
-            disabled={!canStartGame}
-            variant={canStartGame ? "crimson" : "iron"}
-            size="large"
-            hasOrnaments={true}
-            style={{ flex: 2 }}
+          <View style={styles.flex}>
+            <OrnamentDivider
+              label={t("preGameSettings")}
+              icon="book"
+              pageMode={STORYBOOK_MODES.DAY}
+              style={{ marginVertical: 0 }}
+            />
+          </View>
+          <SealButton
+            label={t("resetSettingsToDefault")}
+            onPress={() => setResetConfirmVisible(true)}
+            disabled={isSettingsDefault(setup.settings, setup)}
+            variant="ghost"
+            size="compact"
+            pageMode={STORYBOOK_MODES.DAY}
           />
         </View>
+
+        {/* Topic 1: Werewolves */}
+        <SettingRow
+          title={t("settingsGroupWerewolves")}
+          description={t("settingsGroupWerewolvesDesc")}
+          valuePreview={wolfWinTitle}
+          icon="wolf"
+          collapsible
+          expanded={openGroups.werewolves}
+          onToggleExpand={() => toggleGroup("werewolves")}
+          pageMode={STORYBOOK_MODES.DAY}
+        >
+          <View style={{ gap: spacing.md }}>
+            {isSettingVisible("wolfWinCondition", setup.roleQuantities) && (
+              <SubSettingBlock
+                title={t("setting_werewolfWinCondition")}
+                description={t("setting_werewolfWinCondition_desc")}
+              >
+                <View style={{ gap: spacing.sm }}>
+                  {WOLF_WIN_CONDITION_OPTIONS.map((opt) => {
+                    const active = selectedWolfWinCondition === opt.id;
+                    return (
+                      <Pressable
+                        key={opt.id}
+                        testID={`wolf-win-option-${opt.id}`}
+                        onPress={() =>
+                          updateGameSettings({ wolfWinCondition: opt.id })
+                        }
+                        accessibilityRole="radio"
+                        accessibilityState={{ selected: active }}
+                        style={({ pressed }) => [
+                          styles.winOptionCard,
+                          {
+                            backgroundColor: active
+                              ? colors.goldSurface
+                              : colors.surfaceElevated,
+                            borderColor: active
+                              ? colors.goldLeaf
+                              : colors.border,
+                            borderWidth: active
+                              ? borders.medium
+                              : borders.hairline,
+                            borderRadius: radii.sm,
+                            padding: spacing.md,
+                            gap: spacing.xxs,
+                            opacity: pressed ? 0.85 : 1,
+                          },
+                        ]}
+                      >
+                        <View
+                          style={[
+                            styles.winOptionHeader,
+                            { flexDirection: rowDirection, gap: spacing.xs },
+                          ]}
+                        >
+                          <Text
+                            style={[
+                              type.bodyStrong,
+                              styles.flex,
+                              {
+                                color: active
+                                  ? colors.goldOnSurface
+                                  : colors.inkPrimary,
+                                textAlign,
+                              },
+                            ]}
+                          >
+                            {t(opt.titleKey)}
+                          </Text>
+                          {opt.isDefault && (
+                            <StatusChip
+                              label={t("defaultBadge")}
+                              tone="village"
+                              pageMode={STORYBOOK_MODES.DAY}
+                            />
+                          )}
+                        </View>
+                        <Text
+                          style={[
+                            type.helper,
+                            { color: colors.inkSecondary, textAlign },
+                          ]}
+                        >
+                          {t(opt.descKey)}
+                        </Text>
+                        <Text
+                          style={[
+                            type.caption,
+                            {
+                              color: active
+                                ? colors.goldOnSurface
+                                : colors.inkMuted,
+                              textAlign,
+                              marginTop: spacing.xxs,
+                            },
+                          ]}
+                        >
+                          {t(opt.exampleKey)}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              </SubSettingBlock>
+            )}
+
+            {isSettingVisible("wolvesCanTargetOwnTeam", setup.roleQuantities) && (
+              <SubSettingBlock
+                title={t("setting_wolvesCanTargetOwnTeam")}
+                description={t("setting_wolvesCanTargetOwnTeam_desc")}
+                withTopDivider
+              >
+                <OptionChipGroup
+                  options={[
+                    {
+                      key: "yes",
+                      label: t("setting_wolvesCanTargetOwnTeam_yes"),
+                      active: setup.settings?.wolvesCanTargetOwnTeam === true,
+                      onPress: () =>
+                        updateGameSettings({ wolvesCanTargetOwnTeam: true }),
+                    },
+                    {
+                      key: "no",
+                      label: t("setting_wolvesCanTargetOwnTeam_no"),
+                      active: setup.settings?.wolvesCanTargetOwnTeam === false,
+                      onPress: () =>
+                        updateGameSettings({ wolvesCanTargetOwnTeam: false }),
+                    },
+                  ]}
+                />
+              </SubSettingBlock>
+            )}
+          </View>
+        </SettingRow>
+
+        {/* Topic 2: Voting & Day */}
+        <SettingRow
+          title={t("settingsGroupVoting")}
+          description={t("settingsGroupVotingDesc")}
+          valuePreview={votingPreview}
+          icon="scales"
+          collapsible
+          expanded={openGroups.voting}
+          onToggleExpand={() => toggleGroup("voting")}
+          pageMode={STORYBOOK_MODES.DAY}
+        >
+          <View style={{ gap: spacing.md }}>
+            {isSettingVisible("voteTiePolicy", setup.roleQuantities) && (
+              <SubSettingBlock
+                title={t("setting_voteTiePolicy")}
+                description={t("setting_voteTiePolicy_desc")}
+              >
+                <OptionChipGroup
+                  options={[
+                    {
+                      key: "no_elimination",
+                      label: t("setting_voteTiePolicy_no_elimination"),
+                      active: setup.settings?.voteTiePolicy === "no_elimination",
+                      onPress: () =>
+                        updateGameSettings({ voteTiePolicy: "no_elimination" }),
+                    },
+                    {
+                      key: "revote",
+                      label: t("setting_voteTiePolicy_revote"),
+                      active: setup.settings?.voteTiePolicy === "revote",
+                      onPress: () =>
+                        updateGameSettings({ voteTiePolicy: "revote" }),
+                    },
+                    {
+                      key: "random",
+                      label: t("setting_voteTiePolicy_random"),
+                      active: setup.settings?.voteTiePolicy === "random",
+                      onPress: () =>
+                        updateGameSettings({ voteTiePolicy: "random" }),
+                    },
+                  ]}
+                />
+              </SubSettingBlock>
+            )}
+
+            {isSettingVisible("deathRoleReveal", setup.roleQuantities) && (
+              <SubSettingBlock
+                title={t("setting_deathRoleReveal")}
+                description={t("setting_deathRoleReveal_desc")}
+                withTopDivider
+              >
+                <OptionChipGroup
+                  options={[
+                    {
+                      key: "none",
+                      label: t("setting_deathRoleReveal_none"),
+                      active: setup.settings?.deathRoleReveal === "none",
+                      onPress: () =>
+                        updateGameSettings({ deathRoleReveal: "none" }),
+                    },
+                    {
+                      key: "role",
+                      label: t("setting_deathRoleReveal_role"),
+                      active: setup.settings?.deathRoleReveal === "role",
+                      onPress: () =>
+                        updateGameSettings({ deathRoleReveal: "role" }),
+                    },
+                    {
+                      key: "allegiance",
+                      label: t("setting_deathRoleReveal_allegiance"),
+                      active: setup.settings?.deathRoleReveal === "allegiance",
+                      onPress: () =>
+                        updateGameSettings({ deathRoleReveal: "allegiance" }),
+                    },
+                  ]}
+                />
+              </SubSettingBlock>
+            )}
+          </View>
+        </SettingRow>
+
+        {/* Topic 3: Role Abilities (only shown when active special roles exist) */}
+        {hasRoleSpecificSettings && (
+          <SettingRow
+            title={t("settingsGroupRoles")}
+            description={t("settingsGroupRolesDesc")}
+            icon="potion"
+            collapsible
+            expanded={openGroups.roles}
+            onToggleExpand={() => toggleGroup("roles")}
+            pageMode={STORYBOOK_MODES.DAY}
+          >
+            <View style={{ gap: spacing.md }}>
+              {isSettingVisible("witchVictimInfo", setup.roleQuantities) && (
+                <SubSettingBlock
+                  title={t("setting_witchVictimInfo")}
+                  description={t("setting_witchVictimInfo_desc")}
+                >
+                  <OptionChipGroup
+                    options={[
+                      {
+                        key: "full",
+                        label: t("setting_witchVictimInfo_full"),
+                        active: setup.settings?.witchVictimInfo === "full",
+                        onPress: () =>
+                          updateGameSettings({ witchVictimInfo: "full" }),
+                      },
+                      {
+                        key: "partial",
+                        label: t("setting_witchVictimInfo_partial"),
+                        active: setup.settings?.witchVictimInfo === "partial",
+                        onPress: () =>
+                          updateGameSettings({ witchVictimInfo: "partial" }),
+                      },
+                    ]}
+                  />
+                </SubSettingBlock>
+              )}
+
+              {isSettingVisible("witchPotions", setup.roleQuantities) && (
+                <SubSettingBlock
+                  title={t("witchConfiguration")}
+                  description={t("setting_witchPotions_desc")}
+                  withTopDivider={isSettingVisible(
+                    "witchVictimInfo",
+                    setup.roleQuantities,
+                  )}
+                >
+                  <PotionStepperRow
+                    label={t("healingPotions")}
+                    iconName="potion"
+                    value={setup.witchHealingPotions ?? 1}
+                    onDecrement={() =>
+                      setWitchPotionQuantity(
+                        "witchHealingPotions",
+                        Math.max(0, (setup.witchHealingPotions ?? 1) - 1),
+                      )
+                    }
+                    onIncrement={() =>
+                      setWitchPotionQuantity(
+                        "witchHealingPotions",
+                        Math.min(5, (setup.witchHealingPotions ?? 1) + 1),
+                      )
+                    }
+                  />
+                  <PotionStepperRow
+                    label={t("poisonPotions")}
+                    iconName="warning"
+                    value={setup.witchPoisonPotions ?? 1}
+                    onDecrement={() =>
+                      setWitchPotionQuantity(
+                        "witchPoisonPotions",
+                        Math.max(0, (setup.witchPoisonPotions ?? 1) - 1),
+                      )
+                    }
+                    onIncrement={() =>
+                      setWitchPotionQuantity(
+                        "witchPoisonPotions",
+                        Math.min(5, (setup.witchPoisonPotions ?? 1) + 1),
+                      )
+                    }
+                  />
+                </SubSettingBlock>
+              )}
+
+              {isSettingVisible("threeFacedPotions", setup.roleQuantities) && (
+                <SubSettingBlock
+                  title={t("setting_threeFacedPotions")}
+                  description={t("setting_threeFacedPotions_desc")}
+                  withTopDivider
+                >
+                  <PotionStepperRow
+                    label={t("healingPotions")}
+                    iconName="potion"
+                    value={setup.settings?.threeFacedHealingPotions ?? 1}
+                    onDecrement={() =>
+                      updateGameSettings({
+                        threeFacedHealingPotions: Math.max(
+                          0,
+                          (setup.settings?.threeFacedHealingPotions ?? 1) - 1,
+                        ),
+                      })
+                    }
+                    onIncrement={() =>
+                      updateGameSettings({
+                        threeFacedHealingPotions: Math.min(
+                          5,
+                          (setup.settings?.threeFacedHealingPotions ?? 1) + 1,
+                        ),
+                      })
+                    }
+                  />
+                  <PotionStepperRow
+                    label={t("poisonPotions")}
+                    iconName="warning"
+                    value={setup.settings?.threeFacedPoisonPotions ?? 1}
+                    onDecrement={() =>
+                      updateGameSettings({
+                        threeFacedPoisonPotions: Math.max(
+                          0,
+                          (setup.settings?.threeFacedPoisonPotions ?? 1) - 1,
+                        ),
+                      })
+                    }
+                    onIncrement={() =>
+                      updateGameSettings({
+                        threeFacedPoisonPotions: Math.min(
+                          5,
+                          (setup.settings?.threeFacedPoisonPotions ?? 1) + 1,
+                        ),
+                      })
+                    }
+                  />
+                </SubSettingBlock>
+              )}
+
+              {isSettingVisible("seerResultAnnouncement", setup.roleQuantities) && (
+                <SubSettingBlock
+                  title={t("setting_seerResultAnnouncement")}
+                  description={t("setting_seerResultAnnouncement_desc")}
+                  withTopDivider
+                >
+                  <OptionChipGroup
+                    options={[
+                      {
+                        key: "announced",
+                        label: t("setting_seerResultAnnouncement_announced"),
+                        active:
+                          setup.settings?.seerResultAnnouncement === "announced",
+                        onPress: () =>
+                          updateGameSettings({
+                            seerResultAnnouncement: "announced",
+                          }),
+                      },
+                      {
+                        key: "only_seer",
+                        label: t("setting_seerResultAnnouncement_only_seer"),
+                        active:
+                          setup.settings?.seerResultAnnouncement === "only_seer",
+                        onPress: () =>
+                          updateGameSettings({
+                            seerResultAnnouncement: "only_seer",
+                          }),
+                      },
+                    ]}
+                  />
+                </SubSettingBlock>
+              )}
+
+              {isSettingVisible("foxResultAnnouncement", setup.roleQuantities) && (
+                <SubSettingBlock
+                  title={t("setting_foxResultAnnouncement")}
+                  description={t("setting_foxResultAnnouncement_desc")}
+                  withTopDivider
+                >
+                  <OptionChipGroup
+                    options={[
+                      {
+                        key: "announced",
+                        label: t("setting_foxResultAnnouncement_announced"),
+                        active:
+                          setup.settings?.foxResultAnnouncement === "announced",
+                        onPress: () =>
+                          updateGameSettings({
+                            foxResultAnnouncement: "announced",
+                          }),
+                      },
+                      {
+                        key: "only_fox",
+                        label: t("setting_foxResultAnnouncement_only_fox"),
+                        active:
+                          setup.settings?.foxResultAnnouncement === "only_fox",
+                        onPress: () =>
+                          updateGameSettings({
+                            foxResultAnnouncement: "only_fox",
+                          }),
+                      },
+                    ]}
+                  />
+                </SubSettingBlock>
+              )}
+
+              {isSettingVisible("bearWarningAnnouncement", setup.roleQuantities) && (
+                <SubSettingBlock
+                  title={t("setting_bearWarningAnnouncement")}
+                  description={t("setting_bearWarningAnnouncement_desc")}
+                  withTopDivider
+                >
+                  <OptionChipGroup
+                    options={[
+                      {
+                        key: "announced",
+                        label: t("setting_bearWarningAnnouncement_announced"),
+                        active:
+                          setup.settings?.bearWarningAnnouncement === "announced",
+                        onPress: () =>
+                          updateGameSettings({
+                            bearWarningAnnouncement: "announced",
+                          }),
+                      },
+                      {
+                        key: "only_bear",
+                        label: t("setting_bearWarningAnnouncement_only_bear"),
+                        active:
+                          setup.settings?.bearWarningAnnouncement === "only_bear",
+                        onPress: () =>
+                          updateGameSettings({
+                            bearWarningAnnouncement: "only_bear",
+                          }),
+                      },
+                    ]}
+                  />
+                </SubSettingBlock>
+              )}
+
+              {isSettingVisible(
+                "mysticWolfRevealAnnouncement",
+                setup.roleQuantities,
+              ) && (
+                <SubSettingBlock
+                  title={t("setting_mysticWolfRevealAnnouncement")}
+                  description={t("setting_mysticWolfRevealAnnouncement_desc")}
+                  withTopDivider
+                >
+                  <OptionChipGroup
+                    options={[
+                      {
+                        key: "announced",
+                        label: t(
+                          "setting_mysticWolfRevealAnnouncement_announced",
+                        ),
+                        active:
+                          setup.settings?.mysticWolfRevealAnnouncement ===
+                          "announced",
+                        onPress: () =>
+                          updateGameSettings({
+                            mysticWolfRevealAnnouncement: "announced",
+                          }),
+                      },
+                      {
+                        key: "only_mystic_wolf",
+                        label: t(
+                          "setting_mysticWolfRevealAnnouncement_only_mystic_wolf",
+                        ),
+                        active:
+                          setup.settings?.mysticWolfRevealAnnouncement ===
+                          "only_mystic_wolf",
+                        onPress: () =>
+                          updateGameSettings({
+                            mysticWolfRevealAnnouncement: "only_mystic_wolf",
+                          }),
+                      },
+                    ]}
+                  />
+                </SubSettingBlock>
+              )}
+
+              {isSettingVisible("priestAlphaInteraction", setup.roleQuantities) && (
+                <SubSettingBlock
+                  title={t("setting_priestAlphaInteraction")}
+                  description={t("setting_priestAlphaInteraction_desc")}
+                  withTopDivider
+                >
+                  <OptionChipGroup
+                    options={[
+                      {
+                        key: "target_dies",
+                        label: t("setting_priestAlphaInteraction_target_dies"),
+                        active:
+                          setup.settings?.priestAlphaInteraction ===
+                          "target_dies",
+                        onPress: () =>
+                          updateGameSettings({
+                            priestAlphaInteraction: "target_dies",
+                          }),
+                      },
+                      {
+                        key: "target_wolf",
+                        label: t("setting_priestAlphaInteraction_target_wolf"),
+                        active:
+                          setup.settings?.priestAlphaInteraction ===
+                          "target_wolf",
+                        onPress: () =>
+                          updateGameSettings({
+                            priestAlphaInteraction: "target_wolf",
+                          }),
+                      },
+                    ]}
+                  />
+                </SubSettingBlock>
+              )}
+            </View>
+          </SettingRow>
+        )}
+
+        {/* Topic 4: Timers */}
+        {isSettingVisible("discussionTimer", setup.roleQuantities) && (
+          <SettingRow
+            title={t("settingsGroupTimers")}
+            description={t("settingsGroupTimersDesc")}
+            valuePreview={timerPreview}
+            icon="timer"
+            collapsible
+            expanded={openGroups.timers}
+            onToggleExpand={() => toggleGroup("timers")}
+            pageMode={STORYBOOK_MODES.DAY}
+          >
+            <SubSettingBlock
+              title={t("setting_discussionTimer")}
+              description={t("setting_discussionTimer_desc")}
+            >
+              <OptionChipGroup
+                options={[
+                  {
+                    key: "none",
+                    label: t("setting_discussionTimer_none"),
+                    active: setup.settings?.discussionTimer === "none",
+                    onPress: () =>
+                      updateGameSettings({ discussionTimer: "none" }),
+                  },
+                  {
+                    key: "60",
+                    label: t("setting_discussionTimer_60"),
+                    active: setup.settings?.discussionTimer === 60,
+                    onPress: () => updateGameSettings({ discussionTimer: 60 }),
+                  },
+                  {
+                    key: "120",
+                    label: t("setting_discussionTimer_120"),
+                    active: setup.settings?.discussionTimer === 120,
+                    onPress: () => updateGameSettings({ discussionTimer: 120 }),
+                  },
+                  {
+                    key: "180",
+                    label: t("setting_discussionTimer_180"),
+                    active: setup.settings?.discussionTimer === 180,
+                    onPress: () => updateGameSettings({ discussionTimer: 180 }),
+                  },
+                  {
+                    key: "300",
+                    label: t("setting_discussionTimer_300"),
+                    active: setup.settings?.discussionTimer === 300,
+                    onPress: () => updateGameSettings({ discussionTimer: 300 }),
+                  },
+                ]}
+              />
+            </SubSettingBlock>
+          </SettingRow>
+        )}
+      </ScrollView>
+
+      {/* Sticky Footer: Errors right next to ONE clear Start Game Wax-Seal button */}
+      <View
+        style={[
+          styles.footer,
+          elevation.floating,
+          {
+            backgroundColor: colors.surfaceElevated,
+            borderTopColor: colors.borderStrong,
+            borderTopWidth: borders.hairline,
+            paddingHorizontal: spacing.lg,
+            paddingTop: spacing.sm,
+            paddingBottom: spacing.md,
+            gap: spacing.sm,
+          },
+        ]}
+      >
+        {Boolean(footerErrors) && (
+          <Banner
+            variant="error"
+            tornEdge={false}
+            title={t("fixBeforeStarting")}
+            message={footerErrors}
+            pageMode={STORYBOOK_MODES.DAY}
+          />
+        )}
+
+        <SealButton
+          label={t("startGame")}
+          icon="swords"
+          showSeal={canStartGame}
+          onPress={handleStartGame}
+          disabled={!canStartGame}
+          variant="primary"
+          size="large"
+          pageMode={STORYBOOK_MODES.DAY}
+        />
       </View>
 
-      <ConfirmDialog
+      <Dialog
         visible={leaveVisible}
+        destructive
         title={t("leaveConfirmTitle")}
         body={t("leaveConfirmBody")}
         confirmLabel={t("leaveGame")}
@@ -1125,262 +1187,68 @@ export default function GameSetupSettingsScreen({ navigation }) {
           navigation.navigate("Main");
         }}
         onCancel={() => setLeaveVisible(false)}
+        pageMode={STORYBOOK_MODES.DAY}
       />
 
-      <ConfirmDialog
+      <Dialog
         visible={resetConfirmVisible}
+        destructive
         title={t("resetSettingsConfirmTitle")}
         body={t("resetSettingsConfirmBody")}
         confirmLabel={t("reset")}
         cancelLabel={t("cancel")}
-        destructive
         onConfirm={() => {
           resetGameSettings();
           setResetConfirmVisible(false);
         }}
         onCancel={() => setResetConfirmVisible(false)}
+        pageMode={STORYBOOK_MODES.DAY}
       />
-    </ScreenContainer>
+    </Page>
   );
 }
 
 const styles = StyleSheet.create({
-  scroll: {
-    paddingHorizontal: spacing.md,
-    paddingTop: spacing.xs,
-    paddingBottom: 120,
-  },
-  topBar: {
-    alignItems: "center",
-    marginBottom: spacing.xs,
-  },
-  homeButton: {
-    alignSelf: "flex-start",
-  },
-  topSealBadge: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: "#18140E",
-    borderWidth: 1,
-    borderColor: "rgba(212, 175, 55, 0.45)",
-    borderRadius: radii.full,
-    paddingVertical: 5,
-    paddingHorizontal: 12,
-    gap: 8,
-  },
-  topSealText: {
-    color: "#FDE68A",
-    fontWeight: "900",
-    letterSpacing: 1,
-  },
-  headerBlock: {
-    marginBottom: spacing.md,
-    marginTop: spacing.xs,
-  },
-  kicker: {
-    marginBottom: 2,
-  },
-  header: {
-    fontSize: 24,
-    lineHeight: 28,
-  },
-  subtitle: {
-    marginTop: 4,
-  },
-  stageDivider: {
-    alignItems: "center",
-    marginVertical: spacing.md,
-    gap: 10,
-  },
-  stageDividerTitle: {
-    fontWeight: "900",
-    letterSpacing: 1.2,
-  },
-  stageDividerLine: {
+  flex: {
     flex: 1,
-    height: 1,
+    minWidth: 0,
   },
-  summaryCard: {
-    padding: spacing.md,
-    marginBottom: spacing.md,
-  },
-  summaryLine: {
-    justifyContent: "space-between",
-    alignItems: "center",
-    paddingVertical: 4,
-  },
-  summaryDivider: {
-    height: 1,
-    backgroundColor: "rgba(212, 175, 55, 0.25)",
-    marginVertical: spacing.sm,
-  },
-  rosterKicker: {
-    fontWeight: "900",
-    letterSpacing: 1,
-    marginBottom: 6,
-  },
-  rolesChipsWrap: {
+  summaryMetaRow: {
     flexWrap: "wrap",
-    gap: 6,
+    alignItems: "center",
   },
-  rolePill: {
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: radii.sm,
-    borderWidth: 1,
-  },
-  rolePillText: {
-    fontSize: 11,
-    fontWeight: "700",
-  },
-  settingsActionsRow: {
-    justifyContent: "flex-end",
-    marginBottom: spacing.sm,
-  },
-  settingCard: {
-    padding: spacing.md,
-    marginBottom: spacing.sm,
-  },
-  settingHeaderRow: {
+  rulesHeaderRow: {
     alignItems: "center",
     justifyContent: "space-between",
-    marginBottom: 4,
-    gap: 8,
   },
-  settingTitle: {
-    fontSize: 15,
-    fontWeight: "800",
-    flex: 1,
-  },
-  requiredBadge: {
-    backgroundColor: "rgba(224, 79, 75, 0.25)",
-    borderColor: "#E04F4B",
-    borderWidth: 1,
-    borderRadius: 4,
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-  },
-  requiredBadgeText: {
-    color: "#F08C89",
-    fontSize: 10,
-    fontWeight: "900",
-    letterSpacing: 0.5,
-  },
-  settingDesc: {
-    marginBottom: spacing.sm,
-    fontSize: 12,
-    lineHeight: 16,
-  },
-  chipsContainer: {
+  chipsWrap: {
     flexWrap: "wrap",
-    gap: 8,
+    alignItems: "center",
   },
   chipBtn: {
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: radii.sm,
-    borderWidth: 1.2,
+    alignItems: "center",
+    justifyContent: "center",
   },
-  chipBtnText: {
-    fontSize: 12,
+  winOptionCard: {
+    width: "100%",
   },
-  winConditionList: {
-    gap: 8,
-  },
-  winConditionOption: {
-    borderWidth: 1.2,
-    borderRadius: radii.sm,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.xs,
-    gap: 3,
-  },
-  winConditionHeaderRow: {
+  winOptionHeader: {
     alignItems: "center",
     justifyContent: "space-between",
-    gap: 8,
-  },
-  winConditionTitle: {
-    fontSize: 13,
-    fontWeight: "900",
-    flex: 1,
-  },
-  defaultBadge: {
-    backgroundColor: "rgba(212, 175, 55, 0.18)",
-    borderColor: "rgba(212, 175, 55, 0.55)",
-    borderWidth: 1,
-    borderRadius: 4,
-    paddingHorizontal: 6,
-    paddingVertical: 1,
-  },
-  defaultBadgeText: {
-    color: "#FDE68A",
-    fontSize: 10,
-    fontWeight: "800",
-  },
-  winConditionDesc: {
-    fontSize: 12,
-    lineHeight: 17,
-  },
-  winConditionExample: {
-    fontSize: 11,
-    lineHeight: 15,
-    fontStyle: "italic",
-  },
-  inlineSettingError: {
-    color: "#F08C89",
-    fontSize: 11,
-    fontWeight: "700",
-    marginTop: 6,
-  },
-  potionHeaderRow: {
-    alignItems: "center",
-    gap: 8,
-    marginBottom: 4,
   },
   potionRow: {
     alignItems: "center",
-    gap: 8,
-    paddingVertical: 4,
   },
-  potionLabel: {
-    flex: 1,
-    fontSize: 13,
-    fontWeight: "700",
+  miniStepBtn: {
+    alignItems: "center",
+    justifyContent: "center",
   },
   potionCount: {
-    fontSize: 16,
-    fontWeight: "900",
-    width: 24,
+    minWidth: 28,
     textAlign: "center",
+    fontVariant: ["tabular-nums"],
   },
   footer: {
-    position: "absolute",
-    bottom: 0,
-    left: 0,
-    right: 0,
-    borderTopWidth: 1,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    gap: 8,
-  },
-  footerWarningBox: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: "rgba(185, 43, 39, 0.2)",
-    borderWidth: 1,
-    borderColor: "#E04F4B",
-    borderRadius: radii.sm,
-    padding: spacing.xs,
-    gap: 8,
-  },
-  footerWarningText: {
-    color: "#F08C89",
-    fontSize: 11,
-    fontWeight: "800",
-    lineHeight: 15,
-  },
-  footerButtonRow: {
-    alignItems: "center",
-    gap: 10,
+    width: "100%",
   },
 });

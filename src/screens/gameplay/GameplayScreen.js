@@ -1,19 +1,18 @@
-import React, { useCallback, useEffect, useState } from "react";
-import { View, Text, StyleSheet, BackHandler } from "react-native";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
-  useTheme,
-  spacing,
-  getTypography,
-  gothicBorders,
-  gothicElevation,
-} from "../../theme";
+  View,
+  Text,
+  StyleSheet,
+  BackHandler,
+  Animated,
+  AccessibilityInfo,
+} from "react-native";
+import { useStorybookTheme, STORYBOOK_MODES } from "../../theme";
 import { useI18n } from "../../i18n";
 import { useGame } from "../../context/GameContext";
 import { GAME_PHASES, GAME_MODES, WINNERS } from "../../game/engine/constants";
-import ScreenContainer from "../../components/ScreenContainer";
-import GameButton from "../../components/GameButton";
-import ConfirmDialog from "../../components/ConfirmDialog";
-import GothicIcon from "../../components/GothicIcon";
+import { StorybookIcon } from "../../assets";
+import { Page, SealButton, Dialog } from "../../components/storybook";
 
 // Sub-views
 import NightIntroView from "./NightIntroView";
@@ -31,9 +30,7 @@ import PassPlayMayorElectionView from "./PassPlayMayorElectionView";
 import MayorElectionView from "./MayorElectionView";
 
 export default function GameplayScreen({ navigation }) {
-  const { colors } = useTheme();
-  const { t, isRTL } = useI18n();
-  const type = getTypography(isRTL);
+  const { t } = useI18n();
 
   const {
     setup,
@@ -67,14 +64,62 @@ export default function GameplayScreen({ navigation }) {
   } = useGame();
 
   const [leaveModalVisible, setLeaveModalVisible] = useState(false);
+  const [reduceMotion, setReduceMotion] = useState(false);
+  const phaseFadeAnim = useRef(new Animated.Value(1)).current;
 
   const phase = gameState?.phase;
   const isPassPlay = gameState?.gameMode === GAME_MODES.PASS_AND_PLAY;
+  const isNightPage =
+    !gameState ||
+    phase === GAME_PHASES.NIGHT_INTRO ||
+    phase === GAME_PHASES.NIGHT_ACTION ||
+    (phase === GAME_PHASES.GAME_OVER && gameState?.winner === WINNERS.WEREWOLF);
+  const pageMode = isNightPage ? STORYBOOK_MODES.NIGHT : STORYBOOK_MODES.DAY;
+
+  const {
+    colors,
+    spacing,
+    radii,
+    borders,
+    elevation,
+    motion,
+    type,
+    rowDirection,
+    textAlign,
+  } = useStorybookTheme(pageMode);
+
   const currentActionDef =
     gameState?.currentNightActions?.[gameState?.currentNightActionIndex];
   const actionKey = currentActionDef
     ? `${gameState.nightNumber}_${gameState.currentNightActionIndex}_${currentActionDef.roleId}_${currentActionDef.actionType}`
     : "";
+
+  useEffect(() => {
+    let mounted = true;
+    AccessibilityInfo.isReduceMotionEnabled?.()
+      .then((enabled) => {
+        if (mounted) setReduceMotion(Boolean(enabled));
+      })
+      .catch(() => {});
+    return () => {
+      mounted = false;
+      phaseFadeAnim.stopAnimation();
+    };
+  }, [phaseFadeAnim]);
+
+  // Subtle native-driver Day/Night page fade when phase changes
+  useEffect(() => {
+    if (reduceMotion || !phase) {
+      phaseFadeAnim.setValue(1);
+      return;
+    }
+    phaseFadeAnim.setValue(0.65);
+    Animated.timing(phaseFadeAnim, {
+      toValue: 1,
+      duration: motion.durations.pageTurn,
+      useNativeDriver: true,
+    }).start();
+  }, [phase, pageMode, reduceMotion, phaseFadeAnim, motion.durations.pageTurn]);
 
   const handleNightDraftChange = useCallback(
     (draft) => {
@@ -132,11 +177,11 @@ export default function GameplayScreen({ navigation }) {
 
   if (!gameState) {
     return (
-      <ScreenContainer style={styles.center} phase="twilight">
-        <Text style={[styles.loadingText, { color: colors.textPrimary }]}>
-          Loading Game...
+      <Page pageMode={STORYBOOK_MODES.NIGHT} contentStyle={styles.center}>
+        <Text style={[type.section, { color: colors.inkPrimary }]}>
+          {t("loadingGame")}
         </Text>
-      </ScreenContainer>
+      </Page>
     );
   }
 
@@ -151,121 +196,133 @@ export default function GameplayScreen({ navigation }) {
 
   const handlePlayAgainRandomize = () => {
     playAgainRandomize();
-    navigation.reset({ index: 1, routes: [{ name: "Main" }, { name: "RoleReveal" }] });
+    navigation.reset({
+      index: 1,
+      routes: [{ name: "Main" }, { name: "RoleReveal" }],
+    });
   };
 
   const handlePlayAgainManual = () => {
     playAgainManual();
-    navigation.reset({ index: 1, routes: [{ name: "Main" }, { name: "ManualRoleAssignment" }] });
+    navigation.reset({
+      index: 1,
+      routes: [{ name: "Main" }, { name: "ManualRoleAssignment" }],
+    });
   };
 
   const handleViewRoster = () => {
     navigation.navigate("Completion");
   };
 
-  // Select dynamic backdrop lighting mood
-  let containerPhase = "night";
-  if (phase === GAME_PHASES.NIGHT_INTRO || phase === GAME_PHASES.NIGHT_ACTION) {
-    containerPhase = "night";
-  } else if (phase === GAME_PHASES.DAYBREAK) {
-    containerPhase = "day";
-  } else if (phase === GAME_PHASES.DISCUSSION || phase === GAME_PHASES.MAYOR_ELECTION) {
-    containerPhase = "day";
-  } else if (
-    phase === GAME_PHASES.VOTING ||
-    phase === GAME_PHASES.VOTE_RESOLUTION ||
-    phase === GAME_PHASES.DEATH_TRIGGER
-  ) {
-    containerPhase = "trial";
-  } else if (phase === GAME_PHASES.GAME_OVER) {
-    containerPhase = gameState?.winner === WINNERS.WEREWOLF ? "wolfWin" : "win";
-  }
-
-  // Phase title & icon helper
+  // Localized phase title & woodcut icon
   let phaseTitle = "";
   let phaseIcon = "moon";
   if (phase === GAME_PHASES.NIGHT_INTRO || phase === GAME_PHASES.NIGHT_ACTION) {
-    phaseTitle = `NIGHT ${nightNumber || 1}`;
+    phaseTitle = t("nightPhaseLabel", { number: nightNumber || 1 });
     phaseIcon = "moon";
   } else if (phase === GAME_PHASES.DAYBREAK) {
-    phaseTitle = `MORNING ${nightNumber || 1}`;
+    phaseTitle = t("phaseMorningLabel", { number: nightNumber || 1 });
     phaseIcon = "sun";
   } else if (phase === GAME_PHASES.MAYOR_ELECTION) {
-    phaseTitle = "MAYOR ELECTION";
+    phaseTitle = t("mayorElectionTitle");
     phaseIcon = "crown";
   } else if (phase === GAME_PHASES.DISCUSSION) {
-    phaseTitle = `DAY ${dayNumber || nightNumber || 1}`;
-    phaseIcon = "speech";
-  } else if (phase === GAME_PHASES.VOTING || phase === GAME_PHASES.VOTE_RESOLUTION) {
-    phaseTitle = `TRIBUNAL ${dayNumber || nightNumber || 1}`;
+    phaseTitle = t("dayPhaseLabel", { number: dayNumber || nightNumber || 1 });
+    phaseIcon = "sun";
+  } else if (
+    phase === GAME_PHASES.VOTING ||
+    phase === GAME_PHASES.VOTE_RESOLUTION
+  ) {
+    phaseTitle = t("phaseTribunalLabel", {
+      number: dayNumber || nightNumber || 1,
+    });
     phaseIcon = "scales";
   } else if (phase === GAME_PHASES.DEATH_TRIGGER) {
-    phaseTitle = "DYING ACTION";
-    phaseIcon = "bow";
+    phaseTitle = t("phaseDyingAction");
+    phaseIcon = "swords";
   } else if (phase === GAME_PHASES.GAME_OVER) {
-    phaseTitle = "GAME OVER";
-    phaseIcon = "trophy";
+    phaseTitle = t("phaseGameOver");
+    phaseIcon = "crown";
   }
 
   return (
-    <ScreenContainer style={styles.container} phase={containerPhase}>
-      {/* Top Gameplay Bar */}
+    <Page pageMode={pageMode} padded={false}>
+      {/* Top Gameplay Chapter Bar */}
       <View
         style={[
           styles.topBar,
+          elevation.card,
           {
+            flexDirection: rowDirection,
             backgroundColor: colors.surface,
             borderColor: colors.borderStrong,
-            flexDirection: isRTL ? "row-reverse" : "row",
+            borderWidth: borders.hairline,
+            borderRadius: radii.md,
+            marginHorizontal: spacing.lg,
+            marginTop: spacing.sm,
+            marginBottom: spacing.xs,
+            paddingHorizontal: spacing.md,
+            paddingVertical: spacing.sm,
+            gap: spacing.sm,
           },
         ]}
       >
         <View
           style={[
             styles.phaseInfoRow,
-            { flexDirection: isRTL ? "row-reverse" : "row" },
+            { flexDirection: rowDirection, gap: spacing.sm },
           ]}
         >
-          <GothicIcon
-            name={phaseIcon}
-            size={18}
-            color={colors.primary}
-            medallion
-            variant="gold"
-          />
+          <View
+            style={[
+              styles.phaseMedallion,
+              {
+                backgroundColor: colors.goldSurface,
+                borderColor: colors.goldLeaf,
+                borderWidth: borders.hairline,
+              },
+            ]}
+          >
+            <StorybookIcon
+              name={phaseIcon}
+              size={18}
+              color={colors.goldOnSurface}
+            />
+          </View>
           <View style={styles.phaseInfo}>
             <Text
               style={[
-                styles.phaseTitle,
-                type.card,
-                { color: colors.primary, textAlign: isRTL ? "right" : "left" },
+                type.section,
+                { color: colors.inkPrimary, textAlign },
               ]}
+              numberOfLines={1}
             >
               {phaseTitle}
             </Text>
             <Text
               style={[
-                styles.livingCount,
                 type.caption,
-                { color: colors.textSecondary, textAlign: isRTL ? "right" : "left" },
+                { color: colors.goldInk, textAlign },
               ]}
+              numberOfLines={1}
             >
-              ◈ {livingCount} LIVING SURVIVORS ◈
+              {t("livingSurvivorsCount", { count: livingCount })}
             </Text>
           </View>
         </View>
 
-        <GameButton
+        <SealButton
           label={t("close")}
-          variant="iron"
+          variant="secondary"
           size="compact"
+          pageMode={pageMode}
           onPress={() => setLeaveModalVisible(true)}
           style={styles.exitBtn}
         />
       </View>
 
-      {/* Main Phase View */}
-      <View style={styles.viewContainer}>
+      {/* Main Phase View with subtle native-driver fade */}
+      <Animated.View style={[styles.viewContainer, { opacity: phaseFadeAnim }]}>
         {phase === GAME_PHASES.NIGHT_INTRO && (
           <NightIntroView
             nightNumber={nightNumber}
@@ -273,8 +330,8 @@ export default function GameplayScreen({ navigation }) {
           />
         )}
 
-        {phase === GAME_PHASES.NIGHT_ACTION && (
-          isPassPlay ? (
+        {phase === GAME_PHASES.NIGHT_ACTION &&
+          (isPassPlay ? (
             <PassPlayNightView
               gameState={gameState}
               onSetStage={engineSetPassPlayHandoffStage}
@@ -287,14 +344,17 @@ export default function GameplayScreen({ navigation }) {
               actionKey={actionKey}
               gameState={gameState}
               currentActionDef={currentActionDef}
-              witchVictimInfo={gameState?.settings?.witchVictimInfo || setup?.settings?.witchVictimInfo || "full"}
+              witchVictimInfo={
+                gameState?.settings?.witchVictimInfo ||
+                setup?.settings?.witchVictimInfo ||
+                "full"
+              }
               initialDraft={draftSelections?.[actionKey]}
               onDraftChange={handleNightDraftChange}
               onSubmitAction={handleSubmitNightAction}
               onReturnToHall={handleReturnToHall}
             />
-          ) : null
-        )}
+          ) : null)}
 
         {phase === GAME_PHASES.DAYBREAK && (
           <DaybreakView
@@ -313,8 +373,8 @@ export default function GameplayScreen({ navigation }) {
           />
         )}
 
-        {phase === GAME_PHASES.MAYOR_ELECTION && (
-          isPassPlay ? (
+        {phase === GAME_PHASES.MAYOR_ELECTION &&
+          (isPassPlay ? (
             <PassPlayMayorElectionView
               gameState={gameState}
               onSetStage={engineSetPassPlayHandoffStage}
@@ -328,8 +388,7 @@ export default function GameplayScreen({ navigation }) {
               onResolveElection={engineResolveMayorElection}
               onProceedToDiscussion={engineProceedFromMayorElection}
             />
-          )
-        )}
+          ))}
 
         {phase === GAME_PHASES.DISCUSSION && (
           <DiscussionView
@@ -339,8 +398,8 @@ export default function GameplayScreen({ navigation }) {
           />
         )}
 
-        {phase === GAME_PHASES.VOTING && (
-          isPassPlay ? (
+        {phase === GAME_PHASES.VOTING &&
+          (isPassPlay ? (
             <PassPlayVotingView
               gameState={gameState}
               onSetStage={engineSetPassPlayHandoffStage}
@@ -353,8 +412,7 @@ export default function GameplayScreen({ navigation }) {
               onResolveVoting={engineResolveVoting}
               onRevealMayor={engineRevealMayor}
             />
-          )
-        )}
+          ))}
 
         {phase === GAME_PHASES.VOTE_RESOLUTION && (
           <VoteResolutionView
@@ -363,8 +421,8 @@ export default function GameplayScreen({ navigation }) {
           />
         )}
 
-        {phase === GAME_PHASES.DEATH_TRIGGER && (
-          isPassPlay ? (
+        {phase === GAME_PHASES.DEATH_TRIGGER &&
+          (isPassPlay ? (
             <PassPlayDeathTriggerView
               gameState={gameState}
               onSetStage={engineSetPassPlayHandoffStage}
@@ -377,8 +435,7 @@ export default function GameplayScreen({ navigation }) {
               activeTrigger={gameState.activeDeathTrigger}
               onSubmitDeathTrigger={engineSubmitDeathTrigger}
             />
-          )
-        )}
+          ))}
 
         {phase === GAME_PHASES.GAME_OVER && (
           <GameOverView
@@ -390,46 +447,56 @@ export default function GameplayScreen({ navigation }) {
             onReturnHome={handleConfirmLeave}
           />
         )}
-      </View>
+      </Animated.View>
 
       {/* Leave Confirmation Dialog */}
-      <ConfirmDialog
+      <Dialog
         visible={leaveModalVisible}
         title={t("leaveConfirmTitle")}
         body={t("leaveConfirmBody")}
         confirmLabel={t("leaveGame")}
         cancelLabel={t("cancel")}
+        destructive
+        pageMode={pageMode}
         onConfirm={handleConfirmLeave}
         onCancel={() => setLeaveModalVisible(false)}
       />
-    </ScreenContainer>
+    </Page>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, paddingVertical: spacing.sm },
-  center: { flex: 1, justifyContent: "center", alignItems: "center" },
-  loadingText: { fontSize: 18, fontWeight: "700" },
+  center: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+  },
   topBar: {
-    borderWidth: gothicBorders.beveled,
-    borderRadius: gothicBorders.radii.subtle,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
     alignItems: "center",
     justifyContent: "space-between",
-    marginBottom: spacing.sm,
-    ...gothicElevation.low,
   },
   phaseInfoRow: {
     flex: 1,
+    minWidth: 0,
     alignItems: "center",
-    gap: spacing.sm,
   },
-  phaseInfo: { flex: 1 },
-  phaseTitle: { fontSize: 17, fontWeight: "900", letterSpacing: 1.2 },
-  livingCount: { fontWeight: "700", letterSpacing: 0.8, marginTop: 1 },
-  topBarRight: { flexDirection: "row", alignItems: "center" },
-  hallBtn: { minWidth: 70 },
-  exitBtn: { minWidth: 70 },
-  viewContainer: { flex: 1 },
+  phaseMedallion: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: "center",
+    justifyContent: "center",
+    flexShrink: 0,
+  },
+  phaseInfo: {
+    flex: 1,
+    minWidth: 0,
+  },
+  exitBtn: {
+    minWidth: 72,
+    flexShrink: 0,
+  },
+  viewContainer: {
+    flex: 1,
+  },
 });
