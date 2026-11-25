@@ -253,13 +253,13 @@ export default function DistributionConfirmationScreen({ navigation }) {
             kicker={t("distributionCovenantKicker")}
             title={isManualMode ? t("manualAssignmentTitle") : t("gameReady")}
             align="center"
-            size="large"
+            size="chapter"
           />
 
           <View style={styles.statusRow}>
             <StatusChip
               icon={isManualMode ? "crown" : "wolf"}
-              tone="gold"
+              tone="village"
               label={
                 isManualMode
                   ? `${setup.playerCount} ${t("players")} · ${assignedPlayersCount}/${setup.playerCount} ${t("assigned")}`
@@ -318,7 +318,7 @@ export default function DistributionConfirmationScreen({ navigation }) {
                         ? t("allCopiesAssigned", { total })
                         : t("availableCopies", { remaining, total })
                     }
-                    tone={remaining === 0 ? "neutral" : "gold"}
+                    tone={remaining === 0 ? "neutral" : "village"}
                     compact
                   />
                 )}
@@ -362,7 +362,6 @@ export default function DistributionConfirmationScreen({ navigation }) {
                   onPress={handleFillRemainingWithVillagers}
                   variant="secondary"
                   size="compact"
-                  fullWidth
                   disabled={
                     unassignedPlayersCount === 0 ||
                     (assignedCountsByRoleId[FALLBACK_ROLE?.id || "villager"] || 0) >=
@@ -378,7 +377,6 @@ export default function DistributionConfirmationScreen({ navigation }) {
                   onPress={clearManualRoles}
                   variant="secondary"
                   size="compact"
-                  fullWidth
                   disabled={assignedPlayersCount === 0}
                 />
               </View>
@@ -465,10 +463,10 @@ export default function DistributionConfirmationScreen({ navigation }) {
                             minHeight: spacing.touchMin,
                             backgroundColor: isAssigned
                               ? colors.surfaceSunken
-                              : colors.waxSeal,
+                              : colors.waxPrimary,
                             borderColor: isAssigned
                               ? colors.borderStrong
-                              : colors.waxSealBorder,
+                              : colors.waxBorder,
                             borderWidth: borders.hairline,
                             borderRadius: radii.sm,
                             opacity: pressed ? 0.8 : 1,
@@ -481,7 +479,7 @@ export default function DistributionConfirmationScreen({ navigation }) {
                             {
                               color: isAssigned
                                 ? colors.inkPrimary
-                                : colors.waxSealInk,
+                                : colors.onWax,
                               fontWeight: "700",
                             },
                           ]}
@@ -559,7 +557,7 @@ export default function DistributionConfirmationScreen({ navigation }) {
               </Text>
             </View>
 
-            <OrnamentDivider motif="hairline" />
+            <OrnamentDivider variant="rule" />
 
             {[
               ["witchHealingPotions", t("healingPotions"), "heart"],
@@ -704,14 +702,12 @@ export default function DistributionConfirmationScreen({ navigation }) {
           icon={canConfirm ? "swords" : undefined}
           onPress={handleStartGame}
           disabled={!canConfirm}
-          variant={canConfirm ? "wax" : "secondary"}
-          fullWidth
+          variant={canConfirm ? "primary" : "secondary"} showSeal={canConfirm}
         />
         <SealButton
           label={t("editSetup")}
           onPress={() => navigation.goBack()}
           variant="secondary"
-          fullWidth
         />
       </View>
 
@@ -722,7 +718,7 @@ export default function DistributionConfirmationScreen({ navigation }) {
         transparent={true}
         onRequestClose={() => setPickerPlayerIndex(null)}
       >
-        <View style={[styles.modalOverlay, { backgroundColor: colors.overlay }]}>
+        <View style={[styles.modalOverlay, { backgroundColor: colors.scrim }]}>
           <View
             style={[
               styles.modalSheet,
@@ -731,8 +727,8 @@ export default function DistributionConfirmationScreen({ navigation }) {
                 backgroundColor: colors.surface,
                 borderColor: colors.goldLeaf,
                 borderWidth: borders.medium,
-                borderTopLeftRadius: radii.xl,
-                borderTopRightRadius: radii.xl,
+                borderTopLeftRadius: radii.lg,
+                borderTopRightRadius: radii.lg,
                 padding: spacing.md,
               },
             ]}
@@ -769,12 +765,12 @@ export default function DistributionConfirmationScreen({ navigation }) {
                       {
                         minHeight: 38,
                         backgroundColor: isSelected
-                          ? colors.waxSeal
+                          ? colors.waxPrimary
                           : hasRole
                           ? colors.goldSurface
                           : colors.surfaceSunken,
                         borderColor: isSelected
-                          ? colors.waxSealBorder
+                          ? colors.waxBorder
                           : hasRole
                           ? colors.goldLeaf
                           : colors.borderStrong,
@@ -788,7 +784,7 @@ export default function DistributionConfirmationScreen({ navigation }) {
                         type.caption,
                         {
                           color: isSelected
-                            ? colors.waxSealInk
+                            ? colors.onWax
                             : hasRole
                             ? colors.goldOnSurface
                             : colors.inkSecondary,
@@ -905,14 +901,12 @@ export default function DistributionConfirmationScreen({ navigation }) {
                   onPress={() => handleUnassignPlayer(pickerPlayerIndex)}
                   variant="secondary"
                   size="compact"
-                  fullWidth
                 />
               )}
               <SealButton
                 label={t("done")}
                 onPress={() => setPickerPlayerIndex(null)}
-                variant="wax"
-                fullWidth
+                variant="primary" showSeal
               />
             </View>
           </View>
@@ -922,7 +916,7 @@ export default function DistributionConfirmationScreen({ navigation }) {
       <Dialog
         visible={leaveVisible}
         title={t("leaveConfirmTitle")}
-        message={t("leaveConfirmBody")}
+        body={t("leaveConfirmBody")}
         confirmLabel={t("leaveGame")}
         cancelLabel={t("cancel")}
         destructive

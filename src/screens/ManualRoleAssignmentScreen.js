@@ -207,7 +207,7 @@ export default function ManualRoleAssignmentScreen({ navigation }) {
             title={t("manualAssignmentTitle")}
             subtitle={t("manualAssignmentSubtitle")}
             align="center"
-            size="large"
+            size="chapter"
           />
 
           <View
@@ -217,7 +217,7 @@ export default function ManualRoleAssignmentScreen({ navigation }) {
             ]}
           >
             <StatusChip
-              tone="gold"
+              tone="village"
               compact
               label={t("assignedPlayersCount", {
                 assigned: validation.assignedCount,
@@ -253,7 +253,6 @@ export default function ManualRoleAssignmentScreen({ navigation }) {
               disabled={validation.unassignedCount === 0}
               variant="secondary"
               size="compact"
-              fullWidth
             />
           </View>
           <View style={styles.helperBtn}>
@@ -263,7 +262,6 @@ export default function ManualRoleAssignmentScreen({ navigation }) {
               disabled={validation.assignedCount === 0}
               variant="secondary"
               size="compact"
-              fullWidth
             />
           </View>
         </View>
@@ -390,10 +388,10 @@ export default function ManualRoleAssignmentScreen({ navigation }) {
                         {
                           backgroundColor: role
                             ? colors.surface
-                            : colors.waxSeal,
+                            : colors.waxPrimary,
                           borderColor: role
                             ? colors.goldLeaf
-                            : colors.waxSealBorder,
+                            : colors.waxBorder,
                           borderWidth: borders.hairline,
                           borderRadius: radii.sm,
                         },
@@ -405,7 +403,7 @@ export default function ManualRoleAssignmentScreen({ navigation }) {
                           {
                             color: role
                               ? colors.goldOnSurface
-                              : colors.waxSealInk,
+                              : colors.onWax,
                             fontWeight: "700",
                           },
                         ]}
@@ -465,7 +463,7 @@ export default function ManualRoleAssignmentScreen({ navigation }) {
             >
               {t("witchConfiguration")}
             </Text>
-            <OrnamentDivider motif="hairline" />
+            <OrnamentDivider variant="rule" />
             {[
               ["witchHealingPotions", t("healingPotions")],
               ["witchPoisonPotions", t("poisonPotions")],
@@ -570,8 +568,7 @@ export default function ManualRoleAssignmentScreen({ navigation }) {
           icon={validation.valid ? "swords" : undefined}
           onPress={handleConfirmAndReveal}
           disabled={!validation.valid}
-          variant={validation.valid ? "wax" : "secondary"}
-          fullWidth
+          variant={validation.valid ? "primary" : "secondary"} showSeal={validation.valid}
         />
       </View>
 
@@ -582,17 +579,17 @@ export default function ManualRoleAssignmentScreen({ navigation }) {
         animationType="slide"
         onRequestClose={() => setSelectedPlayerIndex(null)}
       >
-        <View style={[styles.modalOverlay, { backgroundColor: colors.overlay }]}>
+        <View style={[styles.modalOverlay, { backgroundColor: colors.scrim }]}>
           <View
             style={[
               styles.modalSheet,
               elevation.floating,
               {
-                backgroundColor: colors.pageBg,
+                backgroundColor: colors.canvas,
                 borderColor: colors.goldLeaf,
                 borderTopWidth: borders.medium,
-                borderTopLeftRadius: radii.xl,
-                borderTopRightRadius: radii.xl,
+                borderTopLeftRadius: radii.lg,
+                borderTopRightRadius: radii.lg,
               },
             ]}
           >
@@ -810,7 +807,7 @@ export default function ManualRoleAssignmentScreen({ navigation }) {
       <Dialog
         visible={leaveVisible}
         title={t("leaveConfirmTitle")}
-        message={t("leaveConfirmBody")}
+        body={t("leaveConfirmBody")}
         confirmLabel={t("leaveGame")}
         cancelLabel={t("cancel")}
         destructive

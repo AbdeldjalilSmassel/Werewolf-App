@@ -128,8 +128,7 @@ export default function PreviousGamesScreen({ navigation }) {
           resetSetup();
           navigation.navigate("GameSetup");
         }}
-        variant="wax"
-        fullWidth
+        variant="primary" showSeal
       />
     </View>
   );
@@ -156,9 +155,9 @@ export default function PreviousGamesScreen({ navigation }) {
             title={t("previousGames")}
             subtitle={t("recentGamesSubtitle")}
             align="center"
-            size="large"
+            size="chapter"
           />
-          <OrnamentDivider motif="vines" />
+          <OrnamentDivider variant="vines" />
         </View>
 
         {/* List of saved games (up to 3) */}
@@ -221,7 +220,7 @@ export default function PreviousGamesScreen({ navigation }) {
                     label={
                       isCompleted ? t("statusCompleted") : t("statusInProgress")
                     }
-                    tone={isCompleted ? "success" : "gold"}
+                    tone={isCompleted ? "success" : "village"}
                     icon={isCompleted ? "check" : "book"}
                     compact
                   />
@@ -265,7 +264,7 @@ export default function PreviousGamesScreen({ navigation }) {
                   </Pressable>
                 </View>
 
-                <OrnamentDivider motif="hairline" />
+                <OrnamentDivider variant="rule" />
 
                 {/* Game Info & Action Button */}
                 <View
@@ -320,7 +319,7 @@ export default function PreviousGamesScreen({ navigation }) {
                     label={isCompleted ? t("reviewGame") : t("resumeGame")}
                     icon={isCompleted ? "scroll" : "swords"}
                     onPress={() => handleResumeGame(game)}
-                    variant={isCompleted ? "secondary" : "wax"}
+                    variant={isCompleted ? "secondary" : "primary"}
                     size="compact"
                   />
                 </View>
@@ -349,7 +348,6 @@ export default function PreviousGamesScreen({ navigation }) {
           icon="compass"
           onPress={() => navigation.navigate("Main")}
           variant="secondary"
-          fullWidth
         />
       </View>
 
@@ -357,7 +355,7 @@ export default function PreviousGamesScreen({ navigation }) {
       <Dialog
         visible={Boolean(gameToDelete)}
         title={t("deleteGameConfirmTitle")}
-        message={t("deleteGameConfirmBody")}
+        body={t("deleteGameConfirmBody")}
         confirmLabel={t("deleteGameSession")}
         cancelLabel={t("cancel")}
         onConfirm={handleConfirmDelete}

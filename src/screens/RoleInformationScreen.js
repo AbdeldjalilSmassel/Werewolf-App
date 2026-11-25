@@ -193,10 +193,10 @@ export default function RoleInformationScreen({ navigation }) {
             title={t("roleInformation")}
             subtitle={t("roleInformationSubtitle")}
             align="center"
-            size="large"
+            size="chapter"
           />
 
-          <OrnamentDivider motif="vines" />
+          <OrnamentDivider variant="vines" />
 
           {/* Faction Filter Tabs */}
           <View

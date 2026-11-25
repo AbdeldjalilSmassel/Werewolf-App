@@ -177,10 +177,10 @@ export default function GuideHowToPlayScreen({ navigation }) {
             title={t("howToPlay")}
             subtitle={t("howToPlaySubtitle")}
             align="center"
-            size="large"
+            size="chapter"
           />
 
-          <OrnamentDivider motif="vines" />
+          <OrnamentDivider variant="vines" />
         </View>
 
         {/* Search Bar */}
@@ -315,7 +315,7 @@ export default function GuideHowToPlayScreen({ navigation }) {
 
                 {isExpanded && (
                   <View style={[styles.expandedContent, { marginTop: spacing.md, gap: spacing.sm }]}>
-                    <OrnamentDivider motif="hairline" />
+                    <OrnamentDivider variant="rule" />
                     {section.paragraphs.map((p, idx) => {
                       const text = localizeGuide(p, language);
                       return (

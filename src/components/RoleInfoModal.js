@@ -74,7 +74,7 @@ export default function RoleInfoModal({ role, visible, onClose }) {
       onRequestClose={onClose}
     >
       <Pressable
-        style={[styles.overlay, { backgroundColor: colors.overlay }]}
+        style={[styles.overlay, { backgroundColor: colors.scrim }]}
         onPress={onClose}
       >
         <Pressable
@@ -126,7 +126,7 @@ export default function RoleInfoModal({ role, visible, onClose }) {
               icon={isWerewolf ? "wolf" : "shield"}
             />
 
-            <OrnamentDivider motif={isWerewolf ? "paw" : "vines"} />
+            <OrnamentDivider variant={isWerewolf ? "paw" : "vines"} />
 
             <View
               style={[
@@ -220,7 +220,6 @@ export default function RoleInfoModal({ role, visible, onClose }) {
             label={t("close")}
             onPress={onClose}
             variant="secondary"
-            fullWidth
           />
         </Pressable>
       </Pressable>

@@ -96,10 +96,10 @@ export default function SecretWordScreen({ navigation }) {
               title={t("secretWord")}
               subtitle={t("secretWordHint")}
               align="center"
-              size="large"
+              size="chapter"
             />
 
-            <OrnamentDivider motif="moon" />
+            <OrnamentDivider variant="moon" />
           </View>
 
           {/* Input & Save Control */}
@@ -140,8 +140,7 @@ export default function SecretWordScreen({ navigation }) {
             label={t("saveSecretWord")}
             icon="lock"
             onPress={save}
-            variant="wax"
-            fullWidth
+            variant="primary" showSeal
           />
 
           {visible && (
@@ -190,7 +189,7 @@ export default function SecretWordScreen({ navigation }) {
                 {t("secretWord")}
               </Text>
 
-              <OrnamentDivider motif="hairline" />
+              <OrnamentDivider variant="rule" />
 
               <Text
                 adjustsFontSizeToFit
@@ -211,7 +210,6 @@ export default function SecretWordScreen({ navigation }) {
               icon="eye"
               onPress={() => setVisible((current) => !current)}
               variant="secondary"
-              fullWidth
             />
           )}
         </ScrollView>

@@ -184,10 +184,10 @@ export default function GuideSettingsScreen({ navigation }) {
             title={t("settingsExplained")}
             subtitle={t("settingsSubtitle")}
             align="center"
-            size="large"
+            size="chapter"
           />
 
-          <OrnamentDivider motif="vines" />
+          <OrnamentDivider variant="vines" />
         </View>
 
         {/* Search Bar */}
@@ -305,7 +305,7 @@ export default function GuideSettingsScreen({ navigation }) {
                     <View style={[styles.badgeRow, { flexDirection: rowDirection }]}>
                       <StatusChip
                         label={`${t("defaultLabel")}: ${defaultValue}`}
-                        tone="gold"
+                        tone="village"
                         compact
                       />
                     </View>
@@ -319,7 +319,7 @@ export default function GuideSettingsScreen({ navigation }) {
 
                 {isExpanded && (
                   <View style={[styles.expandedContent, { marginTop: spacing.md, gap: spacing.sm }]}>
-                    <OrnamentDivider motif="hairline" />
+                    <OrnamentDivider variant="rule" />
 
                     {/* What it does */}
                     <View style={styles.infoBlock}>

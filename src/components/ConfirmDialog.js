@@ -50,7 +50,7 @@ function ConfirmDialog({
       animationType="fade"
       onRequestClose={onCancel}
     >
-      <View style={[styles.overlay, { backgroundColor: colors.overlay }]}>
+      <View style={[styles.overlay, { backgroundColor: colors.scrim }]}>
         <View
           style={[
             styles.card,
@@ -117,7 +117,7 @@ function ConfirmDialog({
               </View>
             </View>
 
-            <OrnamentDivider motif="hairline" />
+            <OrnamentDivider variant="rule" />
 
             {Boolean(resolvedBody) && (
               <Text
@@ -143,7 +143,6 @@ function ConfirmDialog({
                   label={cancelLabel}
                   onPress={onCancel}
                   variant="secondary"
-                  fullWidth
                 />
               </View>
             ) : null}
@@ -151,8 +150,7 @@ function ConfirmDialog({
               <SealButton
                 label={confirmLabel}
                 onPress={onConfirm}
-                variant={isDanger ? "danger" : "wax"}
-                fullWidth
+                variant={isDanger ? "danger" : "primary"}
               />
             </View>
           </View>

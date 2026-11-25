@@ -87,10 +87,10 @@ export default function GuideHubScreen({ navigation }) {
             title={t("guides")}
             subtitle={t("guidesSubtitle")}
             align="center"
-            size="large"
+            size="chapter"
           />
 
-          <OrnamentDivider motif="vines" />
+          <OrnamentDivider variant="vines" />
         </View>
 
         {/* 3 Guide Hub Chapter Cards */}

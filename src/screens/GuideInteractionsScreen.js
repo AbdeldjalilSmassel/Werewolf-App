@@ -205,10 +205,10 @@ export default function GuideInteractionsScreen({ navigation }) {
             title={t("roleInteractions")}
             subtitle={t("interactionsSubtitle")}
             align="center"
-            size="large"
+            size="chapter"
           />
 
-          <OrnamentDivider motif="vines" />
+          <OrnamentDivider variant="vines" />
         </View>
 
         {/* Tab Switcher: By Role vs By Situation */}
@@ -425,7 +425,7 @@ export default function GuideInteractionsScreen({ navigation }) {
                         { marginTop: spacing.md, gap: spacing.md },
                       ]}
                     >
-                      <OrnamentDivider motif="hairline" />
+                      <OrnamentDivider variant="rule" />
                       {role.rules.map((rule, idx) => {
                         const short = localizeGuide(rule.short, language);
                         const detail = localizeGuide(rule.detail, language);
@@ -579,7 +579,7 @@ export default function GuideInteractionsScreen({ navigation }) {
                         { marginTop: spacing.md, gap: spacing.sm },
                       ]}
                     >
-                      <OrnamentDivider motif="hairline" />
+                      <OrnamentDivider variant="rule" />
                       <View
                         style={[
                           styles.situationRulingBlock,
