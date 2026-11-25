@@ -8,25 +8,32 @@ import {
   KeyboardAvoidingView,
   Platform,
 } from "react-native";
-import {
-  useTheme,
-  spacing,
-  typography,
-  getTypography,
-  gothicBorders,
-  gothicElevation,
-} from "../theme";
+import { useStorybookTheme, STORYBOOK_MODES } from "../theme";
 import { useI18n } from "../i18n";
 import { useGame } from "../context/GameContext";
-import ScreenContainer from "../components/ScreenContainer";
-import GameButton from "../components/GameButton";
-import GothicCard from "../components/GothicCard";
-import GothicIcon from "../components/GothicIcon";
+import { ORNAMENTS, StorybookIcon } from "../assets";
+import {
+  Page,
+  ScreenHeader,
+  ChapterTitle,
+  OrnamentDivider,
+  SealButton,
+  Banner,
+} from "../components/storybook";
+
+const { CornerFlourish } = ORNAMENTS;
 
 export default function SecretWordScreen({ navigation }) {
-  const { colors } = useTheme();
-  const { t, isRTL } = useI18n();
-  const type = getTypography(isRTL);
+  const {
+    colors,
+    spacing,
+    radii,
+    borders,
+    elevation,
+    type,
+    textAlign,
+  } = useStorybookTheme(STORYBOOK_MODES.DAY);
+  const { t } = useI18n();
   const { secretWord, setSecretWord } = useGame();
   const [draft, setDraft] = useState("");
   const [visible, setVisible] = useState(false);
@@ -45,76 +52,57 @@ export default function SecretWordScreen({ navigation }) {
   };
 
   return (
-    <ScreenContainer phase="twilight">
-      <View style={styles.header}>
-        <GameButton
-          label={`← ${t("back")}`}
-          onPress={() => navigation.goBack()}
-          variant="iron"
-          size="compact"
-          style={[
-            styles.back,
-            { alignSelf: isRTL ? "flex-end" : "flex-start" },
-          ]}
-        />
-        <View
-          style={[
-            styles.headingRow,
-            { flexDirection: isRTL ? "row-reverse" : "row" },
-          ]}
-        >
-          <GothicIcon name="lock" size={38} medallion variant="gold" />
-          <View style={styles.headingCopy}>
-            <Text
-              style={[
-                styles.kicker,
-                type.caption,
-                {
-                  color: colors.primary,
-                  textAlign: isRTL ? "right" : "left",
-                },
-              ]}
-            >
-              SACRED PASS-PHRASE
-            </Text>
-            <Text
-              style={[
-                styles.title,
-                type.screen,
-                {
-                  color: colors.textPrimary,
-                  textAlign: isRTL ? "right" : "left",
-                },
-              ]}
-            >
-              {t("secretWord").toUpperCase()}
-            </Text>
-          </View>
-        </View>
-        <Text
-          style={[
-            styles.hint,
-            type.body,
-            {
-              color: colors.textSecondary,
-              textAlign: isRTL ? "right" : "left",
-            },
-          ]}
-        >
-          {t("secretWordHint")}
-        </Text>
-      </View>
+    <Page pageMode={STORYBOOK_MODES.DAY}>
+      <ScreenHeader
+        backLabel={t("back")}
+        onBack={() => navigation.goBack()}
+        scenery="moon"
+      />
 
       <KeyboardAvoidingView
-        style={{ flex: 1 }}
+        style={styles.flex}
         behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
         <ScrollView
-          style={styles.content}
-          contentContainerStyle={styles.contentInner}
+          style={styles.flex}
+          contentContainerStyle={[
+            styles.contentInner,
+            { gap: spacing.md, paddingTop: spacing.sm, paddingBottom: spacing.xxl },
+          ]}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
         >
+          {/* Folio Header Plate */}
+          <View
+            style={[
+              styles.heroCard,
+              {
+                backgroundColor: colors.surface,
+                borderColor: colors.goldLeaf,
+                borderWidth: borders.medium,
+                borderRadius: radii.lg,
+                padding: spacing.lg,
+                gap: spacing.sm,
+              },
+            ]}
+          >
+            <CornerFlourish position="tl" color={colors.goldLeaf} size={18} />
+            <CornerFlourish position="tr" color={colors.goldLeaf} size={18} />
+            <CornerFlourish position="bl" color={colors.goldLeaf} size={18} />
+            <CornerFlourish position="br" color={colors.goldLeaf} size={18} />
+
+            <ChapterTitle
+              kicker={t("secretWordKicker")}
+              title={t("secretWord")}
+              subtitle={t("secretWordHint")}
+              align="center"
+              size="large"
+            />
+
+            <OrnamentDivider motif="moon" />
+          </View>
+
+          {/* Input & Save Control */}
           <TextInput
             value={draft}
             onChangeText={(value) => {
@@ -122,142 +110,146 @@ export default function SecretWordScreen({ navigation }) {
               setError(false);
             }}
             placeholder={t("secretWordPlaceholder")}
-            placeholderTextColor={colors.textTertiary}
+            placeholderTextColor={colors.inkMuted}
             style={[
               styles.input,
               type.body,
               {
-                color: colors.textPrimary,
+                color: colors.inkPrimary,
                 backgroundColor: colors.surface,
-                borderColor: error ? colors.danger : colors.borderStrong,
-                textAlign: isRTL ? "right" : "left",
+                borderColor: error ? colors.semantic.error.border : colors.borderStrong,
+                borderWidth: error ? borders.medium : borders.hairline,
+                borderRadius: radii.md,
+                paddingHorizontal: spacing.md,
+                paddingVertical: spacing.md,
+                minHeight: 52,
+                textAlign,
               },
             ]}
             autoCorrect={false}
           />
+
           {error && (
-            <View
-              style={[
-                styles.errorRow,
-                { flexDirection: isRTL ? "row-reverse" : "row" },
-              ]}
-            >
-              <GothicIcon name="warning" size={16} color={colors.danger} />
-              <Text style={[styles.error, type.helper, { color: "#F08C89" }]}>
-                {t("secretWordRequired")}
-              </Text>
-            </View>
+            <Banner
+              variant="error"
+              message={t("secretWordRequired")}
+            />
           )}
-          <GameButton
+
+          <SealButton
             label={t("saveSecretWord")}
             icon="lock"
             onPress={save}
-            variant="gold"
-            size="large"
-            hasOrnaments
-            style={styles.action}
+            variant="wax"
+            fullWidth
           />
+
           {visible && (
-            <GothicCard variant="gold" elevated style={styles.wordPanel}>
-              <View style={styles.lockCrest}>
-                <GothicIcon name="lock" size={28} color="#D4AF37" />
+            <View
+              style={[
+                styles.wordPanel,
+                elevation.card,
+                {
+                  backgroundColor: colors.surface,
+                  borderColor: colors.goldLeaf,
+                  borderWidth: borders.medium,
+                  borderRadius: radii.lg,
+                  padding: spacing.xl,
+                  gap: spacing.sm,
+                },
+              ]}
+            >
+              <CornerFlourish position="tl" color={colors.goldLeaf} size={18} />
+              <CornerFlourish position="tr" color={colors.goldLeaf} size={18} />
+              <CornerFlourish position="bl" color={colors.goldLeaf} size={18} />
+              <CornerFlourish position="br" color={colors.goldLeaf} size={18} />
+
+              <View
+                style={[
+                  styles.lockCrest,
+                  {
+                    backgroundColor: colors.goldSurface,
+                    borderColor: colors.goldLeaf,
+                    borderWidth: borders.medium,
+                  },
+                ]}
+              >
+                <StorybookIcon
+                  name="lock"
+                  size={24}
+                  color={colors.goldOnSurface}
+                />
               </View>
-              <Text style={[styles.wordLabel, { color: colors.textSecondary }]}>
-                {t("secretWord").toUpperCase()}
+
+              <Text
+                style={[
+                  type.kicker,
+                  { color: colors.goldOnSurface, textAlign: "center" },
+                ]}
+              >
+                {t("secretWord")}
               </Text>
+
+              <OrnamentDivider motif="hairline" />
+
               <Text
                 adjustsFontSizeToFit
-                style={[styles.word, type.display, { color: "#FDE68A" }]}
+                style={[
+                  type.hero,
+                  styles.word,
+                  { color: colors.inkPrimary, textAlign: "center" },
+                ]}
               >
                 {secretWord}
               </Text>
-            </GothicCard>
-          )}
-          {!!secretWord && (
-            <View style={styles.visibilityControl}>
-              <GameButton
-                label={visible ? t("hideSecretWord") : t("showSecretWord")}
-                icon="eye"
-                onPress={() => setVisible((current) => !current)}
-                variant="iron"
-                size="regular"
-              />
             </View>
+          )}
+
+          {Boolean(secretWord) && (
+            <SealButton
+              label={visible ? t("hideSecretWord") : t("showSecretWord")}
+              icon="eye"
+              onPress={() => setVisible((current) => !current)}
+              variant="secondary"
+              fullWidth
+            />
           )}
         </ScrollView>
       </KeyboardAvoidingView>
-    </ScreenContainer>
+    </Page>
   );
 }
 
 const styles = StyleSheet.create({
-  header: { paddingTop: spacing.xs },
-  back: { minWidth: 92 },
-  headingRow: {
-    alignItems: "center",
-    gap: spacing.md,
-    marginTop: spacing.md,
-  },
-  headingCopy: {
+  flex: {
     flex: 1,
   },
-  kicker: { letterSpacing: 2, fontWeight: "800", marginBottom: 2 },
-  title: {
-    fontWeight: "900",
-    letterSpacing: 1.5,
+  contentInner: {
+    width: "100%",
   },
-  hint: { marginTop: spacing.sm, lineHeight: 22 },
-  content: { flex: 1, paddingTop: spacing.md },
-  contentInner: { paddingBottom: spacing.xl },
+  heroCard: {
+    position: "relative",
+    overflow: "hidden",
+  },
   input: {
-    minHeight: 54,
-    borderWidth: gothicBorders.beveled,
-    borderRadius: gothicBorders.radii.subtle,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
-    ...typography.body,
+    width: "100%",
   },
-  errorRow: {
-    alignItems: "center",
-    gap: 6,
-    marginTop: spacing.sm,
-  },
-  error: { fontWeight: "700" },
-  action: { marginTop: spacing.md },
   wordPanel: {
-    minHeight: 180,
-    marginTop: spacing.xl,
-    padding: spacing.xl,
+    position: "relative",
+    overflow: "hidden",
+    minHeight: 176,
     alignItems: "center",
     justifyContent: "center",
   },
   lockCrest: {
-    width: 60,
-    height: 60,
-    borderRadius: 30,
-    borderWidth: 2,
-    borderColor: "#D4AF37",
-    backgroundColor: "#221D15",
+    width: 54,
+    height: 54,
+    borderRadius: 27,
     alignItems: "center",
     justifyContent: "center",
-    marginBottom: spacing.xs,
-    ...gothicElevation.goldGlow,
-  },
-  visibilityControl: { marginTop: spacing.md },
-  wordLabel: {
-    letterSpacing: 2,
-    fontWeight: "800",
-    fontSize: 12,
   },
   word: {
     width: "100%",
-    maxWidth: "100%",
     flexShrink: 1,
-    marginTop: spacing.md,
-    fontSize: 32,
-    lineHeight: 38,
-    fontWeight: "900",
-    letterSpacing: 2,
-    textAlign: "center",
   },
 });
