@@ -361,3 +361,49 @@ test("GROUP 4 NARRATOR HALL: Zero hard-coded colors, localized timer/hall labels
   assert.ok(timerSrc.includes('t("timerDeliberating")'), "NarratorTimer uses timerDeliberating i18n key");
   assert.ok(timerSrc.includes('t("timerStop")'), "NarratorTimer uses timerStop i18n key");
 });
+
+test("GROUP 5 GAMEPLAY PHASES: Zero hard-coded colors, Day/Night transitions, localized titles, and legacy bug fixes", () => {
+  const gameplayFiles = [
+    "src/components/SeerResultCard.js",
+    "src/screens/gameplay/GameplayScreen.js",
+    "src/screens/gameplay/NightIntroView.js",
+    "src/screens/gameplay/NightActionView.js",
+    "src/screens/gameplay/PassPlayNightView.js",
+    "src/screens/gameplay/DaybreakView.js",
+    "src/screens/gameplay/MayorElectionView.js",
+    "src/screens/gameplay/PassPlayMayorElectionView.js",
+    "src/screens/gameplay/DiscussionView.js",
+    "src/screens/gameplay/VotingView.js",
+    "src/screens/gameplay/PassPlayVotingView.js",
+    "src/screens/gameplay/VoteResolutionView.js",
+    "src/screens/gameplay/DeathTriggerView.js",
+    "src/screens/gameplay/PassPlayDeathTriggerView.js",
+    "src/screens/gameplay/GameOverView.js",
+  ];
+
+  for (const relPath of gameplayFiles) {
+    const src = fs.readFileSync(path.resolve(relPath), "utf8");
+    const hexes = src.match(/#[0-9a-fA-F]{3,8}\b/g) || [];
+    const rgbas = src.match(/rgba?\([^)]+\)/g) || [];
+    assert.deepStrictEqual(hexes, [], `${relPath} must not hard-code hex colors (found: ${hexes.join(", ")})`);
+    assert.deepStrictEqual(rgbas, [], `${relPath} must not hard-code rgba colors (found: ${rgbas.join(", ")})`);
+  }
+
+  const gameplaySrc = fs.readFileSync(path.resolve("src/screens/gameplay/GameplayScreen.js"), "utf8");
+  const nightIntroSrc = fs.readFileSync(path.resolve("src/screens/gameplay/NightIntroView.js"), "utf8");
+  const passPlayNightSrc = fs.readFileSync(path.resolve("src/screens/gameplay/PassPlayNightView.js"), "utf8");
+
+  assert.ok(gameplaySrc.includes("STORYBOOK_MODES.NIGHT"), "GameplayScreen switches to Night Indigo for night phases");
+  assert.ok(gameplaySrc.includes("STORYBOOK_MODES.DAY"), "GameplayScreen switches to Day Parchment for day phases");
+  assert.ok(gameplaySrc.includes("useNativeDriver: true"), "GameplayScreen uses native-driver animation for Day/Night transition");
+  assert.equal(gameplaySrc.includes('"NIGHT "'), false, "GameplayScreen localizes Night phase title");
+  assert.equal(gameplaySrc.includes('"MORNING "'), false, "GameplayScreen localizes Daybreak phase title");
+  assert.equal(gameplaySrc.includes('"MAYOR ELECTION"'), false, "GameplayScreen localizes Mayor Election phase title");
+  assert.equal(gameplaySrc.includes('"LIVING SURVIVORS"'), false, "GameplayScreen localizes Discussion phase title");
+  assert.equal(gameplaySrc.includes('"Loading Game..."'), false, "GameplayScreen localizes loading fallback");
+
+  assert.equal(nightIntroSrc.includes("colors.gothicGold"), false, "NightIntroView no longer references undefined colors.gothicGold");
+  assert.ok(nightIntroSrc.includes("STORYBOOK_MODES.NIGHT"), "NightIntroView uses Night Indigo mode");
+  assert.ok(passPlayNightSrc.includes("STORYBOOK_MODES.NIGHT"), "PassPlayNightView uses Night Indigo mode");
+  assert.ok(passPlayNightSrc.includes("getScopedPlayerView"), "PassPlayNightView preserves zero-leak scoped night view");
+});
