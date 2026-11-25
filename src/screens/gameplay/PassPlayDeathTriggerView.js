@@ -6,27 +6,37 @@ import {
   ScrollView,
   Pressable,
 } from "react-native";
-import {
-  useTheme,
-  spacing,
-  getTypography,
-  gothicBorders,
-} from "../../theme";
+import { useStorybookTheme, STORYBOOK_MODES } from "../../theme";
 import { useI18n } from "../../i18n";
 import { HANDOFF_STAGES } from "../../game/engine/constants";
-import GameButton from "../../components/GameButton";
-import GothicCard from "../../components/GothicCard";
+import { ORNAMENTS, StorybookIcon } from "../../assets";
+import {
+  ChapterTitle,
+  OrnamentDivider,
+  SealButton,
+  StatusChip,
+  Banner,
+} from "../../components/storybook";
 import RoleCard from "../../components/RoleCard";
-import GothicIcon from "../../components/GothicIcon";
+
+const { CornerFlourish } = ORNAMENTS;
 
 export default function PassPlayDeathTriggerView({
   gameState,
   onSetStage,
   onSubmitDeathTrigger,
 }) {
-  const { colors } = useTheme();
-  const { t, isRTL } = useI18n();
-  const type = getTypography(isRTL);
+  const {
+    colors,
+    spacing,
+    radii,
+    borders,
+    elevation,
+    type,
+    rowDirection,
+    textAlign,
+  } = useStorybookTheme(STORYBOOK_MODES.DAY);
+  const { t } = useI18n();
 
   const { passPlay, players, activeDeathTrigger } = gameState;
   const hunter = players.find((p) => p.id === activeDeathTrigger?.hunterId);
@@ -45,68 +55,72 @@ export default function PassPlayDeathTriggerView({
   if (stage === HANDOFF_STAGES.HANDOFF) {
     return (
       <ScrollView
-        contentContainerStyle={styles.centeredContainer}
+        contentContainerStyle={[
+          styles.centeredContainer,
+          { paddingHorizontal: spacing.lg, paddingVertical: spacing.lg },
+        ]}
         showsVerticalScrollIndicator={false}
-        style={{ flex: 1, backgroundColor: colors.background }}
+        style={styles.container}
       >
-        <GothicCard variant="crimson" elevated style={styles.card}>
+        <View
+          style={[
+            styles.card,
+            elevation.card,
+            {
+              backgroundColor: colors.surface,
+              borderColor: colors.semantic.error.border,
+              borderWidth: borders.medium,
+              borderRadius: radii.lg,
+              padding: spacing.lg,
+              gap: spacing.md,
+            },
+          ]}
+        >
+          <View pointerEvents="none" style={styles.cornerTL}>
+            <CornerFlourish color={colors.goldLeaf} size={16} position="tl" />
+          </View>
+          <View pointerEvents="none" style={styles.cornerTR}>
+            <CornerFlourish color={colors.goldLeaf} size={16} position="tr" />
+          </View>
+
           <RoleCard
             role="hunter"
             size="medium"
             selected
             showName={true}
             showFaction={false}
-            style={{ marginBottom: spacing.xs }}
           />
-          <Text
-            style={[
-              styles.kicker,
-              type.caption,
-              { color: colors.textSecondary },
-            ]}
-          >
-            ◈ HUNTER&apos;S FINAL BULLET ◈
-          </Text>
+
+          <ChapterTitle
+            kicker={t("hunterLastRitesKicker")}
+            title={t("hunterShoots")}
+            subtitle={t("givePhoneTo", { name: hunter.name })}
+            size="chapter"
+            align="center"
+          />
+
+          <OrnamentDivider variant="paw" />
 
           <Text
             style={[
-              styles.title,
-              type.title,
-              { color: colors.danger, textAlign: "center" },
-            ]}
-          >
-            {t("hunterShoots").toUpperCase()}
-          </Text>
-
-          <Text
-            style={[
-              styles.name,
-              type.h2,
-              { color: colors.textPrimary, textAlign: "center" },
-            ]}
-          >
-            {t("givePhoneTo", { name: hunter.name })}
-          </Text>
-
-          <Text
-            style={[
-              styles.notice,
               type.body,
-              { color: colors.textSecondary, textAlign: "center" },
+              styles.centeredText,
+              { color: colors.inkSecondary },
             ]}
           >
             {t("ensurePrivate")}
           </Text>
 
-          <GameButton
+          <SealButton
             label={t("imReady")}
+            icon="check"
+            showSeal
             onPress={() => onSetStage(HANDOFF_STAGES.CONFIRM)}
-            variant="crimson"
+            variant="danger"
             size="large"
-            hasOrnaments
             style={styles.actionBtn}
           />
-        </GothicCard>
+        </View>
       </ScrollView>
     );
   }
@@ -117,58 +131,62 @@ export default function PassPlayDeathTriggerView({
   if (stage === HANDOFF_STAGES.CONFIRM) {
     return (
       <ScrollView
-        contentContainerStyle={styles.centeredContainer}
+        contentContainerStyle={[
+          styles.centeredContainer,
+          { paddingHorizontal: spacing.lg, paddingVertical: spacing.lg },
+        ]}
         showsVerticalScrollIndicator={false}
-        style={{ flex: 1, backgroundColor: colors.background }}
+        style={styles.container}
       >
-        <GothicCard variant="crimson" elevated style={styles.card}>
+        <View
+          style={[
+            styles.card,
+            elevation.card,
+            {
+              backgroundColor: colors.surface,
+              borderColor: colors.semantic.error.border,
+              borderWidth: borders.medium,
+              borderRadius: radii.lg,
+              padding: spacing.lg,
+              gap: spacing.md,
+            },
+          ]}
+        >
+          <View pointerEvents="none" style={styles.cornerTL}>
+            <CornerFlourish color={colors.goldLeaf} size={16} position="tl" />
+          </View>
+          <View pointerEvents="none" style={styles.cornerTR}>
+            <CornerFlourish color={colors.goldLeaf} size={16} position="tr" />
+          </View>
+
           <RoleCard
             role="hunter"
             size="medium"
             selected
             showName={true}
             showFaction={false}
-            style={{ marginBottom: spacing.xs }}
           />
-          <Text
-            style={[
-              styles.kicker,
-              type.caption,
-              { color: colors.textSecondary },
-            ]}
-          >
-            ◈ PRIVATE VENGEANCE ◈
-          </Text>
-          <Text
-            style={[
-              styles.name,
-              type.h2,
-              { color: colors.danger, textAlign: "center" },
-            ]}
-          >
-            {hunter.name}
-          </Text>
 
-          <Text
-            style={[
-              styles.notice,
-              type.body,
-              { color: colors.textSecondary, textAlign: "center" },
-            ]}
-          >
-            {t("ensurePrivate")}
-          </Text>
+          <ChapterTitle
+            kicker={t("privateBallotKicker")}
+            title={hunter.name}
+            subtitle={t("ensurePrivate")}
+            size="chapter"
+            align="center"
+          />
 
-          <GameButton
+          <OrnamentDivider variant="paw" />
+
+          <SealButton
             label={t("hunterShoots")}
-            icon="bow"
+            icon="swords"
+            showSeal
             onPress={() => onSetStage(HANDOFF_STAGES.ACTIVE)}
-            variant="crimson"
+            variant="danger"
             size="large"
-            hasOrnaments
             style={styles.actionBtn}
           />
-        </GothicCard>
+        </View>
       </ScrollView>
     );
   }
@@ -186,14 +204,39 @@ export default function PassPlayDeathTriggerView({
 
   return (
     <ScrollView
-      style={[styles.container, { backgroundColor: colors.background }]}
-      contentContainerStyle={styles.contentContainer}
+      style={styles.container}
+      contentContainerStyle={{
+        paddingHorizontal: spacing.lg,
+        paddingTop: spacing.sm,
+        paddingBottom: spacing.xxl,
+        gap: spacing.md,
+      }}
+      showsVerticalScrollIndicator={false}
     >
-      <GothicCard variant="crimson" elevated style={styles.headerCard}>
+      <View
+        style={[
+          styles.headerCard,
+          elevation.card,
+          {
+            backgroundColor: colors.surface,
+            borderColor: colors.semantic.error.border,
+            borderWidth: borders.medium,
+            borderRadius: radii.lg,
+            padding: spacing.lg,
+          },
+        ]}
+      >
+        <View pointerEvents="none" style={styles.cornerTL}>
+          <CornerFlourish color={colors.goldLeaf} size={14} position="tl" />
+        </View>
+        <View pointerEvents="none" style={styles.cornerTR}>
+          <CornerFlourish color={colors.goldLeaf} size={14} position="tr" />
+        </View>
+
         <View
           style={[
             styles.activeHeaderRow,
-            { flexDirection: isRTL ? "row-reverse" : "row" },
+            { flexDirection: rowDirection, gap: spacing.md },
           ]}
         >
           <RoleCard
@@ -203,47 +246,17 @@ export default function PassPlayDeathTriggerView({
             showName={false}
           />
           <View style={styles.activeHeaderCopy}>
-            <Text
-              style={[
-                styles.kicker,
-                type.caption,
-                {
-                  color: colors.textSecondary,
-                  textAlign: isRTL ? "right" : "left",
-                },
-              ]}
-            >
-              ◈ DYING RETRIBUTION ◈
-            </Text>
-            <Text
-              style={[
-                styles.hunterTitle,
-                type.h2,
-                {
-                  color: colors.danger,
-                  textAlign: isRTL ? "right" : "left",
-                },
-              ]}
-            >
-              {hunter.name}
-            </Text>
-            <Text
-              style={[
-                styles.hunterPrompt,
-                type.body,
-                {
-                  color: colors.textSecondary,
-                  textAlign: isRTL ? "right" : "left",
-                },
-              ]}
-            >
-              {t("hunterDyingShotPrompt")}
-            </Text>
+            <ChapterTitle
+              kicker={t("hunterLastRitesKicker")}
+              title={hunter.name}
+              subtitle={t("hunterDyingShotPrompt")}
+              size="section"
+            />
           </View>
         </View>
-      </GothicCard>
+      </View>
 
-      <View style={styles.targetsList}>
+      <View style={{ gap: spacing.sm }}>
         {livingPlayers.map((player) => {
           const isSelected = selectedTargetId === player.id;
           return (
@@ -253,63 +266,75 @@ export default function PassPlayDeathTriggerView({
                 setErrorMsg(null);
                 setSelectedTargetId(player.id);
               }}
-              style={[
+              accessibilityRole="button"
+              accessibilityState={{ selected: isSelected }}
+              style={({ pressed }) => [
                 styles.targetRow,
                 {
+                  flexDirection: rowDirection,
+                  minHeight: spacing.touchMin + 8,
                   backgroundColor: isSelected
-                    ? colors.selectedCrimsonSurface || colors.surfaceElevated
+                    ? colors.semantic.error.bg
+                    : pressed
+                    ? colors.surfacePressed
                     : colors.surface,
                   borderColor: isSelected
-                    ? colors.danger
+                    ? colors.semantic.error.border
                     : colors.borderStrong,
+                  borderWidth: isSelected ? borders.medium : borders.thin,
+                  borderRadius: radii.md,
+                  paddingVertical: spacing.sm + 2,
+                  paddingHorizontal: spacing.md,
+                  gap: spacing.sm,
                 },
               ]}
             >
+              <StorybookIcon
+                name="users"
+                size={16}
+                color={
+                  isSelected
+                    ? colors.semantic.error.icon
+                    : colors.inkMuted
+                }
+              />
               <Text
                 style={[
+                  isSelected ? type.cardTitle : type.bodyStrong,
                   styles.targetName,
-                  type.body,
                   {
-                    color: isSelected ? colors.danger : colors.textPrimary,
-                    fontWeight: isSelected ? "800" : "600",
+                    color: isSelected
+                      ? colors.semantic.error.text
+                      : colors.inkPrimary,
+                    textAlign,
                   },
                 ]}
               >
                 {player.name}
               </Text>
               {isSelected && (
-                <GothicIcon name="bow" size={18} color={colors.danger} />
+                <StatusChip
+                  label={t("targetAcquired")}
+                  tone="danger"
+                  icon="swords"
+                />
               )}
             </Pressable>
           );
         })}
       </View>
 
-      {errorMsg && (
-        <View style={styles.errorRow}>
-          <GothicIcon name="warning" size={16} color={colors.danger} />
-          <Text
-            style={[
-              styles.errorText,
-              type.caption,
-              {
-                color: colors.danger,
-                textAlign: "center",
-              },
-            ]}
-          >
-            {errorMsg}
-          </Text>
-        </View>
+      {Boolean(errorMsg) && (
+        <Banner variant="error" message={errorMsg} tornEdge={false} />
       )}
 
-      <GameButton
+      <SealButton
         label={t("hunterShoots")}
-        icon="bow"
+        icon="swords"
+        showSeal
         onPress={handleFireShot}
-        variant="crimson"
+        variant="danger"
         size="large"
-        hasOrnaments
         style={styles.actionBtn}
       />
     </ScrollView>
@@ -318,65 +343,52 @@ export default function PassPlayDeathTriggerView({
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  contentContainer: { padding: spacing.md, paddingBottom: spacing.xxl },
   centeredContainer: {
     flexGrow: 1,
     justifyContent: "center",
     alignItems: "center",
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.lg,
   },
   card: {
     width: "100%",
     maxWidth: 420,
-    padding: spacing.xl,
     alignItems: "center",
+    position: "relative",
+    overflow: "hidden",
   },
-  kicker: {
-    letterSpacing: 2,
-    fontWeight: "700",
-    marginBottom: 2,
-  },
-  title: { fontSize: 22, fontWeight: "900", letterSpacing: 1.2 },
-  name: {
-    fontSize: 26,
-    fontWeight: "900",
-    marginBottom: spacing.xs,
-    letterSpacing: 1,
-  },
-  notice: { fontSize: 14, marginBottom: spacing.xl, lineHeight: 20 },
-  actionBtn: { width: "100%" },
   headerCard: {
-    padding: spacing.md,
-    marginBottom: spacing.md,
+    width: "100%",
+    position: "relative",
+    overflow: "hidden",
+  },
+  cornerTL: {
+    position: "absolute",
+    top: 8,
+    left: 8,
+  },
+  cornerTR: {
+    position: "absolute",
+    top: 8,
+    right: 8,
+  },
+  centeredText: {
+    textAlign: "center",
+  },
+  actionBtn: {
+    width: "100%",
   },
   activeHeaderRow: {
     alignItems: "center",
-    gap: spacing.md,
   },
   activeHeaderCopy: {
     flex: 1,
     minWidth: 0,
   },
-  hunterTitle: { fontSize: 20, fontWeight: "900", letterSpacing: 1 },
-  hunterPrompt: { fontSize: 15, lineHeight: 22, marginTop: 4 },
-  targetsList: { marginBottom: spacing.md, gap: spacing.xs },
   targetRow: {
-    flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    borderWidth: gothicBorders.beveled,
-    borderRadius: gothicBorders.radii.subtle,
-    paddingVertical: spacing.md,
-    paddingHorizontal: spacing.md,
   },
-  targetName: { fontSize: 16 },
-  errorRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 6,
-    marginBottom: spacing.md,
+  targetName: {
+    flex: 1,
+    minWidth: 0,
   },
-  errorText: { fontWeight: "700" },
 });
