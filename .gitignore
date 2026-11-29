@@ -61,3 +61,19 @@ Thumbs.db
 *.orig.*
 *.tmp
 *.temp
+
+# Private assets, artwork, pictures, internal docs, and EAS/Expo config
+assets/
+design-assets/
+docs/
+eas.json
+app.json
+*.png
+*.jpg
+*.jpeg
+*.webp
+*.gif
+*.svg
+*.ico
+*.psd
+*.ai
