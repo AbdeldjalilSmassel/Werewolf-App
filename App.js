@@ -2,7 +2,10 @@ import React, { useEffect, useMemo } from "react";
 import { DefaultTheme, NavigationContainer } from "@react-navigation/native";
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaProvider } from "react-native-safe-area-context";
+import { enableFreeze } from "react-native-screens";
 import { Asset } from "expo-asset";
+
+enableFreeze(true);
 
 import { I18nProvider } from "./src/i18n";
 import {
