@@ -720,9 +720,7 @@ export default function NightActionView({
     return (
       <View
         style={[
-          styles.bearStatusCard,
-          elevation.card,
-          {
+          styles.bearStatusCard,          {
             backgroundColor: tone.bg,
             borderColor: tone.border,
             borderWidth: borders.medium,
@@ -846,9 +844,7 @@ export default function NightActionView({
       {/* Role Header Plate */}
       <View
         style={[
-          styles.roleBanner,
-          elevation.card,
-          {
+          styles.roleBanner,          {
             backgroundColor: colors.surface,
             borderColor: roleAccent.border,
             borderWidth: borders.medium,
@@ -1251,9 +1247,7 @@ export default function NightActionView({
           {/* Revive Potion Control */}
           <View
             style={[
-              styles.potionCard,
-              elevation.card,
-              {
+              styles.potionCard,              {
                 backgroundColor: colors.surface,
                 borderColor: colors.semantic.success.border,
                 borderWidth: borders.hairline,
@@ -1370,9 +1364,7 @@ export default function NightActionView({
           {/* Poison Potion Control */}
           <View
             style={[
-              styles.potionCard,
-              elevation.card,
-              {
+              styles.potionCard,              {
                 backgroundColor: colors.surface,
                 borderColor: colors.factions.werewolfDanger.border,
                 borderWidth: borders.hairline,

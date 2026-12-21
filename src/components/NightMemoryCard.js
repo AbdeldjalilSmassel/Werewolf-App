@@ -176,7 +176,6 @@ function NightMemoryCard({ gameState, pageMode = STORYBOOK_MODES.DAY }) {
     <View
       style={[
         styles.card,
-        elevation.card,
         {
           backgroundColor: colors.surface,
           borderColor: colors.goldLeaf,

@@ -201,9 +201,7 @@ export default function PassPlayNightView({
       >
         <View
           style={[
-            styles.handoffCard,
-            elevation.card,
-            {
+            styles.handoffCard,            {
               backgroundColor: colors.surface,
               borderColor: colors.goldLeaf,
               borderWidth: borders.medium,
@@ -285,9 +283,7 @@ export default function PassPlayNightView({
       >
         <View
           style={[
-            styles.handoffCard,
-            elevation.card,
-            {
+            styles.handoffCard,            {
               backgroundColor: colors.surface,
               borderColor: colors.goldLeaf,
               borderWidth: borders.medium,
@@ -495,9 +491,7 @@ export default function PassPlayNightView({
       : t("loneWerewolf");
 
   const cardSurfaceStyle = [
-    styles.infoCard,
-    elevation.card,
-    {
+    styles.infoCard,    {
       backgroundColor: colors.surface,
       borderColor: colors.borderStrong,
       borderWidth: borders.hairline,

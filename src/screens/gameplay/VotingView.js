@@ -80,9 +80,7 @@ export default function VotingView({
       {/* Tribunal Header Plate */}
       <View
         style={[
-          styles.headerCard,
-          elevation.card,
-          {
+          styles.headerCard,          {
             backgroundColor: colors.surface,
             borderColor: colors.goldLeaf,
             borderWidth: borders.medium,
@@ -303,9 +301,7 @@ export default function VotingView({
       {/* Live Tally Preview */}
       <View
         style={[
-          styles.tallyCard,
-          elevation.card,
-          {
+          styles.tallyCard,          {
             backgroundColor: colors.surface,
             borderColor: colors.semantic.error.border,
             borderWidth: borders.hairline,

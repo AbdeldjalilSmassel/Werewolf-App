@@ -116,7 +116,6 @@ const TimelineRow = memo(function TimelineRow({
               <StatusChip
                 label={t("active")}
                 tone="village"
-                icon="sparkles"
                 pageMode={pageMode}
               />
             )}
@@ -125,7 +124,6 @@ const TimelineRow = memo(function TimelineRow({
               <StatusChip
                 label={t("completed")}
                 tone="success"
-                icon="check"
                 pageMode={pageMode}
               />
             )}
@@ -477,7 +475,6 @@ function NightOrderTimeline({
     <View
       style={[
         styles.card,
-        elevation.card,
         {
           backgroundColor: colors.surface,
           borderColor: colors.borderStrong,

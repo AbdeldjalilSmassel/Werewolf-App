@@ -56,9 +56,7 @@ export default function DaybreakView({ gameState, onProceedToDiscussion }) {
       >
         <View
           style={[
-            styles.card,
-            elevation.card,
-            {
+            styles.card,            {
               backgroundColor: colors.surface,
               borderColor: colors.goldLeaf,
               borderWidth: borders.medium,
@@ -199,9 +197,7 @@ export default function DaybreakView({ gameState, onProceedToDiscussion }) {
       {/* Dawn Hero Bookplate */}
       <View
         style={[
-          styles.card,
-          elevation.card,
-          {
+          styles.card,          {
             backgroundColor: colors.surface,
             borderColor: colors.goldLeaf,
             borderWidth: borders.medium,
@@ -265,9 +261,7 @@ export default function DaybreakView({ gameState, onProceedToDiscussion }) {
       {/* Casualties Announcement Card */}
       <View
         style={[
-          styles.sectionCard,
-          elevation.card,
-          {
+          styles.sectionCard,          {
             backgroundColor: hasCasualties
               ? colors.semantic.error.bg
               : colors.goldSurface,
@@ -394,9 +388,7 @@ export default function DaybreakView({ gameState, onProceedToDiscussion }) {
         gameState?.settings?.seerResultAnnouncement !== "only_seer" && (
           <View
             style={[
-              styles.sectionCard,
-              elevation.card,
-              {
+              styles.sectionCard,              {
                 backgroundColor: colors.surface,
                 borderColor:
                   investigation.resultTeam === TEAMS.WEREWOLF
@@ -445,9 +437,7 @@ export default function DaybreakView({ gameState, onProceedToDiscussion }) {
       {(silencedPlayer || gameState.silencedPlayerId) && (
         <View
           style={[
-            styles.sectionCard,
-            elevation.card,
-            {
+            styles.sectionCard,            {
               backgroundColor: colors.surface,
               borderColor: colors.semantic.error.border,
               borderWidth: borders.hairline,

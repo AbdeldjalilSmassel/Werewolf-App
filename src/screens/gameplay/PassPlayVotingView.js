@@ -72,9 +72,7 @@ export default function PassPlayVotingView({
       >
         <View
           style={[
-            styles.card,
-            elevation.card,
-            {
+            styles.card,            {
               backgroundColor: colors.surface,
               borderColor: colors.goldLeaf,
               borderWidth: borders.medium,
@@ -147,9 +145,7 @@ export default function PassPlayVotingView({
       >
         <View
           style={[
-            styles.card,
-            elevation.card,
-            {
+            styles.card,            {
               backgroundColor: colors.surface,
               borderColor: colors.goldLeaf,
               borderWidth: borders.medium,
@@ -236,9 +232,7 @@ export default function PassPlayVotingView({
     >
       <View
         style={[
-          styles.ballotHeader,
-          elevation.card,
-          {
+          styles.ballotHeader,          {
             backgroundColor: colors.surface,
             borderColor: colors.goldLeaf,
             borderWidth: borders.medium,
