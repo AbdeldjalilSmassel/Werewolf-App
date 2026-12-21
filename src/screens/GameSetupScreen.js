@@ -26,6 +26,7 @@ import { countAssignedRoles } from "../game/distribution";
 import { getAllPresets, getPresetById, builtInPresets } from "../game/presets";
 import { GAME_MODES } from "../game/engine/constants";
 import { MAYOR_OPTIONS } from "../game/settings";
+import { isRoleLockedInGameMode } from "../game/validation";
 import { StorybookIcon } from "../assets";
 import {
   Page,
@@ -72,6 +73,8 @@ function errorKeyFor(code) {
       return "errorMayorRoleDisallowed";
     case "MAYOR_MAX_EXCEEDED":
       return "errorMayorMaxExceeded";
+    case "NARRATOR_ONLY_ROLE_DISALLOWED":
+      return "errorNarratorOnlyRoleDisallowed";
     default:
       return code;
   }
@@ -197,6 +200,7 @@ export default function GameSetupScreen({ navigation }) {
   const [leaveVisible, setLeaveVisible] = useState(false);
   const [mayorNotice, setMayorNotice] = useState(null);
   const [mayorLockDialogVisible, setMayorLockDialogVisible] = useState(false);
+  const [narratorRoleLockDialogVisible, setNarratorRoleLockDialogVisible] = useState(false);
   const [customModalVisible, setCustomModalVisible] = useState(false);
   const [editingPreset, setEditingPreset] = useState(null);
   const [presetToDelete, setPresetToDelete] = useState(null);
@@ -284,6 +288,16 @@ export default function GameSetupScreen({ navigation }) {
       errors.push({ code: "MAYOR_ROLE_DISALLOWED" });
     }
 
+    if (setup.gameMode === GAME_MODES.PASS_AND_PLAY) {
+      const hasLockedRole = Object.entries(setup.roleQuantities || {}).some(
+        ([roleId, count]) =>
+          Number(count) > 0 && isRoleLockedInGameMode(roleId, setup.gameMode),
+      );
+      if (hasLockedRole) {
+        errors.push({ code: "NARRATOR_ONLY_ROLE_DISALLOWED" });
+      }
+    }
+
     return {
       valid: errors.length === 0,
       errors,
@@ -292,7 +306,7 @@ export default function GameSetupScreen({ navigation }) {
       werewolfCount,
       villagerCount,
     };
-  }, [setup.playerCount, setup.roleQuantities, setup.mayorOption, setup.settings]);
+  }, [setup.playerCount, setup.roleQuantities, setup.mayorOption, setup.gameMode, setup.settings]);
 
   const handlePlayerCountChange = useCallback(
     (text) => {
@@ -347,6 +361,10 @@ export default function GameSetupScreen({ navigation }) {
 
   const handleLockedMayorPress = useCallback(() => {
     setMayorLockDialogVisible(true);
+  }, []);
+
+  const handleLockedNarratorRolePress = useCallback(() => {
+    setNarratorRoleLockDialogVisible(true);
   }, []);
 
   const handleSelectMayorOption = useCallback(
@@ -943,6 +961,18 @@ export default function GameSetupScreen({ navigation }) {
                   />
                 )}
 
+                {/* Visible inline warning Banner for narrator-only roles in Pass & Play */}
+                {isVillageCat && setup.gameMode === GAME_MODES.PASS_AND_PLAY && (
+                  <Banner
+                    variant="warning"
+                    title={t("narratorOnlyRoleLockedTitle")}
+                    message={t("narratorOnlyRoleLockedWarning")}
+                    actionLabel={t("switchToNarratorAction")}
+                    onAction={() => setGameMode(GAME_MODES.NARRATOR)}
+                    pageMode={STORYBOOK_MODES.DAY}
+                  />
+                )}
+
                 <View
                   style={[
                     styles.cardGrid,
@@ -955,8 +985,13 @@ export default function GameSetupScreen({ navigation }) {
                   {rolesInCategory.map((role) => {
                     const isMayorLocked =
                       role.id === "mayor" && !isMayorRoleActive;
+                    const isNarratorOnlyLocked = isRoleLockedInGameMode(
+                      role.id,
+                      setup.gameMode,
+                    );
+                    const isRoleLocked = isMayorLocked || isNarratorOnlyLocked;
                     const maxForRole = getMaxQuantityForRole(role);
-                    const qty = isMayorLocked
+                    const qty = isRoleLocked
                       ? 0
                       : setup.roleQuantities[role.id] || 0;
                     return (
@@ -965,18 +1000,26 @@ export default function GameSetupScreen({ navigation }) {
                         role={role}
                         cardWidth={cardColumnWidth}
                         quantity={qty}
-                        locked={isMayorLocked}
+                        locked={isRoleLocked}
                         lockedWarning={
-                          isMayorLocked ? t("mayorOption1LockedWarning") : null
+                          isMayorLocked
+                            ? t("mayorOption1LockedWarning")
+                            : isNarratorOnlyLocked
+                              ? t("narratorOnlyRoleLockedWarning")
+                              : null
                         }
                         onLockedPress={
-                          isMayorLocked ? handleLockedMayorPress : undefined
+                          isMayorLocked
+                            ? handleLockedMayorPress
+                            : isNarratorOnlyLocked
+                              ? handleLockedNarratorRolePress
+                              : undefined
                         }
                         maxQuantity={maxForRole}
                         onIncrementRole={handleIncrementRole}
                         onDecrementRole={handleDecrementRole}
                         incrementDisabled={
-                          isMayorLocked ||
+                          isRoleLocked ||
                           validation.assigned >= setup.playerCount ||
                           qty >= maxForRole
                         }
@@ -1091,6 +1134,22 @@ export default function GameSetupScreen({ navigation }) {
           handleSelectMayorOption(MAYOR_OPTIONS.ROLE);
         }}
         onCancel={() => setMayorLockDialogVisible(false)}
+        pageMode={STORYBOOK_MODES.DAY}
+      />
+
+      <Dialog
+        visible={narratorRoleLockDialogVisible}
+        destructive={false}
+        icon="lock"
+        title={t("narratorOnlyRoleLockedTitle")}
+        body={t("narratorOnlyRoleLockedWarning")}
+        confirmLabel={t("switchToNarratorAction")}
+        cancelLabel={t("close")}
+        onConfirm={() => {
+          setNarratorRoleLockDialogVisible(false);
+          setGameMode(GAME_MODES.NARRATOR);
+        }}
+        onCancel={() => setNarratorRoleLockDialogVisible(false)}
         pageMode={STORYBOOK_MODES.DAY}
       />
 

@@ -540,6 +540,12 @@ export default {
   mayorOption1LockedTitle: "Rôle Maire Verrouillé",
   mayorOption1LockedWarning:
     "Le rôle de Maire est uniquement disponible lorsque l'option est réglée sur « Carte de Rôle Maire ». Avec « Maire Élu », le Village élit son Maire le Jour 1.",
+  narratorOnlyRoleLockedTitle: "Mode Narrateur requis",
+  narratorOnlyRoleLockedWarning:
+    "La Petite Fille nécessite un narrateur humain pour surveiller la phase des loups : elle est verrouillée en Pass & Play.",
+  switchToNarratorAction: "Passer en mode Narrateur",
+  errorNarratorOnlyRoleDisallowed:
+    "La Petite Fille ne peut pas être utilisée en mode Pass & Play.",
   mayorRemovedOnSwitchNotice:
     "Le rôle de Maire a été retiré car l'option du Maire est passée à « Maire Élu ».",
   mayorDroppedFromPresetNotice:

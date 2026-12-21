@@ -14,7 +14,9 @@ import {
   applyMayorOptionToSetup,
   clampRoleQuantity,
   deriveRoleQuantitiesFromManualIds,
+  isRoleLockedInGameMode,
   reconcileManualAssignments,
+  stripNarratorOnlyRoles,
   fillRemainingWithVillagers,
   MAX_PLAYERS,
   MIN_PLAYERS,
@@ -700,7 +702,11 @@ export function GameProvider({ children }) {
       return;
     }
     setSetup((prev) => {
-      const next = applyPresetToSetup(prev, presetId, customPresets);
+      const applied = applyPresetToSetup(prev, presetId, customPresets);
+      const next =
+        applied.gameMode === GAME_MODES.PASS_AND_PLAY
+          ? stripNarratorOnlyRoles(applied).setup
+          : applied;
       return {
         ...next,
         manualRoleIds: reconcileManualAssignments(prev.manualRoleIds, next),
@@ -767,7 +773,14 @@ export function GameProvider({ children }) {
   }, []);
 
   const setGameMode = useCallback((gameMode) => {
-    setSetup((prev) => (prev.gameMode === gameMode ? prev : { ...prev, gameMode }));
+    setSetup((prev) => {
+      if (prev.gameMode === gameMode) return prev;
+      const next = { ...prev, gameMode };
+      if (gameMode === GAME_MODES.PASS_AND_PLAY) {
+        return stripNarratorOnlyRoles(next).setup;
+      }
+      return next;
+    });
   }, []);
 
   const setAssignmentMode = useCallback((assignmentMode) => {
@@ -789,6 +802,9 @@ export function GameProvider({ children }) {
     if (roleId === "mayor" && prev.mayorOption !== MAYOR_OPTIONS.ROLE) {
       return prev;
     }
+    if (isRoleLockedInGameMode(roleId, prev.gameMode)) {
+      return prev;
+    }
     const currentQuantity = Math.max(
       0,
       Math.floor(Number(prev.roleQuantities[roleId]) || 0),
@@ -796,7 +812,12 @@ export function GameProvider({ children }) {
     const otherRolesTotal =
       countAssignedRoles(prev.roleQuantities) - currentQuantity;
     const availableSlots = Math.max(0, prev.playerCount - otherRolesTotal);
-    const clamped = clampRoleQuantity(roleId, computeTarget(currentQuantity), prev.mayorOption);
+    const clamped = clampRoleQuantity(
+      roleId,
+      computeTarget(currentQuantity),
+      prev.mayorOption,
+      prev.gameMode,
+    );
     const nextQuantity = Math.min(availableSlots, clamped);
 
     if (skipIfUnchanged && nextQuantity === currentQuantity) return prev;

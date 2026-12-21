@@ -550,6 +550,16 @@ export default {
   mayorOption1LockedWarning:
     "دور العمدة متاح فقط عندما يكون خيار العمدة على «بطاقة دور العمدة». مع خيار «عمدة منتخب»، يختار أهل القرية عمدتهم في اليوم الأول.",
   // needs native review
+  narratorOnlyRoleLockedTitle: "يتطلب وضع الراوي",
+  // needs native review
+  narratorOnlyRoleLockedWarning:
+    "الفتاة الصغيرة تحتاج إلى راوٍ بشري لمراقبة التلصص أثناء دور الذئاب، لذلك فهي مقفلة في وضع تمرير الهاتف.",
+  // needs native review
+  switchToNarratorAction: "التبديل إلى وضع الراوي",
+  // needs native review
+  errorNarratorOnlyRoleDisallowed:
+    "لا يمكن استخدام الفتاة الصغيرة في وضع تمرير الهاتف.",
+  // needs native review
   mayorRemovedOnSwitchNotice:
     "تمت إزالة دور العمدة لأن خيار العمدة تغيّر إلى «عمدة منتخب».",
   // needs native review

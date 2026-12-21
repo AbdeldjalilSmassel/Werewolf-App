@@ -300,10 +300,57 @@ export function fillRemainingWithVillagers(manualRoleIds = [], setup = {}) {
     availableBeforeFill: availableToFill,
   };
 }
-// Clamps a role quantity against per-role caps (e.g. max 1 Mayor) and Option 1 lock.
-export function clampRoleQuantity(roleId, quantity, mayorOption = "elected") {
+// Roles that require a human narrator (e.g. peeking during the wolf phase).
+// Future narrator-only roles (such as Idiot or Omega) can be added here.
+export const NARRATOR_ONLY_ROLES = new Set(["littleGirl"]);
+
+export function isRoleLockedInGameMode(roleId, gameMode) {
+  return gameMode === "pass_and_play" && NARRATOR_ONLY_ROLES.has(roleId);
+}
+
+// Removes narrator-only roles when switching into Pass & Play mode.
+export function stripNarratorOnlyRoles(setup) {
+  if (!setup) return { setup, removedRoleIds: [] };
+  const nextRoles = { ...(setup.roleQuantities || {}) };
+  const removedRoleIds = [];
+  for (const roleId of NARRATOR_ONLY_ROLES) {
+    const qty = Math.max(0, Math.floor(Number(nextRoles[roleId]) || 0));
+    const inManual =
+      Array.isArray(setup.manualRoleIds) && setup.manualRoleIds.includes(roleId);
+    if (qty > 0 || inManual) {
+      removedRoleIds.push(roleId);
+    }
+    delete nextRoles[roleId];
+  }
+  if (removedRoleIds.length === 0) {
+    return { setup, removedRoleIds };
+  }
+  const nextSetup = {
+    ...setup,
+    roleQuantities: nextRoles,
+  };
+  return {
+    setup: {
+      ...nextSetup,
+      manualRoleIds: reconcileManualAssignments(setup.manualRoleIds, nextSetup),
+    },
+    removedRoleIds,
+  };
+}
+
+// Clamps a role quantity against per-role caps (e.g. max 1 Mayor), Option 1 lock,
+// and Pass & Play narrator-only role locks.
+export function clampRoleQuantity(
+  roleId,
+  quantity,
+  mayorOption = "elected",
+  gameMode = null,
+) {
   const normalized = Math.max(0, Math.floor(Number(quantity) || 0));
   if (roleId === "mayor" && mayorOption !== "role") {
+    return 0;
+  }
+  if (isRoleLockedInGameMode(roleId, gameMode)) {
     return 0;
   }
   const cap = getMaxQuantityForRole(roleId);

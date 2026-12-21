@@ -554,6 +554,12 @@ export default {
   mayorOption1LockedTitle: "Mayor Role Locked",
   mayorOption1LockedWarning:
     "The Mayor role is only available when the Mayor option is set to 'Mayor role'. With 'Elected', the Village chooses its Mayor on Day 1.",
+  narratorOnlyRoleLockedTitle: "Narrator Mode Required",
+  narratorOnlyRoleLockedWarning:
+    "Little Girl requires a human narrator to monitor peeking during the wolf phase, so she is locked in Pass & Play.",
+  switchToNarratorAction: "Switch to Narrator Mode",
+  errorNarratorOnlyRoleDisallowed:
+    "Little Girl cannot be used in Pass & Play mode.",
   mayorRemovedOnSwitchNotice:
     "The Mayor role was removed because the Mayor option was switched to 'Elected'.",
   mayorDroppedFromPresetNotice:
