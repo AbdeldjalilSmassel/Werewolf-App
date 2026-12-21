@@ -14,13 +14,11 @@ import { useStorybookFonts } from "./src/theme/fonts";
 import { GameProvider } from "./src/context/GameContext";
 import RootNavigator from "./src/navigation/RootNavigator";
 import { ROLE_CARD_THUMBS } from "./src/data/roleCards";
-import { PAPER_TEXTURES, CREST_ASSET } from "./src/assets";
+import { CREST_ASSET } from "./src/assets";
 
 const PRELOAD_ASSETS = Array.from(
   new Set([
     ...Object.values(ROLE_CARD_THUMBS),
-    PAPER_TEXTURES.day,
-    PAPER_TEXTURES.night,
     CREST_ASSET,
   ]),
 );

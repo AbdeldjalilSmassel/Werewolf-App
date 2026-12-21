@@ -12,7 +12,7 @@ function Page({
   padded = true,
   edges,
   useSafeArea = true,
-  withTexture = true,
+  withTexture = false,
   withEdgeFrame = true,
   style,
   contentStyle,
