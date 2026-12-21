@@ -31,7 +31,7 @@ const ThemeContext = createContext(null);
 export function ThemeProvider({ children, fontsLoaded = false }) {
   const [theme, setThemeState] = useState(DEFAULT_THEME);
   const [themePreference, setThemePreferenceState] = useState(
-    THEME_PREFERENCES.AUTO,
+    THEME_PREFERENCES.NIGHT,
   );
 
   useEffect(() => {
