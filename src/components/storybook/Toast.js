@@ -1,5 +1,9 @@
 import React, { memo, useEffect, useRef, useState } from "react";
-import { View, Text, Pressable, Animated, AccessibilityInfo, StyleSheet } from "react-native";
+import { View, Text, Pressable, Animated, StyleSheet } from "react-native";
+import {
+  getCachedReduceMotion,
+  loadReduceMotionPreference,
+} from "../../utils/reduceMotion";
 import { useStorybookTheme, STORYBOOK_MODES } from "../../theme";
 import { StorybookIcon } from "../../assets";
 
@@ -31,15 +35,13 @@ function Toast({
   const opacity = useRef(new Animated.Value(0)).current;
   const translateY = useRef(new Animated.Value(position === "top" ? -16 : 16)).current;
   const [rendered, setRendered] = useState(visible);
-  const [reduceMotion, setReduceMotion] = useState(false);
+  const [reduceMotion, setReduceMotion] = useState(getCachedReduceMotion);
 
   useEffect(() => {
     let mounted = true;
-    AccessibilityInfo.isReduceMotionEnabled?.()
-      .then((enabled) => {
-        if (mounted) setReduceMotion(Boolean(enabled));
-      })
-      .catch(() => {});
+    loadReduceMotionPreference().then((enabled) => {
+      if (mounted) setReduceMotion(Boolean(enabled));
+    });
     return () => {
       mounted = false;
     };

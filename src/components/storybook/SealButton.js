@@ -6,8 +6,11 @@ import {
   StyleSheet,
   ActivityIndicator,
   Animated,
-  AccessibilityInfo,
 } from "react-native";
+import {
+  getCachedReduceMotion,
+  loadReduceMotionPreference,
+} from "../../utils/reduceMotion";
 import { useStorybookTheme, STORYBOOK_MODES } from "../../theme";
 import { ORNAMENTS, StorybookIcon } from "../../assets";
 
@@ -45,15 +48,13 @@ function SealButton({
 
   const scaleAnim = useRef(new Animated.Value(1)).current;
   const lastPressTimeRef = useRef(0);
-  const [reduceMotion, setReduceMotion] = useState(false);
+  const [reduceMotion, setReduceMotion] = useState(getCachedReduceMotion);
 
   useEffect(() => {
     let mounted = true;
-    AccessibilityInfo.isReduceMotionEnabled?.()
-      .then((enabled) => {
-        if (mounted) setReduceMotion(Boolean(enabled));
-      })
-      .catch(() => {});
+    loadReduceMotionPreference().then((enabled) => {
+      if (mounted) setReduceMotion(Boolean(enabled));
+    });
     return () => {
       mounted = false;
       scaleAnim.stopAnimation();

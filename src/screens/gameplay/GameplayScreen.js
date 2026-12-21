@@ -5,8 +5,11 @@ import {
   StyleSheet,
   BackHandler,
   Animated,
-  AccessibilityInfo,
 } from "react-native";
+import {
+  getCachedReduceMotion,
+  loadReduceMotionPreference,
+} from "../../utils/reduceMotion";
 import { useStorybookTheme, STORYBOOK_MODES } from "../../theme";
 import { useI18n } from "../../i18n";
 import { useGame } from "../../context/GameContext";
@@ -64,7 +67,7 @@ export default function GameplayScreen({ navigation }) {
   } = useGame();
 
   const [leaveModalVisible, setLeaveModalVisible] = useState(false);
-  const [reduceMotion, setReduceMotion] = useState(false);
+  const [reduceMotion, setReduceMotion] = useState(getCachedReduceMotion);
   const phaseFadeAnim = useRef(new Animated.Value(1)).current;
 
   const phase = gameState?.phase;
@@ -96,11 +99,9 @@ export default function GameplayScreen({ navigation }) {
 
   useEffect(() => {
     let mounted = true;
-    AccessibilityInfo.isReduceMotionEnabled?.()
-      .then((enabled) => {
-        if (mounted) setReduceMotion(Boolean(enabled));
-      })
-      .catch(() => {});
+    loadReduceMotionPreference().then((enabled) => {
+      if (mounted) setReduceMotion(Boolean(enabled));
+    });
     return () => {
       mounted = false;
       phaseFadeAnim.stopAnimation();
