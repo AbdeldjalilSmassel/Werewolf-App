@@ -1,10 +1,11 @@
-import React, { useMemo, useState } from "react";
+import React, { useCallback, useMemo, useState } from "react";
 import {
   View,
   Text,
   StyleSheet,
   ScrollView,
   Pressable,
+  Platform,
   useWindowDimensions,
 } from "react-native";
 import { useStorybookTheme, STORYBOOK_MODES } from "../theme";
@@ -37,6 +38,14 @@ export default function RoleInformationScreen({ navigation }) {
   const [activeFilter, setActiveFilter] = useState("all");
   const [screenScrollEnabled, setScreenScrollEnabled] = useState(true);
   const { width: screenWidth } = useWindowDimensions();
+
+  const handleCardScrollBeginDrag = useCallback(() => {
+    setScreenScrollEnabled(false);
+  }, []);
+
+  const handleCardScrollEndDrag = useCallback(() => {
+    setScreenScrollEnabled(true);
+  }, []);
 
   const availableWidth = Math.max(280, screenWidth - spacing.lg * 2);
   const cardColumnWidth = Math.floor((availableWidth - COLUMN_GAP) / 2);
@@ -118,8 +127,8 @@ export default function RoleInformationScreen({ navigation }) {
                     width={cardColumnWidth}
                     flippable={true}
                     selected={true}
-                    onScrollBeginDrag={() => setScreenScrollEnabled(false)}
-                    onScrollEndDrag={() => setScreenScrollEnabled(true)}
+                    onScrollBeginDrag={handleCardScrollBeginDrag}
+                    onScrollEndDrag={handleCardScrollEndDrag}
                   />
                 </View>
               ))}
@@ -138,6 +147,8 @@ export default function RoleInformationScreen({ navigation }) {
       textAlign,
       t,
       cardColumnWidth,
+      handleCardScrollBeginDrag,
+      handleCardScrollEndDrag,
     ],
   );
 
@@ -162,6 +173,7 @@ export default function RoleInformationScreen({ navigation }) {
 
       <ScrollView
         showsVerticalScrollIndicator={false}
+        removeClippedSubviews={Platform.OS === "android"}
         contentContainerStyle={[
           styles.list,
           { gap: spacing.lg, paddingBottom: spacing.xxl, paddingTop: spacing.sm },

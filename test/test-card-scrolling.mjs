@@ -163,11 +163,13 @@ test("CARD SCROLLING: Multi-screen nested scroll coordination and screen lock in
     "RoleInformationScreen enables nestedScrollEnabled"
   );
   assert.ok(
-    codexCode.includes("onScrollBeginDrag={() => setScreenScrollEnabled(false)}"),
+    codexCode.includes("onScrollBeginDrag={handleCardScrollBeginDrag}") &&
+      /handleCardScrollBeginDrag\s*=\s*useCallback\(\(\)\s*=>\s*\{\s*setScreenScrollEnabled\(false\)/.test(codexCode),
     "RoleInformationScreen locks screen scroll when any card begins dragging"
   );
   assert.ok(
-    codexCode.includes("onScrollEndDrag={() => setScreenScrollEnabled(true)}"),
+    codexCode.includes("onScrollEndDrag={handleCardScrollEndDrag}") &&
+      /handleCardScrollEndDrag\s*=\s*useCallback\(\(\)\s*=>\s*\{\s*setScreenScrollEnabled\(true\)/.test(codexCode),
     "RoleInformationScreen restores screen scroll when card drag ends"
   );
 });
