@@ -1,112 +1,103 @@
-# Werewolf Role Distributor
+# Werewolf — Role Distributor & Game Companion
 
-A local, offline mobile app (React Native + Expo, plain JavaScript) that sets
-up a Werewolf/Mafia-style role configuration and privately distributes roles
-to players one phone-pass at a time. **No backend, accounts, or networking —
-everything lives on the device for the current session.**
+An offline mobile and web app built with **React Native + Expo** (plain JavaScript) for setting up, privately distributing roles, and running full Werewolf/Mafia-style games on a single device. **No backend, accounts, or networking — everything lives locally on the device.**
 
-This version implements only the *role distributor* flow described in the
-spec. Actual gameplay (night/day phases, voting, win conditions, role
-actions) is intentionally NOT implemented yet.
+---
 
-## Running it
+## Features
+
+- **Two Full Game Modes**
+  - **Narrator Mode:** Dedicated Narrator Hall with living/fallen roster tracking, status chips, ability counters, night order timeline, night memory log, and built-in discussion timer.
+  - **Pass & Play Mode:** Private one-phone-pass-at-a-time handoffs with strict role-scoped views for night actions, mayor elections, secret voting, and death triggers.
+- **19 Roles (Multiple Copies Supported)**
+  - **Werewolf Team (4):** Werewolf, Father Wolf (Alpha Wolf), Black Wolf, Mystic Wolf
+  - **Village Team (15):** Seer, Doctor (Protector), Witch, Priest, Fox, Lycan, Hunter, Cupid, Bear, Wild Child, Raven, Three-Faced, Little Girl, Mayor, Villager
+  - Each role is defined once in `src/data/roles.js`; game configuration stores `{ roleId: quantity }` in `setup.roleQuantities`, and remaining slots are filled with Villagers before Fisher-Yates shuffling.
+- **3-Step Game Setup**
+  - Step 1: Player count (4–24), Game Mode, Mayor option (Elected vs. Secret Role), built-in & custom presets, and role quantities.
+  - Step 2: Random or Manual assignment with optional player names.
+  - Step 3: Configurable pre-game rules (Werewolf win conditions, tie policy, death reveals, role announcements, Witch/Three-Faced potion counts, Raven's Nap timing, and discussion timer).
+- **Custom Presets & Previous Games**
+  - Save, edit, and delete custom role configurations via `AsyncStorage`.
+  - Automatically persists recent games (up to 3) so sessions can be resumed mid-game.
+- **The Illuminated Storybook UI**
+  - Warm parchment **Day** pages and deep indigo **Night** pages with Auto / Day / Night preference switching.
+  - Full-bleed `2:3` flippable role cards with detailed lore on the reverse face.
+- **Multilingual + RTL**
+  - Full **English**, **French**, and **Arabic** support with runtime RTL layout switching.
+- **In-App Guides & Grimoire**
+  - Built-in rulebook covering How to Play, Game Settings, Role Interactions, and a browsable Role Grimoire.
+
+---
+
+## Getting Started
 
 ```bash
 npm install
-npx expo start
+npm start
 ```
 
-Then scan the QR code with Expo Go (iOS/Android), or press `a` / `i` for an
-emulator/simulator, or `w` for web preview.
+Available scripts:
 
-## App flow
+| Command | Description |
+| :--- | :--- |
+| `npm start` | Start the Expo dev server |
+| `npm run android` | Launch on Android emulator/device |
+| `npm run ios` | Launch on iOS simulator/device |
+| `npm run web` | Launch the web preview |
+| `npm test` | Run the Node automated test suite (`test/run-all-tests.mjs`) |
 
+---
+
+## App Flow
+
+```text
+Main Screen
+  ├─ New Game → Step 1 (Roles & Mode) → Step 2 (Players & Assignment) → Step 3 (Rules)
+  │    → Role Reveal (one pass at a time) → Narrator Handoff → Narrator Hall / Gameplay
+  ├─ Previous Games → Resume saved session
+  ├─ Grimoire (Role Information)
+  └─ Rulebook (How to Play, Settings, Role Interactions)
 ```
-Main Screen → New Game → Game Setup → Distribution Confirmation
-  → Role Reveal (one player at a time: enter name → reveal → hide → pass)
-  → Completion → Main Menu / Start New Distribution
-```
 
-## Project structure
+---
 
-```
-App.js                     Providers + navigation root
-index.js                   Expo entry point
+## Project Structure
+
+```text
+App.js                         Providers (SafeArea, Theme, I18n, Game) + navigation root
+index.js                       Expo entry point
 src/
-  components/              Reusable UI: buttons, role quantity row, modals...
-  screens/                 One file per screen in the flow above
-  data/roles.js            Centralized role definitions (see below)
-  game/
-    distribution.js        Pool building + shuffling (pure, UI-independent)
-    validation.js           Setup validation rules (pure, UI-independent)
-  context/GameContext.js   App-wide game/session state
-  i18n/                    en.js / ar.js dictionaries + I18nContext (t, localize, isRTL)
-  theme/                   Light/dark color palettes + ThemeContext
+  assets/                      Paper textures, crest, SVG icons, ornaments & scenery
+  components/                  Shared UI (RoleCard, NarratorTimer, NightOrderTimeline, modals...)
+    storybook/                 Illuminated Storybook primitives (Page, SealButton, SettingRow, Dialog...)
+  context/GameContext.js       App-wide setup, distribution, gameplay & persistence state
+  data/                        Role registry (roles.js), card metadata (roleCards.js), guides/
+  game/                        Pure UI-independent setup, distribution, presets, validation, settings
+    engine/                    Full pure-JS GameEngine (night order, voting, win conditions, privacy filter)
+  i18n/                        en.js, fr.js, ar.js dictionaries + I18nContext (t, localize, isRTL)
+  navigation/RootNavigator.js  Native stack navigation with anti-spoiler gesture guards
+  screens/                     Setup, reveal, handoff, Narrator Hall, Grimoire, guides, history
+    gameplay/                  Phase views for Narrator and Pass & Play gameplay
+  services/                    AsyncStorage persistence (GameStorageService, CustomPresetService)
+  theme/                       Storybook Day/Night tokens, typography, fonts & ThemeContext
+test/                          Node test runner (engine, stability, privacy, design tokens, card assets)
 ```
 
-`game/distribution.js` and `game/validation.js` have no React or React Native
-imports, so they can be imported and exercised directly (e.g. with Jest) if
-you want automated tests later.
+> **Note:** `src/game/` and `src/game/engine/` have zero React / React Native imports, so game rules, win conditions, voting, night ordering, and privacy filtering are tested directly in Node via `npm test`.
+> **Note:** Private artwork (`assets/`, `design-assets/`), internal docs (`docs/`), and local EAS/Expo configs are intentionally gitignored.
 
-## Multiple copies of the same role
+---
 
-This is the core data-model requirement for this version, so it's worth
-spelling out explicitly:
+## Adding a New Role
 
-- Each role is defined **once** in `src/data/roles.js` (`werewolf`, `seer`,
-  `doctor`, ...). There is no `seer_1` / `seer_2`.
-- "How many of each role this game has" is a **configuration value**, stored
-  as `{ roleId: quantity }` in `GameContext`'s `setup.roleQuantities` — e.g.
-  `{ werewolf: 3, seer: 2, doctor: 1 }`.
-- The Game Setup screen renders every configurable role as a
-  `[-] quantity [+]` stepper (`RoleQuantityRow`), never a checkbox.
-- At distribution time, `buildRolePool()` expands that quantity map into a
-  flat array (`['werewolf','werewolf','werewolf','seer','seer','doctor',...]`),
-  fills any remaining slots with the fallback Villager role, and
-  `generateDistribution()` shuffles the whole pool with Fisher-Yates before
-  handing one entry to each player in turn.
-- A player who is dealt any Seer instance simply sees "Seer" — instances are
-  never numbered or distinguished in the UI.
+1. Add the role definition to `ROLES` in `src/data/roles.js` (`id`, `category`, localized `names` / `descriptions` / `detailedDescriptions`, abilities).
+2. Add its `2:3` card image in `assets/cards/` and register it in `src/data/roleCards.js`.
+3. Add any night-order or action handling in `src/game/engine/` (`roleRegistry.js`, `NightOrder.js`, `ActionValidator.js`, `GameEngine.js`) if the role acts during gameplay.
+4. Add unit tests under `test/` and run `npm test`.
 
-## Adding a new role
+---
 
-Add one object to the `ROLES` array in `src/data/roles.js`:
+## License
 
-```js
-{
-  id: 'blacksmith',
-  category: CATEGORIES.VILLAGE,
-  icon: '🔨',
-  isFallback: false,
-  names: { en: 'Blacksmith', ar: 'الحداد' },
-  descriptions: {
-    en: 'Brief description...',
-    ar: 'وصف مختصر...',
-  },
-  meta: {}, // reserved for future gameplay properties
-}
-```
-
-That's it — the setup screen, quantity steppers, info modal, confirmation
-summary, and distribution pool all read from this array automatically.
-Adding a new category works the same way: add a value to `CATEGORIES` and
-push it into `CATEGORY_ORDER`, then add a `category_<value>` string to
-`src/i18n/en.js` and `ar.js`.
-
-## Future-proofing notes
-
-- `meta: {}` on each role is a deliberately empty placeholder for gameplay
-  properties that will matter once actual game mechanics are built (night
-  action, priority/order, win condition, whether the role can act, whether
-  it's unique, etc.). Nothing currently reads from it.
-- Localization (`src/i18n`) is centralized and keyed by language code, so
-  adding a third language later means adding one more dictionary file and
-  registering it in `I18nContext.js` — no screen changes required.
-- RTL support here is implemented manually (conditional `flexDirection` /
-  `textAlign` driven by the `isRTL` flag) rather than via React Native's
-  `I18nManager.forceRTL`, which requires a full app reload and is more
-  suited to a native/standalone build. If you later ship a standalone build
-  and want true OS-level RTL, that's the natural next step.
-- Theme (`src/theme`) is centralized in `colors.js`; both palettes are
-  designed as coherent looks rather than one being an inversion of the
-  other.
+See [LICENSE](LICENSE).
