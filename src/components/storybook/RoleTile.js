@@ -196,11 +196,14 @@ function RoleTile({
                 },
               ]}
             >
-              <StorybookIcon
-                name="minus"
-                size={16}
-                color={isSelected ? factionPalette.text : colors.inkPrimary}
-              />
+              <Text
+                style={[
+                  styles.stepGlyph,
+                  { color: isSelected ? factionPalette.text : colors.inkPrimary },
+                ]}
+              >
+                −
+              </Text>
             </Pressable>
 
             <View style={styles.countSlot}>
@@ -231,11 +234,14 @@ function RoleTile({
                 },
               ]}
             >
-              <StorybookIcon
-                name="plus"
-                size={16}
-                color={isSelected ? factionPalette.text : colors.inkPrimary}
-              />
+              <Text
+                style={[
+                  styles.stepGlyph,
+                  { color: isSelected ? factionPalette.text : colors.inkPrimary },
+                ]}
+              >
+                +
+              </Text>
             </Pressable>
           </>
         )}
@@ -269,6 +275,12 @@ const styles = StyleSheet.create({
   stepBtn: {
     alignItems: "center",
     justifyContent: "center",
+  },
+  stepGlyph: {
+    fontSize: 20,
+    lineHeight: 22,
+    fontWeight: "600",
+    textAlign: "center",
   },
   countSlot: {
     flex: 1,
