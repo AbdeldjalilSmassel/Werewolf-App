@@ -1048,6 +1048,47 @@ function RoleCard({
   ) : null;
 
   if (canFlip) {
+    const faceDimensions =
+      dim.width === "100%"
+        ? { width: "100%", aspectRatio: dim.aspectRatio }
+        : { width: dim.width, height: dim.height, aspectRatio: dim.aspectRatio };
+
+    const containerDimensions = faceDimensions;
+
+    if (!shouldRenderLoreBack) {
+      return (
+        <Pressable
+          disabled={isFlipped}
+          onPress={handleToggleFlip}
+          onTouchStart={handleTouchStart}
+          onTouchMove={handleTouchMove}
+          onTouchEnd={handleTouchEnd}
+          {...(Platform.OS !== "web"
+            ? { cancelable: true, blockNativeResponder: false }
+            : null)}
+          accessibilityRole="button"
+          accessibilityLabel={computedA11yLabel}
+          style={({ pressed }) => [
+            styles.pressable,
+            containerDimensions,
+            {
+              borderRadius: dim.radius,
+              borderColor,
+              borderWidth: dim.borderWidth,
+              backgroundColor: sbColors.cardMat,
+              overflow: "hidden",
+            },
+            glowStyle,
+            pressed && styles.pressed,
+            style,
+          ]}
+          testID={testID}
+        >
+          {frontFaceContent}
+        </Pressable>
+      );
+    }
+
     const frontRotateY = flipAnim.interpolate({
       inputRange: [0, 1],
       outputRange: ["0deg", "180deg"],
@@ -1068,13 +1109,6 @@ function RoleCard({
       outputRange: [0, 0, 1, 1],
       extrapolate: "clamp",
     });
-
-    const faceDimensions =
-      dim.width === "100%"
-        ? { width: "100%", aspectRatio: dim.aspectRatio }
-        : { width: dim.width, height: dim.height, aspectRatio: dim.aspectRatio };
-
-    const containerDimensions = faceDimensions;
 
     return (
       <Pressable
