@@ -30,18 +30,18 @@ test("ROLE CARD INTERACTION REPAIR: Bidirectional flip logic and duration guard"
 test("ROLE CARD INTERACTION REPAIR: Outer Pressable gesture cooperation and visual stability", () => {
   const code = fs.readFileSync("src/components/RoleCard.js", "utf8");
 
-  // 1. Outer pressable delegates native responder without blocking
+  // 1. Outer pressable delegates native responder without blocking (native only — avoids invalid DOM props on web)
   assert.match(
     code,
-    /blockNativeResponder=\{false\}/,
-    "Outer Pressable must pass blockNativeResponder={false} so native ScrollView can scroll"
+    /Platform\.OS\s*!==\s*"web"[\s\S]*?blockNativeResponder:\s*false/,
+    "Outer Pressable must pass blockNativeResponder: false on native so ScrollView can scroll without leaking onto web DOM"
   );
 
-  // 2. Outer pressable is cancelable
+  // 2. Outer pressable is cancelable on native
   assert.match(
     code,
-    /cancelable=\{true\}/,
-    "Outer Pressable must pass cancelable={true}"
+    /Platform\.OS\s*!==\s*"web"[\s\S]*?cancelable:\s*true/,
+    "Outer Pressable must pass cancelable: true on native without leaking onto web DOM"
   );
 
   // 3. Outer pressable wires touch lifecycle

@@ -1065,8 +1065,9 @@ function RoleCard({
         onTouchStart={handleTouchStart}
         onTouchMove={handleTouchMove}
         onTouchEnd={handleTouchEnd}
-        cancelable={true}
-        blockNativeResponder={false}
+        {...(Platform.OS !== "web"
+          ? { cancelable: true, blockNativeResponder: false }
+          : null)}
         accessibilityRole="button"
         accessibilityLabel={computedA11yLabel}
         style={({ pressed }) => [
