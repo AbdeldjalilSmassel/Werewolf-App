@@ -55,8 +55,31 @@ export const ROLE_CARD_ASSETS = {
   mayor: MAYOR_CARD_ASSET,
 };
 
+export const ROLE_CARD_THUMBS = {
+  werewolf: require("../../assets/cards-thumbs/werewolf.jpg"),
+  fatherWolf: require("../../assets/cards-thumbs/father-wolf.jpg"),
+  blackWolf: require("../../assets/cards-thumbs/black-wolf.jpg"),
+  mysticWolf: require("../../assets/cards-thumbs/mystic-wolf.jpg"),
+  seer: require("../../assets/cards-thumbs/seer.jpg"),
+  doctor: require("../../assets/cards-thumbs/doctor.jpg"),
+  witch: require("../../assets/cards-thumbs/witch.jpg"),
+  priest: require("../../assets/cards-thumbs/priest.jpg"),
+  fox: require("../../assets/cards-thumbs/fox.jpg"),
+  lycan: require("../../assets/cards-thumbs/lycan.jpg"),
+  hunter: require("../../assets/cards-thumbs/hunter.jpg"),
+  cupid: require("../../assets/cards-thumbs/cupid.jpg"),
+  bear: require("../../assets/cards-thumbs/bear.jpg"),
+  wildChild: require("../../assets/cards-thumbs/wild-child.jpg"),
+  raven: require("../../assets/cards-thumbs/raven.jpg"),
+  threeFaced: require("../../assets/cards-thumbs/three-faced.jpg"),
+  littleGirl: require("../../assets/cards-thumbs/little-girl.jpg"),
+  villager: require("../../assets/cards-thumbs/villager.jpg"),
+  mayor: require("../../assets/cards-thumbs/mayor.jpg"),
+};
+
 // Aliases for compatibility with legacy role ids or aliases
 ROLE_CARD_ASSETS.protector = ROLE_CARD_ASSETS.doctor;
+ROLE_CARD_THUMBS.protector = ROLE_CARD_THUMBS.doctor;
 
 /**
  * Per-role presentation metadata to ensure each card's inner viewport
@@ -94,13 +117,19 @@ const DEFAULT_CARD_META = {
 
 /**
  * Resolves the card image asset for a given role object or role ID string.
+ * Pass `{ thumbnail: true }` for compact/grid cards (360x540) to cut decoded
+ * bitmap memory by ~75% while keeping full 720x1080 art for hero views.
  * @param {string | object} roleOrId
+ * @param {{ thumbnail?: boolean }} [options]
  * @returns {any} require(...) asset source or null
  */
-export function getRoleCardAsset(roleOrId) {
+export function getRoleCardAsset(roleOrId, options) {
   if (!roleOrId) return null;
   const roleId = typeof roleOrId === "string" ? roleOrId : roleOrId.id;
   if (!roleId) return null;
+  if (options?.thumbnail && ROLE_CARD_THUMBS[roleId]) {
+    return ROLE_CARD_THUMBS[roleId];
+  }
   return ROLE_CARD_ASSETS[roleId] || null;
 }
 

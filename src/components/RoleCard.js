@@ -233,7 +233,21 @@ function RoleCard({
   const role = typeof roleProp === "string" ? getRoleById(roleProp) : roleProp;
   const resolvedRoleId =
     role?.id || (typeof roleProp === "string" ? roleProp : null);
-  const cardAsset = getRoleCardAsset(resolvedRoleId || roleProp);
+  const baseDim = SIZES[size] || SIZES.medium;
+  const numericWidth =
+    typeof customWidth === "number"
+      ? customWidth
+      : typeof baseDim.width === "number"
+      ? baseDim.width
+      : size === "hero"
+      ? 252
+      : size === "large"
+      ? 200
+      : 150;
+  const useThumbnail = numericWidth <= 185 && size !== "hero" && size !== "large";
+  const cardAsset = getRoleCardAsset(resolvedRoleId || roleProp, {
+    thumbnail: useThumbnail,
+  });
   const cardMeta = getRoleCardMeta(resolvedRoleId);
 
   const canFlip = Boolean(flippable && !faceDown && role);
@@ -381,18 +395,6 @@ function RoleCard({
 
   const isWerewolf =
     role?.category === "werewolf" || role?.category === "werewolves";
-
-  const baseDim = SIZES[size] || SIZES.medium;
-  const numericWidth =
-    typeof customWidth === "number"
-      ? customWidth
-      : typeof baseDim.width === "number"
-      ? baseDim.width
-      : size === "hero"
-      ? 252
-      : size === "large"
-      ? 200
-      : 150;
 
   const isSmallCard = numericWidth < 96 || size === "compact" || size === "mini";
   const shortDescriptionText = showShortDescription
