@@ -1140,16 +1140,16 @@ export function GameProvider({ children }) {
 
   // Full reset back to defaults (used by "Return to Main Screen").
   const resetSetup = useCallback(() => {
-    setSessionId(null);
-    setSetup(initialSetup);
-    setAssignments(null);
-    setAbilityState(null);
-    setCurrentPlayerIndex(0);
-    setNarratorHandoffConfirmed(false);
-    setSecretWordState("");
+    setSessionId((prev) => (prev === null ? prev : null));
+    setSetup((prev) => (prev === initialSetup ? prev : initialSetup));
+    setAssignments((prev) => (prev === null ? prev : null));
+    setAbilityState((prev) => (prev === null ? prev : null));
+    setCurrentPlayerIndex((prev) => (prev === 0 ? prev : 0));
+    setNarratorHandoffConfirmed((prev) => (prev === false ? prev : false));
+    setSecretWordState((prev) => (prev === "" ? prev : ""));
     gameStateRef.current = null;
-    setGameState(null);
-    setDraftSelections({});
+    setGameState((prev) => (prev === null ? prev : null));
+    setDraftSelections((prev) => (Object.keys(prev).length === 0 ? prev : {}));
   }, []);
 
   const totalPlayers = setup.playerCount;
