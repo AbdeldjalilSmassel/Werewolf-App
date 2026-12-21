@@ -1,5 +1,5 @@
 import React, { memo, useCallback, useEffect, useMemo, useState } from "react";
-import { View, Text, StyleSheet, ScrollView, Pressable, BackHandler } from "react-native";
+import { View, Text, StyleSheet, ScrollView, Pressable, BackHandler, Platform } from "react-native";
 import { useStorybookTheme, STORYBOOK_MODES } from "../theme";
 import { useI18n } from "../i18n";
 import { useGame } from "../context/GameContext";
@@ -891,6 +891,7 @@ export default function CompletionScreen({ navigation }) {
     <Page padded={false}>
       <ScrollView
         style={styles.roster}
+        removeClippedSubviews={Platform.OS === "android"}
         contentContainerStyle={[
           styles.rosterContent,
           {

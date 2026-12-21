@@ -501,6 +501,7 @@ export default function GameSetupScreen({ navigation }) {
       >
         <ScrollView
           showsVerticalScrollIndicator={false}
+          removeClippedSubviews={Platform.OS === "android"}
           contentContainerStyle={{
             paddingHorizontal: spacing.lg,
             paddingTop: spacing.xs,
