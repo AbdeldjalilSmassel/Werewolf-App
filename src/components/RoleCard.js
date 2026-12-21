@@ -8,9 +8,12 @@ import {
   ScrollView,
   Animated,
   Easing,
-  AccessibilityInfo,
   Platform,
 } from "react-native";
+import {
+  getCachedReduceMotion,
+  loadReduceMotionPreference,
+} from "../utils/reduceMotion";
 import {
   getTypography,
   useStorybookTheme,
@@ -258,6 +261,8 @@ function RoleCard({
       ? controlledFlipped
       : internalFlipped
     : false;
+  const [hasFlippedOnce, setHasFlippedOnce] = useState(Boolean(defaultFlipped || isFlipped));
+  const shouldRenderLoreBack = Boolean(canFlip && (isFlipped || hasFlippedOnce));
 
   const isFlippedRef = useRef(isFlipped);
   isFlippedRef.current = isFlipped;
@@ -266,7 +271,7 @@ function RoleCard({
   const currentFlippedTargetRef = useRef(targetValue);
 
   const flipAnim = useRef(new Animated.Value(targetValue)).current;
-  const reduceMotionRef = useRef(false);
+  const reduceMotionRef = useRef(getCachedReduceMotion());
   const lastTapTimeRef = useRef(0);
 
   const scrollRef = useRef(null);
@@ -301,17 +306,19 @@ function RoleCard({
 
   useEffect(() => {
     let mounted = true;
-    if (AccessibilityInfo && typeof AccessibilityInfo.isReduceMotionEnabled === "function") {
-      AccessibilityInfo.isReduceMotionEnabled()
-        .then((enabled) => {
-          if (mounted) reduceMotionRef.current = Boolean(enabled);
-        })
-        .catch(() => {});
-    }
+    loadReduceMotionPreference().then((enabled) => {
+      if (mounted) reduceMotionRef.current = Boolean(enabled);
+    });
     return () => {
       mounted = false;
     };
   }, []);
+
+  useEffect(() => {
+    if (isFlipped && !hasFlippedOnce) {
+      setHasFlippedOnce(true);
+    }
+  }, [isFlipped, hasFlippedOnce]);
 
   // Reset internal flip state if the underlying role changes
   useEffect(() => {
@@ -382,6 +389,9 @@ function RoleCard({
 
     const next = !isFlippedRef.current;
     isFlippedRef.current = next;
+    if (next && !hasFlippedOnce) {
+      setHasFlippedOnce(true);
+    }
     if (!isControlled) {
       setInternalFlipped(next);
     }
@@ -391,7 +401,7 @@ function RoleCard({
     if (onPress) {
       onPress(role, next);
     }
-  }, [canFlip, isControlled, onFlipChange, onPress, role]);
+  }, [canFlip, isControlled, hasFlippedOnce, onFlipChange, onPress, role]);
 
   const isWerewolf =
     role?.category === "werewolf" || role?.category === "werewolves";
@@ -667,8 +677,8 @@ function RoleCard({
         </View>
       )}
 
-      {/* Subtle botanical corner flourishes on tipped-in plate */}
-      {!isSmallCard && (
+      {/* Subtle botanical corner flourishes on large/hero focal plates only */}
+      {numericWidth >= 180 && (
         <View
           pointerEvents="none"
           style={[
@@ -831,7 +841,7 @@ function RoleCard({
 
   const formattedRoleMechanics = useMemo(
     () =>
-      canFlip
+      shouldRenderLoreBack
         ? renderFormattedRoleMechanics(
             roleDescription,
             isRTL,
@@ -840,7 +850,7 @@ function RoleCard({
             type,
           )
         : null,
-    [canFlip, roleDescription, isRTL, isWerewolf, numericWidth, type],
+    [shouldRenderLoreBack, roleDescription, isRTL, isWerewolf, numericWidth, type],
   );
 
   // Reverse Lore/Description side for flippable role cards (Moonlit Indigo book-lining folio)
@@ -857,6 +867,7 @@ function RoleCard({
       onTouchMove={handleTouchMove}
       onTouchEnd={handleTouchEndBack}
     >
+      {shouldRenderLoreBack && (
       <View
         style={[
           styles.loreBackChamber,
@@ -870,13 +881,17 @@ function RoleCard({
           },
         ]}
       >
-        {/* Botanical corner flourishes matching storybook folio */}
-        <View pointerEvents="none" style={styles.flourishTL}>
-          <CornerFlourish color={nightBack.goldLeaf} size={12} position="tl" />
-        </View>
-        <View pointerEvents="none" style={styles.flourishTR}>
-          <CornerFlourish color={nightBack.goldLeaf} size={12} position="tr" />
-        </View>
+        {/* Botanical corner flourishes on large/hero lore folios only */}
+        {numericWidth >= 180 && (
+          <>
+            <View pointerEvents="none" style={styles.flourishTL}>
+              <CornerFlourish color={nightBack.goldLeaf} size={12} position="tl" />
+            </View>
+            <View pointerEvents="none" style={styles.flourishTR}>
+              <CornerFlourish color={nightBack.goldLeaf} size={12} position="tr" />
+            </View>
+          </>
+        )}
 
         {/* Header: Faction & Role Title (tappable to flip back) */}
         <View style={styles.loreHeaderPressable}>
@@ -1028,6 +1043,7 @@ function RoleCard({
           </Text>
         </View>
       </View>
+      )}
     </View>
   ) : null;
 
