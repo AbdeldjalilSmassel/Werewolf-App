@@ -128,12 +128,12 @@ export default function RoleRevealScreen({ navigation }) {
       return;
     }
     actionLockRef.current = true;
-    Keyboard.dismiss();
     setNameError(null);
     recordCurrentPlayerName(trimmed);
     markCurrentPlayerRevealed();
     setPhase(PHASE.REVEALED);
     actionLockRef.current = false;
+    requestAnimationFrame(() => Keyboard.dismiss());
   }, [phase, name, isPlayerNameTaken, recordCurrentPlayerName, markCurrentPlayerRevealed]);
 
   const handleHide = useCallback(() => {
@@ -358,6 +358,7 @@ export default function RoleRevealScreen({ navigation }) {
                   }}
                   autoCorrect={false}
                   returnKeyType="done"
+                  blurOnSubmit={false}
                   onSubmitEditing={handleReveal}
                 />
                 {Boolean(nameError) && (
@@ -372,19 +373,6 @@ export default function RoleRevealScreen({ navigation }) {
                     pageMode={STORYBOOK_MODES.NIGHT}
                   />
                 )}
-
-                <SealButton
-                  key="btn-name-reveal"
-                  label={t("revealMyRole")}
-                  icon="eye"
-                  showSeal
-                  lockMs={0}
-                  onPress={handleReveal}
-                  variant="primary"
-                  size="large"
-                  pageMode={STORYBOOK_MODES.NIGHT}
-                  style={{ marginTop: spacing.xs, width: "100%" }}
-                />
               </View>
             </View>
           )}
@@ -662,6 +650,32 @@ export default function RoleRevealScreen({ navigation }) {
             </View>
           )}
         </ScrollView>
+
+        {phase === PHASE.NAME_ENTRY && (
+          <View
+            style={{
+              paddingHorizontal: spacing.lg,
+              paddingTop: spacing.sm,
+              paddingBottom: spacing.md,
+              backgroundColor: colors.canvas,
+              borderTopColor: colors.border,
+              borderTopWidth: borders.hairline,
+            }}
+          >
+            <SealButton
+              key="btn-name-reveal"
+              label={t("revealMyRole")}
+              icon="eye"
+              showSeal
+              lockMs={0}
+              onPress={handleReveal}
+              variant="primary"
+              size="large"
+              pageMode={STORYBOOK_MODES.NIGHT}
+              style={{ width: "100%" }}
+            />
+          </View>
+        )}
       </KeyboardAvoidingView>
 
       <Dialog
