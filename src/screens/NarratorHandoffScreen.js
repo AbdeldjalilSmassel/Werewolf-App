@@ -284,6 +284,7 @@ export default function NarratorHandoffScreen({ navigation }) {
               label={t("narratorContinueButton")}
               icon="scroll"
               showSeal
+              lockMs={0}
               onPress={handleNarratorContinue}
               variant="primary"
               size="large"

@@ -194,7 +194,6 @@ const PlayerRosterCard = memo(function PlayerRosterCard({
       key={assignment.playerId}
       style={[
         styles.playerCard,
-        elevation.card,
         {
           backgroundColor: assignment.alive
             ? colors.surface
@@ -232,7 +231,6 @@ const PlayerRosterCard = memo(function PlayerRosterCard({
             size="roster"
             selected={assignment.alive}
             disabled={!assignment.alive}
-            onPress={handleOpenReveal}
           />
           {assignment.infected && secondaryRole && (
             <View
@@ -278,7 +276,6 @@ const PlayerRosterCard = memo(function PlayerRosterCard({
               <StatusChip
                 label={assignment.alive ? t("statusAlive") : t("statusDead")}
                 tone={assignment.alive ? "success" : "danger"}
-                icon={assignment.alive ? "check" : "warning"}
               />
             </View>
 
@@ -291,7 +288,6 @@ const PlayerRosterCard = memo(function PlayerRosterCard({
               <StatusChip
                 label={isWolfTeam ? t("factionWerewolf") : t("factionVillage")}
                 tone={isWolfTeam ? "werewolf" : "village"}
-                icon={isWolfTeam ? "wolf" : "shield"}
               />
 
               {statuses.map((status) => {
@@ -305,7 +301,6 @@ const PlayerRosterCard = memo(function PlayerRosterCard({
                     key={status}
                     label={getStatusLabel(status, record)}
                     tone={meta.tone}
-                    icon={meta.icon}
                     scopeTag={`[${getScopeTag(status, record)}]`}
                     style={isTemporary ? styles.temporaryChip : null}
                   />
@@ -579,15 +574,18 @@ export default function CompletionScreen({ navigation }) {
 
   useEffect(() => {
     let mounted = true;
-    if (typeof getRecentGameSessions === "function") {
-      getRecentGameSessions()
-        .then((games) => {
-          if (mounted) setRecentGames(games || []);
-        })
-        .catch(() => {});
-    }
+    const timer = setTimeout(() => {
+      if (mounted && typeof getRecentGameSessions === "function") {
+        getRecentGameSessions()
+          .then((games) => {
+            if (mounted) setRecentGames(games || []);
+          })
+          .catch(() => {});
+      }
+    }, 0);
     return () => {
       mounted = false;
+      clearTimeout(timer);
     };
   }, [getRecentGameSessions]);
 
