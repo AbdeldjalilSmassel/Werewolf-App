@@ -37,6 +37,10 @@ function Dialog({
   const tone = destructive ? colors.semantic.error : colors.factions.village;
   const resolvedIcon = icon || (destructive ? "warning" : "scroll");
 
+  if (!visible) {
+    return null;
+  }
+
   return (
     <Modal
       visible={visible}
