@@ -1,4 +1,4 @@
-import React, { memo, useCallback, useMemo, useRef, useState } from "react";
+import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   View,
   Text,
@@ -200,7 +200,13 @@ export default function GameSetupScreen({ navigation }) {
   const [customModalVisible, setCustomModalVisible] = useState(false);
   const [editingPreset, setEditingPreset] = useState(null);
   const [presetToDelete, setPresetToDelete] = useState(null);
+  const [showFullGrid, setShowFullGrid] = useState(false);
   const navLockRef = useRef(false);
+
+  useEffect(() => {
+    const raf = requestAnimationFrame(() => setShowFullGrid(true));
+    return () => cancelAnimationFrame(raf);
+  }, []);
 
   const { width: screenWidth } = useWindowDimensions();
   const availableWidth = Math.max(260, screenWidth - spacing.lg * 2);
@@ -944,6 +950,7 @@ export default function GameSetupScreen({ navigation }) {
                   />
                 )}
 
+                {isVillageCat && !showFullGrid ? null : (
                 <View
                   style={[
                     styles.cardGrid,
@@ -996,6 +1003,7 @@ export default function GameSetupScreen({ navigation }) {
                     />
                   )}
                 </View>
+                )}
               </View>
             );
           })}
