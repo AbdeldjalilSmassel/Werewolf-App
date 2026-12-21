@@ -5,7 +5,6 @@ import {
   StyleSheet,
   ScrollView,
   Pressable,
-  Platform,
   useWindowDimensions,
 } from "react-native";
 import { useStorybookTheme, STORYBOOK_MODES } from "../theme";
@@ -183,7 +182,6 @@ export default function RoleInformationScreen({ navigation }) {
 
       <ScrollView
         showsVerticalScrollIndicator={false}
-        removeClippedSubviews={Platform.OS === "android"}
         contentContainerStyle={[
           styles.list,
           { gap: spacing.lg, paddingBottom: spacing.xxl, paddingTop: spacing.sm },

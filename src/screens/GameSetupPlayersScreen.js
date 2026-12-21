@@ -1094,7 +1094,6 @@ export default function GameSetupPlayersScreen({ navigation }) {
             {/* Pool roles grid */}
             <ScrollView
               showsVerticalScrollIndicator={false}
-              removeClippedSubviews={Platform.OS === "android"}
               contentContainerStyle={{
                 padding: spacing.md,
                 paddingBottom: spacing.xl,
