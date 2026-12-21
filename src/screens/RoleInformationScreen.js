@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useMemo, useState } from "react";
 import {
   View,
   Text,
@@ -36,13 +36,7 @@ export default function RoleInformationScreen({ navigation }) {
   const { t } = useI18n();
   const [activeFilter, setActiveFilter] = useState("all");
   const [screenScrollEnabled, setScreenScrollEnabled] = useState(true);
-  const [showFullGrid, setShowFullGrid] = useState(false);
   const { width: screenWidth } = useWindowDimensions();
-
-  useEffect(() => {
-    const raf = requestAnimationFrame(() => setShowFullGrid(true));
-    return () => cancelAnimationFrame(raf);
-  }, []);
 
   const handleCardScrollBeginDrag = useCallback(() => {
     setScreenScrollEnabled(false);
@@ -116,7 +110,6 @@ export default function RoleInformationScreen({ navigation }) {
               />
             </View>
 
-            {category === "village" && activeFilter === "all" && !showFullGrid ? null : (
             <View
               style={[
                 styles.cardGrid,
@@ -139,7 +132,6 @@ export default function RoleInformationScreen({ navigation }) {
                 </View>
               ))}
             </View>
-            )}
           </View>
         );
       }),
@@ -156,8 +148,6 @@ export default function RoleInformationScreen({ navigation }) {
       cardColumnWidth,
       handleCardScrollBeginDrag,
       handleCardScrollEndDrag,
-      activeFilter,
-      showFullGrid,
     ],
   );
 
