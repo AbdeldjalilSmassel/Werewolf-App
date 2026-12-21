@@ -1,7 +1,6 @@
 import React from "react";
-import { Platform } from "react-native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
-import { useStorybookTheme } from "../theme";
+import { useStorybookTheme, STORYBOOK_NIGHT_COLORS } from "../theme";
 
 import MainScreen from "../screens/MainScreen";
 import GameSetupScreen from "../screens/GameSetupScreen";
@@ -32,8 +31,7 @@ export default function RootNavigator() {
     <Stack.Navigator
       screenOptions={{
         headerShown: false,
-        animation: Platform.OS === "android" ? "slide_from_right" : "fade",
-        animationDuration: 180,
+        animation: "none",
         contentStyle: { backgroundColor: colors.canvas },
       }}
       initialRouteName="Main"
@@ -66,12 +64,18 @@ export default function RootNavigator() {
       <Stack.Screen
         name="RoleReveal"
         component={RoleRevealScreen}
-        options={{ gestureEnabled: false }}
+        options={{
+          gestureEnabled: false,
+          contentStyle: { backgroundColor: STORYBOOK_NIGHT_COLORS.canvas },
+        }}
       />
       <Stack.Screen
         name="NarratorHandoff"
         component={NarratorHandoffScreen}
-        options={{ gestureEnabled: false }}
+        options={{
+          gestureEnabled: false,
+          contentStyle: { backgroundColor: STORYBOOK_NIGHT_COLORS.canvas },
+        }}
       />
       <Stack.Screen
         name="Completion"
@@ -81,7 +85,10 @@ export default function RootNavigator() {
       <Stack.Screen
         name="NarratorRoleReveal"
         component={NarratorRoleRevealScreen}
-        options={{ gestureEnabled: false }}
+        options={{
+          gestureEnabled: false,
+          contentStyle: { backgroundColor: STORYBOOK_NIGHT_COLORS.canvas },
+        }}
       />
       <Stack.Screen
         name="Gameplay"
