@@ -1,5 +1,6 @@
 import React from "react";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
+import { useStorybookTheme } from "../theme";
 
 import MainScreen from "../screens/MainScreen";
 import GameSetupScreen from "../screens/GameSetupScreen";
@@ -24,12 +25,15 @@ import StyleGuideScreen from "../screens/StyleGuideScreen";
 const Stack = createNativeStackNavigator();
 
 export default function RootNavigator() {
+  const { colors } = useStorybookTheme();
+
   return (
     <Stack.Navigator
       screenOptions={{
         headerShown: false,
         animation: "fade",
-        animationDuration: 120,
+        animationDuration: 180,
+        contentStyle: { backgroundColor: colors.canvas },
       }}
       initialRouteName="Main"
     >

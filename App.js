@@ -1,5 +1,5 @@
-import React, { useEffect } from "react";
-import { NavigationContainer } from "@react-navigation/native";
+import React, { useEffect, useMemo } from "react";
+import { DefaultTheme, NavigationContainer } from "@react-navigation/native";
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { Asset } from "expo-asset";
@@ -9,6 +9,7 @@ import {
   ThemeProvider,
   themeMetadata,
   useTheme,
+  useStorybookTheme,
 } from "./src/theme";
 import { useStorybookFonts } from "./src/theme/fonts";
 import { GameProvider } from "./src/context/GameContext";
@@ -25,12 +26,26 @@ const PRELOAD_ASSETS = Array.from(
 
 function Root() {
   const { theme } = useTheme();
+  const { colors, isNight } = useStorybookTheme();
+  const navTheme = useMemo(
+    () => ({
+      ...DefaultTheme,
+      dark: isNight,
+      colors: {
+        ...DefaultTheme.colors,
+        background: colors.canvas,
+        card: colors.canvas,
+      },
+    }),
+    [isNight, colors.canvas],
+  );
+
   return (
     <>
       <StatusBar
-        style={themeMetadata[theme]?.mode === "dark" ? "light" : "dark"}
+        style={isNight || themeMetadata[theme]?.mode === "dark" ? "light" : "dark"}
       />
-      <NavigationContainer>
+      <NavigationContainer theme={navTheme}>
         <RootNavigator />
       </NavigationContainer>
     </>
