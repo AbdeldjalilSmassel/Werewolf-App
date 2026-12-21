@@ -262,7 +262,6 @@ function RoleCard({
       : internalFlipped
     : false;
   const [hasFlippedOnce, setHasFlippedOnce] = useState(Boolean(defaultFlipped || isFlipped));
-  const [loreReady, setLoreReady] = useState(Boolean(defaultFlipped || isFlipped));
   const shouldRenderLoreBack = Boolean(canFlip && (isFlipped || hasFlippedOnce));
 
   const isFlippedRef = useRef(isFlipped);
@@ -349,18 +348,13 @@ function RoleCard({
     flipAnim.stopAnimation();
     if (reduceMotionRef.current) {
       flipAnim.setValue(nextTarget);
-      if (nextTarget === 1) setLoreReady(true);
     } else {
       Animated.timing(flipAnim, {
         toValue: nextTarget,
         duration: 180,
         easing: Easing.out(Easing.quad),
         useNativeDriver: true,
-      }).start(({ finished }) => {
-        if (finished && nextTarget === 1) {
-          setLoreReady(true);
-        }
-      });
+      }).start();
     }
   }, [isFlipped, canFlip, flipAnim]);
 
@@ -836,7 +830,7 @@ function RoleCard({
 
   const formattedRoleMechanics = useMemo(
     () =>
-      shouldRenderLoreBack && loreReady
+      shouldRenderLoreBack
         ? renderFormattedRoleMechanics(
             roleDescription,
             isRTL,
@@ -845,7 +839,7 @@ function RoleCard({
             type,
           )
         : null,
-    [shouldRenderLoreBack, loreReady, roleDescription, isRTL, isWerewolf, numericWidth, type],
+    [shouldRenderLoreBack, roleDescription, isRTL, isWerewolf, numericWidth, type],
   );
 
   // Reverse Lore/Description side for flippable role cards (Moonlit Indigo book-lining folio)
@@ -964,7 +958,7 @@ function RoleCard({
           </View>
         </View>
 
-        {/* Scrollable authoritative role description (mounted after flip completes for 60fps spin) */}
+        {/* Scrollable authoritative role description */}
         <ScrollView
           ref={scrollRef}
           style={styles.loreScroll}
@@ -985,7 +979,7 @@ function RoleCard({
           onTouchEnd={handleTouchEnd}
         >
           <View style={styles.loreBodyPressable}>
-            {loreReady ? formattedRoleMechanics : null}
+            {formattedRoleMechanics}
           </View>
         </ScrollView>
 
