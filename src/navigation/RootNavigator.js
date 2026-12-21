@@ -26,7 +26,11 @@ const Stack = createNativeStackNavigator();
 export default function RootNavigator() {
   return (
     <Stack.Navigator
-      screenOptions={{ headerShown: false, animation: "fade_from_bottom" }}
+      screenOptions={{
+        headerShown: false,
+        animation: "fade",
+        animationDuration: 120,
+      }}
       initialRouteName="Main"
     >
       <Stack.Screen name="Main" component={MainScreen} />
