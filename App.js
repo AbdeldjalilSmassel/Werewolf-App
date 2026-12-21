@@ -1,11 +1,8 @@
 import React, { useEffect, useMemo } from "react";
 import { DefaultTheme, NavigationContainer } from "@react-navigation/native";
 import { StatusBar } from "expo-status-bar";
-import { SafeAreaProvider } from "react-native-safe-area-context";
-import { enableFreeze } from "react-native-screens";
+import { SafeAreaProvider, initialWindowMetrics } from "react-native-safe-area-context";
 import { Asset } from "expo-asset";
-
-enableFreeze(true);
 
 import { I18nProvider } from "./src/i18n";
 import {
@@ -13,6 +10,7 @@ import {
   themeMetadata,
   useTheme,
   useStorybookTheme,
+  STORYBOOK_NIGHT_COLORS,
 } from "./src/theme";
 import { useStorybookFonts } from "./src/theme/fonts";
 import { GameProvider } from "./src/context/GameContext";
@@ -66,7 +64,10 @@ export default function App() {
   }, []);
 
   return (
-    <SafeAreaProvider>
+    <SafeAreaProvider
+      initialMetrics={initialWindowMetrics}
+      style={{ flex: 1, backgroundColor: STORYBOOK_NIGHT_COLORS.canvas }}
+    >
       <ThemeProvider fontsLoaded={fontsLoaded}>
         <I18nProvider>
           <GameProvider>
