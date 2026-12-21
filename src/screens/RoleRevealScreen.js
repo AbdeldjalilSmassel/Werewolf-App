@@ -70,8 +70,12 @@ export default function RoleRevealScreen({ navigation }) {
     isPlayerNameTaken,
   } = useGame();
 
-  const [name, setName] = useState("");
-  const [phase, setPhase] = useState(PHASE.NAME_ENTRY);
+  const [name, setName] = useState(
+    () => currentAssignment?.playerName || "",
+  );
+  const [phase, setPhase] = useState(() =>
+    currentAssignment?.playerName ? PHASE.READY_TO_REVEAL : PHASE.NAME_ENTRY,
+  );
   const [nameError, setNameError] = useState(null);
   const [restartVisible, setRestartVisible] = useState(false);
   const [leaveVisible, setLeaveVisible] = useState(false);
@@ -238,7 +242,7 @@ export default function RoleRevealScreen({ navigation }) {
             },
           ]}
           showsVerticalScrollIndicator={false}
-          keyboardShouldPersistTaps="handled"
+          keyboardShouldPersistTaps="always"
           scrollEnabled={phase !== PHASE.REVEALED || !isCardFlipped}
           nestedScrollEnabled={true}
         >
@@ -370,9 +374,11 @@ export default function RoleRevealScreen({ navigation }) {
                 )}
 
                 <SealButton
+                  key="btn-name-reveal"
                   label={t("revealMyRole")}
                   icon="eye"
                   showSeal
+                  lockMs={0}
                   onPress={handleReveal}
                   variant="primary"
                   size="large"
@@ -531,9 +537,11 @@ export default function RoleRevealScreen({ navigation }) {
                 </View>
 
                 <SealButton
+                  key="btn-ready-reveal"
                   label={t("revealMyRole")}
                   icon="eye"
                   showSeal
+                  lockMs={0}
                   onPress={handleReadyReveal}
                   variant="primary"
                   size="large"
@@ -640,9 +648,11 @@ export default function RoleRevealScreen({ navigation }) {
               </Pressable>
 
               <SealButton
+                key="btn-hide-role"
                 label={t("hideRole")}
                 icon="lock"
                 showSeal
+                lockMs={0}
                 onPress={handleHide}
                 variant="primary"
                 size="large"
