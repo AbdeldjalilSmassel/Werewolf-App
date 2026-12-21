@@ -182,13 +182,13 @@ test("STABILITY: NightActionView action handlers and decoupled draft synchroniza
   );
 });
 
-test("STABILITY: GameButton pointerEvents ensures responsive touch handling", () => {
-  const code = fs.readFileSync("src/components/GameButton.js", "utf8");
+test("STABILITY: SealButton pointerEvents ensures responsive touch handling", () => {
+  const code = fs.readFileSync("src/components/storybook/SealButton.js", "utf8");
 
   // Content row must have pointerEvents="none" so child text/icons do not intercept Pressable gesture recognition
   assert.ok(
     code.includes('pointerEvents="none"') && code.includes("styles.contentRow"),
-    "GameButton contentRow includes pointerEvents='none' for immediate native touch recognition",
+    "SealButton contentRow includes pointerEvents='none' for immediate native touch recognition",
   );
 });
 

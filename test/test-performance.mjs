@@ -62,25 +62,25 @@ test("PERFORMANCE: Storage write coalescing reduces redundant disk I/O under rap
 });
 
 test("PERFORMANCE: Static inspection guarantees memoization of heavy UI components", () => {
-  // Check GothicIcon
-  const iconCode = fs.readFileSync("src/components/GothicIcon.js", "utf8");
+  // Check StorybookIcon
+  const iconCode = fs.readFileSync("src/assets/vectors/StorybookIcons.js", "utf8");
   assert.ok(
-    iconCode.includes("export default memo(GothicIcon)") || iconCode.includes("React.memo(GothicIcon)"),
-    "GothicIcon must be memoized",
+    iconCode.includes("export default memo(StorybookIcon)") || iconCode.includes("React.memo(StorybookIcon)"),
+    "StorybookIcon must be memoized",
   );
 
-  // Check GothicCard
-  const cardCode = fs.readFileSync("src/components/GothicCard.js", "utf8");
+  // Check RoleTile
+  const tileCode = fs.readFileSync("src/components/storybook/RoleTile.js", "utf8");
   assert.ok(
-    cardCode.includes("export default memo(GothicCard)") || cardCode.includes("React.memo(GothicCard)"),
-    "GothicCard must be memoized",
+    tileCode.includes("export default memo(RoleTile)") || tileCode.includes("React.memo(RoleTile)"),
+    "RoleTile must be memoized",
   );
 
-  // Check ScreenContainer
-  const containerCode = fs.readFileSync("src/components/ScreenContainer.js", "utf8");
+  // Check Page
+  const pageCode = fs.readFileSync("src/components/storybook/Page.js", "utf8");
   assert.ok(
-    containerCode.includes("export default memo(ScreenContainer)") || containerCode.includes("React.memo(ScreenContainer)"),
-    "ScreenContainer must be memoized",
+    pageCode.includes("export default memo(Page)") || pageCode.includes("React.memo(Page)"),
+    "Page must be memoized",
   );
 
   // Check ConfirmDialog
