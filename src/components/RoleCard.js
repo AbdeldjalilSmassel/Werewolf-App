@@ -355,7 +355,7 @@ function RoleCard({
         toValue: nextTarget,
         duration: 180,
         easing: Easing.out(Easing.quad),
-        useNativeDriver: false,
+        useNativeDriver: true,
       }).start(({ finished }) => {
         if (finished && nextTarget === 1) {
           setLoreReady(true);
@@ -1084,14 +1084,14 @@ function RoleCard({
       );
     }
 
-    const frontRotateY = flipAnim.interpolate({
-      inputRange: [0, 1],
-      outputRange: ["0deg", "180deg"],
+    const frontScaleX = flipAnim.interpolate({
+      inputRange: [0, 0.5, 1],
+      outputRange: [1, 0, 0],
       extrapolate: "clamp",
     });
-    const backRotateY = flipAnim.interpolate({
-      inputRange: [0, 1],
-      outputRange: ["-180deg", "0deg"],
+    const backScaleX = flipAnim.interpolate({
+      inputRange: [0, 0.5, 1],
+      outputRange: [0, 0, 1],
       extrapolate: "clamp",
     });
     const frontOpacity = flipAnim.interpolate({
@@ -1142,7 +1142,7 @@ function RoleCard({
               borderWidth: dim.borderWidth,
               backgroundColor: sbColors.cardMat,
               opacity: frontOpacity,
-              transform: [{ perspective: 1000 }, { rotateY: frontRotateY }],
+              transform: [{ scaleX: frontScaleX }],
               zIndex: isFlipped ? 0 : 2,
             },
           ]}
@@ -1163,7 +1163,7 @@ function RoleCard({
               borderWidth: dim.borderWidth,
               backgroundColor: nightBack.surfaceSunken,
               opacity: backOpacity,
-              transform: [{ perspective: 1000 }, { rotateY: backRotateY }],
+              transform: [{ scaleX: backScaleX }],
               zIndex: isFlipped ? 2 : 0,
             },
           ]}

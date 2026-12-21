@@ -131,16 +131,16 @@ test("CARD ASSETS: Every normalized card file exists in assets/cards with valid 
 test("ROLE CARD: Flip animation and artwork sizing verify JS driver, outer press target, and web containment", () => {
   const roleCardSource = fs.readFileSync("src/components/RoleCard.js", "utf8");
 
-  // 1. Verify JS animation driver is used to prevent React Native Fabric 3D transform node blanking
+  // 1. Verify native animation driver is used for locked 60fps UI-thread scaleX flip (avoids Fabric 3D rotateY blanking)
   assert.match(
     roleCardSource,
-    /useNativeDriver:\s*false/,
-    "RoleCard flip animation must use useNativeDriver: false to avoid Fabric 3D transform blanking"
+    /useNativeDriver:\s*true/,
+    "RoleCard flip animation must use useNativeDriver: true for smooth 60fps UI-thread scaleX flips"
   );
   assert.doesNotMatch(
     roleCardSource,
-    /useNativeDriver:\s*true/,
-    "RoleCard must not use useNativeDriver: true for 3D flip animation"
+    /useNativeDriver:\s*false/,
+    "RoleCard must not drop flip animation back to JS thread (useNativeDriver: false)"
   );
 
   // 2. Verify artwork image sizing avoids absoluteFillObject so PC/Web Image does not crop/zoom
@@ -171,11 +171,11 @@ test("ROLE CARD: Flip animation and artwork sizing verify JS driver, outer press
     "Front and back face containers must receive explicit faceDimensions to prevent Android Yoga child collapse"
   );
 
-  // 6. Verify backface culling is enabled and back face starts at -180deg
+  // 6. Verify backface culling is enabled and back face flips via native scaleX from 0 to 1
   assert.match(
     roleCardSource,
-    /outputRange:\s*\["-180deg",\s*"0deg"\]/,
-    "backRotateY outputRange must start at -180deg and rotate to 0deg"
+    /backScaleX[\s\S]*?outputRange:\s*\[0,\s*0,\s*1\]/,
+    "backScaleX outputRange must start at 0 and scale to 1"
   );
   assert.match(
     roleCardSource,
