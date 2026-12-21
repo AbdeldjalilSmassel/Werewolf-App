@@ -82,9 +82,14 @@ function RoleTile({
     />
   );
 
+  const shouldWrapCardPress =
+    !cardSlot &&
+    (typeof onPressCard === "function" ||
+      (locked && typeof onLockedPress === "function"));
+
   return (
     <View style={[styles.tile, { width }, style]}>
-      {typeof onPressCard === "function" || (locked && typeof onLockedPress === "function") ? (
+      {shouldWrapCardPress ? (
         <Pressable
           onPress={handleCardPress}
           accessibilityRole="button"
