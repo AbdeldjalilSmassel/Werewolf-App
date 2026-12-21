@@ -113,9 +113,11 @@ function SettingRow({
             <Text
               style={[
                 type.caption,
+                styles.valuePreviewText,
                 { color: colors.goldInk },
               ]}
               numberOfLines={1}
+              ellipsizeMode="tail"
             >
               {valuePreview}
             </Text>
@@ -232,7 +234,11 @@ const styles = StyleSheet.create({
   },
   trailing: {
     alignItems: "center",
-    flexShrink: 0,
+    flexShrink: 1,
+    maxWidth: "46%",
+  },
+  valuePreviewText: {
+    flexShrink: 1,
   },
   lockedReasonBox: {
     alignItems: "center",
