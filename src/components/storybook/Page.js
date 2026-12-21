@@ -45,7 +45,6 @@ function Page({
       resizeMode="repeat"
       fadeDuration={0}
       style={[styles.fill, { backgroundColor: colors.canvas }]}
-      imageStyle={styles.textureImage}
     >
       {withEdgeFrame && (
         <>
@@ -88,9 +87,6 @@ function Page({
 const styles = StyleSheet.create({
   fill: {
     flex: 1,
-  },
-  textureImage: {
-    opacity: 0.92,
   },
   edgeTop: {
     position: "absolute",
