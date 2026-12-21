@@ -282,7 +282,6 @@ const CoverPlaque = memo(function CoverPlaque({
       accessibilityLabel={title}
       style={({ pressed }) => [
         styles.menuPlaque,
-        elevation.card,
         {
           flexDirection: rowDirection,
           backgroundColor: pressed ? colors.surfacePressed : colors.surface,
@@ -293,11 +292,12 @@ const CoverPlaque = memo(function CoverPlaque({
           paddingVertical: spacing.md,
           paddingHorizontal: spacing.md,
           gap: spacing.sm + 2,
+          opacity: pressed ? 0.85 : 1,
         },
-        pressed && styles.pressedScale,
       ]}
     >
       <View
+        pointerEvents="none"
         style={[
           styles.plaqueMedallion,
           {
@@ -309,7 +309,7 @@ const CoverPlaque = memo(function CoverPlaque({
       >
         <StorybookIcon name={icon} size={18} color={medallionIcon} />
       </View>
-      <View style={styles.menuPlaqueCopy}>
+      <View pointerEvents="none" style={styles.menuPlaqueCopy}>
         <Text
           style={[
             type.kicker,
@@ -340,6 +340,143 @@ const CoverPlaque = memo(function CoverPlaque({
   );
 });
 
+const CoverHero = memo(function CoverHero() {
+  const {
+    colors,
+    spacing,
+    radii,
+    borders,
+    elevation,
+    rowDirection,
+  } = useStorybookTheme();
+  const { t } = useI18n();
+
+  return (
+    <View style={styles.heroColumn}>
+      <View
+        style={[
+          styles.coverPlate,
+          elevation.card,
+          {
+            backgroundColor: colors.surfaceSunken,
+            borderColor: colors.borderStrong,
+            borderWidth: borders.medium,
+            borderRadius: radii.lg,
+          },
+        ]}
+      >
+        {/* Subtle corner filigree on cover bookplate */}
+        <View pointerEvents="none" style={styles.plateCornerTL}>
+          <CornerFlourish color={colors.goldLeaf} size={18} position="tl" />
+        </View>
+        <View pointerEvents="none" style={styles.plateCornerTR}>
+          <CornerFlourish color={colors.goldLeaf} size={18} position="tr" />
+        </View>
+        <View pointerEvents="none" style={styles.plateCornerBL}>
+          <CornerFlourish color={colors.goldLeaf} size={18} position="bl" />
+        </View>
+        <View pointerEvents="none" style={styles.plateCornerBR}>
+          <CornerFlourish color={colors.goldLeaf} size={18} position="br" />
+        </View>
+
+        {/* Scenery backdrop anchored to bottom of cover plate */}
+        <View pointerEvents="none" style={styles.sceneryLayer}>
+          <VillageSkyline
+            primaryColor={colors.sceneryPrimary}
+            secondaryColor={colors.scenerySecondary}
+            windowColor={colors.sceneryWindow}
+            moonColor={colors.sceneryMoon}
+            showMoon
+            height={76}
+          />
+        </View>
+
+        {/* Fanned Tipped-In Role Cards + Center Crest */}
+        <View style={styles.cardFanStage}>
+          <View style={styles.fanCardLeft}>
+            <RoleCard
+              role="seer"
+              width={84}
+              showName={false}
+              showFaction={false}
+              flippable={false}
+            />
+          </View>
+
+          <View style={styles.fanCardRight}>
+            <RoleCard
+              role="witch"
+              width={84}
+              showName={false}
+              showFaction={false}
+              flippable={false}
+            />
+          </View>
+
+          <View style={styles.fanCardCenter}>
+            <RoleCard
+              role="werewolf"
+              width={122}
+              showName={false}
+              showFaction={false}
+              flippable={false}
+            />
+            <View
+              style={[
+                styles.crestMedallion,
+                elevation.card,
+                {
+                  backgroundColor: colors.surfaceElevated,
+                  borderColor: colors.goldLeaf,
+                  borderWidth: borders.medium,
+                },
+              ]}
+            >
+              <Image
+                source={CREST_ASSET}
+                style={styles.crestImage}
+                resizeMode="contain"
+              />
+            </View>
+          </View>
+        </View>
+      </View>
+
+      {/* Storybook Cover Title & Lore */}
+      <View style={[styles.titleBlock, { marginTop: spacing.lg }]}>
+        <ChapterTitle
+          kicker={t("mainCoverKicker")}
+          title={t("appName")}
+          subtitle={t("appTagline")}
+          size="hero"
+          align="center"
+        />
+        <OrnamentDivider
+          variant="vines"
+          style={{ marginTop: spacing.sm, marginBottom: spacing.sm }}
+        />
+        <View
+          style={[
+            styles.metaChipsRow,
+            { flexDirection: rowDirection, gap: spacing.sm },
+          ]}
+        >
+          <StatusChip
+            label={t("playersRangeChip")}
+            icon="users"
+            tone="village"
+          />
+          <StatusChip
+            label={t("rolesCountChip")}
+            icon="book"
+            tone="werewolf"
+          />
+        </View>
+      </View>
+    </View>
+  );
+});
+
 export default function MainScreen({ navigation }) {
   const { themePreference, setThemePreference } = useTheme();
   const {
@@ -358,8 +495,8 @@ export default function MainScreen({ navigation }) {
   const [settingsVisible, setSettingsVisible] = useState(false);
 
   const handleNewGame = useCallback(() => {
-    resetSetup();
     navigation.navigate("GameSetup");
+    requestAnimationFrame(() => resetSetup());
   }, [resetSetup, navigation]);
 
   const handleOpenPreviousGames = useCallback(() => {
@@ -400,128 +537,7 @@ export default function MainScreen({ navigation }) {
         showsVerticalScrollIndicator={false}
       >
         {/* Illuminated Book Cover Hero Plate */}
-        <View style={styles.heroColumn}>
-          <View
-            style={[
-              styles.coverPlate,
-              elevation.card,
-              {
-                backgroundColor: colors.surfaceSunken,
-                borderColor: colors.borderStrong,
-                borderWidth: borders.medium,
-                borderRadius: radii.lg,
-              },
-            ]}
-          >
-            {/* Subtle corner filigree on cover bookplate */}
-            <View pointerEvents="none" style={styles.plateCornerTL}>
-              <CornerFlourish color={colors.goldLeaf} size={18} position="tl" />
-            </View>
-            <View pointerEvents="none" style={styles.plateCornerTR}>
-              <CornerFlourish color={colors.goldLeaf} size={18} position="tr" />
-            </View>
-            <View pointerEvents="none" style={styles.plateCornerBL}>
-              <CornerFlourish color={colors.goldLeaf} size={18} position="bl" />
-            </View>
-            <View pointerEvents="none" style={styles.plateCornerBR}>
-              <CornerFlourish color={colors.goldLeaf} size={18} position="br" />
-            </View>
-
-            {/* Scenery backdrop anchored to bottom of cover plate */}
-            <View pointerEvents="none" style={styles.sceneryLayer}>
-              <VillageSkyline
-                primaryColor={colors.sceneryPrimary}
-                secondaryColor={colors.scenerySecondary}
-                windowColor={colors.sceneryWindow}
-                moonColor={colors.sceneryMoon}
-                showMoon
-                height={76}
-              />
-            </View>
-
-            {/* Fanned Tipped-In Role Cards + Center Crest */}
-            <View style={styles.cardFanStage}>
-              <View style={styles.fanCardLeft}>
-                <RoleCard
-                  role="seer"
-                  width={84}
-                  showName={false}
-                  showFaction={false}
-                  flippable={false}
-                />
-              </View>
-
-              <View style={styles.fanCardRight}>
-                <RoleCard
-                  role="witch"
-                  width={84}
-                  showName={false}
-                  showFaction={false}
-                  flippable={false}
-                />
-              </View>
-
-              <View style={styles.fanCardCenter}>
-                <RoleCard
-                  role="werewolf"
-                  width={122}
-                  showName={false}
-                  showFaction={false}
-                  flippable={false}
-                />
-                <View
-                  style={[
-                    styles.crestMedallion,
-                    elevation.card,
-                    {
-                      backgroundColor: colors.surfaceElevated,
-                      borderColor: colors.goldLeaf,
-                      borderWidth: borders.medium,
-                    },
-                  ]}
-                >
-                  <Image
-                    source={CREST_ASSET}
-                    style={styles.crestImage}
-                    resizeMode="contain"
-                  />
-                </View>
-              </View>
-            </View>
-          </View>
-
-          {/* Storybook Cover Title & Lore */}
-          <View style={[styles.titleBlock, { marginTop: spacing.lg }]}>
-            <ChapterTitle
-              kicker={t("mainCoverKicker")}
-              title={t("appName")}
-              subtitle={t("appTagline")}
-              size="hero"
-              align="center"
-            />
-            <OrnamentDivider
-              variant="vines"
-              style={{ marginTop: spacing.sm, marginBottom: spacing.sm }}
-            />
-            <View
-              style={[
-                styles.metaChipsRow,
-                { flexDirection: rowDirection, gap: spacing.sm },
-              ]}
-            >
-              <StatusChip
-                label={t("playersRangeChip")}
-                icon="users"
-                tone="village"
-              />
-              <StatusChip
-                label={t("rolesCountChip")}
-                icon="book"
-                tone="werewolf"
-              />
-            </View>
-          </View>
-        </View>
+        <CoverHero />
 
         {/* Storybook Navigation Actions */}
         <View
@@ -536,6 +552,7 @@ export default function MainScreen({ navigation }) {
             showSeal
             variant="primary"
             size="large"
+            lockMs={120}
             onPress={handleNewGame}
             style={styles.fullWidth}
           />
@@ -545,6 +562,7 @@ export default function MainScreen({ navigation }) {
             icon="scroll"
             variant="secondary"
             size="regular"
+            lockMs={120}
             onPress={handleOpenPreviousGames}
             testID="main-previous-games-button"
             style={styles.fullWidth}
@@ -579,7 +597,6 @@ export default function MainScreen({ navigation }) {
             accessibilityLabel={`${t("language")} & ${t("theme")}`}
             style={({ pressed }) => [
               styles.settingsPlaque,
-              elevation.card,
               {
                 flexDirection: rowDirection,
                 backgroundColor: pressed
@@ -592,11 +609,12 @@ export default function MainScreen({ navigation }) {
                 paddingVertical: spacing.sm + 2,
                 paddingHorizontal: spacing.md,
                 gap: spacing.md,
+                opacity: pressed ? 0.85 : 1,
               },
-              pressed && styles.pressedScale,
             ]}
           >
             <View
+              pointerEvents="none"
               style={[
                 styles.plaqueMedallion,
                 {
@@ -612,7 +630,7 @@ export default function MainScreen({ navigation }) {
                 color={colors.inkSecondary}
               />
             </View>
-            <View style={styles.menuPlaqueCopy}>
+            <View pointerEvents="none" style={styles.menuPlaqueCopy}>
               <Text
                 style={[
                   type.kicker,
@@ -674,7 +692,8 @@ export default function MainScreen({ navigation }) {
         </View>
       </ScrollView>
 
-      {/* Storybook Settings Sheet Modal */}
+      {/* Storybook Settings Sheet Modal (lazy-mounted when open) */}
+      {settingsVisible && (
       <Modal
         visible={settingsVisible}
         transparent
@@ -795,6 +814,7 @@ export default function MainScreen({ navigation }) {
           </Pressable>
         </Pressable>
       </Modal>
+      )}
     </Page>
   );
 }
