@@ -43,6 +43,7 @@ export default function NarratorHandoffScreen({ navigation }) {
   const {
     assignments,
     isComplete,
+    narratorHandoffConfirmed,
     confirmNarratorHandoff,
     resetGame,
     resetSetup,
@@ -52,7 +53,8 @@ export default function NarratorHandoffScreen({ navigation }) {
   const [leaveVisible, setLeaveVisible] = useState(false);
   const actionLockRef = useRef(false);
 
-  // Guard against invalid entry if distribution has not completed
+  // Guard against invalid entry if distribution has not completed, and
+  // transition to Narrator Hall only after context commits confirmation
   useEffect(() => {
     if (!assignments || assignments.length === 0) {
       navigation.replace("GameSetup");
@@ -60,8 +62,12 @@ export default function NarratorHandoffScreen({ navigation }) {
     }
     if (!isComplete) {
       navigation.replace("RoleReveal");
+      return;
     }
-  }, [assignments, isComplete, navigation]);
+    if (narratorHandoffConfirmed) {
+      navigation.replace("Completion");
+    }
+  }, [assignments, isComplete, narratorHandoffConfirmed, navigation]);
 
   // Intercept Android hardware back button to preserve the privacy boundary
   useEffect(() => {
@@ -86,7 +92,6 @@ export default function NarratorHandoffScreen({ navigation }) {
     if (actionLockRef.current) return;
     actionLockRef.current = true;
     confirmNarratorHandoff();
-    navigation.replace("Completion");
   };
 
   const handleRestart = () => {
