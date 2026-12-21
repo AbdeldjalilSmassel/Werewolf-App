@@ -1,16 +1,11 @@
-import React, { memo, useCallback, useEffect, useRef, useState } from "react";
+import React, { memo, useCallback, useRef } from "react";
 import {
   Pressable,
   Text,
   View,
   StyleSheet,
   ActivityIndicator,
-  Animated,
 } from "react-native";
-import {
-  getCachedReduceMotion,
-  loadReduceMotionPreference,
-} from "../../utils/reduceMotion";
 import { useStorybookTheme, STORYBOOK_MODES } from "../../theme";
 import { ORNAMENTS, StorybookIcon } from "../../assets";
 
@@ -40,47 +35,12 @@ function SealButton({
     radii,
     borders,
     elevation,
-    motion,
     type,
     isRTL,
     rowDirection,
   } = useStorybookTheme(pageMode, modeOverride, isRTLOverride);
 
-  const scaleAnim = useRef(new Animated.Value(1)).current;
   const lastPressTimeRef = useRef(0);
-  const [reduceMotion, setReduceMotion] = useState(getCachedReduceMotion);
-
-  useEffect(() => {
-    let mounted = true;
-    loadReduceMotionPreference().then((enabled) => {
-      if (mounted) setReduceMotion(Boolean(enabled));
-    });
-    return () => {
-      mounted = false;
-      scaleAnim.stopAnimation();
-    };
-  }, [scaleAnim]);
-
-  const animateScale = useCallback(
-    (toValue) => {
-      if (reduceMotion) return;
-      Animated.timing(scaleAnim, {
-        toValue,
-        duration: motion.durations.press,
-        useNativeDriver: true,
-      }).start();
-    },
-    [reduceMotion, scaleAnim, motion.durations.press],
-  );
-
-  const handlePressIn = useCallback(() => {
-    if (disabled || loading) return;
-    animateScale(motion.scales.sealPressed);
-  }, [disabled, loading, animateScale, motion.scales.sealPressed]);
-
-  const handlePressOut = useCallback(() => {
-    animateScale(1);
-  }, [animateScale]);
 
   const handlePress = useCallback(() => {
     if (disabled || loading || typeof onPress !== "function") return;
@@ -123,73 +83,71 @@ function SealButton({
   const paddingHorizontal = isCompact ? spacing.md : isLarge ? spacing.xl : spacing.lg;
 
   return (
-    <Animated.View style={[{ transform: [{ scale: scaleAnim }] }, style]}>
-      <Pressable
-        onPress={handlePress}
-        onPressIn={handlePressIn}
-        onPressOut={handlePressOut}
-        disabled={disabled || loading}
-        testID={testID}
-        accessibilityRole="button"
-        accessibilityLabel={accessibilityLabel || label}
-        accessibilityState={{ disabled: disabled || loading, busy: loading }}
-        style={({ pressed }) => [
-          styles.button,
-          {
-            backgroundColor: pressed && !disabled ? pressedBg : bg,
-            borderColor,
-            borderWidth: variant === "ghost" ? 0 : borders.medium,
-            borderRadius: radii.md,
-            minHeight,
-            paddingVertical,
-            paddingHorizontal,
-          },
-          !disabled && !loading && shadowStyle,
-          disabled && styles.disabled,
-        ]}
-      >
-        {loading ? (
-          <ActivityIndicator color={fg} />
-        ) : (
-          <View
-            pointerEvents="none"
-            style={[
-              styles.contentRow,
-              { flexDirection: rowDirection, gap: spacing.sm },
-            ]}
-          >
-            {showSeal && !isCompact && (
-              <View style={styles.sealWrap}>
-                <WaxSealMedallion
-                  fillColor={variant === "secondary" ? colors.waxPrimary : colors.goldLeaf}
-                  ringColor={variant === "secondary" ? colors.onWax : bg}
-                  size={24}
-                />
-              </View>
-            )}
-            {Boolean(icon) && (
-              <StorybookIcon
-                name={icon}
-                size={isLarge ? 20 : 18}
-                color={fg}
-                isRTL={isRTL}
+    <Pressable
+      onPress={handlePress}
+      disabled={disabled || loading}
+      testID={testID}
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel || label}
+      accessibilityState={{ disabled: disabled || loading, busy: loading }}
+      style={({ pressed }) => [
+        styles.button,
+        {
+          backgroundColor: pressed && !disabled ? pressedBg : bg,
+          borderColor,
+          borderWidth: variant === "ghost" ? 0 : borders.medium,
+          borderRadius: radii.md,
+          minHeight,
+          paddingVertical,
+          paddingHorizontal,
+        },
+        !disabled && !loading && shadowStyle,
+        pressed && !disabled && !loading && styles.pressed,
+        disabled && styles.disabled,
+        style,
+      ]}
+    >
+      {loading ? (
+        <ActivityIndicator color={fg} />
+      ) : (
+        <View
+          pointerEvents="none"
+          style={[
+            styles.contentRow,
+            { flexDirection: rowDirection, gap: spacing.sm },
+          ]}
+        >
+          {showSeal && !isCompact && (
+            <View style={styles.sealWrap}>
+              <WaxSealMedallion
+                fillColor={variant === "secondary" ? colors.waxPrimary : colors.goldLeaf}
+                ringColor={variant === "secondary" ? colors.onWax : bg}
+                size={24}
               />
-            )}
-            <Text
-              style={[
-                type.button,
-                styles.label,
-                { color: fg },
-                textStyle,
-              ]}
-              numberOfLines={2}
-            >
-              {label}
-            </Text>
-          </View>
-        )}
-      </Pressable>
-    </Animated.View>
+            </View>
+          )}
+          {Boolean(icon) && (
+            <StorybookIcon
+              name={icon}
+              size={isLarge ? 20 : 18}
+              color={fg}
+              isRTL={isRTL}
+            />
+          )}
+          <Text
+            style={[
+              type.button,
+              styles.label,
+              { color: fg },
+              textStyle,
+            ]}
+            numberOfLines={2}
+          >
+            {label}
+          </Text>
+        </View>
+      )}
+    </Pressable>
   );
 }
 
@@ -197,6 +155,9 @@ const styles = StyleSheet.create({
   button: {
     alignItems: "center",
     justifyContent: "center",
+  },
+  pressed: {
+    transform: [{ scale: 0.97 }],
   },
   contentRow: {
     alignItems: "center",
