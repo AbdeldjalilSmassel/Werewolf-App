@@ -4,7 +4,7 @@ import { useStorybookTheme, STORYBOOK_MODES } from "../theme";
 import { useI18n } from "../i18n";
 import { useGame } from "../context/GameContext";
 import { isNightInProgress, isNightResolved } from "../game/engine/GameEngine.js";
-import { TEAMS } from "../game/engine/constants.js";
+import { TEAMS, GAME_MODES } from "../game/engine/constants.js";
 import {
   getPlayerStatuses,
   getPlayerStatusRecords,
@@ -539,6 +539,7 @@ export default function CompletionScreen({ navigation }) {
   const [recentExpanded, setRecentExpanded] = useState(true);
 
   const {
+    setup,
     totalPlayers,
     assignments,
     currentPlayerIndex,
@@ -560,10 +561,13 @@ export default function CompletionScreen({ navigation }) {
   const [recentGames, setRecentGames] = useState([]);
   const [gameToDelete, setGameToDelete] = useState(null);
 
+  const gameMode = setup?.gameMode || gameState?.gameMode || null;
+
   const canViewNarratorHall = canAccessNarratorHall({
     assignments,
     currentPlayerIndex,
     narratorHandoffConfirmed,
+    gameMode,
   });
 
   useEffect(() => {
@@ -593,8 +597,16 @@ export default function CompletionScreen({ navigation }) {
     (game) => {
       if (!game) return;
       resumeGameSession(game);
+      const isPassPlaySession =
+        (game.setup?.gameMode || game.gameState?.gameMode) === GAME_MODES.PASS_AND_PLAY;
       if (game.gameState) {
         navigation.navigate("Gameplay");
+      } else if (isPassPlaySession) {
+        const isComplete =
+          game.assignments &&
+          typeof game.currentPlayerIndex === "number" &&
+          game.currentPlayerIndex >= game.assignments.length;
+        navigation.navigate(isComplete ? "Gameplay" : "RoleReveal");
       } else if (game.narratorHandoffConfirmed) {
         navigation.navigate("Completion");
       } else {
@@ -616,7 +628,9 @@ export default function CompletionScreen({ navigation }) {
     (game) => {
       if (!game) return;
       resumeGameSession(game);
-      if (game.gameState) {
+      const isPassPlaySession =
+        (game.setup?.gameMode || game.gameState?.gameMode) === GAME_MODES.PASS_AND_PLAY;
+      if (game.gameState || isPassPlaySession) {
         navigation.navigate("Gameplay");
       } else {
         navigation.navigate("Completion");
@@ -638,11 +652,12 @@ export default function CompletionScreen({ navigation }) {
       assignments,
       currentPlayerIndex,
       narratorHandoffConfirmed,
+      gameMode,
     });
     if (dest !== REVEAL_DESTINATIONS.COMPLETION) {
       navigation.replace(dest);
     }
-  }, [assignments, currentPlayerIndex, narratorHandoffConfirmed, navigation]);
+  }, [assignments, currentPlayerIndex, narratorHandoffConfirmed, gameMode, navigation]);
 
   useEffect(() => {
     const onBackPress = () => {

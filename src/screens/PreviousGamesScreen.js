@@ -9,6 +9,7 @@ import {
 import { useStorybookTheme, STORYBOOK_MODES } from "../theme";
 import { useI18n } from "../i18n";
 import { useGame } from "../context/GameContext";
+import { GAME_MODES } from "../game/engine/constants";
 import gameStorageService from "../services/GameStorageService";
 import { ORNAMENTS, SCENERY, StorybookIcon } from "../assets";
 import {
@@ -74,6 +75,16 @@ export default function PreviousGamesScreen({ navigation }) {
   const handleResumeGame = (game) => {
     if (!game) return;
     resumeGameSession(game);
+    const isPassPlaySession =
+      (game.setup?.gameMode || game.gameState?.gameMode) === GAME_MODES.PASS_AND_PLAY;
+    if (isPassPlaySession) {
+      const isComplete =
+        game.assignments &&
+        typeof game.currentPlayerIndex === "number" &&
+        game.currentPlayerIndex >= game.assignments.length;
+      navigation.navigate(game.gameState || isComplete ? "Gameplay" : "RoleReveal");
+      return;
+    }
     // Return directly to Narrator Hall with all state restored
     navigation.navigate("Completion");
   };

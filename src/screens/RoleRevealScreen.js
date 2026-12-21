@@ -15,6 +15,7 @@ import {
 import { useStorybookTheme, STORYBOOK_MODES } from "../theme";
 import { useI18n } from "../i18n";
 import { useGame } from "../context/GameContext";
+import { GAME_MODES } from "../game/engine/constants";
 import { getRoleById } from "../data/roles";
 import { ORNAMENTS, SCENERY, StorybookIcon } from "../assets";
 import {
@@ -57,6 +58,7 @@ export default function RoleRevealScreen({ navigation }) {
   const faceDownWidth = Math.min(220, Math.max(180, Math.round(screenWidth * 0.54)));
 
   const {
+    setup,
     assignments,
     currentAssignment,
     currentPlayerIndex,
@@ -65,10 +67,15 @@ export default function RoleRevealScreen({ navigation }) {
     recordCurrentPlayerName,
     markCurrentPlayerRevealed,
     advanceToNextPlayer,
+    ensureSessionId,
+    initGameplay,
+    engineStartNight,
     resetGame,
     resetSetup,
     isPlayerNameTaken,
   } = useGame();
+
+  const isPassPlay = setup?.gameMode === GAME_MODES.PASS_AND_PLAY;
 
   const [name, setName] = useState(
     () => currentAssignment?.playerName || "",
@@ -83,12 +90,24 @@ export default function RoleRevealScreen({ navigation }) {
   const actionLockRef = useRef(false);
   const navigatedToHandoffRef = useRef(false);
 
-  useEffect(() => {
-    if (isComplete && !navigatedToHandoffRef.current) {
-      navigatedToHandoffRef.current = true;
+  const navigateAfterRevealComplete = useCallback(() => {
+    if (navigatedToHandoffRef.current) return;
+    navigatedToHandoffRef.current = true;
+    if (isPassPlay) {
+      if (typeof ensureSessionId === "function") ensureSessionId();
+      if (typeof initGameplay === "function") initGameplay();
+      if (typeof engineStartNight === "function") engineStartNight();
+      navigation.replace("Gameplay");
+    } else {
       navigation.replace("NarratorHandoff");
     }
-  }, [isComplete, navigation]);
+  }, [isPassPlay, ensureSessionId, initGameplay, engineStartNight, navigation]);
+
+  useEffect(() => {
+    if (isComplete) {
+      navigateAfterRevealComplete();
+    }
+  }, [isComplete, navigateAfterRevealComplete]);
 
   useEffect(() => {
     actionLockRef.current = false;
@@ -156,17 +175,14 @@ export default function RoleRevealScreen({ navigation }) {
       setNameError(null);
       setPhase(PHASE.HIDDEN);
       advanceToNextPlayer();
-      if (!navigatedToHandoffRef.current) {
-        navigatedToHandoffRef.current = true;
-        navigation.replace("NarratorHandoff");
-      }
+      navigateAfterRevealComplete();
       actionLockRef.current = false;
       return;
     }
     advanceToNextPlayer();
     // Reset actionLockRef so the next player's first tap on "Reveal Role" is never blocked
     actionLockRef.current = false;
-  }, [phase, currentPlayerIndex, assignments, advanceToNextPlayer, navigation]);
+  }, [phase, currentPlayerIndex, assignments, advanceToNextPlayer, navigateAfterRevealComplete]);
 
   const handleReadyReveal = useCallback(() => {
     if (phase !== PHASE.READY_TO_REVEAL || actionLockRef.current) return;

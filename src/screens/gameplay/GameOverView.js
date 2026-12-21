@@ -301,15 +301,17 @@ export default function GameOverView({
             { flexDirection: rowDirection, gap: spacing.sm },
           ]}
         >
-          <SealButton
-            label={t("exitToRoster")}
-            icon="book"
-            variant="secondary"
-            size="compact"
-            pageMode={pageMode}
-            onPress={onViewRoster}
-            style={styles.halfBtn}
-          />
+          {typeof onViewRoster === "function" && (
+            <SealButton
+              label={t("exitToRoster")}
+              icon="book"
+              variant="secondary"
+              size="compact"
+              pageMode={pageMode}
+              onPress={onViewRoster}
+              style={styles.halfBtn}
+            />
+          )}
           <SealButton
             label={t("returnToMainMenu")}
             icon="arrowBack"
@@ -317,7 +319,7 @@ export default function GameOverView({
             size="compact"
             pageMode={pageMode}
             onPress={onReturnHome}
-            style={styles.halfBtn}
+            style={typeof onViewRoster === "function" ? styles.halfBtn : styles.fullWidth}
           />
         </View>
       </View>

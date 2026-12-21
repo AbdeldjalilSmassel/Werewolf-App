@@ -444,7 +444,7 @@ export default function GameplayScreen({ navigation }) {
             onPlayAgain={handlePlayAgainRandomize}
             onPlayAgainRandomize={handlePlayAgainRandomize}
             onPlayAgainManual={handlePlayAgainManual}
-            onViewRoster={handleViewRoster}
+            onViewRoster={isPassPlay ? null : handleViewRoster}
             onReturnHome={handleConfirmLeave}
           />
         )}

@@ -6,6 +6,7 @@ import {
   canAccessNarratorHall,
   getSanitizedHandoffSummary,
 } from "../src/game/revealFlow.js";
+import { GAME_MODES } from "../src/game/engine/constants.js";
 
 const assignments = [
   { playerId: "p1", roleId: "werewolf", playerName: "A", revealed: true },
@@ -56,4 +57,32 @@ test("REVEAL FLOW: missing assignments never reach Narrator Hall", () => {
 test("REVEAL FLOW: handoff summary leaks no roles or names", () => {
   const summary = getSanitizedHandoffSummary({ assignments });
   assert.deepEqual(summary, { totalPlayers: 2, allRevealed: true });
+});
+
+test("REVEAL FLOW: Pass & Play skips Narrator Handoff and Narrator Hall", () => {
+  assert.equal(
+    getRevealDestination({
+      assignments,
+      currentPlayerIndex: 1,
+      gameMode: GAME_MODES.PASS_AND_PLAY,
+    }),
+    REVEAL_DESTINATIONS.ROLE_REVEAL,
+  );
+  assert.equal(
+    getRevealDestination({
+      assignments,
+      currentPlayerIndex: 2,
+      gameMode: GAME_MODES.PASS_AND_PLAY,
+    }),
+    REVEAL_DESTINATIONS.GAMEPLAY,
+  );
+  assert.equal(
+    canAccessNarratorHall({
+      assignments,
+      currentPlayerIndex: 2,
+      narratorHandoffConfirmed: true,
+      gameMode: GAME_MODES.PASS_AND_PLAY,
+    }),
+    false,
+  );
 });
