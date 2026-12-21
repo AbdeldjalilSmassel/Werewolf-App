@@ -1,4 +1,5 @@
 import React from "react";
+import { Platform } from "react-native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { useStorybookTheme } from "../theme";
 
@@ -31,7 +32,7 @@ export default function RootNavigator() {
     <Stack.Navigator
       screenOptions={{
         headerShown: false,
-        animation: "fade",
+        animation: Platform.OS === "android" ? "slide_from_right" : "fade",
         animationDuration: 180,
         contentStyle: { backgroundColor: colors.canvas },
       }}
