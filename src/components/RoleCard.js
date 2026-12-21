@@ -38,12 +38,12 @@ export const CARD_LORE_FONT_FAMILY = Platform.select({
 const WEREWOLF_CREST = CREST_ASSET;
 
 const SIZES = {
-  hero: { width: 252, height: 396, radius: 14, borderWidth: 2.5 },
-  large: { width: 200, height: 318, radius: 12, borderWidth: 2 },
-  medium: { width: 140, height: 228, radius: 10, borderWidth: 1.75 },
-  roster: { width: 108, height: 178, radius: 9, borderWidth: 1.5 },
-  compact: { width: 84, height: 122, radius: 8, borderWidth: 1.5 },
-  mini: { width: 52, height: 76, radius: 6, borderWidth: 1.2 },
+  hero: { width: 252, height: 414, radius: 14, borderWidth: 2.5 },
+  large: { width: 200, height: 332, radius: 12, borderWidth: 2 },
+  medium: { width: 140, height: 238, radius: 10, borderWidth: 1.75 },
+  roster: { width: 108, height: 188, radius: 9, borderWidth: 1.5 },
+  compact: { width: 84, height: 126, radius: 8, borderWidth: 1.5 },
+  mini: { width: 52, height: 78, radius: 6, borderWidth: 1.2 },
   fill: {
     width: "100%",
     aspectRatio: 0.625,
@@ -430,7 +430,6 @@ function RoleCard({
       : baseDim;
 
   const isNeutral = role?.category === "neutral";
-  const isSelfFramedArt = resolvedRoleId === "mayor";
   const factionPalette = isWerewolf
     ? sbColors.factions.werewolf
     : isNeutral
@@ -502,7 +501,7 @@ function RoleCard({
     ? factionPalette.border
     : sbColors.borderStrong;
 
-  const matPadding = isSmallCard || isSelfFramedArt ? 0 : numericWidth >= 180 ? 5 : 3;
+  const matPadding = 0;
   const cornerFlourishSize = numericWidth >= 180 ? 16 : 12;
 
   const resolvedStatusBadge =
@@ -523,7 +522,7 @@ function RoleCard({
           styles.artworkMat,
           {
             padding: matPadding,
-            backgroundColor: sbColors.cardMat,
+            backgroundColor: sbColors.cardPlateBg,
           },
         ]}
       >
@@ -532,9 +531,8 @@ function RoleCard({
             styles.artworkViewport,
             {
               backgroundColor: cardMeta.backgroundColor || sbColors.cardPlateBg,
-              borderRadius: Math.max(2, dim.radius - 5),
-              borderWidth: isSelfFramedArt || isSmallCard ? 0 : 1,
-              borderColor: sbColors.border,
+              borderRadius: 0,
+              borderWidth: 0,
             },
           ]}
         >
@@ -548,7 +546,7 @@ function RoleCard({
                   ? { transform: [{ scale: cardMeta.imageScale }] }
                   : null,
               ]}
-              resizeMode="contain"
+              resizeMode="cover"
             />
           )}
 
@@ -668,7 +666,7 @@ function RoleCard({
       )}
 
       {/* Subtle botanical corner flourishes on tipped-in plate */}
-      {!isSmallCard && !isSelfFramedArt && (
+      {!isSmallCard && (
         <View
           pointerEvents="none"
           style={[

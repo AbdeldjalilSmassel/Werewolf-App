@@ -34,7 +34,7 @@ export const PAPER_TEXTURES = Object.freeze({
 // TODO: replace with final artwork — existing crest medallion
 export const CREST_ASSET = require("../../assets/werewolf-crest.png");
 
-// TODO: replace with final artwork — untouched 19 role card illustrations (720x1040)
+// 19 role card illustrations (720x1080, exact 2:3)
 export const ROLE_CARDS = ROLE_CARD_ASSETS;
 export const ROLE_CARDS_META = ROLE_CARD_META;
 

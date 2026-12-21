@@ -66,7 +66,7 @@ test("CARD ASSETS: All 19 roles are defined and map exclusively to card assets (
 
     const meta = getRoleCardMeta(roleId);
     assert.ok(meta && meta.backgroundColor, `Role ${roleId} should have presentation metadata with backgroundColor`);
-    assert.equal(meta.resizeMode, "contain", `Role ${roleId} metadata should specify contain resizeMode`);
+    assert.equal(meta.resizeMode, "cover", `Role ${roleId} metadata should specify cover resizeMode for edge-to-edge full-bleed fit`);
   }
 
   // Verify Mayor role also maps exclusively to its normalized card asset
@@ -112,7 +112,7 @@ test("CARD ASSETS: Every normalized card file exists in assets/cards with valid 
     const stat = fs.statSync(filePath);
     assert.ok(stat.size > 10000, `Card file ${filename} should not be empty (size=${stat.size})`);
 
-    // Verify JPEG SOI marker (0xFFD8) and normalized 720x1040 dimensions
+    // Verify JPEG SOI marker (0xFFD8) and normalized 720x1080 (2:3) dimensions
     const buf = fs.readFileSync(filePath);
     assert.equal(buf[0], 0xff, `File ${filename} must start with 0xFF`);
     assert.equal(buf[1], 0xd8, `File ${filename} must start with 0xD8 (JPEG SOI)`);
@@ -120,7 +120,7 @@ test("CARD ASSETS: Every normalized card file exists in assets/cards with valid 
     const dims = getJpegDimensions(buf);
     assert.ok(dims, `File ${filename} must have readable JPEG SOF dimensions`);
     assert.equal(dims.width, 720, `File ${filename} width must be normalized to 720px`);
-    assert.equal(dims.height, 1040, `File ${filename} height must be normalized to 1040px`);
+    assert.equal(dims.height, 1080, `File ${filename} height must be normalized to 1080px`);
     assert.ok(
       Math.abs(dims.width / dims.height - ARTWORK_ASPECT_RATIO) < 0.001,
       `File ${filename} aspect ratio must match ARTWORK_ASPECT_RATIO`

@@ -7,32 +7,30 @@
 // ---------------------------------------------------------------------------
 
 export const CARD_ASPECT_RATIO = 2 / 3;
-export const ARTWORK_ASPECT_RATIO = 720 / 1040;
+export const ARTWORK_ASPECT_RATIO = 2 / 3;
 
 export const ROLE_CARD_SOURCE_FILES = {
-  werewolf: "design-assets/cards/wolf card.jpg",
-  fatherWolf: "design-assets/cards/Father wolf.jpg",
-  blackWolf: "design-assets/cards/Black Wolf.jpg",
-  mysticWolf: "design-assets/cards/mystic wolf.jpg",
-  seer: "design-assets/cards/Seer.jpg",
-  doctor: "design-assets/cards/Protector.jpg",
-  witch: "design-assets/cards/Witch.jpg",
-  priest: "design-assets/cards/Priest.jpg",
-  fox: "design-assets/cards/fox.jpg",
-  lycan: "design-assets/cards/lycan.jpg",
-  hunter: "design-assets/cards/Hunter.jpg",
-  cupid: "design-assets/cards/Cupid.jpg",
-  bear: "design-assets/cards/bear card.jpg",
-  wildChild: "design-assets/cards/Wild Child.jpg",
-  raven: "design-assets/cards/raven.jpg",
-  threeFaced: "design-assets/cards/Three faced.jpg",
-  littleGirl: "design-assets/cards/Little Girl.jpg",
-  villager: "design-assets/cards/Villager.jpg",
-  // TODO: replace with final Mayor artwork (AI-generated dark-gothic placeholder)
-  mayor: "assets/cards/mayor.jpg",
+  werewolf: "design-assets/cards-new/werewolf.jpg_9051ab45.png",
+  fatherWolf: "design-assets/cards-new/alpha_wolf.jpg_42d92ebb.png",
+  blackWolf: "design-assets/cards-new/black_wolf.jpg_a4f129e0.png",
+  mysticWolf: "design-assets/cards-new/mystic_wolf.jpg_e31b3cd1.png",
+  seer: "design-assets/cards-new/seer.jpg_13c9dafb.png",
+  doctor: "design-assets/cards-new/doctor.jpg_ec22b6a3.png",
+  witch: "design-assets/cards-new/witch.jpg_12799417.png",
+  priest: "design-assets/cards-new/priest.jpg_a4b0c693.png",
+  fox: "design-assets/cards-new/fox.jpg_1e001f40.png",
+  lycan: "design-assets/cards-new/lycan.jpg_28dba1aa.png",
+  hunter: "design-assets/cards-new/hunter.jpg_e1afa820.png",
+  cupid: "design-assets/cards-new/cupid.jpg_a267ff89.png",
+  bear: "design-assets/cards-new/bear.jpg_f45f3b4c.png",
+  wildChild: "design-assets/cards-new/wild-child.jpg_23513cd8.png",
+  raven: "design-assets/cards-new/raven.jpg_7a368b95.png",
+  threeFaced: "design-assets/cards-new/three-faced.jpg_0b1f91fd.png",
+  littleGirl: "design-assets/cards-new/little-girl.jpg_bb9c5b9a.png",
+  villager: "design-assets/cards-new/villager.jpg_b2c54164.png",
+  mayor: "design-assets/cards-new/mayor.jpg_b8c63b91.png",
 };
 
-// TODO: replace with final Mayor artwork
 export const MAYOR_CARD_ASSET = require("../../assets/cards/mayor.jpg");
 
 export const ROLE_CARD_ASSETS = {
@@ -65,32 +63,32 @@ ROLE_CARD_ASSETS.protector = ROLE_CARD_ASSETS.doctor;
  * matches the artwork's edge palette and renders the full illustration cleanly.
  */
 export const ROLE_CARD_META = {
-  werewolf: { backgroundColor: "#1B1F30", resizeMode: "contain", imageScale: 1 },
-  fatherWolf: { backgroundColor: "#0E111A", resizeMode: "contain", imageScale: 1 },
-  blackWolf: { backgroundColor: "#0B0812", resizeMode: "contain", imageScale: 1 },
-  mysticWolf: { backgroundColor: "#0B151E", resizeMode: "contain", imageScale: 1 },
-  seer: { backgroundColor: "#222227", resizeMode: "contain", imageScale: 1 },
-  doctor: { backgroundColor: "#DCE4E2", resizeMode: "contain", imageScale: 1 },
-  witch: { backgroundColor: "#141D26", resizeMode: "contain", imageScale: 1 },
-  priest: { backgroundColor: "#5C6828", resizeMode: "contain", imageScale: 1 },
-  fox: { backgroundColor: "#28210D", resizeMode: "contain", imageScale: 1 },
-  lycan: { backgroundColor: "#FFFFFF", resizeMode: "contain", imageScale: 1 },
-  hunter: { backgroundColor: "#2C353C", resizeMode: "contain", imageScale: 1 },
-  cupid: { backgroundColor: "#26181A", resizeMode: "contain", imageScale: 1 },
-  bear: { backgroundColor: "#111A21", resizeMode: "contain", imageScale: 1 },
-  wildChild: { backgroundColor: "#465828", resizeMode: "contain", imageScale: 1 },
-  raven: { backgroundColor: "#121D27", resizeMode: "contain", imageScale: 1 },
-  threeFaced: { backgroundColor: "#6E140E", resizeMode: "contain", imageScale: 1 },
-  littleGirl: { backgroundColor: "#3D2B1F", resizeMode: "contain", imageScale: 1 },
-  villager: { backgroundColor: "#3A506B", resizeMode: "contain", imageScale: 1 },
-  mayor: { backgroundColor: "#0E1323", resizeMode: "contain", imageScale: 1 },
+  werewolf: { backgroundColor: "#141B30", resizeMode: "cover", imageScale: 1 },
+  fatherWolf: { backgroundColor: "#141B30", resizeMode: "cover", imageScale: 1 },
+  blackWolf: { backgroundColor: "#141B30", resizeMode: "cover", imageScale: 1 },
+  mysticWolf: { backgroundColor: "#141B30", resizeMode: "cover", imageScale: 1 },
+  seer: { backgroundColor: "#141B30", resizeMode: "cover", imageScale: 1 },
+  doctor: { backgroundColor: "#141B30", resizeMode: "cover", imageScale: 1 },
+  witch: { backgroundColor: "#141B30", resizeMode: "cover", imageScale: 1 },
+  priest: { backgroundColor: "#141B30", resizeMode: "cover", imageScale: 1 },
+  fox: { backgroundColor: "#141B30", resizeMode: "cover", imageScale: 1 },
+  lycan: { backgroundColor: "#141B30", resizeMode: "cover", imageScale: 1 },
+  hunter: { backgroundColor: "#141B30", resizeMode: "cover", imageScale: 1 },
+  cupid: { backgroundColor: "#141B30", resizeMode: "cover", imageScale: 1 },
+  bear: { backgroundColor: "#141B30", resizeMode: "cover", imageScale: 1 },
+  wildChild: { backgroundColor: "#141B30", resizeMode: "cover", imageScale: 1 },
+  raven: { backgroundColor: "#141B30", resizeMode: "cover", imageScale: 1 },
+  threeFaced: { backgroundColor: "#141B30", resizeMode: "cover", imageScale: 1 },
+  littleGirl: { backgroundColor: "#141B30", resizeMode: "cover", imageScale: 1 },
+  villager: { backgroundColor: "#141B30", resizeMode: "cover", imageScale: 1 },
+  mayor: { backgroundColor: "#0E1323", resizeMode: "cover", imageScale: 1 },
 };
 
 ROLE_CARD_META.protector = ROLE_CARD_META.doctor;
 
 const DEFAULT_CARD_META = {
-  backgroundColor: "#0E1323",
-  resizeMode: "contain",
+  backgroundColor: "#141B30",
+  resizeMode: "cover",
   imageScale: 1,
 };
 
