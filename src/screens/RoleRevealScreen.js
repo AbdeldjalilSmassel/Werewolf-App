@@ -81,9 +81,11 @@ export default function RoleRevealScreen({ navigation }) {
   const [leaveVisible, setLeaveVisible] = useState(false);
   const [isCardFlipped, setIsCardFlipped] = useState(false);
   const actionLockRef = useRef(false);
+  const navigatedToHandoffRef = useRef(false);
 
   useEffect(() => {
-    if (isComplete) {
+    if (isComplete && !navigatedToHandoffRef.current) {
+      navigatedToHandoffRef.current = true;
       navigation.replace("NarratorHandoff");
     }
   }, [isComplete, navigation]);
@@ -153,11 +155,18 @@ export default function RoleRevealScreen({ navigation }) {
       setName("");
       setNameError(null);
       setPhase(PHASE.HIDDEN);
+      advanceToNextPlayer();
+      if (!navigatedToHandoffRef.current) {
+        navigatedToHandoffRef.current = true;
+        navigation.replace("NarratorHandoff");
+      }
+      actionLockRef.current = false;
+      return;
     }
     advanceToNextPlayer();
     // Reset actionLockRef so the next player's first tap on "Reveal Role" is never blocked
     actionLockRef.current = false;
-  }, [phase, currentPlayerIndex, assignments, advanceToNextPlayer]);
+  }, [phase, currentPlayerIndex, assignments, advanceToNextPlayer, navigation]);
 
   const handleReadyReveal = useCallback(() => {
     if (phase !== PHASE.READY_TO_REVEAL || actionLockRef.current) return;
