@@ -965,7 +965,8 @@ export default function GameSetupPlayersScreen({ navigation }) {
         </View>
       </KeyboardAvoidingView>
 
-      {/* Role Picker Modal for Selected Seat */}
+      {/* Role Picker Modal for Selected Seat (lazy-mounted when open) */}
+      {selectedPlayerIndex !== null && (
       <Modal
         visible={selectedPlayerIndex !== null}
         transparent
@@ -1185,6 +1186,7 @@ export default function GameSetupPlayersScreen({ navigation }) {
           </View>
         </View>
       </Modal>
+      )}
 
       <RoleInfoModal
         role={infoRole}
