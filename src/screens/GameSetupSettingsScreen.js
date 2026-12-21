@@ -361,12 +361,16 @@ export default function GameSetupSettingsScreen({ navigation }) {
         : setup.settings?.voteTiePolicy === "random"
         ? "setting_voteTiePolicy_random"
         : "setting_voteTiePolicy_revote";
-    return t(tieKey);
+    const full = t(tieKey);
+    const shortIdx = full.search(/[:：]/);
+    return shortIdx > 0 ? full.slice(0, shortIdx).trim() : full;
   }, [setup.settings?.voteTiePolicy, t]);
 
   const timerPreview = useMemo(() => {
     const val = setup.settings?.discussionTimer ?? "none";
-    return t(`setting_discussionTimer_${val}`);
+    const full = t(`setting_discussionTimer_${val}`);
+    const shortIdx = full.search(/[:：]/);
+    return shortIdx > 0 ? full.slice(0, shortIdx).trim() : full;
   }, [setup.settings?.discussionTimer, t]);
 
   const footerErrors = useMemo(() => {
@@ -1228,6 +1232,8 @@ const styles = StyleSheet.create({
   chipBtn: {
     alignItems: "center",
     justifyContent: "center",
+    maxWidth: "100%",
+    flexShrink: 1,
   },
   winOptionCard: {
     width: "100%",
