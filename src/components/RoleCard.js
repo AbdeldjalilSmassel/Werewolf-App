@@ -464,7 +464,7 @@ function RoleCard({
     ? factionPalette.border
     : sbColors.borderStrong;
 
-  const glowStyle = disabled || isSmallCard
+  const glowStyle = disabled || numericWidth < 180
     ? sbElevation.none
     : selected
     ? sbElevation.card
@@ -513,7 +513,6 @@ function RoleCard({
     ? factionPalette.border
     : sbColors.borderStrong;
 
-  const matPadding = 0;
   const cornerFlourishSize = numericWidth >= 180 ? 16 : 12;
 
   const resolvedStatusBadge =
@@ -531,45 +530,35 @@ function RoleCard({
     >
       <View
         style={[
-          styles.artworkMat,
+          styles.artworkViewport,
           {
-            padding: matPadding,
-            backgroundColor: sbColors.cardPlateBg,
+            backgroundColor: cardMeta.backgroundColor || sbColors.cardPlateBg,
+            borderRadius: 0,
+            borderWidth: 0,
           },
         ]}
       >
-        <View
-          style={[
-            styles.artworkViewport,
-            {
-              backgroundColor: cardMeta.backgroundColor || sbColors.cardPlateBg,
-              borderRadius: 0,
-              borderWidth: 0,
-            },
-          ]}
-        >
-          {cardAsset && (
-            <Image
-              source={cardAsset}
-              fadeDuration={0}
-              style={[
-                styles.artworkImage,
-                cardMeta.imageScale && cardMeta.imageScale !== 1
-                  ? { transform: [{ scale: cardMeta.imageScale }] }
-                  : null,
-              ]}
-              resizeMode="cover"
-            />
-          )}
+        {cardAsset && (
+          <Image
+            source={cardAsset}
+            fadeDuration={0}
+            style={[
+              styles.artworkImage,
+              cardMeta.imageScale && cardMeta.imageScale !== 1
+                ? { transform: [{ scale: cardMeta.imageScale }] }
+                : null,
+            ]}
+            resizeMode="cover"
+          />
+        )}
 
-          {/* Subtle dim overlay when disabled or eliminated */}
-          {disabled && (
-            <View
-              pointerEvents="none"
-              style={[styles.disabledOverlay, { backgroundColor: sbColors.scrim }]}
-            />
-          )}
-        </View>
+        {/* Subtle dim overlay when disabled or eliminated */}
+        {disabled && (
+          <View
+            pointerEvents="none"
+            style={[styles.disabledOverlay, { backgroundColor: sbColors.scrim }]}
+          />
+        )}
       </View>
 
       {/* Non-overlapping integrated storybook ribbon nameplate */}
