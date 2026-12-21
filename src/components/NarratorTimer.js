@@ -378,6 +378,7 @@ function NarratorTimer({ variant = "pill", pageMode = STORYBOOK_MODES.DAY }) {
     <>
       {triggerDisplay}
 
+      {visible && (
       <Modal
         visible={visible}
         transparent
@@ -519,6 +520,7 @@ function NarratorTimer({ variant = "pill", pageMode = STORYBOOK_MODES.DAY }) {
           </Pressable>
         </Pressable>
       </Modal>
+      )}
     </>
   );
 }
