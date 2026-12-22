@@ -59,9 +59,9 @@ const EXPECTED_SHORT_DESCRIPTIONS_EN = {
     "A leader in hiding, with pure blood in their veins. When the Mayor shows their face, the Village's voice grows stronger.",
 };
 
-test("ROLE REGISTRY: All 19 roles are correctly defined with teams and classifications", () => {
-  assert.strictEqual(ROLES.length, 19, "ROLES contains all 19 roles including Mayor");
-  assert.strictEqual(ALL_ROLES.length, 19, "ALL_ROLES contains all 19 roles including Mayor");
+test("ROLE REGISTRY: All 28 roles are correctly defined with teams and classifications", () => {
+  assert.strictEqual(ROLES.length, 28, "ROLES contains all 28 roles including Mayor and Wave 1");
+  assert.strictEqual(ALL_ROLES.length, 28, "ALL_ROLES contains all 28 roles including Mayor and Wave 1");
 
   for (const role of ALL_ROLES) {
     assert.ok(role.id, "Role must have an id");

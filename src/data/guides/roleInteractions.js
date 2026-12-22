@@ -494,6 +494,195 @@ export const ROLE_INTERACTIONS = [
       },
     ],
   },
+  {
+    roleId: "detective",
+    roleName: { en: "Detective", ar: "المحقق" },
+    icon: "eye",
+    summary: {
+      en: "Each night compares two other living players to learn whether they share a team.",
+      ar: "يقارن كل ليلة لاعبين آخرين أحياء لمعرفة ما إذا كانا في نفس الفريق.",
+    },
+    rules: [
+      {
+        short: {
+          en: "Lycan and infected players count as Werewolves.",
+          ar: "يُحسب الليكان والمصابون ضمن فريق المستذئبين.",
+        },
+        detail: {
+          en: "Neutral players follow the pre-game rule (with Village, shared Neutral, or each Neutral solo). Cannot pick self.",
+          ar: "يتبع المحايدون القاعدة المحددة قبل اللعبة (مع القرية، أو فريق محايد مشترك، أو كل محايد منفرد). لا يمكن اختيار نفسه.",
+        },
+      },
+    ],
+  },
+  {
+    roleId: "thief",
+    roleName: { en: "Thief", ar: "اللص" },
+    icon: "users",
+    summary: {
+      en: "Narrator-only unique role that steals another player's role on Night 1.",
+      ar: "دور فريد لوضع الراوي فقط يسرق دور لاعب آخر في الليلة الأولى.",
+    },
+    rules: [
+      {
+        short: {
+          en: "Victim becomes a plain Villager and is notified privately.",
+          ar: "تصبح الضحية قروياً عادياً ويتم إبلاغها سراً.",
+        },
+        detail: {
+          en: "Acts in the earliest slot of Night 1 Phase I. Max 1 copy per game and locked in Pass & Play.",
+          ar: "يعمل في أول دور في المرحلة الأولى من الليلة الأولى. نسخة واحدة كحد أقصى ومحظور في مرّر والعب.",
+        },
+      },
+    ],
+  },
+  {
+    roleId: "fool",
+    roleName: { en: "Fool", ar: "أحمق القرية" },
+    icon: "shield",
+    summary: {
+      en: "Survives being lynched once, reveals their card, and loses the right to vote.",
+      ar: "ينجو من الإعدام بالتصويت وتنكشف بطاقته، لكنه يفقد حق التصويت.",
+    },
+    rules: [
+      {
+        short: {
+          en: "Still talks and counts as living until killed.",
+          ar: "يستمر في الكلام ويُحسب ضمن الأحياء حتى يُقتل.",
+        },
+        detail: {
+          en: "Vulnerability to wolves, poison, Holy Water, and Hunter shot is configurable before the game.",
+          ar: "إمكانية قتله بالمستذئبين أو السم أو الماء المقدس أو الصياد قابلة للضبط قبل اللعبة.",
+        },
+      },
+    ],
+  },
+  {
+    roleId: "jester",
+    roleName: { en: "Jester", ar: "المهرج" },
+    icon: "crown",
+    summary: {
+      en: "Neutral solo role that wins immediately if voted out by the Village.",
+      ar: "دور محايد منفرد يفوز فوراً إذا أعدمته القرية بالتصويت.",
+    },
+    rules: [
+      {
+        short: {
+          en: "Only day lynching triggers the win; appears innocent to Seer/Fox/Bear.",
+          ar: "الإعدام بالتصويت فقط يحقق الفوز؛ ويظهر بريئاً للعرافة والثعلب والدب.",
+        },
+        detail: {
+          en: "If infected by the Alpha Wolf, the Jester loses their solo win condition and joins the Werewolves.",
+          ar: "إذا أصابه ذئب ألفا، يفقد شرط فوزه المنفرد وينضم لفريق المستذئبين.",
+        },
+      },
+    ],
+  },
+  {
+    roleId: "guardianAngel",
+    roleName: { en: "Guardian Angel", ar: "الملاك الحارس" },
+    icon: "shield",
+    summary: {
+      en: "Shields one player each night against wolf kills, infection, and next-day lynching.",
+      ar: "يحمي لاعباً واحداً كل ليلة ضد قتل الذئاب والعدوى وتصويت اليوم التالي.",
+    },
+    rules: [
+      {
+        short: {
+          en: "Self-protect allowed, not twice in a row. Does not block poison, Holy Water, or Hunter.",
+          ar: "حماية النفس مسموحة، لكن ليس مرتين متتاليتين. لا يمنع السم أو الماء المقدس أو الصياد.",
+        },
+        detail: {
+          en: "Shielding a real Werewolf (NOT the Lycan) transforms the Guardian Angel into a Fallen Angel at dawn.",
+          ar: "حماية مستذئب حقيقي (وليس الليكان) تحوّل الملاك الحارس إلى ملاك ساقط عند الفجر.",
+        },
+      },
+    ],
+  },
+  {
+    roleId: "fallenAngel",
+    roleName: { en: "Fallen Angel", ar: "الملاك الساقط" },
+    icon: "warning",
+    summary: {
+      en: "Werewolf ally who curses one player each night to pierce all protections and heals.",
+      ar: "حليف المستذئبين الذي يلعن لاعباً كل ليلة لاختراق جميع الحمايات والشفاء.",
+    },
+    rules: [
+      {
+        short: {
+          en: "Blocks Doctor, Witch heal, and Guardian Angel shield; cannot repeat same target consecutively.",
+          ar: "يعطل الطبيب والساحرة والملاك الحارس؛ لا يمكن تكرار نفس الهدف ليلتين متتاليتين.",
+        },
+        detail: {
+          en: "Votes in the pack and sits right after Mystic Wolf in tiebreak priority.",
+          ar: "يصوّت مع القطيع وتأتي أولويته في كسر التعادل مباشرة بعد المستذئب الغامض.",
+        },
+      },
+    ],
+  },
+  {
+    roleId: "whiteWolf",
+    roleName: { en: "White Wolf", ar: "الذئب الأبيض" },
+    icon: "wolf",
+    summary: {
+      en: "Hunts with the pack but holds one solo kill to win as the last wolf standing.",
+      ar: "يصطاد مع القطيع ويملك ضربة منفردة لمرة واحدة ليفوز كآخر ذئب حي.",
+    },
+    rules: [
+      {
+        short: {
+          en: "Appears as a Werewolf to everyone and ranks lowest among natural wolves in tiebreaks.",
+          ar: "يظهر كمستذئب للجميع وهو الأدنى أولوية بين الذئاب الطبيعية في كسر التعادل.",
+        },
+        detail: {
+          en: "Wins alone only if they are the sole surviving wolf when the Werewolves win.",
+          ar: "يفوز وحده فقط إذا كان آخر مستذئب حي عند فوز المستذئبين.",
+        },
+      },
+    ],
+  },
+  {
+    roleId: "hangman",
+    roleName: { en: "Hangman", ar: "الجلاد" },
+    icon: "scales",
+    summary: {
+      en: "Passive role granting an extra vote whenever the Village lynches a Werewolf.",
+      ar: "دور سلبي يمنح القرية تصويتاً إضافياً كلما أعدمت مستذئباً.",
+    },
+    rules: [
+      {
+        short: {
+          en: "Can chain if they keep lynching wolves; identity stays secret.",
+          ar: "يمكن أن يتسلسل إذا استمروا في إعدام الذئاب؛ وتبقى هويته سرية.",
+        },
+        detail: {
+          en: "In Narrator mode, the Raven's +2 curse carries over into the bonus vote.",
+          ar: "في وضع الراوي، تنتقل لعنة الغراب (+2) إلى التصويت الإضافي.",
+        },
+      },
+    ],
+  },
+  {
+    roleId: "noble",
+    roleName: { en: "Noble", ar: "النبيل" },
+    icon: "crown",
+    summary: {
+      en: "If killed during the night, the entire next day phase and Raven curse are skipped.",
+      ar: "إذا قُتل ليلاً، يُتخطى اليوم التالي بالكامل ولعنة الغراب.",
+    },
+    rules: [
+      {
+        short: {
+          en: "Triggers on any night death, never on day lynch.",
+          ar: "يتفعل عند أي موت ليلي، ولا يتفعل عند الإعدام بالتصويت نهاراً.",
+        },
+        detail: {
+          en: "After announcing night casualties, the game moves straight to the following night.",
+          ar: "بعد إعلان ضحايا الليل، تنتقل اللعبة مباشرة إلى الليلة التالية.",
+        },
+      },
+    ],
+  },
 ];
 
 export const SITUATION_INTERACTIONS = [

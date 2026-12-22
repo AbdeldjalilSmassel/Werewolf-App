@@ -49,6 +49,8 @@ import {
   submitPassPlayVote,
   skipDay1Vote,
   investigatePassPlayTarget,
+  compareDetectivePassPlayTargets,
+  proceedToHangmanBonusVote,
   generateNightHandoffQueue,
   generateVotingHandoffQueue,
   generateMayorHandoffQueue,
@@ -74,7 +76,11 @@ import {
   checkInitialComposition,
   getLivingTeamCounts,
 } from "../src/game/engine/WinCondition.js";
-import { validateSetup } from "../src/game/validation.js";
+import {
+  validateSetup,
+  isRoleLockedInGameMode,
+  clampRoleQuantity,
+} from "../src/game/validation.js";
 import { buildRolePool } from "../src/game/distribution.js";
 import {
   tallyWolfVotes,
@@ -85,6 +91,7 @@ import {
   getInvestigativeTeam,
   getSeerVisibleTeam,
   getFoxVisibleTeam,
+  getDetectiveVisibleFaction,
   getMysticVisibleRole,
   getActualRole,
   getActualTeam,
@@ -2827,4 +2834,241 @@ test("TEST 59: Niche audit fixes — no succession after game over, double poiso
   ds = proceedToVoting(proceedToDiscussion(ds));
   const abstainRes = submitPassPlayVote(ds, ds.passPlay.handoffQueue[0], "abstain");
   assert.equal(abstainRes.success, false);
+});
+
+test("TEST 60: Wave 1 — all 9 new roles across Narrator and Pass & Play modes", () => {
+  // 1. Wolf tiebreak order: Alpha > Mystic > Fallen Angel > Black > WW > White > Infected
+  assert.ok(getWolfTiebreakRank({ roleId: "fatherWolf" }) > getWolfTiebreakRank({ roleId: "mysticWolf" }));
+  assert.ok(getWolfTiebreakRank({ roleId: "mysticWolf" }) > getWolfTiebreakRank({ roleId: "fallenAngel" }));
+  assert.ok(getWolfTiebreakRank({ roleId: "fallenAngel" }) > getWolfTiebreakRank({ roleId: "blackWolf" }));
+  assert.ok(getWolfTiebreakRank({ roleId: "blackWolf" }) > getWolfTiebreakRank({ roleId: "werewolf" }));
+  assert.ok(getWolfTiebreakRank({ roleId: "werewolf" }) > getWolfTiebreakRank({ roleId: "whiteWolf" }));
+  assert.ok(getWolfTiebreakRank({ roleId: "whiteWolf" }) > getWolfTiebreakRank({ roleId: "villager", infected: true }));
+
+  // 2. Thief: Narrator-only lock + max 1 + victim becomes Villager & notified
+  assert.equal(isRoleLockedInGameMode("thief", GAME_MODES.PASS_AND_PLAY), true);
+  assert.equal(isRoleLockedInGameMode("thief", GAME_MODES.NARRATOR), false);
+  assert.equal(clampRoleQuantity("thief", 3, "elected", GAME_MODES.NARRATOR), 1);
+
+  let thiefState = createInitialGameState({
+    assignments: [
+      { playerId: "t1", playerName: "Thief", roleId: "thief", alive: true },
+      { playerId: "s1", playerName: "Seer", roleId: "seer", alive: true },
+      { playerId: "w1", playerName: "Wolf", roleId: "werewolf", alive: true },
+      { playerId: "v1", playerName: "V1", roleId: "villager", alive: true },
+    ],
+    setup: { gameMode: GAME_MODES.NARRATOR },
+  });
+  thiefState = proceedFromNightIntro(startNight(thiefState));
+  assert.equal(thiefState.currentNightActions[0].roleId, "thief");
+  const stealRes = submitNightAction(thiefState, {
+    actionType: ACTION_TYPES.THIEF_STEAL,
+    targetId: "s1",
+  });
+  assert.equal(stealRes.success, true);
+  thiefState = stealRes.state;
+  assert.equal(thiefState.players.find((p) => p.id === "t1").roleId, "seer");
+  assert.equal(thiefState.players.find((p) => p.id === "s1").roleId, "villager");
+  assert.equal(thiefState.players.find((p) => p.id === "s1").roleStolen, true);
+  assert.equal(thiefState.roleState.thief.victimId, "s1");
+
+  // 3. Detective: Lycan/infected count as wolf, neutral rules, Pass & Play lock
+  const detPlayers = [
+    { id: "d1", name: "Det", roleId: "detective", alive: true },
+    { id: "ly1", name: "Lycan", roleId: "lycan", alive: true },
+    { id: "w1", name: "Wolf", roleId: "werewolf", alive: true },
+    { id: "j1", name: "Jester", roleId: "jester", team: TEAMS.NEUTRAL, alive: true },
+    { id: "th1", name: "Thief", roleId: "thief", team: TEAMS.NEUTRAL, alive: true },
+    { id: "v1", name: "V1", roleId: "villager", alive: true },
+  ];
+  assert.equal(getDetectiveVisibleFaction(detPlayers[1]), TEAMS.WEREWOLF); // Lycan
+  assert.equal(getDetectiveVisibleFaction(detPlayers[3], "with_village"), getDetectiveVisibleFaction(detPlayers[5], "with_village"));
+  assert.notEqual(getDetectiveVisibleFaction(detPlayers[3], "shared_neutral"), getDetectiveVisibleFaction(detPlayers[5], "shared_neutral"));
+  assert.equal(getDetectiveVisibleFaction(detPlayers[3], "shared_neutral"), getDetectiveVisibleFaction(detPlayers[4], "shared_neutral"));
+  assert.notEqual(getDetectiveVisibleFaction(detPlayers[3], "solo_neutral"), getDetectiveVisibleFaction(detPlayers[4], "solo_neutral"));
+
+  let detPP = createInitialGameState({
+    assignments: detPlayers.map((p) => ({ playerId: p.id, playerName: p.name, roleId: p.roleId, team: p.team, alive: true })),
+    setup: { gameMode: GAME_MODES.PASS_AND_PLAY, settings: { detectiveResultAnnouncement: "only_detective" } },
+  });
+  detPP = startNight(detPP, { handoffQueue: ["d1", "ly1", "w1", "j1", "th1", "v1"] });
+  const cmp1 = compareDetectivePassPlayTargets(detPP, "d1", "ly1", "w1");
+  assert.equal(cmp1.success, true);
+  assert.equal(cmp1.detectiveResult.sameTeam, true);
+  detPP = cmp1.state;
+  const cmp2 = compareDetectivePassPlayTargets(detPP, "d1", "j1", "v1");
+  assert.equal(cmp2.success, false, "Detective locked once per night");
+  assert.equal(getVisibleDaybreakAnnouncements(detPP).showDetectiveResult, false);
+
+  // 4. Fool: survives lynch, loses vote (skipped in PP queue), foolCanDieToOtherKills
+  let foolState = createInitialGameState({
+    assignments: [
+      { playerId: "f1", playerName: "Fool", roleId: "fool", alive: true },
+      { playerId: "w1", playerName: "Wolf", roleId: "werewolf", alive: true },
+      { playerId: "v1", playerName: "V1", roleId: "villager", alive: true },
+      { playerId: "v2", playerName: "V2", roleId: "villager", alive: true },
+    ],
+    setup: { gameMode: GAME_MODES.PASS_AND_PLAY, settings: { foolCanDieToOtherKills: false } },
+  });
+  foolState = startNight(foolState, { handoffQueue: ["w1", "f1", "v1", "v2"] });
+  for (const id of ["w1", "f1", "v1", "v2"]) foolState = submitPassPlayNightAction(foolState, id, {}).state;
+  foolState = proceedToVoting(proceedToDiscussion(foolState));
+  foolState = submitVote(foolState, { voterId: "v1", targetId: "f1" }).state;
+  foolState = submitVote(foolState, { voterId: "v2", targetId: "f1" }).state;
+  foolState = resolveVoting(foolState);
+  assert.equal(foolState.dayResults.foolRevealed, true);
+  assert.equal(foolState.players.find((p) => p.id === "f1").alive, true);
+  assert.equal(foolState.players.find((p) => p.id === "f1").revealedFool, true);
+  // Voting queue skips revealed Fool
+  foolState = proceedToNextNight(foolState);
+  for (const id of foolState.passPlay.handoffQueue) {
+    foolState = submitPassPlayNightAction(foolState, id, id === "w1" ? { targetId: "f1" } : {}).state;
+  }
+  // Because foolCanDieToOtherKills === false, wolf kill fails on revealed Fool!
+  assert.equal(foolState.players.find((p) => p.id === "f1").alive, true);
+  foolState = proceedToVoting(proceedToDiscussion(foolState));
+  assert.equal(foolState.passPlay.handoffQueue.includes("f1"), false);
+
+  // 5. Jester: innocent to Seer, wins immediately on lynch, NOT on night kill
+  let jestState = createInitialGameState({
+    assignments: [
+      { playerId: "j1", playerName: "Jester", roleId: "jester", alive: true },
+      { playerId: "w1", playerName: "Wolf", roleId: "werewolf", alive: true },
+      { playerId: "v1", playerName: "V1", roleId: "villager", alive: true },
+      { playerId: "v2", playerName: "V2", roleId: "villager", alive: true },
+    ],
+    setup: { gameMode: GAME_MODES.NARRATOR },
+  });
+  assert.equal(getSeerVisibleTeam(jestState.players.find((p) => p.id === "j1")), TEAMS.VILLAGE);
+  jestState.phase = GAME_PHASES.VOTING;
+  jestState.dayNumber = 1;
+  jestState = submitVote(jestState, { voterId: "v1", targetId: "j1" }).state;
+  jestState = submitVote(jestState, { voterId: "v2", targetId: "j1" }).state;
+  jestState = resolveVoting(jestState);
+  assert.equal(jestState.gameOver, true);
+  assert.equal(jestState.winner, WINNERS.JESTER);
+
+  // 6. Guardian Angel + Fallen Angel:
+  //    a) GA shields Lycan -> does NOT fall
+  //    b) GA shields real wolf -> falls into fallenAngel at Dawn
+  //    c) GA shields villager against wolf kill & next-day lynch
+  //    d) Fallen Angel curse pierces GA shield & Doctor
+  let gaState = createInitialGameState({
+    assignments: [
+      { playerId: "ga1", playerName: "GA", roleId: "guardianAngel", alive: true },
+      { playerId: "ly1", playerName: "Lycan", roleId: "lycan", alive: true },
+      { playerId: "w1", playerName: "Wolf", roleId: "werewolf", alive: true },
+      { playerId: "v1", playerName: "V1", roleId: "villager", alive: true },
+      { playerId: "v2", playerName: "V2", roleId: "villager", alive: true },
+    ],
+    setup: { gameMode: GAME_MODES.PASS_AND_PLAY },
+  });
+  gaState = startNight(gaState, { handoffQueue: ["ga1", "w1", "ly1", "v1", "v2"] });
+  gaState = submitPassPlayNightAction(gaState, "ga1", { guardianAngelTargetId: "ly1" }).state;
+  gaState = submitPassPlayNightAction(gaState, "w1", { targetId: "ly1" }).state;
+  for (const id of ["ly1", "v1", "v2"]) gaState = submitPassPlayNightAction(gaState, id, {}).state;
+  assert.equal(gaState.players.find((p) => p.id === "ly1").alive, true, "GA shield blocks wolf kill");
+  assert.equal(gaState.players.find((p) => p.id === "ga1").roleId, "guardianAngel", "Shielding Lycan does NOT trigger fall");
+  // Next day lynch on ly1 is blocked by carried GA shield!
+  gaState = proceedToVoting(proceedToDiscussion(gaState));
+  gaState = submitVote(gaState, { voterId: "v1", targetId: "ly1" }).state;
+  gaState = submitVote(gaState, { voterId: "v2", targetId: "ly1" }).state;
+  gaState = resolveVoting(gaState);
+  assert.equal(gaState.dayResults.lynchPreventedBy, "guardianAngel");
+  assert.equal(gaState.players.find((p) => p.id === "ly1").alive, true);
+  // Night 2: GA shields real wolf w1 -> transforms into fallenAngel at Dawn!
+  gaState = proceedToNextNight(gaState);
+  for (const id of gaState.passPlay.handoffQueue) {
+    gaState = submitPassPlayNightAction(
+      gaState,
+      id,
+      id === "ga1" ? { guardianAngelTargetId: "w1" } : {},
+    ).state;
+  }
+  assert.equal(gaState.players.find((p) => p.id === "ga1").roleId, "fallenAngel");
+  assert.equal(gaState.players.find((p) => p.id === "ga1").team, TEAMS.WEREWOLF);
+
+  // Fallen Angel curse pierces Guardian Angel shield
+  let curseState = createInitialGameState({
+    assignments: [
+      { playerId: "ga1", playerName: "GA", roleId: "guardianAngel", alive: true },
+      { playerId: "fa1", playerName: "FA", roleId: "fallenAngel", alive: true },
+      { playerId: "v1", playerName: "V1", roleId: "villager", alive: true },
+      { playerId: "v2", playerName: "V2", roleId: "villager", alive: true },
+      { playerId: "v3", playerName: "V3", roleId: "villager", alive: true },
+    ],
+    setup: { gameMode: GAME_MODES.PASS_AND_PLAY },
+  });
+  curseState = startNight(curseState, { handoffQueue: ["ga1", "fa1", "v1", "v2", "v3"] });
+  curseState = submitPassPlayNightAction(curseState, "ga1", { guardianAngelTargetId: "v1" }).state;
+  curseState = submitPassPlayNightAction(curseState, "fa1", { targetId: "v1", fallenAngelTargetId: "v1" }).state;
+  for (const id of ["v1", "v2", "v3"]) curseState = submitPassPlayNightAction(curseState, id, {}).state;
+  assert.equal(curseState.players.find((p) => p.id === "v1").alive, false, "Fallen Angel curse pierces GA shield");
+
+  // 7. White Wolf: 1-shot kills fellow wolf, wins solo as last wolf standing
+  let wwState = createInitialGameState({
+    assignments: [
+      { playerId: "ww1", playerName: "WW", roleId: "whiteWolf", alive: true },
+      { playerId: "w1", playerName: "Wolf", roleId: "werewolf", alive: true },
+      { playerId: "v1", playerName: "V1", roleId: "villager", alive: true },
+      { playerId: "v2", playerName: "V2", roleId: "villager", alive: true },
+      { playerId: "v3", playerName: "V3", roleId: "villager", alive: true },
+    ],
+    setup: { gameMode: GAME_MODES.PASS_AND_PLAY },
+  });
+  assert.equal(getSeerVisibleTeam(wwState.players.find((p) => p.id === "ww1")), TEAMS.WEREWOLF);
+  wwState = startNight(wwState, { handoffQueue: ["ww1", "w1", "v1", "v2", "v3"] });
+  wwState = submitPassPlayNightAction(wwState, "ww1", { targetId: "v1", whiteWolfTargetId: "w1" }).state;
+  wwState = submitPassPlayNightAction(wwState, "w1", { targetId: "v1" }).state;
+  for (const id of ["v1", "v2", "v3"]) wwState = submitPassPlayNightAction(wwState, id, {}).state;
+  assert.equal(wwState.players.find((p) => p.id === "w1").alive, false, "White Wolf eliminated fellow wolf");
+  assert.equal(wwState.players.find((p) => p.id === "v1").alive, false);
+  // 1 White Wolf vs 2 Villagers in parity -> WHITE_WOLF solo win!
+  assert.equal(wwState.gameOver, true);
+  assert.equal(wwState.winner, WINNERS.WHITE_WOLF);
+
+  // 8. Hangman: lynching a wolf grants bonus vote; Raven carries in Narrator mode only
+  let hmState = createInitialGameState({
+    assignments: [
+      { playerId: "hm1", playerName: "Hangman", roleId: "hangman", alive: true },
+      { playerId: "w1", playerName: "W1", roleId: "werewolf", alive: true },
+      { playerId: "w2", playerName: "W2", roleId: "werewolf", alive: true },
+      { playerId: "v1", playerName: "V1", roleId: "villager", alive: true },
+      { playerId: "v2", playerName: "V2", roleId: "villager", alive: true },
+      { playerId: "v3", playerName: "V3", roleId: "villager", alive: true },
+    ],
+    setup: { gameMode: GAME_MODES.NARRATOR },
+  });
+  hmState.phase = GAME_PHASES.VOTING;
+  hmState.dayNumber = 1;
+  hmState.ravenTargetId = "v1";
+  hmState = submitVote(hmState, { voterId: "v2", targetId: "w1" }).state;
+  hmState = submitVote(hmState, { voterId: "v3", targetId: "w1" }).state;
+  hmState = submitVote(hmState, { voterId: "hm1", targetId: "w1" }).state;
+  hmState = resolveVoting(hmState);
+  assert.equal(hmState.hangmanExtraVotePending, true);
+  assert.equal(hmState.ravenTargetId, "v1", "Raven +2 carries into Hangman bonus vote in Narrator mode");
+  hmState = proceedToHangmanBonusVote(hmState);
+  assert.equal(hmState.phase, GAME_PHASES.DISCUSSION);
+
+  // 9. Noble: night death skips next day AND cancels Raven curse
+  let nbState = createInitialGameState({
+    assignments: [
+      { playerId: "n1", playerName: "Noble", roleId: "noble", alive: true },
+      { playerId: "r1", playerName: "Raven", roleId: "raven", alive: true },
+      { playerId: "w1", playerName: "Wolf", roleId: "werewolf", alive: true },
+      { playerId: "v1", playerName: "V1", roleId: "villager", alive: true },
+      { playerId: "v2", playerName: "V2", roleId: "villager", alive: true },
+    ],
+    setup: { gameMode: GAME_MODES.PASS_AND_PLAY, settings: { ravenNapTiming: "before_votes" } },
+  });
+  nbState = startNight(nbState, { handoffQueue: ["w1", "r1", "n1", "v1", "v2"] });
+  nbState = submitPassPlayNightAction(nbState, "w1", { targetId: "n1" }).state;
+  nbState = submitPassPlayNightAction(nbState, "r1", { ravenTargetId: "v1" }).state;
+  for (const id of ["n1", "v1", "v2"]) nbState = submitPassPlayNightAction(nbState, id, {}).state;
+  assert.equal(nbState.nightResults.nobleSkipDay, true);
+  assert.equal(nbState.ravenTargetId, null, "Noble day skip cancels Raven curse");
+  nbState = proceedToDiscussion(nbState);
+  assert.equal(nbState.nightNumber, 2, "Noble skipped Day 1 straight to Night 2");
+  assert.equal(nbState.phase, GAME_PHASES.NIGHT_ACTION);
 });

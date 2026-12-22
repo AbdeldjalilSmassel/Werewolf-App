@@ -29,15 +29,19 @@ function getJpegDimensions(buf) {
   return null;
 }
 
-test("CARD ASSETS: All 19 roles are defined and map exclusively to card assets (no emoji icons)", () => {
-  assert.equal(ROLES.length, 19, "Expected exactly 19 roles defined in ROLES (including Mayor)");
+test("CARD ASSETS: All 28 roles are defined and map exclusively to card assets (no emoji icons)", () => {
+  assert.equal(ROLES.length, 28, "Expected exactly 28 roles defined in ROLES (including Mayor and Wave 1)");
 
   const expectedRoleIds = [
     "werewolf",
     "fatherWolf",
     "blackWolf",
     "mysticWolf",
+    "fallenAngel",
+    "whiteWolf",
     "seer",
+    "detective",
+    "guardianAngel",
     "doctor",
     "witch",
     "priest",
@@ -48,6 +52,11 @@ test("CARD ASSETS: All 19 roles are defined and map exclusively to card assets (
     "bear",
     "wildChild",
     "raven",
+    "fool",
+    "hangman",
+    "noble",
+    "jester",
+    "thief",
     "threeFaced",
     "littleGirl",
     "mayor",
@@ -103,6 +112,15 @@ test("CARD ASSETS: Every normalized card file exists in assets/cards with valid 
     "little-girl.jpg",
     "villager.jpg",
     "mayor.jpg",
+    "detective.jpg",
+    "thief.jpg",
+    "fool.jpg",
+    "jester.jpg",
+    "guardian-angel.jpg",
+    "fallen-angel.jpg",
+    "white-wolf.jpg",
+    "hangman.jpg",
+    "noble.jpg",
   ];
 
   for (const filename of expectedFiles) {
@@ -238,7 +256,7 @@ test("CARD ASSETS: Mayor image exists, is registered, and is not byte-identical 
 
   const mayorHash = hashFile(mayorPath);
   const allFiles = fs.readdirSync(cardsDir).filter((f) => !f.startsWith("."));
-  assert.ok(allFiles.length >= 19, "Expected all 19 role card files in assets/cards");
+  assert.ok(allFiles.length >= 28, "Expected all 28 role card files in assets/cards");
 
   const seenHashes = new Map();
   for (const file of allFiles) {

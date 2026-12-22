@@ -2061,6 +2061,8 @@ export default function PassPlayNightView({
               )}
             </View>
           )}
+        </View>
+      )}
 
       {/* 12. Little Girl */}
       {scopedView?.isLittleGirl && (
