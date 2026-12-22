@@ -1,4 +1,4 @@
-import { GAME_PHASES, ACTION_TYPES, TEAMS } from "./constants.js";
+import { GAME_PHASES, GAME_MODES, ACTION_TYPES, TEAMS } from "./constants.js";
 import { getPlayerTeam, getPendingWerewolfAttack } from "./roleRegistry.js";
 import { isOption2MayorImmune } from "./PlayerStatusSystem.js";
 
@@ -106,9 +106,11 @@ export function validateNightAction(gameState, currentActionDef, payload = {}) {
         if (healingRemaining <= 0) {
           return { valid: false, error: "Witch has no healing potions remaining." };
         }
-        const { wolfTargetId, hasPendingDeath } = getPendingWerewolfAttack(gameState);
-        if (!wolfTargetId || !hasPendingDeath) {
-          return { valid: false, error: "No successful werewolf kill exists to heal." };
+        if (gameState.gameMode !== GAME_MODES.PASS_AND_PLAY) {
+          const { wolfTargetId, hasPendingDeath } = getPendingWerewolfAttack(gameState);
+          if (!wolfTargetId || !hasPendingDeath) {
+            return { valid: false, error: "No successful werewolf kill exists to heal." };
+          }
         }
       }
 
@@ -298,9 +300,11 @@ export function validateNightAction(gameState, currentActionDef, payload = {}) {
           if ((tfState.healingPotions ?? 1) <= 0) {
             return { valid: false, error: "No healing potions remaining." };
           }
-          const { wolfTargetId, hasPendingDeath } = getPendingWerewolfAttack(gameState);
-          if (!wolfTargetId || !hasPendingDeath) {
-            return { valid: false, error: "No successful werewolf kill exists to heal." };
+          if (gameState.gameMode !== GAME_MODES.PASS_AND_PLAY) {
+            const { wolfTargetId, hasPendingDeath } = getPendingWerewolfAttack(gameState);
+            if (!wolfTargetId || !hasPendingDeath) {
+              return { valid: false, error: "No successful werewolf kill exists to heal." };
+            }
           }
         }
         if (poisonTargetId) {

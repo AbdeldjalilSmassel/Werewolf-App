@@ -32,19 +32,45 @@ export function tallyWolfVotes(wolfVotes = [], livingWolves = []) {
 }
 
 /**
- * Resolves the final wolf kill target using majority voting, Father Wolf weight,
- * and random tie-breaking.
+ * Deterministic tiebreak priority rank for werewolf pack votes:
+ * Father Wolf (Alpha) > Mystic Wolf > Black Wolf > normal Werewolf > Infected.
+ *
+ * @param {Object} wolf - Living wolf player object
+ * @returns {number} Priority rank (higher wins ties)
+ */
+export function getWolfTiebreakRank(wolf) {
+  if (!wolf) return 0;
+  switch (wolf.roleId) {
+    case "fatherWolf":
+      return 4;
+    case "mysticWolf":
+      return 3;
+    case "blackWolf":
+      return 2;
+    case "werewolf":
+      return 1;
+    default:
+      return wolf.infected ? 0 : 1;
+  }
+}
+
+/**
+ * Resolves the final wolf kill target using:
+ * 1. Majority weighted voting (Father Wolf = 2x weight)
+ * 2. Alpha priority tiebreak (fatherWolf > mysticWolf > blackWolf > werewolf > infected)
+ * 3. Latest vote fallback among equal-rank tied targets (fully deterministic)
  *
  * @param {Array} wolfVotes - Array of { wolfId, targetId, message, voteWeight }
  * @param {Array} livingWolves - Array of living wolf player objects
- * @param {Function} randomFn - Random number generator, defaults to Math.random
+ * @param {Function} _randomFn - Retained for API compatibility (no longer used for ties)
  * @returns {string|null} Resolved target player ID, or null if no votes
  */
 export function resolveWolfKillTarget(
   wolfVotes = [],
   livingWolves = [],
-  randomFn = Math.random,
+  _randomFn = Math.random,
 ) {
+  const livingMap = new Map((livingWolves || []).map((w) => [w.id, w]));
   const tallies = tallyWolfVotes(wolfVotes, livingWolves);
   const targetIds = Object.keys(tallies);
 
@@ -65,7 +91,43 @@ export function resolveWolfKillTarget(
     return topTargets[0];
   }
 
-  // Ties: choose randomly among the tied targets
-  const randomIndex = Math.floor(randomFn() * topTargets.length);
-  return topTargets[randomIndex];
+  const topTargetSet = new Set(topTargets);
+  const targetTieStats = new Map();
+
+  for (let i = 0; i < (wolfVotes || []).length; i++) {
+    const vote = wolfVotes[i];
+    if (!vote || !vote.wolfId || !topTargetSet.has(vote.targetId)) continue;
+    const livingWolf = livingMap.get(vote.wolfId);
+    if (!livingWolf) continue;
+
+    const rank = getWolfTiebreakRank(livingWolf);
+    const prev = targetTieStats.get(vote.targetId);
+    if (
+      !prev ||
+      rank > prev.maxRank ||
+      (rank === prev.maxRank && i > prev.latestVoteIndex)
+    ) {
+      targetTieStats.set(vote.targetId, {
+        maxRank: rank,
+        latestVoteIndex: prev && rank === prev.maxRank ? Math.max(prev.latestVoteIndex, i) : i,
+      });
+    }
+  }
+
+  let winner = topTargets[0];
+  let bestStats = targetTieStats.get(winner) || { maxRank: -1, latestVoteIndex: -1 };
+
+  for (let i = 1; i < topTargets.length; i++) {
+    const candidateId = topTargets[i];
+    const stats = targetTieStats.get(candidateId) || { maxRank: -1, latestVoteIndex: -1 };
+    if (
+      stats.maxRank > bestStats.maxRank ||
+      (stats.maxRank === bestStats.maxRank && stats.latestVoteIndex > bestStats.latestVoteIndex)
+    ) {
+      winner = candidateId;
+      bestStats = stats;
+    }
+  }
+
+  return winner;
 }

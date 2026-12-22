@@ -1,4 +1,4 @@
-import { TEAMS, ACTION_TYPES } from "./constants.js";
+import { TEAMS, ACTION_TYPES, GAME_MODES } from "./constants.js";
 import {
   getRoleDefinition,
   getPlayerTeam,
@@ -68,7 +68,11 @@ export function getScopedPlayerView(gameState, playerId) {
     // Check if Father Wolf chose infection tonight
     const fatherWolfChoice = gameState.pendingNightActions?.fatherWolfChoice;
     scoped.fatherWolfChoice = fatherWolfChoice || null;
-    scoped.fatherWolfInfected = fatherWolfChoice === "infect";
+    scoped.fatherWolfDeferredInfect = Boolean(
+      gameState.pendingNightActions?.fatherWolfDeferredInfect,
+    );
+    scoped.fatherWolfInfected =
+      fatherWolfChoice === "infect" && !scoped.fatherWolfDeferredInfect;
 
     // Father Wolf specific options
     if (player.roleId === "fatherWolf") {
@@ -110,6 +114,7 @@ export function getScopedPlayerView(gameState, playerId) {
       targetId: v.targetId,
       targetName: v.targetName,
       message: v.message,
+      intentChip: v.intentChip || null,
     }));
 
     scoped.currentWolfTarget =
@@ -139,12 +144,21 @@ export function getScopedPlayerView(gameState, playerId) {
     scoped.healingPotions = healCount;
     scoped.poisonPotions = poisonCount;
 
-    // The Witch is told WHETHER the wolves successfully killed someone.
-    // The Witch is NOT told the identity of the victim!
-    const { wolfTargetId, hasPendingDeath } = getPendingWerewolfAttack(gameState);
-    scoped.hasSuccessfulWolfKill = hasPendingDeath;
-    // Do NOT expose victim name to the Witch!
-    scoped.werewolfVictim = hasPendingDeath ? { id: wolfTargetId } : null;
+    // In Pass & Play, Witch healing is order-independent (conditional save resolved at Dawn)
+    // so we NEVER leak whether wolves already acted or who they targeted.
+    if (gameState.gameMode === GAME_MODES.PASS_AND_PLAY) {
+      scoped.conditionalWitchHeal = true;
+      scoped.hasSuccessfulWolfKill = false;
+      scoped.werewolfVictim = null;
+    } else {
+      // The Witch is told WHETHER the wolves successfully killed someone.
+      // The Witch is NOT told the identity of the victim!
+      const { wolfTargetId, hasPendingDeath } = getPendingWerewolfAttack(gameState);
+      scoped.conditionalWitchHeal = false;
+      scoped.hasSuccessfulWolfKill = hasPendingDeath;
+      // Do NOT expose victim name to the Witch!
+      scoped.werewolfVictim = hasPendingDeath ? { id: wolfTargetId } : null;
+    }
   }
 
   // 5. Cupid private information (Night 1 only)
@@ -201,7 +215,13 @@ export function getScopedPlayerView(gameState, playerId) {
 
   // 10. Raven (curse player with +2 votes)
   if (player.roleId === "raven") {
-    scoped.hasRavenAction = player.alive;
+    const ravenNapTiming = gameState.settings?.ravenNapTiming || "before_votes";
+    const isPassPlay = gameState.gameMode === GAME_MODES.PASS_AND_PLAY;
+    scoped.ravenNapTiming = ravenNapTiming;
+    // In Pass & Play "after_votes" ("While voting"), Raven acts on their voting ballot instead of at night
+    scoped.hasRavenAction = player.alive && !(isPassPlay && ravenNapTiming === "after_votes");
+    scoped.canUseRavenVoteCurse =
+      player.alive && isPassPlay && ravenNapTiming === "after_votes";
     scoped.ravenTargetId = gameState.ravenTargetId || null;
   }
 
@@ -220,9 +240,16 @@ export function getScopedPlayerView(gameState, playerId) {
     } else if (activePersona === "witch") {
       scoped.healingPotions = tfState.healingPotions ?? 1;
       scoped.poisonPotions = tfState.poisonPotions ?? 1;
-      const { wolfTargetId, hasPendingDeath } = getPendingWerewolfAttack(gameState);
-      scoped.hasSuccessfulWolfKill = hasPendingDeath;
-      scoped.werewolfVictim = hasPendingDeath ? { id: wolfTargetId } : null;
+      if (gameState.gameMode === GAME_MODES.PASS_AND_PLAY) {
+        scoped.conditionalWitchHeal = true;
+        scoped.hasSuccessfulWolfKill = false;
+        scoped.werewolfVictim = null;
+      } else {
+        const { wolfTargetId, hasPendingDeath } = getPendingWerewolfAttack(gameState);
+        scoped.conditionalWitchHeal = false;
+        scoped.hasSuccessfulWolfKill = hasPendingDeath;
+        scoped.werewolfVictim = hasPendingDeath ? { id: wolfTargetId } : null;
+      }
     }
   }
 
@@ -232,4 +259,53 @@ export function getScopedPlayerView(gameState, playerId) {
   }
 
   return scoped;
+}
+
+/**
+ * Returns what public morning (Daybreak) announcements are visible
+ * according to the pre-game configurable settings (`src/game/settings.js`).
+ */
+export function getVisibleDaybreakAnnouncements(gameState) {
+  const settings = gameState?.settings || {};
+  const nightResults = gameState?.nightResults || {};
+  const deathRoleReveal = settings.deathRoleReveal || "role"; // "none" | "role" | "allegiance"
+
+  const investigation = nightResults.investigation || null;
+  const foxResult = nightResults.foxResult || null;
+  const bearResult = nightResults.bearResult || null;
+  const mysticInvestigation = nightResults.mysticInvestigation || null;
+
+  const showSeerResult =
+    Boolean(investigation?.resultTeam) &&
+    settings.seerResultAnnouncement !== "only_seer";
+  const showFoxResult =
+    Boolean(foxResult?.result) &&
+    settings.foxResultAnnouncement !== "only_fox";
+  const showBearWarning =
+    Boolean(bearResult) &&
+    settings.bearWarningAnnouncement !== "only_bear";
+  const showMysticReveal =
+    Boolean(mysticInvestigation?.resultRole) &&
+    settings.mysticWolfRevealAnnouncement !== "only_mystic_wolf";
+
+  const ravenTargetId = gameState?.ravenTargetId || null;
+  const ravenMarkedPlayer =
+    ravenTargetId && settings.ravenNapTiming !== "after_votes"
+      ? (gameState?.players || []).find((p) => p.id === ravenTargetId && p.alive) || null
+      : null;
+  const showRavenMark = Boolean(ravenMarkedPlayer);
+
+  return {
+    deathRoleReveal,
+    showSeerResult,
+    seerResult: showSeerResult ? investigation : null,
+    showFoxResult,
+    foxResult: showFoxResult ? foxResult : null,
+    showBearWarning,
+    bearResult: showBearWarning ? bearResult : null,
+    showMysticReveal,
+    mysticInvestigation: showMysticReveal ? mysticInvestigation : null,
+    showRavenMark,
+    ravenMarkedPlayer,
+  };
 }

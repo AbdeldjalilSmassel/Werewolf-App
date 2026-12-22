@@ -619,10 +619,10 @@ export function GameProvider({ children }) {
   );
 
   const engineSubmitPassPlayVote = useCallback(
-    (voterId, targetId) => {
+    (voterId, targetId, options) => {
       const current = gameStateRef.current;
       if (!current) return { success: false, error: "No active game" };
-      const result = submitPassPlayVote(current, voterId, targetId);
+      const result = submitPassPlayVote(current, voterId, targetId, options);
       if (result.success) {
         gameStateRef.current = result.state;
         setGameState(result.state);
