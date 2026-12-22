@@ -44,6 +44,7 @@ export default function PassPlayNightView({
   onSetStage,
   onSubmitNightAction,
   onInvestigate,
+  onCompareDetective,
 }) {
   const {
     colors,
@@ -87,6 +88,11 @@ export default function PassPlayNightView({
   const [foxTargets, setFoxTargets] = useState([]);
   const [foxResult, setFoxResult] = useState(null);
   const [ravenTargetId, setRavenTargetId] = useState(null);
+  const [detectiveTargets, setDetectiveTargets] = useState([]);
+  const [detectiveResult, setDetectiveResult] = useState(null);
+  const [guardianAngelTargetId, setGuardianAngelTargetId] = useState(null);
+  const [fallenAngelTargetId, setFallenAngelTargetId] = useState(null);
+  const [whiteWolfTargetId, setWhiteWolfTargetId] = useState(null);
 
   useEffect(() => {
     setSelectedTargetId(null);
@@ -109,6 +115,11 @@ export default function PassPlayNightView({
     setFoxTargets([]);
     setFoxResult(null);
     setRavenTargetId(null);
+    setDetectiveTargets([]);
+    setDetectiveResult(null);
+    setGuardianAngelTargetId(null);
+    setFallenAngelTargetId(null);
+    setWhiteWolfTargetId(null);
   }, [currentHandoffPlayerId]);
 
   // Scoped view ONLY accessible in ACTIVE stage (memoized so local target taps don't recompute)
@@ -481,9 +492,21 @@ export default function PassPlayNightView({
       if (scopedView?.hasMysticWolfAction && mysticTargetId) {
         payload.mysticTargetId = mysticTargetId;
       }
+
+      if (scopedView?.hasFallenAngelAction && fallenAngelTargetId) {
+        payload.fallenAngelTargetId = fallenAngelTargetId;
+      }
+
+      if (scopedView?.hasWhiteWolfAction && whiteWolfTargetId) {
+        payload.whiteWolfTargetId = whiteWolfTargetId;
+      }
     }
     // Preserve original special-role actions even when the player was infected (isWolf === true)
-    if (scopedView?.roleId === "doctor") {
+    if (scopedView?.roleId === "detective" && detectiveTargets.length === 2) {
+      payload.detectiveTargets = detectiveTargets;
+    } else if (scopedView?.roleId === "guardianAngel" && guardianAngelTargetId) {
+      payload.guardianAngelTargetId = guardianAngelTargetId;
+    } else if (scopedView?.roleId === "doctor") {
       if (isWolf && specialTargetId) payload.doctorTargetId = specialTargetId;
       else if (!isWolf) payload.targetId = selectedTargetId;
     } else if (scopedView?.roleId === "seer") {
@@ -539,6 +562,11 @@ export default function PassPlayNightView({
     setFoxTargets([]);
     setFoxResult(null);
     setRavenTargetId(null);
+    setDetectiveTargets([]);
+    setDetectiveResult(null);
+    setGuardianAngelTargetId(null);
+    setFallenAngelTargetId(null);
+    setWhiteWolfTargetId(null);
     onSubmitNightAction(currentPlayer.id, payload);
   };
 
@@ -632,6 +660,10 @@ export default function PassPlayNightView({
         scopedView?.roleId === "hunter" ||
         scopedView?.roleId === "lycan" ||
         scopedView?.roleId === "mayor" ||
+        scopedView?.roleId === "fool" ||
+        scopedView?.roleId === "jester" ||
+        scopedView?.roleId === "hangman" ||
+        scopedView?.roleId === "noble" ||
         (scopedView?.roleId === "priest" && !scopedView?.hasPriestAction) ||
         (scopedView?.roleId === "cupid" && !scopedView?.hasCupidAction) ||
         (scopedView?.roleId === "bear" && !scopedView?.hasBearAction) ||
@@ -1319,6 +1351,190 @@ export default function PassPlayNightView({
               )}
             </View>
           )}
+
+          {/* Fallen Angel Curse Action (and private transformation notice) */}
+          {scopedView.hasFallenAngelAction && (
+            <View
+              style={{
+                marginTop: spacing.sm,
+                borderTopWidth: borders.hairline,
+                borderTopColor: colors.divider,
+                paddingTop: spacing.md,
+                gap: spacing.xs + 2,
+              }}
+            >
+              {scopedView.justFellToFallenAngel && (
+                <Banner
+                  variant="warning"
+                  message={t("guardianAngelFellNotice")}
+                  tornEdge={false}
+                  pageMode={STORYBOOK_MODES.NIGHT}
+                />
+              )}
+              <Text style={[type.cardTitle, { color: colors.inkPrimary, textAlign }]}>
+                {t("fallenAngelCurseTitle")}
+              </Text>
+              <Text style={[type.caption, { color: colors.inkSecondary, textAlign }]}>
+                {t("fallenAngelPrompt")}
+              </Text>
+              <View style={{ gap: spacing.xs + 2 }}>
+                {scopedView.livingTargets.map((target) => {
+                  const isConsecutive = scopedView.lastCursedId === target.id;
+                  const isSelected = fallenAngelTargetId === target.id;
+                  return renderTargetRow({
+                    key: `curse_${target.id}`,
+                    label: isConsecutive
+                      ? `${target.name} (${t("cannotRepeatLastNight")})`
+                      : target.name,
+                    isSelected,
+                    disabled: isConsecutive,
+                    tone: "danger",
+                    icon: "warning",
+                    onPress: () =>
+                      setFallenAngelTargetId(isSelected ? null : target.id),
+                  });
+                })}
+              </View>
+            </View>
+          )}
+
+          {/* White Wolf One-Time Solo Strike */}
+          {scopedView.hasWhiteWolfAction && (
+            <View
+              style={{
+                marginTop: spacing.sm,
+                borderTopWidth: borders.hairline,
+                borderTopColor: colors.divider,
+                paddingTop: spacing.md,
+                gap: spacing.xs + 2,
+              }}
+            >
+              <Text style={[type.cardTitle, { color: colors.inkPrimary, textAlign }]}>
+                {t("whiteWolfStrikeTitle")}
+              </Text>
+              <Text style={[type.caption, { color: colors.inkSecondary, textAlign }]}>
+                {t("whiteWolfStrikePrompt")}
+              </Text>
+              <View style={{ gap: spacing.xs + 2 }}>
+                {scopedView.livingTargets.map((target) => {
+                  const isSelected = whiteWolfTargetId === target.id;
+                  return renderTargetRow({
+                    key: `ww_${target.id}`,
+                    label: target.name,
+                    isSelected,
+                    tone: "danger",
+                    icon: "swords",
+                    onPress: () =>
+                      setWhiteWolfTargetId(isSelected ? null : target.id),
+                  });
+                })}
+              </View>
+            </View>
+          )}
+        </View>
+      )}
+
+      {/* 3b. Detective Investigation (Locked Confirm-to-Reveal) */}
+      {scopedView?.roleId === "detective" && (
+        <View style={cardSurfaceStyle}>
+          <Text style={[type.cardTitle, { color: colors.inkPrimary, textAlign }]}>
+            {t("detectiveSelectTwoPrompt")}
+          </Text>
+          {detectiveResult && (
+            <Banner
+              variant={detectiveResult.sameTeam ? "success" : "warning"}
+              message={
+                detectiveResult.sameTeam
+                  ? t("detectiveResultSameTeam", {
+                      a: detectiveResult.targetAName,
+                      b: detectiveResult.targetBName,
+                    })
+                  : t("detectiveResultDifferentTeam", {
+                      a: detectiveResult.targetAName,
+                      b: detectiveResult.targetBName,
+                    })
+              }
+              tornEdge={false}
+              pageMode={STORYBOOK_MODES.NIGHT}
+            />
+          )}
+          <View style={{ gap: spacing.xs + 2 }}>
+            {scopedView.livingTargets
+              .filter((target) => target.id !== currentPlayer.id)
+              .map((target) => {
+                const isSelected = detectiveTargets.includes(target.id);
+                return renderTargetRow({
+                  key: `det_${target.id}`,
+                  label: target.name,
+                  isSelected,
+                  disabled: Boolean(detectiveResult),
+                  tone: "gold",
+                  icon: "eye",
+                  onPress: () => {
+                    if (detectiveResult) return;
+                    setDetectiveTargets((prev) => {
+                      if (prev.includes(target.id)) {
+                        return prev.filter((id) => id !== target.id);
+                      }
+                      if (prev.length >= 2) return [prev[1], target.id];
+                      return [...prev, target.id];
+                    });
+                  },
+                });
+              })}
+          </View>
+          {detectiveTargets.length === 2 && !detectiveResult && onCompareDetective && (
+            <SealButton
+              label={t("detectiveCompareButton")}
+              icon="eye"
+              showSeal
+              variant="secondary"
+              size="regular"
+              pageMode={STORYBOOK_MODES.NIGHT}
+              onPress={() => {
+                const res = onCompareDetective(
+                  currentPlayer.id,
+                  detectiveTargets[0],
+                  detectiveTargets[1],
+                );
+                if (res?.success && res.detectiveResult) {
+                  setDetectiveResult(res.detectiveResult);
+                } else if (res?.error) {
+                  setErrorMsg(res.error);
+                }
+              }}
+            />
+          )}
+        </View>
+      )}
+
+      {/* 3c. Guardian Angel Shield */}
+      {scopedView?.roleId === "guardianAngel" && (
+        <View style={cardSurfaceStyle}>
+          <Text style={[type.cardTitle, { color: colors.inkPrimary, textAlign }]}>
+            {t("guardianAngelShieldTitle")}
+          </Text>
+          <Text style={[type.caption, { color: colors.inkSecondary, textAlign }]}>
+            {t("guardianAngelPrompt")}
+          </Text>
+          <View style={{ gap: spacing.xs + 2 }}>
+            {scopedView.livingTargets.map((target) => {
+              const isConsecutive = scopedView.lastShieldedId === target.id;
+              const isSelected = guardianAngelTargetId === target.id;
+              return renderTargetRow({
+                key: `ga_${target.id}`,
+                label: isConsecutive
+                  ? `${target.name} (${t("cannotRepeatLastNight")})`
+                  : target.name,
+                isSelected,
+                disabled: isConsecutive,
+                tone: "gold",
+                icon: "shield",
+                onPress: () =>
+                  setGuardianAngelTargetId(isSelected ? null : target.id),
+              });
+            })}
+          </View>
         </View>
       )}
 
@@ -1845,8 +2061,6 @@ export default function PassPlayNightView({
               )}
             </View>
           )}
-        </View>
-      )}
 
       {/* 12. Little Girl */}
       {scopedView?.isLittleGirl && (

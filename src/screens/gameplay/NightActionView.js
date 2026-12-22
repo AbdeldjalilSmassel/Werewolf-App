@@ -14,6 +14,7 @@ import { getRoleById } from "../../data/roles";
 import {
   getInvestigativeTeam,
   getFoxVisibleTeam,
+  getDetectiveVisibleFaction,
   getActualTeam,
   isPlayerWolfTeam,
   getPendingWerewolfAttack,
@@ -150,7 +151,9 @@ export default function NightActionView({
     role?.faction === "werewolves" ||
     roleId === "werewolf" ||
     roleId === "blackWolf" ||
-    roleId === "mysticWolf";
+    roleId === "mysticWolf" ||
+    roleId === "fallenAngel" ||
+    roleId === "whiteWolf";
 
   const threeFacedPersona =
     actionType === ACTION_TYPES.THREE_FACED_CYCLE
@@ -202,6 +205,8 @@ export default function NightActionView({
   const [foxSelection, setFoxSelection] = useState(
     initialDraft?.foxSelection ?? [],
   );
+  const [detectiveSelection, setDetectiveSelection] = useState([]);
+  const [detectiveModalResult, setDetectiveModalResult] = useState(null);
   const [wolfActionChoice, setWolfActionChoice] = useState(
     initialDraft?.wolfActionChoice ?? "kill",
   ); // "kill" | "infect"
@@ -622,6 +627,46 @@ export default function NightActionView({
         const res = submitActionCleanly({
           actionType: ACTION_TYPES.PRIEST_HOLY_WATER,
           targetId: selectedTargetId,
+        });
+        if (res && !res.success) setErrorMsg(res.error);
+        break;
+      }
+
+      case ACTION_TYPES.THIEF_STEAL: {
+        if (!selectedTargetId) {
+          setErrorMsg(t("thiefSelectTarget"));
+          return;
+        }
+        const res = submitActionCleanly({
+          actionType: ACTION_TYPES.THIEF_STEAL,
+          targetId: selectedTargetId,
+        });
+        if (res && !res.success) setErrorMsg(res.error);
+        break;
+      }
+
+      case ACTION_TYPES.GUARDIAN_ANGEL_SHIELD: {
+        const res = submitActionCleanly({
+          actionType: ACTION_TYPES.GUARDIAN_ANGEL_SHIELD,
+          targetId: selectedTargetId || null,
+        });
+        if (res && !res.success) setErrorMsg(res.error);
+        break;
+      }
+
+      case ACTION_TYPES.FALLEN_ANGEL_CURSE: {
+        const res = submitActionCleanly({
+          actionType: ACTION_TYPES.FALLEN_ANGEL_CURSE,
+          targetId: selectedTargetId || null,
+        });
+        if (res && !res.success) setErrorMsg(res.error);
+        break;
+      }
+
+      case ACTION_TYPES.WHITE_WOLF_KILL: {
+        const res = submitActionCleanly({
+          actionType: ACTION_TYPES.WHITE_WOLF_KILL,
+          targetId: selectedTargetId || null,
         });
         if (res && !res.success) setErrorMsg(res.error);
         break;
@@ -1812,6 +1857,190 @@ export default function NightActionView({
         </View>
       )}
 
+      {/* ============================================================ */}
+      {/* 12. THIEF ROLE STEAL (Night 1, Narrator Only)                */}
+      {/* ============================================================ */}
+      {actionType === ACTION_TYPES.THIEF_STEAL && (
+        <View style={{ gap: spacing.sm }}>
+          <Banner
+            variant="info"
+            message={t("thiefNarratorPrompt")}
+            tornEdge={false}
+            pageMode={STORYBOOK_MODES.NIGHT}
+          />
+          <View style={{ gap: spacing.xs + 2 }}>
+            {livingPlayers
+              .filter((p) => !currentActionDef?.playerIds?.includes(p.id))
+              .map((p) => {
+                const targetRole = getRoleById(p.roleId);
+                return (
+                  <SelectablePlayerRow
+                    key={p.id}
+                    id={p.id}
+                    name={p.name}
+                    subtitle={targetRole ? `(${localize(targetRole.names)})` : ""}
+                    iconName="users"
+                    selected={selectedTargetId === p.id}
+                    badgeText={t("target")}
+                    badgeIcon="check"
+                    variant="gold"
+                    storybook={storybook}
+                    onPress={handleSelectTarget}
+                  />
+                );
+              })}
+          </View>
+        </View>
+      )}
+
+      {/* ============================================================ */}
+      {/* 13. DETECTIVE COMPARE TWO PLAYERS                            */}
+      {/* ============================================================ */}
+      {actionType === ACTION_TYPES.DETECTIVE_COMPARE && (
+        <View style={{ gap: spacing.sm }}>
+          <Text style={[type.kicker, { color: colors.goldInk, textAlign }]}>
+            {t("detectiveSelectTwoPrompt")}
+          </Text>
+          <View style={{ gap: spacing.xs + 2 }}>
+            {livingPlayers
+              .filter((p) => !currentActionDef?.playerIds?.includes(p.id))
+              .map((p) => {
+                const isSelected = detectiveSelection.includes(p.id);
+                return (
+                  <SelectablePlayerRow
+                    key={p.id}
+                    id={p.id}
+                    name={p.name}
+                    iconName="eye"
+                    selected={isSelected}
+                    badgeText={t("selected")}
+                    badgeIcon="eye"
+                    variant="gold"
+                    storybook={storybook}
+                    onPress={() => {
+                      setDetectiveSelection((prev) => {
+                        if (prev.includes(p.id)) return prev.filter((id) => id !== p.id);
+                        if (prev.length >= 2) return [prev[1], p.id];
+                        return [...prev, p.id];
+                      });
+                    }}
+                  />
+                );
+              })}
+          </View>
+        </View>
+      )}
+
+      {/* ============================================================ */}
+      {/* 14. GUARDIAN ANGEL SHIELD                                    */}
+      {/* ============================================================ */}
+      {actionType === ACTION_TYPES.GUARDIAN_ANGEL_SHIELD && (
+        <View style={{ gap: spacing.sm }}>
+          <Banner
+            variant="info"
+            message={t("guardianAngelPrompt")}
+            tornEdge={false}
+            pageMode={STORYBOOK_MODES.NIGHT}
+          />
+          <View style={{ gap: spacing.xs + 2 }}>
+            {livingPlayers.map((p) => {
+              const actorId = currentActionDef?.playerIds?.[0];
+              const gaState = gameState.roleState?.guardianAngel || {};
+              const lastShielded =
+                (actorId && gaState.lastShieldedByPlayer?.[actorId]) ||
+                gaState.lastShieldedId;
+              const isConsecutive = lastShielded === p.id;
+              return (
+                <SelectablePlayerRow
+                  key={p.id}
+                  id={p.id}
+                  name={p.name}
+                  subtitle={isConsecutive ? `(${t("cannotRepeatLastNight")})` : ""}
+                  iconName="shield"
+                  selected={selectedTargetId === p.id}
+                  disabled={isConsecutive}
+                  badgeText={t("shieldedLabel")}
+                  badgeIcon="shield"
+                  variant="gold"
+                  storybook={storybook}
+                  onPress={handleSelectTarget}
+                />
+              );
+            })}
+          </View>
+        </View>
+      )}
+
+      {/* ============================================================ */}
+      {/* 15. FALLEN ANGEL CURSE                                       */}
+      {/* ============================================================ */}
+      {actionType === ACTION_TYPES.FALLEN_ANGEL_CURSE && (
+        <View style={{ gap: spacing.sm }}>
+          <Banner
+            variant="warning"
+            message={t("fallenAngelPrompt")}
+            tornEdge={false}
+            pageMode={STORYBOOK_MODES.NIGHT}
+          />
+          <View style={{ gap: spacing.xs + 2 }}>
+            {livingPlayers.map((p) => {
+              const actorId = currentActionDef?.playerIds?.[0];
+              const faState = gameState.roleState?.fallenAngel || {};
+              const lastCursed =
+                (actorId && faState.lastCursedByPlayer?.[actorId]) ||
+                faState.lastCursedId;
+              const isConsecutive = lastCursed === p.id;
+              return (
+                <SelectablePlayerRow
+                  key={p.id}
+                  id={p.id}
+                  name={p.name}
+                  subtitle={isConsecutive ? `(${t("cannotRepeatLastNight")})` : ""}
+                  iconName="warning"
+                  selected={selectedTargetId === p.id}
+                  disabled={isConsecutive}
+                  badgeText={t("cursedLabel")}
+                  badgeIcon="warning"
+                  variant="crimson"
+                  storybook={storybook}
+                  onPress={handleSelectTarget}
+                />
+              );
+            })}
+          </View>
+        </View>
+      )}
+
+      {/* ============================================================ */}
+      {/* 16. WHITE WOLF SOLO STRIKE                                   */}
+      {/* ============================================================ */}
+      {actionType === ACTION_TYPES.WHITE_WOLF_KILL && (
+        <View style={{ gap: spacing.sm }}>
+          <Banner
+            variant="warning"
+            message={t("whiteWolfStrikePrompt")}
+            tornEdge={false}
+            pageMode={STORYBOOK_MODES.NIGHT}
+          />
+          <View style={{ gap: spacing.xs + 2 }}>
+            {livingPlayers.map((p) => (
+              <SelectablePlayerRow
+                key={p.id}
+                id={p.id}
+                name={p.name}
+                iconName="wolf"
+                selected={selectedTargetId === p.id}
+                badgeText={t("target")}
+                badgeIcon="swords"
+                variant="crimson"
+                storybook={storybook}
+                onPress={handleSelectTarget}
+              />
+            ))}
+          </View>
+        </View>
+      )}
+
       {/* Footer Action Buttons (lockMs=0 for immediate narrator stepping) */}
       <View style={{ gap: spacing.sm, marginTop: spacing.md }}>
         {isSeerTurn ? (
@@ -1847,6 +2076,34 @@ export default function NightActionView({
             size="large"
             pageMode={STORYBOOK_MODES.NIGHT}
           />
+        ) : actionType === ACTION_TYPES.DETECTIVE_COMPARE ? (
+          <SealButton
+            label={t("detectiveCompareButton")}
+            icon="eye"
+            showSeal
+            lockMs={0}
+            onPress={() => {
+              if (detectiveSelection.length !== 2) {
+                setErrorMsg(t("detectiveSelectTwoPrompt"));
+                return;
+              }
+              const pA = gameState.players.find((p) => p.id === detectiveSelection[0]);
+              const pB = gameState.players.find((p) => p.id === detectiveSelection[1]);
+              if (!pA || !pB) return;
+              const rule = gameState.settings?.detectiveNeutralTeamRule || "with_village";
+              const sameTeam =
+                getDetectiveVisibleFaction(pA, rule) ===
+                getDetectiveVisibleFaction(pB, rule);
+              setDetectiveModalResult({
+                targetAName: pA.name,
+                targetBName: pB.name,
+                sameTeam,
+              });
+            }}
+            variant="primary"
+            size="large"
+            pageMode={STORYBOOK_MODES.NIGHT}
+          />
         ) : (
           <SealButton
             label={
@@ -1868,7 +2125,10 @@ export default function NightActionView({
           isDoctorTurn ||
           actionType === ACTION_TYPES.PRIEST_HOLY_WATER ||
           actionType === ACTION_TYPES.BLACK_WOLF_SILENCE ||
-          actionType === ACTION_TYPES.FOX_INVESTIGATE) && (
+          actionType === ACTION_TYPES.FOX_INVESTIGATE ||
+          actionType === ACTION_TYPES.GUARDIAN_ANGEL_SHIELD ||
+          actionType === ACTION_TYPES.FALLEN_ANGEL_CURSE ||
+          actionType === ACTION_TYPES.WHITE_WOLF_KILL) && (
           <SealButton
             label={t("passAction") || "Pass / Skip"}
             variant="secondary"
@@ -1891,6 +2151,74 @@ export default function NightActionView({
           />
         )}
       </View>
+
+      {/* MODAL: DETECTIVE PRIVATE REVEAL */}
+      <Modal
+        visible={Boolean(detectiveModalResult)}
+        transparent
+        animationType="fade"
+        onRequestClose={() => {
+          setDetectiveModalResult(null);
+          submitActionCleanly({
+            actionType: ACTION_TYPES.DETECTIVE_COMPARE,
+            targets: detectiveSelection,
+          });
+        }}
+      >
+        <View
+          style={[
+            styles.modalOverlay,
+            { backgroundColor: colors.scrim, padding: spacing.lg },
+          ]}
+        >
+          <View
+            style={[
+              styles.modalCard,
+              {
+                backgroundColor: colors.surface,
+                borderColor: colors.goldLeaf,
+                borderWidth: borders.medium,
+                borderRadius: radii.lg,
+                padding: spacing.lg,
+                gap: spacing.md,
+              },
+            ]}
+          >
+            <Text style={[type.section, { color: colors.goldInk, textAlign: "center" }]}>
+              {t("detectiveAnnouncementTitle")}
+            </Text>
+            {detectiveModalResult && (
+              <Text style={[type.bodyStrong, { color: colors.inkPrimary, textAlign: "center" }]}>
+                {detectiveModalResult.sameTeam
+                  ? t("detectiveResultSameTeam", {
+                      a: detectiveModalResult.targetAName,
+                      b: detectiveModalResult.targetBName,
+                    })
+                  : t("detectiveResultDifferentTeam", {
+                      a: detectiveModalResult.targetAName,
+                      b: detectiveModalResult.targetBName,
+                    })}
+              </Text>
+            )}
+            <SealButton
+              label={t("acknowledge")}
+              icon="check"
+              showSeal
+              lockMs={0}
+              variant="primary"
+              size="large"
+              pageMode={STORYBOOK_MODES.NIGHT}
+              onPress={() => {
+                setDetectiveModalResult(null);
+                submitActionCleanly({
+                  actionType: ACTION_TYPES.DETECTIVE_COMPARE,
+                  targets: detectiveSelection,
+                });
+              }}
+            />
+          </View>
+        </View>
+      </Modal>
 
       {/* MODAL: SEER PRIVATE REVEAL */}
       <Modal
