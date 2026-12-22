@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   View,
   Text,
@@ -17,7 +17,7 @@ import {
   ChapterTitle,
   OrnamentDivider,
 } from "../components/storybook";
-import RoleCard from "../components/RoleCard";
+import LazyRoleCard from "../components/LazyRoleCard";
 
 const { CornerFlourish } = ORNAMENTS;
 const COLUMN_GAP = 12;
@@ -36,7 +36,16 @@ export default function RoleInformationScreen({ navigation }) {
   const { t } = useI18n();
   const [activeFilter, setActiveFilter] = useState("all");
   const [screenScrollEnabled, setScreenScrollEnabled] = useState(true);
+  const [visibleRoleCount, setVisibleRoleCount] = useState(6);
   const { width: screenWidth } = useWindowDimensions();
+
+  useEffect(() => {
+    if (visibleRoleCount >= ALL_ROLES.length) return undefined;
+    const rafId = requestAnimationFrame(() => {
+      setVisibleRoleCount((prev) => (prev < 16 ? 16 : ALL_ROLES.length));
+    });
+    return () => cancelAnimationFrame(rafId);
+  }, [visibleRoleCount]);
 
   const handleCardScrollBeginDrag = useCallback(() => {
     setScreenScrollEnabled(false);
@@ -58,10 +67,18 @@ export default function RoleInformationScreen({ navigation }) {
   );
 
   const renderedCategorySections = useMemo(
-    () =>
-      visibleCategories.map((category) => {
-        const rolesInCategory = getRolesByCategory(category);
-        if (!rolesInCategory.length) return null;
+    () => {
+      let renderedSoFar = 0;
+      return visibleCategories.map((category) => {
+        const allRolesInCategory = getRolesByCategory(category);
+        if (!allRolesInCategory.length) return null;
+        const remainingBudget = visibleRoleCount - renderedSoFar;
+        if (remainingBudget <= 0) return null;
+        const rolesInCategory =
+          remainingBudget >= allRolesInCategory.length
+            ? allRolesInCategory
+            : allRolesInCategory.slice(0, remainingBudget);
+        renderedSoFar += rolesInCategory.length;
         const isWolfCat = category === "werewolf";
         const faction = isWolfCat
           ? colors.factions.werewolf
@@ -100,7 +117,7 @@ export default function RoleInformationScreen({ navigation }) {
                   },
                 ]}
               >
-                {t(`category_${category}`).toUpperCase()} ({rolesInCategory.length})
+                {t(`category_${category}`).toUpperCase()} ({allRolesInCategory.length})
               </Text>
               <View
                 style={[
@@ -121,7 +138,7 @@ export default function RoleInformationScreen({ navigation }) {
                   key={role.id}
                   style={[styles.gridItem, { width: cardColumnWidth }]}
                 >
-                  <RoleCard
+                  <LazyRoleCard
                     role={role}
                     width={cardColumnWidth}
                     flippable={true}
@@ -134,9 +151,11 @@ export default function RoleInformationScreen({ navigation }) {
             </View>
           </View>
         );
-      }),
+      });
+    },
     [
       visibleCategories,
+      visibleRoleCount,
       colors.factions.werewolf,
       colors.factions.village,
       spacing.sm,

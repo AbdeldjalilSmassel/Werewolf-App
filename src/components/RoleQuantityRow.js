@@ -2,7 +2,7 @@ import React, { memo, useCallback } from "react";
 import { Dimensions } from "react-native";
 import { spacing, STORYBOOK_MODES } from "../theme";
 import { useI18n } from "../i18n";
-import RoleCard from "./RoleCard";
+import LazyRoleCard from "./LazyRoleCard";
 import { RoleTile } from "./storybook";
 
 const COLUMN_GAP = 12;
@@ -56,7 +56,7 @@ function RoleQuantityRow({
   }, [locked, onDecrementRole, onDecrement, role.id]);
 
   const cardSlot = (
-    <RoleCard
+    <LazyRoleCard
       role={role}
       width={cardWidth}
       flippable={true}

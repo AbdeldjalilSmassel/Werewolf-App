@@ -1,4 +1,4 @@
-import React, { memo, useCallback, useMemo, useRef, useState } from "react";
+import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   View,
   Text,
@@ -204,7 +204,21 @@ export default function GameSetupScreen({ navigation }) {
   const [customModalVisible, setCustomModalVisible] = useState(false);
   const [editingPreset, setEditingPreset] = useState(null);
   const [presetToDelete, setPresetToDelete] = useState(null);
+  const [visibleRoleCount, setVisibleRoleCount] = useState(6);
   const navLockRef = useRef(false);
+
+  // Progressive Frame-1 mounting so opening "New Game" paints instantly
+  // instead of synchronously constructing all 28 role cards in one frame.
+  useEffect(() => {
+    const totalRoles = CONFIGURABLE_ROLES.length;
+    if (visibleRoleCount >= totalRoles) return undefined;
+    const rafId = requestAnimationFrame(() => {
+      setVisibleRoleCount((prev) =>
+        prev < 16 ? 16 : totalRoles,
+      );
+    });
+    return () => cancelAnimationFrame(rafId);
+  }, [visibleRoleCount]);
 
   const { width: screenWidth } = useWindowDimensions();
   const availableWidth = Math.max(260, screenWidth - spacing.lg * 2);
@@ -933,114 +947,128 @@ export default function GameSetupScreen({ navigation }) {
           </View>
 
           {/* 2-Column Role Grid by Faction */}
-          {CATEGORY_ORDER.map((category) => {
-            const rolesInCategory =
-              CONFIGURABLE_ROLES_BY_CATEGORY[category] || [];
-            if (rolesInCategory.length === 0) return null;
-            const isWolfCat = category === "werewolf";
-            const isVillageCat = category === "village";
-            return (
-              <View key={category} style={{ gap: spacing.sm }}>
-                <OrnamentDivider
-                  label={t(`category_${category}`)}
-                  icon={isWolfCat ? "paw" : isVillageCat ? "shield" : "compass"}
-                  tone={isWolfCat ? "werewolf" : isVillageCat ? "gold" : "neutral"}
-                  pageMode={STORYBOOK_MODES.DAY}
-                  style={{ marginVertical: spacing.xs }}
-                />
-
-                {/* Visible inline warning Banner whenever Mayor card is locked */}
-                {isVillageCat && !isMayorRoleActive && (
-                  <Banner
-                    variant="warning"
-                    title={t("mayorOption1LockedTitle")}
-                    message={t("mayorOption1LockedWarning")}
-                    actionLabel={t("mayorSwitchToRoleAction")}
-                    onAction={() => handleSelectMayorOption(MAYOR_OPTIONS.ROLE)}
+          {(() => {
+            let renderedSoFar = 0;
+            return CATEGORY_ORDER.map((category) => {
+              const allRolesInCategory =
+                CONFIGURABLE_ROLES_BY_CATEGORY[category] || [];
+              if (allRolesInCategory.length === 0) return null;
+              const remainingBudget = visibleRoleCount - renderedSoFar;
+              if (remainingBudget <= 0) return null;
+              const rolesInCategory =
+                remainingBudget >= allRolesInCategory.length
+                  ? allRolesInCategory
+                  : allRolesInCategory.slice(0, remainingBudget);
+              renderedSoFar += rolesInCategory.length;
+              const showFallback =
+                category === "village" &&
+                FALLBACK_ROLE &&
+                visibleRoleCount >= CONFIGURABLE_ROLES.length;
+              const isWolfCat = category === "werewolf";
+              const isVillageCat = category === "village";
+              return (
+                <View key={category} style={{ gap: spacing.sm }}>
+                  <OrnamentDivider
+                    label={t(`category_${category}`)}
+                    icon={isWolfCat ? "paw" : isVillageCat ? "shield" : "compass"}
+                    tone={isWolfCat ? "werewolf" : isVillageCat ? "gold" : "neutral"}
                     pageMode={STORYBOOK_MODES.DAY}
+                    style={{ marginVertical: spacing.xs }}
                   />
-                )}
 
-                {/* Visible inline warning Banner for narrator-only roles in Pass & Play */}
-                {isVillageCat && setup.gameMode === GAME_MODES.PASS_AND_PLAY && (
-                  <Banner
-                    variant="warning"
-                    title={t("narratorOnlyRoleLockedTitle")}
-                    message={t("narratorOnlyRoleLockedWarning")}
-                    actionLabel={t("switchToNarratorAction")}
-                    onAction={() => setGameMode(GAME_MODES.NARRATOR)}
-                    pageMode={STORYBOOK_MODES.DAY}
-                  />
-                )}
-
-                <View
-                  style={[
-                    styles.cardGrid,
-                    {
-                      flexDirection: rowDirection,
-                      gap: COLUMN_GAP,
-                    },
-                  ]}
-                >
-                  {rolesInCategory.map((role) => {
-                    const isMayorLocked =
-                      role.id === "mayor" && !isMayorRoleActive;
-                    const isNarratorOnlyLocked = isRoleLockedInGameMode(
-                      role.id,
-                      setup.gameMode,
-                    );
-                    const isRoleLocked = isMayorLocked || isNarratorOnlyLocked;
-                    const maxForRole = getMaxQuantityForRole(role);
-                    const qty = isRoleLocked
-                      ? 0
-                      : setup.roleQuantities[role.id] || 0;
-                    return (
-                      <RoleQuantityRow
-                        key={role.id}
-                        role={role}
-                        cardWidth={cardColumnWidth}
-                        quantity={qty}
-                        locked={isRoleLocked}
-                        lockedWarning={
-                          isMayorLocked
-                            ? t("mayorOption1LockedWarning")
-                            : isNarratorOnlyLocked
-                              ? t("narratorOnlyRoleLockedWarning")
-                              : null
-                        }
-                        onLockedPress={
-                          isMayorLocked
-                            ? handleLockedMayorPress
-                            : isNarratorOnlyLocked
-                              ? handleLockedNarratorRolePress
-                              : undefined
-                        }
-                        maxQuantity={maxForRole}
-                        onIncrementRole={handleIncrementRole}
-                        onDecrementRole={handleDecrementRole}
-                        incrementDisabled={
-                          isRoleLocked ||
-                          validation.assigned >= setup.playerCount ||
-                          qty >= maxForRole
-                        }
-                      />
-                    );
-                  })}
-
-                  {isVillageCat && FALLBACK_ROLE && (
-                    <RoleQuantityRow
-                      key={FALLBACK_ROLE.id}
-                      role={FALLBACK_ROLE}
-                      cardWidth={cardColumnWidth}
-                      quantity={Math.max(0, validation.remainingVillagers)}
-                      isAutoFallback={true}
-                      incrementDisabled={true}
+                  {/* Visible inline warning Banner whenever Mayor card is locked */}
+                  {isVillageCat && !isMayorRoleActive && (
+                    <Banner
+                      variant="warning"
+                      title={t("mayorOption1LockedTitle")}
+                      message={t("mayorOption1LockedWarning")}
+                      actionLabel={t("mayorSwitchToRoleAction")}
+                      onAction={() => handleSelectMayorOption(MAYOR_OPTIONS.ROLE)}
+                      pageMode={STORYBOOK_MODES.DAY}
                     />
                   )}
+
+                  {/* Visible inline warning Banner for narrator-only roles in Pass & Play */}
+                  {isVillageCat && setup.gameMode === GAME_MODES.PASS_AND_PLAY && (
+                    <Banner
+                      variant="warning"
+                      title={t("narratorOnlyRoleLockedTitle")}
+                      message={t("narratorOnlyRoleLockedWarning")}
+                      actionLabel={t("switchToNarratorAction")}
+                      onAction={() => setGameMode(GAME_MODES.NARRATOR)}
+                      pageMode={STORYBOOK_MODES.DAY}
+                    />
+                  )}
+
+                  <View
+                    style={[
+                      styles.cardGrid,
+                      {
+                        flexDirection: rowDirection,
+                        gap: COLUMN_GAP,
+                      },
+                    ]}
+                  >
+                    {rolesInCategory.map((role) => {
+                      const isMayorLocked =
+                        role.id === "mayor" && !isMayorRoleActive;
+                      const isNarratorOnlyLocked = isRoleLockedInGameMode(
+                        role.id,
+                        setup.gameMode,
+                      );
+                      const isRoleLocked = isMayorLocked || isNarratorOnlyLocked;
+                      const maxForRole = getMaxQuantityForRole(role);
+                      const qty = isRoleLocked
+                        ? 0
+                        : setup.roleQuantities[role.id] || 0;
+                      return (
+                        <RoleQuantityRow
+                          key={role.id}
+                          role={role}
+                          cardWidth={cardColumnWidth}
+                          quantity={qty}
+                          locked={isRoleLocked}
+                          lockedWarning={
+                            isMayorLocked
+                              ? t("mayorOption1LockedWarning")
+                              : isNarratorOnlyLocked
+                                ? t("narratorOnlyRoleLockedWarning")
+                                : null
+                          }
+                          onLockedPress={
+                            isMayorLocked
+                              ? handleLockedMayorPress
+                              : isNarratorOnlyLocked
+                                ? handleLockedNarratorRolePress
+                                : undefined
+                          }
+                          maxQuantity={maxForRole}
+                          onIncrementRole={handleIncrementRole}
+                          onDecrementRole={handleDecrementRole}
+                          incrementDisabled={
+                            isRoleLocked ||
+                            validation.assigned >= setup.playerCount ||
+                            qty >= maxForRole
+                          }
+                        />
+                      );
+                    })}
+
+                    {showFallback && (
+                      <RoleQuantityRow
+                        key={FALLBACK_ROLE.id}
+                        role={FALLBACK_ROLE}
+                        cardWidth={cardColumnWidth}
+                        quantity={Math.max(0, validation.remainingVillagers)}
+                        isAutoFallback={true}
+                        incrementDisabled={true}
+                      />
+                    )}
+                  </View>
                 </View>
-              </View>
-            );
-          })}
+              );
+            });
+          })()}
         </ScrollView>
 
         {/* Docked Parchment Footer: Inline Errors + Live Balance + Single Next CTA */}
