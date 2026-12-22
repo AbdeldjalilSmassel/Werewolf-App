@@ -66,6 +66,7 @@ export default function PassPlayNightView({
 
   // Local private interaction states (cleared per player)
   const [selectedTargetId, setSelectedTargetId] = useState(null);
+  const [specialTargetId, setSpecialTargetId] = useState(null);
   const [witchHeal, setWitchHeal] = useState(false);
   const [witchPoisonTargetId, setWitchPoisonTargetId] = useState(null);
   const [cupidSelection, setCupidSelection] = useState([]);
@@ -89,6 +90,7 @@ export default function PassPlayNightView({
 
   useEffect(() => {
     setSelectedTargetId(null);
+    setSpecialTargetId(null);
     setWitchHeal(false);
     setWitchPoisonTargetId(null);
     setCupidSelection([]);
@@ -479,10 +481,14 @@ export default function PassPlayNightView({
       if (scopedView?.hasMysticWolfAction && mysticTargetId) {
         payload.mysticTargetId = mysticTargetId;
       }
-    } else if (scopedView?.roleId === "doctor") {
-      payload.targetId = selectedTargetId;
+    }
+    // Preserve original special-role actions even when the player was infected (isWolf === true)
+    if (scopedView?.roleId === "doctor") {
+      if (isWolf && specialTargetId) payload.doctorTargetId = specialTargetId;
+      else if (!isWolf) payload.targetId = selectedTargetId;
     } else if (scopedView?.roleId === "seer") {
-      payload.targetId = selectedTargetId;
+      if (isWolf && specialTargetId) payload.seerTargetId = specialTargetId;
+      else if (!isWolf) payload.targetId = selectedTargetId;
     } else if (scopedView?.roleId === "witch") {
       payload.heal = witchHeal;
       payload.poisonTargetId = witchPoisonTargetId;
@@ -501,14 +507,13 @@ export default function PassPlayNightView({
     } else if (scopedView?.roleId === "raven" && scopedView.hasRavenAction) {
       payload.ravenTargetId = ravenTargetId;
     } else if (scopedView?.roleId === "priest" && scopedView.hasPriestAction) {
-      if (selectedTargetId) {
-        payload.targetId = selectedTargetId;
-      }
+      if (isWolf && specialTargetId) payload.priestTargetId = specialTargetId;
+      else if (!isWolf && selectedTargetId) payload.targetId = selectedTargetId;
     } else if (scopedView?.roleId === "threeFaced") {
       if (scopedView.threeFacedPersona === "doctor") {
-        payload.targetId = selectedTargetId;
+        payload.targetId = isWolf ? specialTargetId : selectedTargetId;
       } else if (scopedView.threeFacedPersona === "seer") {
-        payload.targetId = selectedTargetId;
+        payload.targetId = isWolf ? specialTargetId : selectedTargetId;
       } else if (scopedView.threeFacedPersona === "witch") {
         payload.heal = witchHeal;
         payload.poisonTargetId = witchPoisonTargetId;
@@ -516,6 +521,7 @@ export default function PassPlayNightView({
     }
 
     setSelectedTargetId(null);
+    setSpecialTargetId(null);
     setWitchHeal(false);
     setWitchPoisonTargetId(null);
     setCupidSelection([]);
@@ -1339,15 +1345,18 @@ export default function PassPlayNightView({
                 renderTargetRow({
                   key: target.id,
                   label: target.name,
-                  isSelected: selectedTargetId === target.id,
+                  isSelected: (isWolf ? specialTargetId : selectedTargetId) === target.id,
                   disabled: Boolean(investigationCard),
                   tone: "gold",
                   icon: "eye",
-                  onPress: () => handleSelectTarget(target.id),
+                  onPress: () =>
+                    isWolf
+                      ? !investigationCard && setSpecialTargetId(target.id)
+                      : handleSelectTarget(target.id),
                 }),
               )}
           </View>
-          {selectedTargetId && !investigationCard && (
+          {(isWolf ? specialTargetId : selectedTargetId) && !investigationCard && (
             <SealButton
               label={t("revealVisionButton")}
               icon="eye"
@@ -1355,7 +1364,14 @@ export default function PassPlayNightView({
               variant="primary"
               size="regular"
               pageMode={STORYBOOK_MODES.NIGHT}
-              onPress={handleConfirmSeerInspect}
+              onPress={() => {
+                const tid = isWolf ? specialTargetId : selectedTargetId;
+                if (!tid || investigationCard) return;
+                const res = onInvestigate(currentPlayer.id, tid);
+                if (res?.success && res.investigation) {
+                  setInvestigationCard(res.investigation);
+                }
+              }}
             />
           )}
         </View>
@@ -1380,11 +1396,14 @@ export default function PassPlayNightView({
               return renderTargetRow({
                 key: target.id,
                 label: target.name,
-                isSelected: selectedTargetId === target.id,
+                isSelected: (isWolf ? specialTargetId : selectedTargetId) === target.id,
                 disabled: isRestricted,
                 tone: "gold",
                 icon: "shield",
-                onPress: () => handleSelectTarget(target.id),
+                onPress: () =>
+                  isWolf
+                    ? setSpecialTargetId(target.id)
+                    : handleSelectTarget(target.id),
               });
             })}
           </View>
@@ -1853,7 +1872,7 @@ export default function PassPlayNightView({
             {scopedView.livingTargets
               ?.filter((target) => target.id !== currentPlayer.id)
               .map((target) => {
-                const isSelected = selectedTargetId === target.id;
+                const isSelected = (isWolf ? specialTargetId : selectedTargetId) === target.id;
                 return renderTargetRow({
                   key: target.id,
                   label: target.name,
@@ -1861,7 +1880,9 @@ export default function PassPlayNightView({
                   tone: "gold",
                   icon: "shield",
                   onPress: () =>
-                    setSelectedTargetId(isSelected ? null : target.id),
+                    isWolf
+                      ? setSpecialTargetId(isSelected ? null : target.id)
+                      : setSelectedTargetId(isSelected ? null : target.id),
                 });
               })}
           </View>
