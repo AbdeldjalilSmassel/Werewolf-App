@@ -316,6 +316,7 @@ export function startNight(state, options = {}) {
       witchHeal: false,
       witchHealActor: null,
       witchPoisonTarget: null,
+      witchPoisonTargets: [],
       seerTarget: null,
       cupidTargets: null,
       blackWolfTarget: null,
@@ -412,6 +413,7 @@ export function submitNightAction(state, payload = {}) {
       wolfVotes: [...(state.pendingNightActions?.wolfVotes || [])],
       originalDeaths: [...(state.pendingNightActions?.originalDeaths || [])],
       witchRevivals: [...(state.pendingNightActions?.witchRevivals || [])],
+      witchPoisonTargets: [...(state.pendingNightActions?.witchPoisonTargets || [])],
       doctorProtections: [...(state.pendingNightActions?.doctorProtections || [])],
       playerNightStatus: { ...(state.pendingNightActions?.playerNightStatus || {}) },
     },
@@ -878,6 +880,7 @@ export function resolveNight(state) {
       wolfVotes: [...(state.pendingNightActions?.wolfVotes || [])],
       originalDeaths: [...(state.pendingNightActions?.originalDeaths || [])],
       witchRevivals: [...(state.pendingNightActions?.witchRevivals || [])],
+      witchPoisonTargets: [...(state.pendingNightActions?.witchPoisonTargets || [])],
       doctorProtections: [...(state.pendingNightActions?.doctorProtections || [])],
       playerNightStatus: { ...(state.pendingNightActions?.playerNightStatus || {}) },
     },
@@ -1848,6 +1851,7 @@ export function submitPassPlayNightAction(state, playerId, payload = {}, options
       wolfVotes: [...(state.pendingNightActions?.wolfVotes || [])],
       originalDeaths: [...(state.pendingNightActions?.originalDeaths || [])],
       witchRevivals: [...(state.pendingNightActions?.witchRevivals || [])],
+      witchPoisonTargets: [...(state.pendingNightActions?.witchPoisonTargets || [])],
       doctorProtections: [...(state.pendingNightActions?.doctorProtections || [])],
       playerNightStatus: { ...(state.pendingNightActions?.playerNightStatus || {}) },
     },
@@ -2084,6 +2088,9 @@ export function submitPassPlayNightAction(state, playerId, payload = {}, options
     }
     if (payload.poisonTargetId && (nextState.roleState.witch.poisonPotions ?? 1) > 0) {
       nextState.pendingNightActions.witchPoisonTarget = payload.poisonTargetId;
+      if (!nextState.pendingNightActions.witchPoisonTargets.includes(payload.poisonTargetId)) {
+        nextState.pendingNightActions.witchPoisonTargets.push(payload.poisonTargetId);
+      }
       nextState.roleState.witch.poisonPotions = Math.max(
         0,
         nextState.roleState.witch.poisonPotions - 1,
@@ -2271,6 +2278,9 @@ export function submitPassPlayNightAction(state, playerId, payload = {}, options
       }
       if (payload.poisonTargetId && (nextState.roleState.threeFaced.poisonPotions ?? 1) > 0) {
         nextState.pendingNightActions.witchPoisonTarget = payload.poisonTargetId;
+        if (!nextState.pendingNightActions.witchPoisonTargets.includes(payload.poisonTargetId)) {
+          nextState.pendingNightActions.witchPoisonTargets.push(payload.poisonTargetId);
+        }
         nextState.roleState.threeFaced.poisonPotions = Math.max(
           0,
           nextState.roleState.threeFaced.poisonPotions - 1,

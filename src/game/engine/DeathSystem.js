@@ -174,9 +174,16 @@ export function resolveNightDeaths(gameState) {
     }
   }
 
-  // Witch poison resolution
-  if (witchPoisonTarget) {
-    initialKills.push({ playerId: witchPoisonTarget, reason: "witch_poison" });
+  // Witch / Three-Faced poison resolution (supports multiple poisons in one night)
+  const poisonTargets = new Set();
+  if (witchPoisonTarget) poisonTargets.add(witchPoisonTarget);
+  for (const tid of pendingNightActions?.witchPoisonTargets || []) {
+    if (tid) poisonTargets.add(tid);
+  }
+  for (const pid of poisonTargets) {
+    if (!initialKills.some((k) => k.playerId === pid)) {
+      initialKills.push({ playerId: pid, reason: "witch_poison" });
+    }
   }
 
   // Priest Holy Water / Backlash resolution
