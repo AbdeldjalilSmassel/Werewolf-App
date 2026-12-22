@@ -875,4 +875,6 @@ export default {
   wildChildTransformedMsg: "Your role model has fallen! You have transformed into a Werewolf!",
   wildChildProtectedMsg: "You have chosen your role model. Protect them to preserve your humanity.",
   littleGirlPeekDesc: "During the werewolf night phase, you may secretly peek through your fingers to identify the werewolves.",
+  statusInfected: "Infected",
+  statusTransformed: "Transformed",
 };

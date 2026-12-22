@@ -842,7 +842,11 @@ export function getPlayerStatuses(player, gameState) {
 export function getPublicStatusesForPlayer(player, gameState, viewerPlayerId = null) {
   const playerId = player?.id || player?.playerId;
   const all = getPlayerStatuses(player, gameState);
+  const hideRavenMarkMidVote =
+    gameState?.phase === "voting" &&
+    gameState?.settings?.ravenNapTiming === "after_votes";
   return all.filter((status) => {
+    if (hideRavenMarkMidVote && status === PLAYER_STATUS.MARKED) return false;
     if (PUBLIC_STATUSES.has(status)) return true;
     if (status === PLAYER_STATUS.LOVER && viewerPlayerId && viewerPlayerId === playerId) {
       return true;

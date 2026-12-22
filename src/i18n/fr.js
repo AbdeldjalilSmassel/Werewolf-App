@@ -861,4 +861,6 @@ export default {
   wildChildTransformedMsg: "Votre modèle est tombé ! Vous êtes devenu un Loup-Garou !",
   wildChildProtectedMsg: "Vous avez choisi votre modèle. Protégez-le pour rester humain.",
   littleGirlPeekDesc: "Pendant la phase des loups, vous pouvez discrètement espionner entre vos doigts.",
+  statusInfected: "Infecté",
+  statusTransformed: "Transformé",
 };

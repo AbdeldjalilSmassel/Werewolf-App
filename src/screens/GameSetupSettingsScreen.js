@@ -19,6 +19,7 @@ import { ASSIGNMENT_MODES } from "../game/validation";
 import { GAME_MODES } from "../game/engine/constants";
 import { checkInitialComposition } from "../game/engine/WinCondition";
 import {
+  WOLF_WIN_CONDITIONS,
   WOLF_WIN_CONDITION_OPTIONS,
   normalizeWolfWinCondition,
 } from "../game/engine/winConditionConfig";

@@ -881,4 +881,6 @@ export default {
   wildChildTransformedMsg: "لقد سقط قدوتك! لقد تحولت إلى مستذئب!",
   wildChildProtectedMsg: "لقد اخترت قدوتك. احمِه لتحافظ على إنسانيتك.",
   littleGirlPeekDesc: "خلال دور المستذئبين يمكنك استراق النظر سراً لمعرفة هويتهم.",
+  statusInfected: "مُصاب",
+  statusTransformed: "متحوّل",
 };

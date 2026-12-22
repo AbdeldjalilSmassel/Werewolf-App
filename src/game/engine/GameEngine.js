@@ -194,7 +194,10 @@ export function createInitialGameState({ assignments = [], setup = {} }) {
     activeDeathTrigger: null,
     phaseReturnAfterDeathTrigger: null,
     votes: {},
-    tieBreaker: setup.tieBreaker || TIE_BREAKERS.NO_ELIMINATION,
+    tieBreaker:
+      setup.tieBreaker ||
+      setup.settings?.voteTiePolicy ||
+      TIE_BREAKERS.NO_ELIMINATION,
     gameMode: setup.gameMode || GAME_MODES.NARRATOR,
     passPlay: {
       handoffQueue: [],
@@ -906,11 +909,10 @@ export function resolveNight(state) {
           (workingState.settings?.priestAlphaInteraction || "target_dies") === "target_dies";
         if (isPriestDies) {
           workingState.roleState.fatherWolf.infectionUsed = true;
-          workingState.pendingNightActions.fatherWolfChoice = "infect";
-          workingState.pendingNightActions.fatherWolfInfectionTarget = targetPlayer.id;
+          workingState.pendingNightActions.fatherWolfChoice = "kill";
+          workingState.pendingNightActions.fatherWolfInfectionTarget = null;
           // Priest dies instead of turning into a Werewolf
           workingState.pendingNightActions.werewolfTarget = targetPlayer.id;
-          workingState.pendingNightActions.fatherWolfChoice = "kill";
           workingState.pendingNightActions.originalDeaths = [
             ...workingState.pendingNightActions.originalDeaths.filter((d) => d.reason !== "werewolf"),
             { playerId: targetPlayer.id, reason: "werewolf" },
@@ -1466,7 +1468,10 @@ export function submitVote(state, { voterId, targetId }) {
 }
 
 export function resolveVoting(state, options = {}) {
-  const policy = state.settings?.voteTiePolicy || state.tieBreaker || TIE_BREAKERS.NO_ELIMINATION;
+  const policy =
+    state.tieBreaker ||
+    state.settings?.voteTiePolicy ||
+    TIE_BREAKERS.NO_ELIMINATION;
   const result = resolveVoteResult(state, state.votes, policy, options);
 
   // If tie policy requires a revote (once per day), loop back to VOTING restricted to tied candidates
@@ -1799,7 +1804,7 @@ export function submitPassPlayNightAction(state, playerId, payload = {}, options
           nextState.roleState.fatherWolf.infectionUsed = true;
           nextState.pendingNightActions.fatherWolfChoice = "kill";
           nextState.pendingNightActions.fatherWolfDeferredInfect = false;
-          nextState.pendingNightActions.fatherWolfInfectionTarget = targetPlayer.id;
+          nextState.pendingNightActions.fatherWolfInfectionTarget = null;
           nextState.pendingNightActions.werewolfTarget = targetPlayer.id;
           nextState.pendingNightActions.originalDeaths = [
             ...nextState.pendingNightActions.originalDeaths.filter((d) => d.reason !== "werewolf"),
