@@ -899,22 +899,38 @@ export function resolveNight(state) {
 
       if (canInfectTarget) {
         const fatherWolfPlayer = workingState.players.find((p) => p.roleId === "fatherWolf");
-        targetPlayer.infected = true;
-        targetPlayer.team = TEAMS.WEREWOLF;
-        targetPlayer.secondaryRoleId = "werewolf";
-        targetPlayer.roles = Array.from(new Set([targetPlayer.roleId, "werewolf"]));
-        workingState = addStatus(workingState, targetPlayer.id, {
-          type: PLAYER_STATUS.INFECTED,
-          sourceRole: "fatherWolf",
-          sourcePlayerId: fatherWolfPlayer?.id || null,
-        });
-        workingState.roleState.fatherWolf.infectionUsed = true;
-        workingState.roleState.fatherWolf.infectedPlayerId = targetPlayer.id;
-        workingState.pendingNightActions.fatherWolfChoice = "infect";
-        workingState.pendingNightActions.fatherWolfInfectionTarget = targetPlayer.id;
-        workingState.pendingNightActions.werewolfTarget = null;
-        workingState.pendingNightActions.originalDeaths =
-          workingState.pendingNightActions.originalDeaths.filter((d) => d.reason !== "werewolf");
+        const isPriestDies =
+          targetPlayer.roleId === "priest" &&
+          (workingState.settings?.priestAlphaInteraction || "target_dies") === "target_dies";
+        if (isPriestDies) {
+          workingState.roleState.fatherWolf.infectionUsed = true;
+          workingState.pendingNightActions.fatherWolfChoice = "infect";
+          workingState.pendingNightActions.fatherWolfInfectionTarget = targetPlayer.id;
+          // Priest dies instead of turning into a Werewolf
+          workingState.pendingNightActions.werewolfTarget = targetPlayer.id;
+          workingState.pendingNightActions.fatherWolfChoice = "kill";
+          workingState.pendingNightActions.originalDeaths = [
+            ...workingState.pendingNightActions.originalDeaths.filter((d) => d.reason !== "werewolf"),
+            { playerId: targetPlayer.id, reason: "werewolf" },
+          ];
+        } else {
+          targetPlayer.infected = true;
+          targetPlayer.team = TEAMS.WEREWOLF;
+          targetPlayer.secondaryRoleId = "werewolf";
+          targetPlayer.roles = Array.from(new Set([targetPlayer.roleId, "werewolf"]));
+          workingState = addStatus(workingState, targetPlayer.id, {
+            type: PLAYER_STATUS.INFECTED,
+            sourceRole: "fatherWolf",
+            sourcePlayerId: fatherWolfPlayer?.id || null,
+          });
+          workingState.roleState.fatherWolf.infectionUsed = true;
+          workingState.roleState.fatherWolf.infectedPlayerId = targetPlayer.id;
+          workingState.pendingNightActions.fatherWolfChoice = "infect";
+          workingState.pendingNightActions.fatherWolfInfectionTarget = targetPlayer.id;
+          workingState.pendingNightActions.werewolfTarget = null;
+          workingState.pendingNightActions.originalDeaths =
+            workingState.pendingNightActions.originalDeaths.filter((d) => d.reason !== "werewolf");
+        }
       } else {
         // Invalid or immune pack target: cancel deferred infection without consuming it
         workingState.pendingNightActions.fatherWolfDeferredInfect = false;
@@ -995,7 +1011,9 @@ export function resolveNight(state) {
       ...workingState.nightResults,
       deaths: resolution.confirmedDeaths,
       infectionOccurred: Boolean(
-        workingState.pendingNightActions?.fatherWolfInfectionTarget,
+        workingState.pendingNightActions?.fatherWolfInfectionTarget &&
+        workingState.roleState?.fatherWolf?.infectedPlayerId ===
+          workingState.pendingNightActions?.fatherWolfInfectionTarget,
       ),
     },
     pendingDeathTriggers: resolution.pendingDeathTriggers,
@@ -1729,26 +1747,50 @@ export function submitPassPlayNightAction(state, playerId, payload = {}, options
     if (payload.fatherWolfAction === "infect" && payload.infectTargetId) {
       const targetPlayer = nextState.players.find((p) => p.id === payload.infectTargetId);
       if (isOption2MayorImmune(targetPlayer, nextState)) {
-        return { success: false, error: "The Mayor is immune to infection.", state };
-      }
-      if (targetPlayer && getActualTeam(targetPlayer) !== TEAMS.WEREWOLF) {
-        targetPlayer.infected = true;
-        targetPlayer.team = TEAMS.WEREWOLF;
-        targetPlayer.secondaryRoleId = "werewolf";
-        targetPlayer.roles = Array.from(new Set([targetPlayer.roleId, "werewolf"]));
-        nextState = addStatus(nextState, targetPlayer.id, {
-          type: PLAYER_STATUS.INFECTED,
-          sourceRole: "fatherWolf",
-          sourcePlayerId: player.id,
-        });
-        nextState.roleState.fatherWolf.infectionUsed = true;
-        nextState.roleState.fatherWolf.infectedPlayerId = targetPlayer.id;
-        nextState.pendingNightActions.fatherWolfChoice = "infect";
-        nextState.pendingNightActions.fatherWolfDeferredInfect = false;
-        nextState.pendingNightActions.fatherWolfInfectionTarget = targetPlayer.id;
-        nextState.pendingNightActions.werewolfTarget = null;
-        nextState.pendingNightActions.wolfVotes = [];
-        nextState.pendingNightActions.originalDeaths = nextState.pendingNightActions.originalDeaths.filter((d) => d.reason !== "werewolf");
+        // In Pass & Play, NEVER leak who the unrevealed Option 2 Mayor is via an error message!
+        if (nextState.gameMode === GAME_MODES.PASS_AND_PLAY) {
+          nextState.pendingNightActions.fatherWolfChoice = "infect";
+          nextState.pendingNightActions.fatherWolfDeferredInfect = false;
+          nextState.pendingNightActions.werewolfTarget = null;
+          nextState.pendingNightActions.wolfVotes = [];
+          nextState.pendingNightActions.originalDeaths =
+            nextState.pendingNightActions.originalDeaths.filter((d) => d.reason !== "werewolf");
+        } else {
+          return { success: false, error: "The Mayor is immune to infection.", state };
+        }
+      } else if (targetPlayer && getActualTeam(targetPlayer) !== TEAMS.WEREWOLF) {
+        const isPriestDies =
+          targetPlayer.roleId === "priest" &&
+          (nextState.settings?.priestAlphaInteraction || "target_dies") === "target_dies";
+        if (isPriestDies) {
+          nextState.roleState.fatherWolf.infectionUsed = true;
+          nextState.pendingNightActions.fatherWolfChoice = "kill";
+          nextState.pendingNightActions.fatherWolfDeferredInfect = false;
+          nextState.pendingNightActions.fatherWolfInfectionTarget = targetPlayer.id;
+          nextState.pendingNightActions.werewolfTarget = targetPlayer.id;
+          nextState.pendingNightActions.originalDeaths = [
+            ...nextState.pendingNightActions.originalDeaths.filter((d) => d.reason !== "werewolf"),
+            { playerId: targetPlayer.id, reason: "werewolf" },
+          ];
+        } else {
+          targetPlayer.infected = true;
+          targetPlayer.team = TEAMS.WEREWOLF;
+          targetPlayer.secondaryRoleId = "werewolf";
+          targetPlayer.roles = Array.from(new Set([targetPlayer.roleId, "werewolf"]));
+          nextState = addStatus(nextState, targetPlayer.id, {
+            type: PLAYER_STATUS.INFECTED,
+            sourceRole: "fatherWolf",
+            sourcePlayerId: player.id,
+          });
+          nextState.roleState.fatherWolf.infectionUsed = true;
+          nextState.roleState.fatherWolf.infectedPlayerId = targetPlayer.id;
+          nextState.pendingNightActions.fatherWolfChoice = "infect";
+          nextState.pendingNightActions.fatherWolfDeferredInfect = false;
+          nextState.pendingNightActions.fatherWolfInfectionTarget = targetPlayer.id;
+          nextState.pendingNightActions.werewolfTarget = null;
+          nextState.pendingNightActions.wolfVotes = [];
+          nextState.pendingNightActions.originalDeaths = nextState.pendingNightActions.originalDeaths.filter((d) => d.reason !== "werewolf");
+        }
       }
     } else if (payload.fatherWolfAction === "infect") {
       // Deferred pack-target infection: applied at Dawn to the resolved wolf pack target
@@ -2184,11 +2226,7 @@ export function submitPassPlayVote(state, voterId, targetId, options = {}) {
     if (ravenTarget) {
       nextState.ravenTargetId = ravenTarget.id;
       nextState.roleState.raven.targetId = ravenTarget.id;
-      nextState = addStatus(nextState, ravenTarget.id, {
-        type: PLAYER_STATUS.MARKED,
-        sourceRole: "raven",
-        sourcePlayerId: player.id,
-      });
+      // Do NOT attach public MARKED status mid-vote — keep Raven's choice hidden until verdict!
     }
   }
 

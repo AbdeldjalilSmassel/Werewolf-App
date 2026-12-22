@@ -194,13 +194,14 @@ export function getScopedPlayerView(gameState, playerId) {
   }
 
   // 8. Wild Child (Night 1 father selection)
+  // NEVER filter out Werewolves here — doing so leaks every wolf on Night 1!
   if (player.roleId === "wildChild") {
     const wcState = gameState.roleState?.wildChild || {};
     scoped.hasWildChildAction = player.alive && gameState.nightNumber === 1 && !wcState.fatherId;
     scoped.wildChildFatherId = wcState.fatherId || null;
     scoped.isTransformed = Boolean(wcState.transformed || player.transformed);
     scoped.eligibleFathers = gameState.players
-      .filter((p) => p.alive && p.id !== player.id && getActualTeam(p) === TEAMS.VILLAGE)
+      .filter((p) => p.alive && p.id !== player.id)
       .map((p) => ({ id: p.id, name: p.name }));
   }
 
