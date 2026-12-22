@@ -162,6 +162,7 @@ export function checkWinCondition(gameStateOrPlayers) {
 
   const {
     livingPlayers,
+    livingWerewolves,
     werewolfCount,
     villagerCount,
   } = getLivingTeamCounts(players, isStateObject ? gameStateOrPlayers : null);
@@ -172,6 +173,16 @@ export function checkWinCondition(gameStateOrPlayers) {
       ended: true,
       winner: WINNERS.DRAW,
       reason: "All players have perished.",
+    };
+  }
+
+  // 1b. Jester immediate solo victory when lynched by the village (unless infected)
+  if (isStateObject && gameStateOrPlayers?.jesterWonId) {
+    return {
+      ended: true,
+      winner: WINNERS.JESTER,
+      winnerPlayerId: gameStateOrPlayers.jesterWonId,
+      reason: "The Jester tricked the village into voting them out.",
     };
   }
 
@@ -228,6 +239,15 @@ export function checkWinCondition(gameStateOrPlayers) {
       parityAllow1v2Win,
     })
   ) {
+    // White Wolf solo win if they are the last living wolf when wolves win
+    if (livingWerewolves.length === 1 && livingWerewolves[0].roleId === "whiteWolf") {
+      return {
+        ended: true,
+        winner: WINNERS.WHITE_WOLF,
+        winnerPlayerId: livingWerewolves[0].id,
+        reason: "The White Wolf is the last wolf standing.",
+      };
+    }
     return {
       ended: true,
       winner: WINNERS.WEREWOLF,

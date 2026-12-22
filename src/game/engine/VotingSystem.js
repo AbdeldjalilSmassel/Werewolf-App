@@ -5,6 +5,15 @@ export function getPlayerVoteWeight(playerId, gameState) {
   const player = gameState.players.find((p) => p.id === playerId);
   if (!player || !player.alive) return 0;
 
+  // Revealed Fool loses the right to vote for the rest of the game
+  if (
+    player.revealedFool ||
+    hasStatus(player, PLAYER_STATUS.REVEALED_FOOL, gameState) ||
+    gameState.roleState?.fool?.revealedIds?.includes(playerId)
+  ) {
+    return 0;
+  }
+
   let weight = 1;
   const mayorOption = gameState.mayorOption || "elected";
 

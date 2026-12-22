@@ -1,4 +1,5 @@
 import { TEAMS } from "./constants.js";
+import { isPlayerWolfTeam } from "./roleRegistry.js";
 import { checkWinCondition } from "./WinCondition.js";
 import {
   PLAYER_STATUS,
@@ -7,6 +8,15 @@ import {
   hasStatus,
   removeStatusesOnDeath,
 } from "./PlayerStatusSystem.js";
+
+function isRevealedFoolPlayer(player, gameState) {
+  if (!player) return false;
+  return Boolean(
+    player.revealedFool ||
+    hasStatus(player, PLAYER_STATUS.REVEALED_FOOL, gameState) ||
+    gameState?.roleState?.fool?.revealedIds?.includes(player.id),
+  );
+}
 
 /**
  * Resolves a list of pending kills through lover links, wild child transformations, and death triggers.
@@ -22,7 +32,10 @@ function processDeathCascade(initialKills, gameState) {
   const nextRoleState = {
     ...gameState.roleState,
     wildChild: { ...(gameState.roleState?.wildChild || {}) },
+    noble: { ...(gameState.roleState?.noble || {}) },
   };
+  let nobleTriggeredSkipDay = false;
+  const blockedFoolDeaths = [];
 
   while (queue.length > 0) {
     const { playerId, reason } = queue.shift();
@@ -30,6 +43,16 @@ function processDeathCascade(initialKills, gameState) {
 
     const player = playersMap.get(playerId);
     if (!player || !player.alive) continue;
+
+    // Fool immunity to non-lynch kills when `foolCanDieToOtherKills` is false
+    if (
+      reason !== "village_lynch" &&
+      gameState.settings?.foolCanDieToOtherKills === false &&
+      isRevealedFoolPlayer(player, gameState)
+    ) {
+      blockedFoolDeaths.push(playerId);
+      continue;
+    }
 
     visited.add(playerId);
     player.alive = false;
@@ -43,6 +66,31 @@ function processDeathCascade(initialKills, gameState) {
       roleId: player.roleId,
       reason,
     });
+
+    // 0. Noble one-time passive: triggers on any night death EXCEPT day lynch
+    if (
+      player.roleId === "noble" &&
+      reason !== "village_lynch" &&
+      gameState.phase !== "vote_resolution" &&
+      gameState.phase !== "voting" &&
+      !nextRoleState.noble.triggered
+    ) {
+      const isNightDeath =
+        gameState.phase === "night_action" ||
+        gameState.phase === "night_resolution" ||
+        reason === "werewolf" ||
+        reason === "white_wolf" ||
+        reason === "witch_poison" ||
+        reason === "priest_holy_water" ||
+        reason === "priest_backlash" ||
+        (reason === "heartbreak" && gameState.phase !== "vote_resolution") ||
+        (reason === "hunter_shot" && gameState.phase === "night_resolution");
+      if (isNightDeath) {
+        nextRoleState.noble.triggered = true;
+        nextRoleState.noble.skipNextDay = true;
+        nobleTriggeredSkipDay = true;
+      }
+    }
 
     // 1. Lover chain reaction (check both structured LOVER metadata and legacy lovers array)
     let partnerId = null;
@@ -146,6 +194,8 @@ function processDeathCascade(initialKills, gameState) {
     confirmedDeaths,
     pendingDeathTriggers,
     updatedRoleState: nextRoleState,
+    nobleTriggeredSkipDay,
+    blockedFoolDeaths,
   };
 }
 
@@ -161,25 +211,65 @@ export function resolveNightDeaths(gameState) {
   const witchHealed = pendingNightActions?.witchHeal;
   const witchPoisonTarget = pendingNightActions?.witchPoisonTarget;
   const doctorProtections = pendingNightActions?.doctorProtections || [];
+  const guardianAngelTargets = pendingNightActions?.guardianAngelTargets || [];
+  const fallenAngelCurseTargets = pendingNightActions?.fallenAngelCurseTargets || [];
   const witchRevivals = pendingNightActions?.witchRevivals || [];
   const playerNightStatus = pendingNightActions?.playerNightStatus || {};
+
+  const isTargetCursed = (targetId) => {
+    const victim = gameState.players?.find((p) => p.id === targetId) || null;
+    return Boolean(
+      fallenAngelCurseTargets.includes(targetId) ||
+      playerNightStatus[targetId]?.cursed ||
+      hasStatus(victim, PLAYER_STATUS.CURSED, gameState),
+    );
+  };
+
+  const isTargetShieldedByGA = (targetId) => {
+    const victim = gameState.players?.find((p) => p.id === targetId) || null;
+    return Boolean(
+      guardianAngelTargets.includes(targetId) ||
+      playerNightStatus[targetId]?.shielded ||
+      hasStatus(victim, PLAYER_STATUS.SHIELDED, gameState),
+    );
+  };
 
   // Werewolf attack resolution (skip if wolves chose infection)
   if (wolfTarget && pendingNightActions?.fatherWolfChoice !== "infect" && !pendingNightActions?.fatherWolfInfectionTarget) {
     const wolfVictim = gameState.players?.find((p) => p.id === wolfTarget) || null;
+    const isCursed = isTargetCursed(wolfTarget);
     const isProtected =
-      (doctorTarget && doctorTarget === wolfTarget) ||
-      doctorProtections.some((p) => p.targetId === wolfTarget) ||
-      playerNightStatus[wolfTarget]?.protected ||
-      hasStatus(wolfVictim, PLAYER_STATUS.PROTECTED, gameState);
+      !isCursed &&
+      ((doctorTarget && doctorTarget === wolfTarget) ||
+        doctorProtections.some((p) => p.targetId === wolfTarget) ||
+        isTargetShieldedByGA(wolfTarget) ||
+        playerNightStatus[wolfTarget]?.protected ||
+        hasStatus(wolfVictim, PLAYER_STATUS.PROTECTED, gameState));
 
     const isRevived =
-      witchHealed ||
-      witchRevivals.some((r) => r.targetId === wolfTarget) ||
-      playerNightStatus[wolfTarget]?.revived;
+      !isCursed &&
+      (witchHealed ||
+        witchRevivals.some((r) => r.targetId === wolfTarget) ||
+        playerNightStatus[wolfTarget]?.revived);
 
     if (!isProtected && !isRevived) {
       initialKills.push({ playerId: wolfTarget, reason: "werewolf" });
+    }
+  }
+
+  // White Wolf one-time solo strike (blocked by uncursed Guardian Angel shield)
+  const whiteWolfTargets = new Set();
+  if (pendingNightActions?.whiteWolfTarget) {
+    whiteWolfTargets.add(pendingNightActions.whiteWolfTarget);
+  }
+  for (const tid of pendingNightActions?.whiteWolfTargets || []) {
+    if (tid) whiteWolfTargets.add(tid);
+  }
+  for (const wwid of whiteWolfTargets) {
+    const isCursed = isTargetCursed(wwid);
+    const isShielded = !isCursed && isTargetShieldedByGA(wwid);
+    if (!isShielded && !initialKills.some((k) => k.playerId === wwid)) {
+      initialKills.push({ playerId: wwid, reason: "white_wolf" });
     }
   }
 
@@ -210,6 +300,8 @@ export function resolveNightDeaths(gameState) {
 
 /**
  * Resolves a day voting elimination.
+ * Handles Guardian Angel lynch shield, Fool survival/reveal, Jester solo win,
+ * and Hangman extra vote trigger on Werewolf lynch.
  */
 export function resolveElimination(gameState, targetId) {
   if (!targetId || targetId === "abstain") {
@@ -220,10 +312,87 @@ export function resolveElimination(gameState, targetId) {
     };
   }
 
-  return processDeathCascade(
+  const target = gameState.players?.find((p) => p.id === targetId);
+  if (!target || !target.alive) {
+    return {
+      updatedPlayers: gameState.players,
+      confirmedDeaths: [],
+      pendingDeathTriggers: gameState.pendingDeathTriggers || [],
+    };
+  }
+
+  // 1. Guardian Angel shield blocks day lynching (carried from last night)
+  const activeLynchShields = gameState.roleState?.guardianAngel?.activeLynchShieldIds || [];
+  if (activeLynchShields.includes(targetId)) {
+    return {
+      updatedPlayers: gameState.players,
+      confirmedDeaths: [],
+      pendingDeathTriggers: gameState.pendingDeathTriggers || [],
+      updatedRoleState: gameState.roleState,
+      lynchPreventedBy: "guardianAngel",
+      protectedPlayerId: targetId,
+    };
+  }
+
+  // 2. Fool survives village lynch, reveals card, and loses voting rights permanently
+  if (target.roleId === "fool" && !isRevealedFoolPlayer(target, gameState)) {
+    const prevFoolState = gameState.roleState?.fool || {};
+    const nextRevealedIds = Array.from(new Set([...(prevFoolState.revealedIds || []), targetId]));
+    const updatedRoleState = {
+      ...(gameState.roleState || {}),
+      fool: { ...prevFoolState, revealedIds: nextRevealedIds },
+    };
+    let foolState = {
+      ...gameState,
+      players: gameState.players.map((p) =>
+        p.id === targetId ? { ...p, revealedFool: true } : p,
+      ),
+      roleState: updatedRoleState,
+    };
+    foolState = addStatus(foolState, targetId, {
+      type: PLAYER_STATUS.REVEALED_FOOL,
+      sourceRole: "fool",
+      sourcePlayerId: targetId,
+    });
+    return {
+      updatedPlayers: foolState.players,
+      confirmedDeaths: [],
+      pendingDeathTriggers: gameState.pendingDeathTriggers || [],
+      updatedRoleState,
+      foolRevealed: true,
+      foolPlayerId: targetId,
+    };
+  }
+
+  // 3. Normal cascade elimination
+  const result = processDeathCascade(
     [{ playerId: targetId, reason: "village_lynch" }],
     gameState,
   );
+
+  // 4. Jester immediate solo win if uninfected Jester was lynched
+  const jesterWonId =
+    target.roleId === "jester" &&
+    !target.infected &&
+    !hasStatus(target, PLAYER_STATUS.INFECTED, gameState) &&
+    result.confirmedDeaths.some((d) => d.playerId === targetId && d.reason === "village_lynch")
+      ? targetId
+      : null;
+
+  // 5. Hangman bonus vote if a living Hangman is present and a Werewolf was lynched
+  const hasLivingHangman = (gameState.players || []).some(
+    (p) => p.alive && p.roleId === "hangman" && p.id !== targetId,
+  );
+  const lynchedWasWolf =
+    isPlayerWolfTeam(target) &&
+    result.confirmedDeaths.some((d) => d.playerId === targetId && d.reason === "village_lynch");
+  const hangmanExtraVoteTriggered = Boolean(hasLivingHangman && lynchedWasWolf && !jesterWonId);
+
+  return {
+    ...result,
+    jesterWonId,
+    hangmanExtraVoteTriggered,
+  };
 }
 
 /**

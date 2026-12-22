@@ -1,15 +1,19 @@
 import { ACTION_TYPES, NIGHT_AVAILABILITY } from "./constants.js";
 import { getRoleDefinition, isPlayerWolfTeam } from "./roleRegistry.js";
 
-export const PHASE_1_NIGHT_ONE_ORDER = ["cupid", "wildChild", "bear"];
+export const PHASE_1_NIGHT_ONE_ORDER = ["thief", "cupid", "wildChild", "bear"];
 
 export const PHASE_2_EVERY_NIGHT_ORDER = [
+  "guardianAngel",
   "doctor",
   "fox",
   "seer",
+  "detective",
   "werewolf",
+  "fallenAngel",
   "blackWolf",
   "mysticWolf",
+  "whiteWolf",
   "witch",
   "priest",
 ];
@@ -99,6 +103,15 @@ export function getEligibleNightActions(gameState, customNightOrder = null) {
       if (roleId === "priest") {
         const priestState = roleState?.priest;
         if (priestState?.holyWaterUsed) {
+          livingWithRole = [];
+        }
+      }
+
+      if (roleId === "whiteWolf") {
+        const wwState = roleState?.whiteWolf;
+        if (wwState?.shotUsedByPlayer && typeof wwState.shotUsedByPlayer === "object") {
+          livingWithRole = livingWithRole.filter((p) => !wwState.shotUsedByPlayer[p.id]);
+        } else if (wwState?.shotUsed) {
           livingWithRole = [];
         }
       }

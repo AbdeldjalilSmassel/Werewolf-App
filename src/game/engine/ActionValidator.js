@@ -272,6 +272,89 @@ export function validateNightAction(gameState, currentActionDef, payload = {}) {
       return { valid: true };
     }
 
+    case ACTION_TYPES.THIEF_STEAL: {
+      if (gameState.nightNumber !== 1) {
+        return { valid: false, error: "Thief can only steal a role on Night 1." };
+      }
+      const { targetId } = payload;
+      if (!targetId || !livingPlayersMap.has(targetId)) {
+        return { valid: false, error: "Thief must choose a living player." };
+      }
+      if (currentActionDef?.playerIds?.includes(targetId)) {
+        return { valid: false, error: "Thief cannot steal their own role." };
+      }
+      return { valid: true };
+    }
+
+    case ACTION_TYPES.DETECTIVE_COMPARE: {
+      const targets = Array.isArray(payload.targets) ? payload.targets : [];
+      if (targets.length !== 2 || !targets[0] || !targets[1] || targets[0] === targets[1]) {
+        return { valid: false, error: "Detective must choose two distinct players." };
+      }
+      if (!livingPlayersMap.has(targets[0]) || !livingPlayersMap.has(targets[1])) {
+        return { valid: false, error: "Detective can only investigate living players." };
+      }
+      if (currentActionDef?.playerIds?.some((id) => targets.includes(id))) {
+        return { valid: false, error: "Detective cannot investigate themselves." };
+      }
+      return { valid: true };
+    }
+
+    case ACTION_TYPES.GUARDIAN_ANGEL_SHIELD: {
+      const { targetId } = payload;
+      if (!targetId) return { valid: true };
+      if (!livingPlayersMap.has(targetId)) {
+        return { valid: false, error: "Guardian Angel can only shield living players." };
+      }
+      const actorId = payload.actorId || currentActionDef?.playerIds?.[0];
+      const gaState = gameState.roleState?.guardianAngel || {};
+      const lastShielded =
+        (actorId && gaState.lastShieldedByPlayer?.[actorId]) || gaState.lastShieldedId;
+      if (lastShielded && lastShielded === targetId) {
+        return {
+          valid: false,
+          error: "Guardian Angel cannot shield the same player two nights in a row.",
+        };
+      }
+      return { valid: true };
+    }
+
+    case ACTION_TYPES.FALLEN_ANGEL_CURSE: {
+      const { targetId } = payload;
+      if (!targetId) return { valid: true };
+      if (!livingPlayersMap.has(targetId)) {
+        return { valid: false, error: "Fallen Angel can only curse living players." };
+      }
+      const actorId = payload.actorId || currentActionDef?.playerIds?.[0];
+      const faState = gameState.roleState?.fallenAngel || {};
+      const lastCursed =
+        (actorId && faState.lastCursedByPlayer?.[actorId]) || faState.lastCursedId;
+      if (lastCursed && lastCursed === targetId) {
+        return {
+          valid: false,
+          error: "Fallen Angel cannot curse the same player two nights in a row.",
+        };
+      }
+      return { valid: true };
+    }
+
+    case ACTION_TYPES.WHITE_WOLF_KILL: {
+      const { targetId } = payload;
+      if (!targetId) return { valid: true };
+      const actorId = payload.actorId || currentActionDef?.playerIds?.[0];
+      const wwState = gameState.roleState?.whiteWolf || {};
+      const used = actorId && wwState.shotUsedByPlayer
+        ? Boolean(wwState.shotUsedByPlayer[actorId])
+        : Boolean(wwState.shotUsed);
+      if (used) {
+        return { valid: false, error: "White Wolf has already used their solo strike." };
+      }
+      if (!livingPlayersMap.has(targetId)) {
+        return { valid: false, error: "White Wolf target must be a living player." };
+      }
+      return { valid: true };
+    }
+
     case ACTION_TYPES.THREE_FACED_CYCLE: {
       const cycleIndex = (gameState.nightNumber - 1) % 3;
       if (cycleIndex === 0) {
@@ -335,6 +418,14 @@ export function validateVote(gameState, { voterId, targetId }) {
 
   if (!livingPlayersMap.has(voterId)) {
     return { valid: false, error: "Dead players cannot vote." };
+  }
+
+  const voter = livingPlayersMap.get(voterId);
+  if (
+    voter?.revealedFool ||
+    gameState.roleState?.fool?.revealedIds?.includes(voterId)
+  ) {
+    return { valid: false, error: "The revealed Fool has lost the right to vote." };
   }
 
   const dayNum = gameState.dayNumber || gameState.nightNumber || 1;
