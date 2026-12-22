@@ -1,0 +1,58 @@
+# Overrides .gitignore for EAS Build uploads so gitignored app.json,
+# eas.json, and runtime assets/ ARE included while bloat stays out.
+
+# Dependencies and VCS
+node_modules/
+.git/
+.pnp/
+.pnp.js
+
+# Local build outputs and caches
+.expo/
+.expo-shared/
+dist/
+web-build/
+android/
+ios/
+.eslintcache
+.npm/
+.yarn/
+.cache/
+
+# Raw/source design files, tests, docs, scripts (not needed at build time)
+design-assets/
+docs/
+test/
+scripts/
+assets/ATTRIBUTIONS.md
+README.md
+LICENSE
+
+# Secrets and local signing files
+.env
+.env.*
+!.env.example
+*.local
+*.jks
+*.keystore
+*.p8
+*.p12
+*.key
+*.mobileprovision
+
+# Logs, editors, OS junk
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.idea/
+.vscode/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+*.orig.*
+*.tmp
+*.temp
+*.psd
+*.ai
