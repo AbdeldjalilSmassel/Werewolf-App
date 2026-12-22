@@ -1332,12 +1332,39 @@ export function resolveMayorElection(state, options = {}) {
     return syncGamePlayerStatuses(nextState);
   }
 
+  // Cap Mayor revotes at 2 revotes (round >= 3) so abstains/ties never loop forever
+  const currentRound = state.mayorElection?.round || 1;
+  if (currentRound >= 3 && tiedCandidateIds.length > 0) {
+    const randomFn = options.randomFn || Math.random;
+    const winnerId = tiedCandidateIds[Math.floor(randomFn() * tiedCandidateIds.length)];
+    let nextState = {
+      ...state,
+      mayorPlayerId: winnerId,
+      mayorId: winnerId,
+      mayorElection: {
+        ...state.mayorElection,
+        tally,
+        maxVotes,
+        isTie: false,
+        tiedCandidates: [],
+        electedMayorId: winnerId,
+        resolved: true,
+      },
+    };
+    nextState = addStatus(nextState, winnerId, {
+      type: PLAYER_STATUS.ELECTED_MAYOR,
+      sourceRole: "mayor",
+      sourcePlayerId: winnerId,
+    });
+    return syncGamePlayerStatuses(nextState);
+  }
+
   // Tie! Start revote between tied candidates
   const isPassPlay = state.gameMode === GAME_MODES.PASS_AND_PLAY;
   const queue =
     options.handoffQueue ||
     generateMayorHandoffQueue(state, options.shuffleFn || shuffle);
-  const nextRound = (state.mayorElection?.round || 1) + 1;
+  const nextRound = currentRound + 1;
 
   return {
     ...state,
@@ -1804,6 +1831,26 @@ export function submitPassPlayNightAction(state, playerId, payload = {}, options
   };
 
   const isWolf = getActualTeam(player) === TEAMS.WEREWOLF;
+
+  // Reject dead player IDs passed to any Pass & Play target slot
+  const isAliveTarget = (id) =>
+    !id || nextState.players.some((p) => p.id === id && p.alive);
+  if (
+    !isAliveTarget(payload.targetId) ||
+    !isAliveTarget(payload.doctorTargetId) ||
+    !isAliveTarget(payload.seerTargetId) ||
+    !isAliveTarget(payload.priestTargetId) ||
+    !isAliveTarget(payload.poisonTargetId) ||
+    !isAliveTarget(payload.silenceTargetId) ||
+    !isAliveTarget(payload.mysticTargetId) ||
+    !isAliveTarget(payload.ravenTargetId) ||
+    !isAliveTarget(payload.infectTargetId) ||
+    !isAliveTarget(payload.fatherId) ||
+    !isAliveTarget(payload.targetA) ||
+    !isAliveTarget(payload.targetB)
+  ) {
+    return { success: false, error: "Target must be a living player.", state };
+  }
 
   // 1. Father Wolf choice & infection — ALL infections in Pass & Play are deferred to Dawn
   // so Bear, Seer, Fox, Doctor, and the victim never suffer shuffled-order paradoxes!
