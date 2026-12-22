@@ -867,6 +867,16 @@ export default function NightActionView({
     promptText =
       t("ravenWakePrompt") ||
       "Wake up the Raven. Choose one living player to mark with +2 extra votes for tomorrow.";
+  } else if (roleId === "detective") {
+    promptText = t("detectiveWakePrompt");
+  } else if (roleId === "thief") {
+    promptText = t("thiefWakePrompt");
+  } else if (roleId === "guardianAngel") {
+    promptText = t("guardianAngelWakePrompt");
+  } else if (roleId === "fallenAngel") {
+    promptText = t("fallenAngelWakePrompt");
+  } else if (roleId === "whiteWolf") {
+    promptText = t("whiteWolfWakePrompt");
   } else {
     promptText = t("wakeRole", { role: role ? localize(role.names) : roleId });
   }
@@ -973,7 +983,7 @@ export default function NightActionView({
       </View>
 
       {/* Living Wolves Pack Roster */}
-      {roleId === "werewolf" && livingWolves.length > 0 && (
+      {isWerewolfRole && livingWolves.length > 0 && (
         <View
           style={[
             styles.infoBox,
@@ -1296,6 +1306,15 @@ export default function NightActionView({
             tornEdge={false}
             pageMode={STORYBOOK_MODES.NIGHT}
           />
+
+          {Boolean(wolfVictim && pendingWolfAttack?.isCursed) && (
+            <Banner
+              variant="warning"
+              message={t("witchVictimCursedWarning")}
+              tornEdge={false}
+              pageMode={STORYBOOK_MODES.NIGHT}
+            />
+          )}
 
           <Text style={[type.caption, { color: colors.goldInk, textAlign }]}>
             {t("witchMutualNotice") ||
