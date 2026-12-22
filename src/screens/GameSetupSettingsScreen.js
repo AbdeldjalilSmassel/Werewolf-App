@@ -870,6 +870,7 @@ export default function GameSetupSettingsScreen({ navigation }) {
                         message={t("witchFullInfoPassPlayWarningBody")}
                         tornEdge={false}
                         pageMode={STORYBOOK_MODES.DAY}
+                        style={{ marginTop: spacing.sm + 2 }}
                       />
                     )}
                 </SubSettingBlock>
