@@ -861,4 +861,8 @@ export default {
   priestHolyWaterDesc: "Throw Holy Water on a player. If they are a Werewolf, they perish at dawn. If innocent, you perish instead.",
   priestHolyWaterUsedNote: "Your Holy Water has already been used.",
   priestSkipOption: "Keep Holy Water for later",
+  setting_parityAllow1v2Win: "1 Wolf vs 2 Villagers Auto-Win",
+  setting_parityAllow1v2Win_desc: "Choose whether the game ends immediately in a Werewolf win when exactly 1 Wolf and 2 Villagers remain (default), or keeps playing until Wolves >= Villagers.",
+  setting_parityAllow1v2Win_on: "End at 1v2 (Default)",
+  setting_parityAllow1v2Win_off: "Play until Wolves >= Villagers",
 };

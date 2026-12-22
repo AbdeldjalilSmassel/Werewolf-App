@@ -61,11 +61,12 @@ export function getLivingTeamCounts(players = [], gameState = null) {
 
 /**
  * Option 1 (Default — Parity): Werewolves win when living Wolves >= living Villagers,
- * OR when exactly 1 Wolf and 2 Villagers remain.
+ * OR (when `parityAllow1v2Win !== false`, default) when exactly 1 Wolf and 2 Villagers remain.
  */
-export function checkParityWin({ werewolfCount, villagerCount }) {
+export function checkParityWin({ werewolfCount, villagerCount, parityAllow1v2Win = true }) {
   if (werewolfCount <= 0) return false;
-  return werewolfCount >= villagerCount || (werewolfCount === 1 && villagerCount === 2);
+  if (werewolfCount >= villagerCount) return true;
+  return parityAllow1v2Win !== false && werewolfCount === 1 && villagerCount === 2;
 }
 
 /**
@@ -90,6 +91,7 @@ function evaluateWolfVictory({
   villagerCount,
   initialWolfCount,
   wolfWinCondition,
+  parityAllow1v2Win = true,
 }) {
   const mode = normalizeWolfWinCondition(wolfWinCondition || DEFAULT_WOLF_WIN_CONDITION);
   switch (mode) {
@@ -99,7 +101,7 @@ function evaluateWolfVictory({
       return checkInitialCountWin({ werewolfCount, villagerCount, initialWolfCount });
     case WOLF_WIN_CONDITIONS.PARITY:
     default:
-      return checkParityWin({ werewolfCount, villagerCount });
+      return checkParityWin({ werewolfCount, villagerCount, parityAllow1v2Win });
   }
 }
 
@@ -207,6 +209,9 @@ export function checkWinCondition(gameStateOrPlayers) {
   const wolfWinCondition = normalizeWolfWinCondition(
     isStateObject ? gameStateOrPlayers : DEFAULT_WOLF_WIN_CONDITION,
   );
+  const parityAllow1v2Win = isStateObject
+    ? gameStateOrPlayers?.settings?.parityAllow1v2Win !== false
+    : true;
   const initialWolfCount =
     isStateObject &&
     typeof gameStateOrPlayers.initialWolfCount === "number" &&
@@ -220,6 +225,7 @@ export function checkWinCondition(gameStateOrPlayers) {
       villagerCount,
       initialWolfCount,
       wolfWinCondition,
+      parityAllow1v2Win,
     })
   ) {
     return {

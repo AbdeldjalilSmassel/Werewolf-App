@@ -847,4 +847,8 @@ export default {
   priestHolyWaterDesc: "Lancez l'Eau Bénite sur un joueur. Si c'est un Loup-Garou, il meurt à l'aube. S'il est innocent, vous mourez à sa place.",
   priestHolyWaterUsedNote: "Votre Eau Bénite a déjà été utilisée.",
   priestSkipOption: "Garder l'Eau Bénite",
+  setting_parityAllow1v2Win: "Victoire auto à 1 Loup contre 2 Villageois",
+  setting_parityAllow1v2Win_desc: "Choisissez si la partie s'arrête immédiatement par une victoire des Loups à 1 contre 2 (par défaut), ou continue jusqu'à Loups >= Villageois.",
+  setting_parityAllow1v2Win_on: "Finir à 1v2 (Défaut)",
+  setting_parityAllow1v2Win_off: "Continuer jusqu'à Loups >= Villageois",
 };

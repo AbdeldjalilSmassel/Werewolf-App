@@ -26,6 +26,7 @@ export const DEFAULT_GAME_SETTINGS = {
   bearWarningAnnouncement: "announced", // "announced" | "only_bear"
   mysticWolfRevealAnnouncement: "announced", // "announced" | "only_mystic_wolf"
   wolfWinCondition: DEFAULT_WOLF_WIN_CONDITION, // "parity" | "total_elimination" | "initial_count"
+  parityAllow1v2Win: true, // true (default: wolves win at 1v2) | false (only when wolves >= villagers)
   ravenNapTiming: null, // "before_votes" | "after_votes" (Required if Raven present: NO default)
   priestAlphaInteraction: "target_dies",
   infectedPriestImportantRoles: ["doctor", "witch", "seer"],

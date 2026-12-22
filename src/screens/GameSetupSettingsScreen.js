@@ -673,6 +673,43 @@ export default function GameSetupSettingsScreen({ navigation }) {
                     );
                   })}
                 </View>
+
+                {selectedWolfWinCondition === WOLF_WIN_CONDITIONS.PARITY && (
+                  <View
+                    style={{
+                      marginTop: spacing.sm,
+                      paddingTop: spacing.sm,
+                      borderTopWidth: borders.hairline,
+                      borderTopColor: colors.divider,
+                      gap: spacing.xs,
+                    }}
+                  >
+                    <Text style={[type.bodyStrong, { color: colors.inkPrimary, textAlign }]}>
+                      {t("setting_parityAllow1v2Win")}
+                    </Text>
+                    <Text style={[type.helper, { color: colors.inkSecondary, textAlign }]}>
+                      {t("setting_parityAllow1v2Win_desc")}
+                    </Text>
+                    <OptionChipGroup
+                      options={[
+                        {
+                          key: "allow",
+                          label: t("setting_parityAllow1v2Win_on"),
+                          active: setup.settings?.parityAllow1v2Win !== false,
+                          onPress: () =>
+                            updateGameSettings({ parityAllow1v2Win: true }),
+                        },
+                        {
+                          key: "strict",
+                          label: t("setting_parityAllow1v2Win_off"),
+                          active: setup.settings?.parityAllow1v2Win === false,
+                          onPress: () =>
+                            updateGameSettings({ parityAllow1v2Win: false }),
+                        },
+                      ]}
+                    />
+                  </View>
+                )}
               </SubSettingBlock>
             )}
 
