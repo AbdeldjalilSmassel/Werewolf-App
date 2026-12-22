@@ -640,8 +640,8 @@ export function submitNightAction(state, payload = {}) {
             const left = nextState.players[(bearIndex - 1 + N) % N];
             const right = nextState.players[(bearIndex + 1) % N];
             const isDanger =
-              getActualTeam(left) === TEAMS.WEREWOLF ||
-              getActualTeam(right) === TEAMS.WEREWOLF;
+              getSeerVisibleTeam(left) === TEAMS.WEREWOLF ||
+              getSeerVisibleTeam(right) === TEAMS.WEREWOLF;
             const result = isDanger ? "danger" : "safe";
             nextState.roleState.bear = { checked: true, result };
             nextState.nightResults.bearResult = result;
@@ -2091,8 +2091,8 @@ export function submitPassPlayNightAction(state, playerId, payload = {}, options
       const left = nextState.players[(bearIndex - 1 + N) % N];
       const right = nextState.players[(bearIndex + 1) % N];
       const isDanger =
-        getActualTeam(left) === TEAMS.WEREWOLF ||
-        getActualTeam(right) === TEAMS.WEREWOLF;
+        getSeerVisibleTeam(left) === TEAMS.WEREWOLF ||
+        getSeerVisibleTeam(right) === TEAMS.WEREWOLF;
       const result = isDanger ? "danger" : "safe";
       nextState.roleState.bear = { checked: true, result };
       nextState.nightResults.bearResult = result;

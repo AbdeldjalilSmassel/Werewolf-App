@@ -1547,7 +1547,7 @@ export default function PassPlayNightView({
               </Text>
               <Text style={[type.caption, { color: colors.inkSecondary, textAlign }]}>
                 {t("wildChildWakePrompt") ||
-                  "Choose a living Village player. If they die, you will transform into a Werewolf."}
+                  "Choose any living player. If they die, you will transform into a Werewolf."}
               </Text>
               <View style={{ gap: spacing.xs + 2 }}>
                 {scopedView.eligibleFathers?.map((target) =>

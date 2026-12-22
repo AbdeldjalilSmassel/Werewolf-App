@@ -4,6 +4,7 @@ import {
   getPlayerTeam,
   getActualTeam,
   getActualRole,
+  getSeerVisibleTeam,
   getPendingWerewolfAttack,
 } from "./roleRegistry.js";
 import {
@@ -186,8 +187,8 @@ export function getScopedPlayerView(gameState, playerId) {
         const left = gameState.players[(bearIndex - 1 + N) % N];
         const right = gameState.players[(bearIndex + 1) % N];
         const isDanger =
-          getActualTeam(left) === TEAMS.WEREWOLF ||
-          getActualTeam(right) === TEAMS.WEREWOLF;
+          getSeerVisibleTeam(left) === TEAMS.WEREWOLF ||
+          getSeerVisibleTeam(right) === TEAMS.WEREWOLF;
         scoped.bearResult = isDanger ? "danger" : "safe";
       }
     }
