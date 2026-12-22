@@ -877,4 +877,7 @@ export default {
   littleGirlPeekDesc: "During the werewolf night phase, you may secretly peek through your fingers to identify the werewolves.",
   statusInfected: "Infected",
   statusTransformed: "Transformed",
+  witchFullInfoPassPlayBadge: "Not recommended",
+  witchFullInfoPassPlayWarningTitle: "Not recommended in Pass & Play",
+  witchFullInfoPassPlayWarningBody: "Because turns happen in shuffled order, the wolf kill may not have happened yet when the Witch acts — so the Witch cannot know the victim's name. Even if it had happened, the Doctor could still save them afterwards, revealing an innocent player for free while refunding the Witch's potion. Pass & Play uses conditional blind healing instead.",
 };

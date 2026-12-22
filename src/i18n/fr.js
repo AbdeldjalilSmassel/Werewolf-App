@@ -863,4 +863,7 @@ export default {
   littleGirlPeekDesc: "Pendant la phase des loups, vous pouvez discrètement espionner entre vos doigts.",
   statusInfected: "Infecté",
   statusTransformed: "Transformé",
+  witchFullInfoPassPlayBadge: "Déconseillé",
+  witchFullInfoPassPlayWarningTitle: "Déconseillé en Passe et Joue",
+  witchFullInfoPassPlayWarningBody: "Comme les tours se déroulent dans un ordre mélangé, l'attaque des loups peut ne pas avoir encore eu lieu lorsque la Sorcière joue — elle ne peut donc pas connaître le nom de la victime. De plus, si le Médecin protège ensuite la cible, la Sorcière connaîtrait gratuitement un innocent tout en récupérant sa potion. En Passe et Joue, le soin reste donc conditionnel et anonyme.",
 };

@@ -547,6 +547,19 @@ export default function GameSetupSettingsScreen({ navigation }) {
           </SettingRow>
         )}
 
+        {/* Pass & Play Witch full-info warning (visible even if Role Abilities is collapsed) */}
+        {setup.gameMode === GAME_MODES.PASS_AND_PLAY &&
+          isSettingVisible("witchVictimInfo", setup.roleQuantities) &&
+          setup.settings?.witchVictimInfo === "full" && (
+            <Banner
+              variant="warning"
+              title={t("witchFullInfoPassPlayWarningTitle")}
+              message={t("witchFullInfoPassPlayWarningBody")}
+              tornEdge={false}
+              pageMode={STORYBOOK_MODES.DAY}
+            />
+          )}
+
         {/* Section Header + Reset to Defaults */}
         <View
           style={[
@@ -845,7 +858,10 @@ export default function GameSetupSettingsScreen({ navigation }) {
                     options={[
                       {
                         key: "full",
-                        label: t("setting_witchVictimInfo_full"),
+                        label:
+                          setup.gameMode === GAME_MODES.PASS_AND_PLAY
+                            ? `${t("setting_witchVictimInfo_full")} (${t("witchFullInfoPassPlayBadge")})`
+                            : t("setting_witchVictimInfo_full"),
                         active: setup.settings?.witchVictimInfo === "full",
                         onPress: () =>
                           updateGameSettings({ witchVictimInfo: "full" }),
@@ -859,6 +875,16 @@ export default function GameSetupSettingsScreen({ navigation }) {
                       },
                     ]}
                   />
+                  {setup.gameMode === GAME_MODES.PASS_AND_PLAY &&
+                    setup.settings?.witchVictimInfo === "full" && (
+                      <Banner
+                        variant="warning"
+                        title={t("witchFullInfoPassPlayWarningTitle")}
+                        message={t("witchFullInfoPassPlayWarningBody")}
+                        tornEdge={false}
+                        pageMode={STORYBOOK_MODES.DAY}
+                      />
+                    )}
                 </SubSettingBlock>
               )}
 
