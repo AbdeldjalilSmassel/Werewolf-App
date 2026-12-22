@@ -828,5 +828,7 @@ export default {
   ravenCurseDaybreakBody: "{{name}} porte la malédiction du Corbeau (+2 voix au tribunal d'aujourd'hui).",
   ravenVoteCurseLabel: "Malédiction du Corbeau (+2 voix, optionnel)",
   ravenVoteCurseDesc: "Ajoutez secrètement +2 voix à un joueur pour ce scrutin. Révélé uniquement au verdict.",
-  ravenVoteBonusLabel: "Malédiction du Corbeau appliquée : {{name}} (+2 voix)",
+  ravenVoteBonusLabel: "Malédiction du Corbeau appliquée : {name} (+2 voix)",
+  packmatesSectionTitle: "Votre meute de Loups-Garous",
+  packmateCountLabel: "{count} autre(s) loup(s) en vie",
 };

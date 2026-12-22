@@ -848,5 +848,7 @@ export default {
   ravenCurseDaybreakBody: "يحمل {{name}} لعنة الغراب (+2 صوت في محاكمة اليوم).",
   ravenVoteCurseLabel: "لعنة الغراب (+2 صوت، اختياري)",
   ravenVoteCurseDesc: "أضف صوتين إضافيين سراً للاعب في هذا الاقتراع. لن يُكشف ذلك إلا عند إعلان النتيجة.",
-  ravenVoteBonusLabel: "تم تطبيق لعنة الغراب: {{name}} (+2 صوت)",
+  ravenVoteBonusLabel: "تم تطبيق لعنة الغراب: {name} (+2 صوت)",
+  packmatesSectionTitle: "قطيع المستذئبين الخاص بك",
+  packmateCountLabel: "{count} مستذئب(ين) آخرين أحياء",
 };

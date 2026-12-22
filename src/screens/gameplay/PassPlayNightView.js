@@ -639,9 +639,64 @@ export default function PassPlayNightView({
       {/* 2. Werewolf Pack */}
       {isWolf && (
         <View style={cardSurfaceStyle}>
-          <Text style={[type.bodyStrong, { color: colors.inkSecondary, textAlign }]}>
-            {wolfTeammatesText}
-          </Text>
+          <View
+            style={{
+              gap: spacing.xs,
+              padding: spacing.sm + 2,
+              borderRadius: radii.md,
+              borderWidth: borders.hairline,
+              borderColor: colors.factions.werewolfDanger.border,
+              backgroundColor: colors.factions.werewolfDanger.bg,
+            }}
+          >
+            <View
+              style={[
+                styles.inlineRow,
+                { flexDirection: rowDirection, gap: spacing.xs },
+              ]}
+            >
+              <StorybookIcon
+                name="wolf"
+                size={16}
+                color={colors.factions.werewolfDanger.text}
+              />
+              <Text
+                style={[
+                  type.kicker,
+                  { color: colors.factions.werewolfDanger.text, textAlign },
+                ]}
+              >
+                {t("packmatesSectionTitle")}
+              </Text>
+            </View>
+            {scopedView?.wolfTeammates && scopedView.wolfTeammates.length > 0 ? (
+              <View
+                style={[
+                  styles.chipWrap,
+                  { flexDirection: rowDirection, gap: spacing.xs },
+                ]}
+              >
+                {scopedView.wolfTeammates.map((mate) => (
+                  <StatusChip
+                    key={mate.id}
+                    label={mate.name}
+                    tone="danger"
+                    icon="wolf"
+                    pageMode={STORYBOOK_MODES.NIGHT}
+                  />
+                ))}
+              </View>
+            ) : (
+              <Text
+                style={[
+                  type.bodyStrong,
+                  { color: colors.factions.werewolfDanger.text, textAlign },
+                ]}
+              >
+                {t("loneWerewolf")}
+              </Text>
+            )}
+          </View>
 
           {/* Father Wolf Infection Option */}
           {scopedView.isFatherWolf && scopedView.canInfect && (

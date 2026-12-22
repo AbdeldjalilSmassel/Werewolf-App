@@ -16,7 +16,7 @@ const dictionaries = { en, fr, ar };
 
 const I18nContext = createContext(null);
 
-const PARAM_TOKEN_REGEX = /\{(\w+)\}/g;
+const PARAM_TOKEN_REGEX = /\{\{?(\w+)\}?\}/g;
 
 function interpolate(template, params) {
   if (!params || typeof template !== "string") return template;

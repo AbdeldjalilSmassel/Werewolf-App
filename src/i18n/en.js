@@ -842,5 +842,7 @@ export default {
   ravenCurseDaybreakBody: "{{name}} carries the Raven's curse (+2 votes during today's tribunal).",
   ravenVoteCurseLabel: "Raven's Curse (+2 votes, optional)",
   ravenVoteCurseDesc: "Secretly mark a player with +2 extra votes in this tally. Kept hidden until the verdict.",
-  ravenVoteBonusLabel: "Raven's Curse applied: {{name}} (+2 votes)",
+  ravenVoteBonusLabel: "Raven's Curse applied: {name} (+2 votes)",
+  packmatesSectionTitle: "Your Werewolf Pack",
+  packmateCountLabel: "{count} other living wolf(ves)",
 };
