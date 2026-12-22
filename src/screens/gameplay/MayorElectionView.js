@@ -19,6 +19,7 @@ const { CornerFlourish } = ORNAMENTS;
 
 export default function MayorElectionView({
   gameState,
+  onSetCandidates = null,
   onSubmitVote,
   onResolveElection,
   onProceedToDiscussion,
@@ -46,6 +47,150 @@ export default function MayorElectionView({
   const [selectedMayorId, setSelectedMayorId] = useState(
     mayorPlayerId || null,
   );
+  const [nominatedIds, setNominatedIds] = useState([]);
+
+  const needsNominations = Boolean(
+    onSetCandidates &&
+      mayorElection &&
+      mayorElection.nominationsConfirmed === false &&
+      !mayorElection.resolved &&
+      !mayorPlayerId,
+  );
+
+  // Step 0: Candidate nomination (only self-nominated players can receive votes)
+  if (needsNominations) {
+    const toggleCandidate = (pid) => {
+      setNominatedIds((prev) =>
+        prev.includes(pid) ? prev.filter((id) => id !== pid) : [...prev, pid],
+      );
+    };
+    return (
+      <ScrollView
+        style={styles.container}
+        contentContainerStyle={{
+          paddingHorizontal: spacing.lg,
+          paddingTop: spacing.sm,
+          paddingBottom: spacing.xxl,
+          gap: spacing.md,
+        }}
+        showsVerticalScrollIndicator={false}
+      >
+        <View
+          style={[
+            styles.headerCard,
+            elevation.card,
+            {
+              backgroundColor: colors.surface,
+              borderColor: colors.goldLeaf,
+              borderWidth: borders.medium,
+              borderRadius: radii.lg,
+              padding: spacing.lg,
+              gap: spacing.xs + 2,
+            },
+          ]}
+        >
+          <View pointerEvents="none" style={styles.cornerTL}>
+            <CornerFlourish color={colors.goldLeaf} size={16} position="tl" />
+          </View>
+          <View pointerEvents="none" style={styles.cornerTR}>
+            <CornerFlourish color={colors.goldLeaf} size={16} position="tr" />
+          </View>
+          <ChapterTitle
+            kicker={t("villageCouncilKicker")}
+            title={t("mayorNominationsTitle") || "Mayor Nominations"}
+            subtitle={
+              t("mayorNominationsSubtitle") ||
+              "Select every player running for Mayor. Only nominees can receive votes."
+            }
+            size="chapter"
+            align="center"
+          />
+        </View>
+
+        <View style={{ gap: spacing.sm }}>
+          {livingPlayers.map((player) => {
+            const isSelected = nominatedIds.includes(player.id);
+            return (
+              <Pressable
+                key={player.id}
+                onPress={() => toggleCandidate(player.id)}
+                accessibilityRole="button"
+                accessibilityState={{ selected: isSelected }}
+                style={({ pressed }) => [
+                  styles.candidateRow,
+                  {
+                    flexDirection: rowDirection,
+                    minHeight: spacing.touchMin + 6,
+                    backgroundColor: isSelected
+                      ? colors.goldSurface
+                      : pressed
+                      ? colors.surfacePressed
+                      : colors.surface,
+                    borderColor: isSelected
+                      ? colors.goldLeaf
+                      : colors.borderStrong,
+                    borderWidth: isSelected ? borders.medium : borders.hairline,
+                    borderRadius: radii.md,
+                    paddingHorizontal: spacing.md,
+                    paddingVertical: spacing.sm + 2,
+                    gap: spacing.sm,
+                  },
+                ]}
+              >
+                <Text
+                  style={[
+                    isSelected ? type.cardTitle : type.bodyStrong,
+                    styles.candidateName,
+                    {
+                      color: isSelected
+                        ? colors.goldOnSurface
+                        : colors.inkPrimary,
+                      textAlign,
+                    },
+                  ]}
+                >
+                  {player.name}
+                </Text>
+                <View
+                  style={[
+                    styles.checkCircle,
+                    {
+                      backgroundColor: isSelected
+                        ? colors.waxPrimary
+                        : colors.surfaceElevated,
+                      borderColor: isSelected
+                        ? colors.waxBorder
+                        : colors.border,
+                      borderWidth: borders.hairline,
+                    },
+                  ]}
+                >
+                  {isSelected && (
+                    <StorybookIcon
+                      name="crown"
+                      size={13}
+                      color={colors.onWax}
+                    />
+                  )}
+                </View>
+              </Pressable>
+            );
+          })}
+        </View>
+
+        <SealButton
+          label={t("confirmCandidatesButton") || "Confirm Candidates"}
+          icon="crown"
+          showSeal
+          disabled={nominatedIds.length === 0}
+          onPress={() => onSetCandidates(nominatedIds)}
+          variant="primary"
+          size="large"
+          style={styles.actionBtn}
+        />
+      </ScrollView>
+    );
+  }
 
   // If already resolved or elected
   if (mayorElection?.resolved || mayorPlayerId) {

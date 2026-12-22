@@ -156,7 +156,6 @@ export default function GameplayScreen({ navigation }) {
       const initial = initGameplay();
       if (
         initial &&
-        initial.gameMode === GAME_MODES.PASS_AND_PLAY &&
         (initial.mayorOption || "elected") === "elected"
       ) {
         engineStartMayorElection({ awaitingCandidates: true });
@@ -400,6 +399,7 @@ export default function GameplayScreen({ navigation }) {
           ) : (
             <MayorElectionView
               gameState={gameState}
+              onSetCandidates={engineSetMayorElectionCandidates}
               onSubmitVote={engineSubmitMayorVote}
               onResolveElection={engineResolveMayorElection}
               onProceedToDiscussion={engineProceedFromMayorElection}
@@ -449,7 +449,7 @@ export default function GameplayScreen({ navigation }) {
             />
           ) : (
             <DeathTriggerView
-              key={gameState.activeDeathTrigger?.hunterId || "trigger"}
+              key={`${gameState.activeDeathTrigger?.type || "trigger"}_${gameState.activeDeathTrigger?.hunterId || gameState.activeDeathTrigger?.mayorId || "none"}`}
               gameState={gameState}
               activeTrigger={gameState.activeDeathTrigger}
               onSubmitDeathTrigger={engineSubmitDeathTrigger}

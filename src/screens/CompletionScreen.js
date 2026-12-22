@@ -552,6 +552,7 @@ export default function CompletionScreen({ navigation }) {
     gameState,
     initGameplay,
     engineStartNight,
+    engineStartMayorElection,
     engineRevealMayor,
     resumeGameSession,
     deleteGameSession,
@@ -853,8 +854,15 @@ export default function CompletionScreen({ navigation }) {
   const nightInProgress = isNightInProgress(gameState);
   const nightResolved = isNightResolved(gameState);
 
+  const needsPreNightMayor =
+    !gameState?.gameOver &&
+    (gameState?.mayorOption || setup?.mayorOption || "elected") === "elected" &&
+    !gameState?.mayorPlayerId &&
+    (gameState?.nightNumber || 0) === 0 &&
+    (gameState?.dayNumber || 0) === 0;
+
   const handleNightAction = useCallback(() => {
-    if (gameState?.gameOver) {
+    if (gameState?.gameOver || gameState?.phase === GAME_PHASES.MAYOR_ELECTION) {
       navigation.navigate("Gameplay");
     } else if (nightInProgress) {
       navigation.navigate("Gameplay");
@@ -862,18 +870,27 @@ export default function CompletionScreen({ navigation }) {
       engineStartNight();
       navigation.navigate("Gameplay");
     } else {
-      if (!gameState) {
-        initGameplay();
+      const current = gameState || initGameplay();
+      if (
+        (current?.mayorOption || setup?.mayorOption || "elected") === "elected" &&
+        !current?.mayorPlayerId &&
+        (current?.nightNumber || 0) === 0 &&
+        (current?.dayNumber || 0) === 0
+      ) {
+        engineStartMayorElection({ awaitingCandidates: true });
+      } else {
+        engineStartNight();
       }
-      engineStartNight();
       navigation.navigate("Gameplay");
     }
   }, [
     gameState,
+    setup?.mayorOption,
     nightInProgress,
     nightResolved,
     initGameplay,
     engineStartNight,
+    engineStartMayorElection,
     navigation,
   ]);
 
@@ -881,6 +898,9 @@ export default function CompletionScreen({ navigation }) {
   let nightButtonIcon = "moon";
   if (gameState?.gameOver) {
     nightButtonLabel = t("viewGameOver") || "View Game Over";
+    nightButtonIcon = "crown";
+  } else if (gameState?.phase === GAME_PHASES.MAYOR_ELECTION || needsPreNightMayor) {
+    nightButtonLabel = t("mayorElectionTitle") || "Elect the Mayor";
     nightButtonIcon = "crown";
   } else if (nightInProgress) {
     nightButtonLabel =
