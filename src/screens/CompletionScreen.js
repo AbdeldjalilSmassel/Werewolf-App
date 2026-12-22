@@ -4,7 +4,7 @@ import { useStorybookTheme, STORYBOOK_MODES } from "../theme";
 import { useI18n } from "../i18n";
 import { useGame } from "../context/GameContext";
 import { isNightInProgress, isNightResolved } from "../game/engine/GameEngine.js";
-import { TEAMS, GAME_MODES } from "../game/engine/constants.js";
+import { TEAMS, GAME_MODES, GAME_PHASES } from "../game/engine/constants.js";
 import {
   getPlayerStatuses,
   getPlayerStatusRecords,

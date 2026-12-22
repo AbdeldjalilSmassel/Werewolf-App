@@ -537,11 +537,23 @@ test.describe("Narrator Mode React 19 Render Stability", () => {
         "Narrator Hall should render cleanly"
       );
 
-      // 2. Open Night 1 -> Night Intro -> First Night Action (Night Orders)
+      // 2. Open Pre-Night-1 Mayor Election -> nominate 1 candidate (wins unopposed) -> Night 1 Intro
       await act(async () => {
-        h.clickPressable((txt) => txt.includes("Begin Night 1"), "Begin Night 1");
+        h.clickPressable(
+          (txt) => txt.includes("Mayor") || txt.includes("Begin Night 1"),
+          "Mayor Election / Begin Night 1",
+        );
       });
       assert.equal(h.refBox.route, "Gameplay");
+      if (h.refBox.game.gameState?.phase === "mayor_election") {
+        await act(async () => {
+          const p0 = h.refBox.game.gameState.players[0].id;
+          h.refBox.game.engineSetMayorElectionCandidates([p0]);
+        });
+        await act(async () => {
+          h.refBox.game.engineProceedFromMayorElection();
+        });
+      }
       assert.equal(h.refBox.game.gameState?.phase, "night_intro");
 
       await act(async () => {
@@ -698,10 +710,22 @@ test.describe("Narrator Mode React 19 Render Stability", () => {
     try {
       await h.setupSixPlayerGame({ werewolf: 1, seer: 1, witch: 0, doctor: 1 });
 
-      // Night 1
+      // Night 1 (complete pre-Night-1 Mayor election first when elected mode is active)
       await act(async () => {
-        h.clickPressable((txt) => txt.includes("Begin Night 1"), "Begin Night 1");
+        h.clickPressable(
+          (txt) => txt.includes("Mayor") || txt.includes("Begin Night 1"),
+          "Mayor Election / Begin Night 1",
+        );
       });
+      if (h.refBox.game.gameState?.phase === "mayor_election") {
+        await act(async () => {
+          const p0 = h.refBox.game.gameState.players[0].id;
+          h.refBox.game.engineSetMayorElectionCandidates([p0]);
+        });
+        await act(async () => {
+          h.refBox.game.engineProceedFromMayorElection();
+        });
+      }
       await act(async () => {
         h.refBox.game.engineProceedFromNightIntro();
       });

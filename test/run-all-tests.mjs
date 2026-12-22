@@ -2324,6 +2324,13 @@ test("TEST 53: Pass & Play Father Wolf deferred infection applies to final pack 
 
 test("TEST 54: Configurable Daybreak reveals strictly respect pre-game settings", () => {
   const baseState = {
+    players: [
+      { id: "s1", roleId: "seer", alive: true },
+      { id: "f1", roleId: "fox", alive: true },
+      { id: "b1", roleId: "bear", alive: true },
+      { id: "m1", roleId: "mysticWolf", alive: true },
+      { id: "d1", roleId: "detective", alive: true },
+    ],
     settings: {
       deathRoleReveal: "role",
       seerResultAnnouncement: "announced",
