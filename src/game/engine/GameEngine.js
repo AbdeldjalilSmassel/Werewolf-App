@@ -614,6 +614,9 @@ export function submitNightAction(state, payload = {}) {
         else if (payload.poisonTargetId) {
           nextState.pendingNightActions.witchHeal = false;
           nextState.pendingNightActions.witchPoisonTarget = payload.poisonTargetId;
+          if (!nextState.pendingNightActions.witchPoisonTargets.includes(payload.poisonTargetId)) {
+            nextState.pendingNightActions.witchPoisonTargets.push(payload.poisonTargetId);
+          }
           nextState.roleState.witch.poisonPotions = Math.max(
             0,
             nextState.roleState.witch.poisonPotions - 1,
@@ -654,22 +657,61 @@ export function submitNightAction(state, payload = {}) {
       case ACTION_TYPES.FATHER_WOLF_INFECT: {
         const targetPlayer = nextState.players.find((p) => p.id === payload.targetId);
         if (targetPlayer && !isOption2MayorImmune(targetPlayer, nextState)) {
-          targetPlayer.infected = true;
-          targetPlayer.team = TEAMS.WEREWOLF;
-          targetPlayer.secondaryRoleId = "werewolf";
-          targetPlayer.roles = Array.from(new Set([targetPlayer.roleId, "werewolf"]));
-          nextState = addStatus(nextState, payload.targetId, {
-            type: PLAYER_STATUS.INFECTED,
-            sourceRole: "fatherWolf",
-            sourcePlayerId: currentAction?.playerIds?.[0] || null,
-          });
+          const isCursed =
+            nextState.pendingNightActions.fallenAngelCurseTargets.includes(payload.targetId) ||
+            Boolean(nextState.pendingNightActions.playerNightStatus[payload.targetId]?.cursed) ||
+            hasStatus(targetPlayer, PLAYER_STATUS.CURSED, nextState);
+          const isProtected =
+            !isCursed &&
+            (nextState.pendingNightActions.doctorTarget === payload.targetId ||
+              nextState.pendingNightActions.doctorProtections.some(
+                (p) => p.targetId === payload.targetId,
+              ) ||
+              nextState.pendingNightActions.guardianAngelTargets.includes(payload.targetId) ||
+              Boolean(nextState.pendingNightActions.playerNightStatus[payload.targetId]?.protected) ||
+              Boolean(nextState.pendingNightActions.playerNightStatus[payload.targetId]?.shielded) ||
+              hasStatus(targetPlayer, PLAYER_STATUS.PROTECTED, nextState) ||
+              hasStatus(targetPlayer, PLAYER_STATUS.SHIELDED, nextState));
+
           nextState.roleState.fatherWolf.infectionUsed = true;
-          nextState.roleState.fatherWolf.infectedPlayerId = payload.targetId;
-          nextState.pendingNightActions.fatherWolfChoice = "infect";
-          nextState.pendingNightActions.fatherWolfInfectionTarget = payload.targetId;
-          nextState.pendingNightActions.werewolfTarget = null;
           nextState.pendingNightActions.wolfVotes = [];
-          nextState.pendingNightActions.originalDeaths = nextState.pendingNightActions.originalDeaths.filter((d) => d.reason !== "werewolf");
+
+          if (isProtected) {
+            // Doctor / Guardian Angel protection BLOCKS Alpha Wolf infection (ability still consumed)
+            nextState.pendingNightActions.fatherWolfChoice = "infect";
+            nextState.pendingNightActions.fatherWolfInfectionTarget = null;
+            nextState.pendingNightActions.werewolfTarget = null;
+            nextState.pendingNightActions.originalDeaths =
+              nextState.pendingNightActions.originalDeaths.filter((d) => d.reason !== "werewolf");
+          } else if (
+            targetPlayer.roleId === "priest" &&
+            (nextState.settings?.priestAlphaInteraction || "target_dies") === "target_dies"
+          ) {
+            // Priest dies instead of turning into a Werewolf
+            nextState.pendingNightActions.fatherWolfChoice = "kill";
+            nextState.pendingNightActions.fatherWolfInfectionTarget = null;
+            nextState.pendingNightActions.werewolfTarget = targetPlayer.id;
+            nextState.pendingNightActions.originalDeaths = [
+              ...nextState.pendingNightActions.originalDeaths.filter((d) => d.reason !== "werewolf"),
+              { playerId: targetPlayer.id, reason: "werewolf" },
+            ];
+          } else {
+            targetPlayer.infected = true;
+            targetPlayer.team = TEAMS.WEREWOLF;
+            targetPlayer.secondaryRoleId = "werewolf";
+            targetPlayer.roles = Array.from(new Set([targetPlayer.roleId, "werewolf"]));
+            nextState = addStatus(nextState, payload.targetId, {
+              type: PLAYER_STATUS.INFECTED,
+              sourceRole: "fatherWolf",
+              sourcePlayerId: currentAction?.playerIds?.[0] || null,
+            });
+            nextState.roleState.fatherWolf.infectedPlayerId = payload.targetId;
+            nextState.pendingNightActions.fatherWolfChoice = "infect";
+            nextState.pendingNightActions.fatherWolfInfectionTarget = payload.targetId;
+            nextState.pendingNightActions.werewolfTarget = null;
+            nextState.pendingNightActions.originalDeaths =
+              nextState.pendingNightActions.originalDeaths.filter((d) => d.reason !== "werewolf");
+          }
         }
         break;
       }
@@ -778,24 +820,50 @@ export function submitNightAction(state, payload = {}) {
           nextState.pendingNightActions.priestTarget = payload.targetId;
           nextState.roleState.priest.holyWaterUsed = true;
           const targetPlayer = nextState.players.find((p) => p.id === payload.targetId);
-          const priestPlayer = nextState.players.find((p) => p.roleId === "priest" && p.alive);
+          const priestId = payload.actorId || currentAction?.playerIds?.[0];
+          const priestPlayer =
+            nextState.players.find((p) => p.id === priestId && p.alive) ||
+            nextState.players.find((p) => p.roleId === "priest" && p.alive);
           if (targetPlayer) {
-            const isWolf = isPlayerWolfTeam(targetPlayer);
-            if (isWolf) {
+            const priestInfected = Boolean(
+              priestPlayer &&
+                (priestPlayer.infected ||
+                  hasStatus(priestPlayer, PLAYER_STATUS.INFECTED, nextState)),
+            );
+            const infectedTonight =
+              nextState.pendingNightActions.fatherWolfInfectionTarget === targetPlayer.id;
+            let targetDies = false;
+            if (priestInfected) {
+              // Infected Priest's Holy Water flips: kills uninfected important roles
+              const importantRoles =
+                nextState.settings?.infectedPriestImportantRoles || ["doctor", "witch", "seer"];
+              const targetInfected = Boolean(
+                targetPlayer.infected ||
+                  hasStatus(targetPlayer, PLAYER_STATUS.INFECTED, nextState),
+              );
+              targetDies = importantRoles.includes(targetPlayer.roleId) && !targetInfected;
+            } else if (
+              infectedTonight &&
+              (nextState.settings?.priestAlphaInteraction || "target_dies") === "target_wolf"
+            ) {
+              targetDies = false;
+            } else {
+              targetDies = isPlayerWolfTeam(targetPlayer);
+            }
+
+            if (targetDies) {
               if (!nextState.pendingNightActions.originalDeaths.some((d) => d.playerId === targetPlayer.id)) {
                 nextState.pendingNightActions.originalDeaths.push({
                   playerId: targetPlayer.id,
                   reason: "priest_holy_water",
                 });
               }
-            } else {
-              if (priestPlayer) {
-                if (!nextState.pendingNightActions.originalDeaths.some((d) => d.playerId === priestPlayer.id)) {
-                  nextState.pendingNightActions.originalDeaths.push({
-                    playerId: priestPlayer.id,
-                    reason: "priest_backlash",
-                  });
-                }
+            } else if (priestPlayer) {
+              if (!nextState.pendingNightActions.originalDeaths.some((d) => d.playerId === priestPlayer.id)) {
+                nextState.pendingNightActions.originalDeaths.push({
+                  playerId: priestPlayer.id,
+                  reason: "priest_backlash",
+                });
               }
             }
           }
