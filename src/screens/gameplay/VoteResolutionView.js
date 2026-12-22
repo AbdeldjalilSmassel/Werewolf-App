@@ -3,7 +3,11 @@ import { View, Text, StyleSheet, ScrollView } from "react-native";
 import { useStorybookTheme, STORYBOOK_MODES } from "../../theme";
 import { useI18n } from "../../i18n";
 import { ORNAMENTS, StorybookIcon } from "../../assets";
-import { Banner, ChapterTitle, SealButton } from "../../components/storybook";
+import { Banner, ChapterTitle, SealButton, StatusChip } from "../../components/storybook";
+import { getVisibleDaybreakAnnouncements } from "../../game/engine/PlayerViewFilter";
+import { getActualTeam } from "../../game/engine/roleRegistry";
+import { TEAMS } from "../../game/engine/constants";
+import { getRoleById } from "../../data/roles";
 
 const { CornerFlourish } = ORNAMENTS;
 
@@ -21,13 +25,14 @@ export default function VoteResolutionView({
     rowDirection,
     textAlign,
   } = useStorybookTheme(STORYBOOK_MODES.DAY);
-  const { t } = useI18n();
+  const { t, localize } = useI18n();
 
   const { dayResults, nightNumber } = gameState;
   const eliminatedPlayer = gameState.players.find(
     (p) => p.id === dayResults?.eliminatedPlayerId,
   );
   const deaths = dayResults?.deaths || [];
+  const { deathRoleReveal } = getVisibleDaybreakAnnouncements(gameState);
 
   return (
     <ScrollView
@@ -152,62 +157,108 @@ export default function VoteResolutionView({
 
         {deaths.length > 0 && (
           <View style={{ gap: spacing.sm }}>
-            {deaths.map((death) => (
-              <View
-                key={death.playerId}
-                style={[
-                  styles.deathRow,
-                  {
-                    flexDirection: rowDirection,
-                    backgroundColor: colors.surface,
-                    borderColor: colors.semantic.error.border,
-                    borderWidth: borders.hairline,
-                    borderRadius: radii.md,
-                    padding: spacing.md,
-                    gap: spacing.sm + 2,
-                  },
-                ]}
-              >
+            {deaths.map((death) => {
+              const fallenPlayer = gameState.players.find(
+                (p) => p.id === death.playerId,
+              );
+              const roleDef = getRoleById(death.roleId || fallenPlayer?.roleId);
+              const roleLabel = roleDef
+                ? localize(roleDef.names)
+                : death.roleId || "";
+              const actualTeam = fallenPlayer
+                ? getActualTeam(fallenPlayer)
+                : roleDef?.team === TEAMS.WEREWOLF
+                ? TEAMS.WEREWOLF
+                : TEAMS.VILLAGE;
+              const teamLabel =
+                actualTeam === TEAMS.WEREWOLF
+                  ? t("teamWerewolf")
+                  : t("teamVillage");
+
+              return (
                 <View
+                  key={death.playerId}
                   style={[
-                    styles.smallMedallion,
+                    styles.deathRow,
                     {
-                      backgroundColor: colors.semantic.error.bg,
+                      flexDirection: rowDirection,
+                      backgroundColor: colors.surface,
                       borderColor: colors.semantic.error.border,
                       borderWidth: borders.hairline,
+                      borderRadius: radii.md,
+                      padding: spacing.md,
+                      gap: spacing.sm + 2,
                     },
                   ]}
                 >
-                  <StorybookIcon
-                    name="swords"
-                    size={16}
-                    color={colors.semantic.error.icon}
-                  />
-                </View>
-                <View style={styles.flexCopy}>
-                  <Text
+                  <View
                     style={[
-                      type.cardTitle,
-                      { color: colors.inkPrimary, textAlign },
+                      styles.smallMedallion,
+                      {
+                        backgroundColor: colors.semantic.error.bg,
+                        borderColor: colors.semantic.error.border,
+                        borderWidth: borders.hairline,
+                      },
                     ]}
                   >
-                    {death.playerName}
-                  </Text>
-                  <Text
-                    style={[
-                      type.helper,
-                      { color: colors.semantic.error.text, textAlign },
-                    ]}
-                  >
-                    {death.reason === "heartbreak"
-                      ? t("diedOfHeartbreak", { name: death.playerName })
-                      : death.reason === "hunter_shot"
-                      ? t("diedOfHunter", { name: death.playerName })
-                      : t("eliminatedByVillage", { name: death.playerName })}
-                  </Text>
+                    <StorybookIcon
+                      name="swords"
+                      size={16}
+                      color={colors.semantic.error.icon}
+                    />
+                  </View>
+                  <View style={styles.flexCopy}>
+                    <Text
+                      style={[
+                        type.cardTitle,
+                        { color: colors.inkPrimary, textAlign },
+                      ]}
+                    >
+                      {death.playerName}
+                    </Text>
+                    <Text
+                      style={[
+                        type.helper,
+                        { color: colors.semantic.error.text, textAlign },
+                      ]}
+                    >
+                      {death.reason === "heartbreak"
+                        ? t("diedOfHeartbreak", { name: death.playerName })
+                        : death.reason === "hunter_shot"
+                        ? t("diedOfHunter", { name: death.playerName })
+                        : t("eliminatedByVillage", { name: death.playerName })}
+                    </Text>
+                    {deathRoleReveal === "role" && roleLabel ? (
+                      <View style={{ marginTop: 4, alignSelf: "flex-start" }}>
+                        <StatusChip
+                          label={t("revealedRoleLabel", { role: roleLabel })}
+                          tone={
+                            actualTeam === TEAMS.WEREWOLF ? "danger" : "village"
+                          }
+                          icon={
+                            actualTeam === TEAMS.WEREWOLF ? "wolf" : "shield"
+                          }
+                        />
+                      </View>
+                    ) : deathRoleReveal === "allegiance" ? (
+                      <View style={{ marginTop: 4, alignSelf: "flex-start" }}>
+                        <StatusChip
+                          label={t("revealedAllegianceLabel", {
+                            team: teamLabel,
+                          })}
+                          tone={
+                            actualTeam === TEAMS.WEREWOLF ? "danger" : "village"
+                          }
+                          icon={
+                            actualTeam === TEAMS.WEREWOLF ? "wolf" : "shield"
+                          }
+                        />
+                      </View>
+                    ) : null}
+                  </View>
                 </View>
-              </View>
-            ))}
+              );
+            })}
           </View>
         )}
       </View>

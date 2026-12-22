@@ -180,8 +180,9 @@ export default function DaybreakView({ gameState, onProceedToDiscussion }) {
 
   const silencedPlayer = gameState.players.find(
     (p) =>
-      hasStatus(p, PLAYER_STATUS.SILENCED, gameState) ||
-      p.id === gameState.silencedPlayerId,
+      p.alive &&
+      (hasStatus(p, PLAYER_STATUS.SILENCED, gameState) ||
+        p.id === gameState.silencedPlayerId),
   );
 
   return (
@@ -710,8 +711,8 @@ export default function DaybreakView({ gameState, onProceedToDiscussion }) {
         </View>
       )}
 
-      {/* Silenced Player Announcement Card */}
-      {(silencedPlayer || gameState.silencedPlayerId) && (
+      {/* Silenced Player Announcement Card (living players only) */}
+      {Boolean(silencedPlayer) && (
         <View
           style={[
             styles.sectionCard,

@@ -2,7 +2,8 @@ import React from "react";
 import { View, Text, StyleSheet, ScrollView } from "react-native";
 import { useStorybookTheme, STORYBOOK_MODES } from "../../theme";
 import { useI18n } from "../../i18n";
-import { WINNERS } from "../../game/engine/constants";
+import { WINNERS, TEAMS } from "../../game/engine/constants";
+import { getActualTeam } from "../../game/engine/roleRegistry";
 import { getRoleById } from "../../data/roles";
 import { ORNAMENTS, SCENERY } from "../../assets";
 import {
@@ -67,8 +68,13 @@ export default function GameOverView({
 
   const renderPlayerCard = (player, isAlive) => {
     const role = getRoleById(player.roleId);
+    const actualTeam = getActualTeam(player);
     const isWerewolf =
-      role?.category === "werewolf" || role?.category === "werewolves";
+      actualTeam === TEAMS.WEREWOLF ||
+      Boolean(player.infected) ||
+      Boolean(player.transformed) ||
+      role?.category === "werewolf" ||
+      role?.category === "werewolves";
 
     return (
       <View
@@ -143,6 +149,22 @@ export default function GameOverView({
               icon={isWerewolf ? "wolf" : "shield"}
               pageMode={pageMode}
             />
+            {Boolean(player.infected) && (
+              <StatusChip
+                label={t("statusInfected") || "Infected"}
+                tone="danger"
+                icon="paw"
+                pageMode={pageMode}
+              />
+            )}
+            {Boolean(player.transformed) && (
+              <StatusChip
+                label={t("statusTransformed") || "Transformed"}
+                tone="danger"
+                icon="wolf"
+                pageMode={pageMode}
+              />
+            )}
           </View>
         </View>
       </View>
