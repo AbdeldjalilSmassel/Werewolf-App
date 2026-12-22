@@ -1054,11 +1054,12 @@ export default function PassPlayNightView({
 
                 <View style={{ gap: spacing.xs + 2 }}>
                   {scopedView.livingTargets
-                    .filter(
-                      (target) =>
-                        !scopedView.wolfTeammates?.some(
-                          (w) => w.id === target.id,
-                        ) && target.id !== currentPlayer.id,
+                    .filter((target) =>
+                      gameState.settings?.wolvesCanTargetOwnTeam === false
+                        ? !scopedView.wolfTeammates?.some(
+                            (w) => w.id === target.id,
+                          ) && target.id !== currentPlayer.id
+                        : target.id !== currentPlayer.id,
                     )
                     .map((target) => {
                       const isSelected =

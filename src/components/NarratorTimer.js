@@ -128,7 +128,11 @@ const TimerActions = React.memo(function TimerActions({
   );
 });
 
-function NarratorTimer({ variant = "pill", pageMode = STORYBOOK_MODES.DAY }) {
+function NarratorTimer({
+  variant = "pill",
+  pageMode = STORYBOOK_MODES.DAY,
+  initialTotalSeconds = null,
+}) {
   const {
     colors,
     spacing,
@@ -140,10 +144,17 @@ function NarratorTimer({ variant = "pill", pageMode = STORYBOOK_MODES.DAY }) {
   } = useStorybookTheme(pageMode);
   const { t } = useI18n();
 
+  const resolvedInitial =
+    typeof initialTotalSeconds === "number" && initialTotalSeconds > 0
+      ? Math.floor(initialTotalSeconds)
+      : INITIAL_TOTAL_SECONDS;
+  const initMin = Math.floor(resolvedInitial / 60);
+  const initSec = resolvedInitial % 60;
+
   const [visible, setVisible] = useState(false);
-  const [selectedMinutes, setSelectedMinutes] = useState(DEFAULT_MINUTES);
-  const [selectedSeconds, setSelectedSeconds] = useState(DEFAULT_SECONDS);
-  const [remaining, setRemaining] = useState(INITIAL_TOTAL_SECONDS);
+  const [selectedMinutes, setSelectedMinutes] = useState(initMin);
+  const [selectedSeconds, setSelectedSeconds] = useState(initSec);
+  const [remaining, setRemaining] = useState(resolvedInitial);
   const [running, setRunning] = useState(false);
 
   const endTimeRef = useRef(null);

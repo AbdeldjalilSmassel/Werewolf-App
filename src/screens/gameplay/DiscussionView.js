@@ -120,9 +120,16 @@ export default function DiscussionView({
         </Text>
       </View>
 
-      {/* Discussion Radial Timer */}
+      {/* Discussion Radial Timer (wired to pre-game discussionTimer setting) */}
       <View style={styles.timerWrapper}>
-        <NarratorTimer variant="radial" />
+        <NarratorTimer
+          variant="radial"
+          initialTotalSeconds={
+            typeof gameState.settings?.discussionTimer === "number"
+              ? gameState.settings.discussionTimer
+              : null
+          }
+        />
       </View>
 
       {/* Living Participants Roster */}
