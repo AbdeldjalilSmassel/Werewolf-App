@@ -852,4 +852,13 @@ export default {
   setting_parityAllow1v2Win_on: "Finir à 1v2 (Défaut)",
   setting_parityAllow1v2Win_off: "Continuer jusqu'à Loups >= Villageois",
   mayorSelfRevealButton: "Me révéler comme Maire (vote x3)",
+  turnProgressLabel: "Tour {current} sur {total}",
+  loverNoticeMsg: "Vous êtes amoureux ! Si votre partenaire meurt, vous périrez de chagrin.",
+  alphaChoseInfectTitle: "Le Loup Alpha a choisi d'infecter !",
+  alphaChoseInfectDesc: "La meute ne chasse pas cette nuit. La cible infectée rejoindra votre camp.",
+  bearDangerDesc: "Au moins un joueur assis directement à côté de vous est un Loup-Garou !",
+  bearSafeDesc: "Aucun joueur assis directement à côté de vous n'est un Loup-Garou.",
+  wildChildTransformedMsg: "Votre modèle est tombé ! Vous êtes devenu un Loup-Garou !",
+  wildChildProtectedMsg: "Vous avez choisi votre modèle. Protégez-le pour rester humain.",
+  littleGirlPeekDesc: "Pendant la phase des loups, vous pouvez discrètement espionner entre vos doigts.",
 };

@@ -872,4 +872,13 @@ export default {
   setting_parityAllow1v2Win_on: "إنهاء عند 1 ضد 2 (افتراضي)",
   setting_parityAllow1v2Win_off: "الاستمرار حتى المستذئبون >= القرويون",
   mayorSelfRevealButton: "كشف نفسي كعمدة (قوة التصويت 3 أضعاف)",
+  turnProgressLabel: "الدور {current} من {total}",
+  loverNoticeMsg: "أنت واقع في الحب! إذا مات شريكك ستموت حزناً.",
+  alphaChoseInfectTitle: "اختار الذئب الألفا العدوى الليلة!",
+  alphaChoseInfectDesc: "لن يصطاد القطيع الليلة. سينضم الهدف المصاب إلى صفوفكم.",
+  bearDangerDesc: "أحد اللاعبين الجالسين بجانبك مباشرة مستذئب!",
+  bearSafeDesc: "لا يوجد مستذئب جالس بجانبك مباشرة.",
+  wildChildTransformedMsg: "لقد سقط قدوتك! لقد تحولت إلى مستذئب!",
+  wildChildProtectedMsg: "لقد اخترت قدوتك. احمِه لتحافظ على إنسانيتك.",
+  littleGirlPeekDesc: "خلال دور المستذئبين يمكنك استراق النظر سراً لمعرفة هويتهم.",
 };

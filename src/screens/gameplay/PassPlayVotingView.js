@@ -127,6 +127,15 @@ export default function PassPlayVotingView({
             />
           </View>
 
+          <StatusChip
+            label={t("turnProgressLabel", {
+              current: (passPlay?.handoffIndex || 0) + 1,
+              total: passPlay?.handoffQueue?.length || 1,
+            })}
+            tone="village"
+            icon="scales"
+          />
+
           <ChapterTitle
             kicker={t("tribunalKicker")}
             title={t("givePhoneTo", { name: currentVoter.name })}

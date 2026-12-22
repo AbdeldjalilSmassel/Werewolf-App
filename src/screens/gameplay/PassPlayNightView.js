@@ -131,6 +131,10 @@ export default function PassPlayNightView({
     getPlayerTeam(currentPlayer) === TEAMS.WEREWOLF ||
     scopedView?.team === TEAMS.WEREWOLF ||
     Boolean(scopedView?.hasWolfAction);
+  const isLoneWolf =
+    isWolf && (!scopedView?.wolfTeammates || scopedView.wolfTeammates.length === 0);
+  const turnCurrent = (passPlay?.handoffIndex || 0) + 1;
+  const turnTotal = passPlay?.handoffQueue?.length || 1;
 
   // Shared helper for 44pt+ storybook target option rows
   const renderTargetRow = ({
@@ -253,6 +257,16 @@ export default function PassPlayNightView({
               color={colors.goldOnSurface}
             />
           </View>
+
+          <StatusChip
+            label={t("turnProgressLabel", {
+              current: turnCurrent,
+              total: turnTotal,
+            })}
+            tone="village"
+            icon="scroll"
+            pageMode={STORYBOOK_MODES.NIGHT}
+          />
 
           <ChapterTitle
             kicker={t("passThePhoneTitle")}
@@ -600,15 +614,19 @@ export default function PassPlayNightView({
         {scopedView?.isLover && (
           <Banner
             variant="info"
-            message="You are in love! If your lover dies, you will perish of heartbreak."
+            message={t("loverNoticeMsg")}
             tornEdge={false}
             pageMode={STORYBOOK_MODES.NIGHT}
           />
         )}
       </View>
 
-      {/* 1. Villager / Plain Role & Exhausted / Deferred Passive Roles (Anti-Tell Night Watch Decoy) */}
+      {/* 1. Passive & Exhausted Roles (Anti-Tell Night Watch Decoy) */}
       {(scopedView?.roleId === "villager" ||
+        scopedView?.roleId === "hunter" ||
+        scopedView?.roleId === "lycan" ||
+        scopedView?.roleId === "mayor" ||
+        (scopedView?.roleId === "priest" && !scopedView?.hasPriestAction) ||
         (scopedView?.roleId === "cupid" && !scopedView?.hasCupidAction) ||
         (scopedView?.roleId === "bear" && !scopedView?.hasBearAction) ||
         (scopedView?.roleId === "raven" && !scopedView?.hasRavenAction)) && (
@@ -944,8 +962,8 @@ export default function PassPlayNightView({
           {scopedView.fatherWolfInfected && (
             <Banner
               variant="warning"
-              title="Alpha Wolf chose to infect tonight!"
-              message="The werewolf pack will not hunt tonight. The infected target will join your pack."
+              title={t("alphaChoseInfectTitle")}
+              message={t("alphaChoseInfectDesc")}
               tornEdge={false}
               pageMode={STORYBOOK_MODES.NIGHT}
             />
@@ -1492,8 +1510,8 @@ export default function PassPlayNightView({
           }
           message={
             scopedView.bearResult === "danger"
-              ? "At least one of the players sitting directly beside you is a Werewolf!"
-              : "Neither of the players sitting directly beside you is a Werewolf."
+              ? t("bearDangerDesc")
+              : t("bearSafeDesc")
           }
           tornEdge={false}
           pageMode={STORYBOOK_MODES.NIGHT}
@@ -1530,8 +1548,8 @@ export default function PassPlayNightView({
               variant={scopedView.isTransformed ? "error" : "info"}
               message={
                 scopedView.isTransformed
-                  ? "Your role model has fallen! You have transformed into a Werewolf!"
-                  : "You have chosen your role model. Protect them to preserve your humanity."
+                  ? t("wildChildTransformedMsg")
+                  : t("wildChildProtectedMsg")
               }
               tornEdge={false}
               pageMode={STORYBOOK_MODES.NIGHT}
@@ -1816,7 +1834,7 @@ export default function PassPlayNightView({
         <Banner
           variant="info"
           title={t("littleGirlNote") || "Little Girl's Secret"}
-          message="During the werewolf night phase, you may secretly peek through your fingers to identify the werewolves."
+          message={t("littleGirlPeekDesc")}
           tornEdge={false}
           pageMode={STORYBOOK_MODES.NIGHT}
         />
@@ -1866,14 +1884,27 @@ export default function PassPlayNightView({
 
       {/* Action / Done buttons */}
       {isWolf ? (
-        scopedView?.isFatherWolf &&
-        fatherWolfAction === "infect" &&
-        fatherWolfInfectMode === "specific" ? (
+        isLoneWolf ||
+        (scopedView?.isFatherWolf &&
+          fatherWolfAction === "infect" &&
+          fatherWolfInfectMode === "specific") ? (
           <SealButton
             label={t("confirmAndPassWolf")}
             icon="lock"
             showSeal
-            onPress={handleFinishTurn}
+            onPress={() => {
+              const currentTarget =
+                selectedTargetId || scopedView?.currentWolfTarget;
+              const needsTarget =
+                !(
+                  scopedView?.isFatherWolf && fatherWolfAction === "infect"
+                ) && !currentTarget;
+              if (needsTarget) {
+                setErrorMsg(t("chooseWolfTarget"));
+              } else {
+                handleFinishTurn();
+              }
+            }}
             variant="danger"
             size="large"
             pageMode={STORYBOOK_MODES.NIGHT}

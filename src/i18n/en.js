@@ -866,4 +866,13 @@ export default {
   setting_parityAllow1v2Win_on: "End at 1v2 (Default)",
   setting_parityAllow1v2Win_off: "Play until Wolves >= Villagers",
   mayorSelfRevealButton: "Reveal Myself as Mayor (3x Vote Power)",
+  turnProgressLabel: "Turn {current} of {total}",
+  loverNoticeMsg: "You are in love! If your lover dies, you will perish of heartbreak.",
+  alphaChoseInfectTitle: "Alpha Wolf chose to infect tonight!",
+  alphaChoseInfectDesc: "The werewolf pack will not hunt tonight. The infected target will join your pack.",
+  bearDangerDesc: "At least one of the players sitting directly beside you is a Werewolf!",
+  bearSafeDesc: "Neither of the players sitting directly beside you is a Werewolf.",
+  wildChildTransformedMsg: "Your role model has fallen! You have transformed into a Werewolf!",
+  wildChildProtectedMsg: "You have chosen your role model. Protect them to preserve your humanity.",
+  littleGirlPeekDesc: "During the werewolf night phase, you may secretly peek through your fingers to identify the werewolves.",
 };
