@@ -52,6 +52,7 @@ import {
   generateVotingHandoffQueue,
   generateMayorHandoffQueue,
   startMayorElection,
+  setMayorElectionCandidates,
   submitMayorVote,
   submitPassPlayMayorVote,
   resolveMayorElection,
@@ -2413,4 +2414,71 @@ test("TEST 55: Pass & Play Raven Option A honors before_votes (During the night)
   assert.equal(voteModeState.dayResults.ravenBonusTargetId, "w1");
   assert.equal(voteModeState.dayResults.ravenBonusTargetName, "Wolf");
   assert.equal(voteModeState.ravenTargetId, null);
+});
+
+test("TEST 56: Seer once-per-night lock, Daybreak infection announcement, and pre-Night-1 Mayor election with nominees", () => {
+  const assignments = [
+    { playerId: "s1", playerName: "Seer", roleId: "seer", alive: true },
+    { playerId: "fw", playerName: "Alpha", roleId: "fatherWolf", alive: true },
+    { playerId: "v1", playerName: "Alice", roleId: "villager", alive: true },
+    { playerId: "v2", playerName: "Bob", roleId: "villager", alive: true },
+    { playerId: "v3", playerName: "Cara", roleId: "villager", alive: true },
+    { playerId: "v4", playerName: "Dan", roleId: "villager", alive: true },
+  ];
+
+  // 1. Pre-Night-1 Mayor election with awaitingCandidates
+  let state = createInitialGameState({
+    assignments,
+    setup: { gameMode: GAME_MODES.PASS_AND_PLAY, mayorOption: "elected" },
+  });
+  state = startMayorElection(state, { awaitingCandidates: true });
+  assert.equal(state.phase, GAME_PHASES.MAYOR_ELECTION);
+  assert.equal(state.mayorElection.isPreNight1, true);
+  assert.equal(state.mayorElection.nominationsConfirmed, false);
+
+  // Only Alice and Bob nominate themselves
+  const nomRes = setMayorElectionCandidates(state, ["v1", "v2"], {
+    handoffQueue: ["s1", "fw", "v1", "v2", "v3", "v4"],
+  });
+  assert.equal(nomRes.success, true);
+  state = nomRes.state;
+  assert.equal(state.mayorElection.nominationsConfirmed, true);
+  assert.deepEqual(state.mayorElection.candidates, ["v1", "v2"]);
+
+  // Vote for non-nominee (Cara) is rejected
+  const badVote = submitPassPlayMayorVote(state, "s1", "v3");
+  assert.equal(badVote.success, false);
+
+  // All voters cast for Alice (v1) -> Alice elected Mayor
+  for (const vid of ["s1", "fw", "v1", "v2", "v3", "v4"]) {
+    state = submitPassPlayMayorVote(state, vid, "v1").state;
+  }
+  assert.equal(state.mayorElection.resolved, true);
+  assert.equal(state.mayorPlayerId, "v1");
+
+  // Proceeding from pre-Night-1 Mayor election starts Night 1!
+  state = proceedFromMayorElection(state);
+  assert.equal(state.phase, GAME_PHASES.NIGHT_ACTION);
+  assert.equal(state.nightNumber, 1);
+
+  // 2. Seer can only investigate ONCE per night (second attempt rejected)
+  const firstInv = investigatePassPlayTarget(state, "s1", "fw");
+  assert.equal(firstInv.success, true);
+  state = firstInv.state;
+  const secondInv = investigatePassPlayTarget(state, "s1", "v1");
+  assert.equal(secondInv.success, false);
+
+  // 3. Infection occurred is announced at Daybreak (never reveals infected identity)
+  state = submitPassPlayNightAction(state, "s1", {}).state;
+  state = submitPassPlayNightAction(state, "fw", {
+    fatherWolfAction: "infect",
+    infectTargetId: "v2",
+  }).state;
+  state = submitPassPlayNightAction(state, "v1", {}).state;
+  state = submitPassPlayNightAction(state, "v2", {}).state;
+  state = submitPassPlayNightAction(state, "v3", {}).state;
+  state = submitPassPlayNightAction(state, "v4", {}).state;
+  assert.equal(state.phase, GAME_PHASES.DAYBREAK);
+  assert.equal(state.nightResults.infectionOccurred, true);
+  assert.equal(getVisibleDaybreakAnnouncements(state).showInfectionOccurred, true);
 });
