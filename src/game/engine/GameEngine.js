@@ -298,6 +298,8 @@ export function startNight(state, options = {}) {
     nightCompleted: false,
     silencedPlayerId: null,
     votes: {},
+    voteRevoteUsed: false,
+    voteRevoteCandidates: null,
     dayResults: { eliminatedPlayerId: null, tally: {}, deaths: [], message: null },
     nightResults: { deaths: [], investigation: null, infectionOccurred: false },
     pendingNightActions: {
@@ -1463,8 +1465,37 @@ export function submitVote(state, { voterId, targetId }) {
   };
 }
 
-export function resolveVoting(state) {
-  const result = resolveVoteResult(state, state.votes, state.tieBreaker);
+export function resolveVoting(state, options = {}) {
+  const policy = state.settings?.voteTiePolicy || state.tieBreaker || TIE_BREAKERS.NO_ELIMINATION;
+  const result = resolveVoteResult(state, state.votes, policy, options);
+
+  // If tie policy requires a revote (once per day), loop back to VOTING restricted to tied candidates
+  if (result.needsRevote && !state.voteRevoteUsed) {
+    const isPassPlay = state.gameMode === GAME_MODES.PASS_AND_PLAY;
+    const queue = isPassPlay
+      ? options.handoffQueue || generateVotingHandoffQueue(state, options.shuffleFn || shuffle)
+      : state.passPlay?.handoffQueue;
+    return syncGamePlayerStatuses({
+      ...state,
+      phase: GAME_PHASES.VOTING,
+      votes: {},
+      voteRevoteUsed: true,
+      voteRevoteCandidates: result.tiedPlayerIds,
+      dayResults: {
+        ...state.dayResults,
+        eliminatedPlayerId: null,
+        tally: result.tally,
+        message: result.message,
+      },
+      passPlay: isPassPlay
+        ? {
+            handoffQueue: queue,
+            handoffIndex: 0,
+            handoffStage: HANDOFF_STAGES.HANDOFF,
+          }
+        : state.passPlay,
+    });
+  }
 
   let resolution = {
     updatedPlayers: state.players,
@@ -1493,6 +1524,8 @@ export function resolveVoting(state) {
       },
     },
     ravenTargetId: null,
+    voteRevoteUsed: false,
+    voteRevoteCandidates: null,
     dayResults: {
       eliminatedPlayerId: result.eliminatedPlayerId,
       tally: result.tally,

@@ -58,6 +58,13 @@ export default function PassPlayVotingView({
   }
 
   const livingPlayers = players.filter((p) => p.alive);
+  const ballotCandidates =
+    Array.isArray(gameState.voteRevoteCandidates) &&
+    gameState.voteRevoteCandidates.length > 0
+      ? livingPlayers.filter((p) =>
+          gameState.voteRevoteCandidates.includes(p.id),
+        )
+      : livingPlayers;
   const isRavenWhileVoting =
     (gameState.settings?.ravenNapTiming || "before_votes") === "after_votes";
   const showRavenCurseOnBallot =
@@ -297,7 +304,7 @@ export default function PassPlayVotingView({
 
       {/* Living Candidates List */}
       <View style={{ gap: spacing.sm }}>
-        {livingPlayers.map((player) => {
+        {ballotCandidates.map((player) => {
           const isSelected = selectedCandidateId === player.id;
           const isSelf = player.id === currentVoter.id;
           const isMayor =

@@ -88,17 +88,36 @@ export function resolveVoteResult(
   gameState,
   votes = {},
   tieBreaker = TIE_BREAKERS.NO_ELIMINATION,
+  options = {},
 ) {
   const result = tallyVotes(gameState, votes);
 
   if (result.isTie) {
-    if (tieBreaker === TIE_BREAKERS.NO_ELIMINATION) {
+    if (tieBreaker === "random" || tieBreaker === TIE_BREAKERS.RANDOM) {
+      const randomFn = options.randomFn || Math.random;
+      const idx = Math.floor(randomFn() * result.tiedPlayerIds.length);
+      const chosenId = result.tiedPlayerIds[idx];
+      return {
+        ...result,
+        eliminatedPlayerId: chosenId,
+        message: "Vote ended in a tie. One tied player was chosen randomly.",
+      };
+    }
+
+    if (tieBreaker === "revote" && !gameState?.voteRevoteUsed) {
       return {
         ...result,
         eliminatedPlayerId: null,
-        message: "Vote ended in a tie. No player was eliminated.",
+        needsRevote: true,
+        message: "Vote ended in a tie. A revote is required between tied players.",
       };
     }
+
+    return {
+      ...result,
+      eliminatedPlayerId: null,
+      message: "Vote ended in a tie. No player was eliminated.",
+    };
   }
 
   if (!result.eliminatedPlayerId) {
