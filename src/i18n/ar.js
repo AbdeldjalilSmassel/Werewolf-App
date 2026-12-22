@@ -939,4 +939,8 @@ export default {
   selected: "مُختار",
   target: "الهدف",
   acknowledge: "حسناً",
+  ravenWakePrompt: "أيقظ الغراب. اختر لاعباً حياً لوسمه بصوتين إضافيين ضده غداً.",
+  ravenCursePrompt: "اختر لاعباً حياً ليتلقى صوتين إضافيين ضده.",
+  foolNoVoteChip: "بلا تصويت (الأحمق)",
+  tieRevoteNotice: "تعادل! أعد التصويت بين المتعادلين فقط.",
 };

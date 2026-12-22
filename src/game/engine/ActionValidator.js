@@ -245,7 +245,8 @@ export function validateNightAction(gameState, currentActionDef, payload = {}) {
 
     case ACTION_TYPES.RAVEN_CURSE: {
       const { targetId } = payload;
-      if (!targetId || !livingPlayersMap.has(targetId)) {
+      if (!targetId) return { valid: true };
+      if (!livingPlayersMap.has(targetId)) {
         return { valid: false, error: "Raven must choose a living player." };
       }
       return { valid: true };

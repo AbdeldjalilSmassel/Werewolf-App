@@ -19,6 +19,7 @@ import {
 } from "../../game/engine/PlayerStatusSystem";
 import { ORNAMENTS, StorybookIcon } from "../../assets";
 import {
+  Banner,
   ChapterTitle,
   OrnamentDivider,
   SealButton,
@@ -47,6 +48,20 @@ export default function VotingView({
   const { t } = useI18n();
 
   const livingPlayers = gameState.players.filter((p) => p.alive);
+  const revealedFoolIds = new Set(gameState.roleState?.fool?.revealedIds || []);
+  const isRevealedFool = (p) =>
+    Boolean(p?.revealedFool || revealedFoolIds.has(p?.id));
+  const eligibleVoters = livingPlayers.filter((p) => !isRevealedFool(p));
+  const revoteCandidates =
+    Array.isArray(gameState.voteRevoteCandidates) &&
+    gameState.voteRevoteCandidates.length > 0
+      ? new Set(gameState.voteRevoteCandidates)
+      : null;
+  const selectableTargets = revoteCandidates
+    ? livingPlayers.filter((p) => revoteCandidates.has(p.id))
+    : livingPlayers;
+  const dayNumber = gameState.dayNumber || gameState.nightNumber || 1;
+  const canAbstain = dayNumber === 1;
   const votes = gameState.votes || {};
   const canRevealOption2Mayor = Boolean(
     onRevealMayor &&
@@ -56,13 +71,18 @@ export default function VotingView({
   );
 
   const [activeVoter, setActiveVoter] = useState(null);
+  const [errorMsg, setErrorMsg] = useState(null);
 
   const currentTallyResult = tallyVotes(gameState, votes);
   const tally = currentTallyResult.tally;
 
   const handleSelectTarget = (targetId) => {
     if (!activeVoter) return;
-    onSubmitVote({ voterId: activeVoter.id, targetId });
+    setErrorMsg(null);
+    const res = onSubmitVote({ voterId: activeVoter.id, targetId });
+    if (res && res.success === false) {
+      setErrorMsg(res.error);
+    }
     setActiveVoter(null);
   };
 
@@ -145,17 +165,38 @@ export default function VotingView({
         />
       )}
 
+      {Boolean(errorMsg) && (
+        <Banner variant="error" message={errorMsg} tornEdge={false} />
+      )}
+
+      {Boolean(revoteCandidates) && (
+        <Banner
+          variant="warning"
+          message={t("tieRevoteNotice")}
+          tornEdge={false}
+        />
+      )}
+
+      {!canAbstain && (
+        <Banner
+          variant="info"
+          message={t("noAbstainDay2Note")}
+          tornEdge={false}
+        />
+      )}
+
       {/* Living Voters List */}
       <View style={{ gap: spacing.sm }}>
         <Text style={[type.kicker, { color: colors.goldInk, textAlign }]}>
           {t("livingVotersProgress", {
-            cast: Object.keys(votes).length,
-            total: livingPlayers.length,
+            cast: eligibleVoters.filter((p) => votes[p.id]).length,
+            total: eligibleVoters.length,
           })}
         </Text>
 
         <View style={{ gap: spacing.sm }}>
           {livingPlayers.map((player) => {
+            const voterIsFool = isRevealedFool(player);
             const currentTargetId = votes[player.id];
             const targetPlayer = gameState.players.find(
               (p) => p.id === currentTargetId,
@@ -168,13 +209,19 @@ export default function VotingView({
             return (
               <Pressable
                 key={player.id}
-                onPress={() => setActiveVoter(player)}
+                disabled={voterIsFool}
+                onPress={() => {
+                  setErrorMsg(null);
+                  setActiveVoter(player);
+                }}
                 accessibilityRole="button"
+                accessibilityState={{ disabled: voterIsFool }}
                 style={({ pressed }) => [
                   styles.voterRow,
                   {
                     flexDirection: rowDirection,
                     minHeight: spacing.touchMin + 8,
+                    opacity: voterIsFool ? 0.55 : 1,
                     backgroundColor: currentTargetId
                       ? colors.goldSurface
                       : pressed
@@ -216,13 +263,20 @@ export default function VotingView({
                     {player.name}
                   </Text>
 
-                  {(weight > 1 || isSilenced || isMarked) && (
+                  {(weight > 1 || voterIsFool || isSilenced || isMarked) && (
                     <View
                       style={[
                         styles.statusRow,
                         { flexDirection: rowDirection, gap: spacing.xxs },
                       ]}
                     >
+                      {voterIsFool && (
+                        <StatusChip
+                          label={t("foolNoVoteChip")}
+                          tone="muted"
+                          icon="lock"
+                        />
+                      )}
                       {weight > 1 && (
                         <StatusChip
                           label={`${t("mayorBadge") || "Mayor"} · ${t("mayorVoteWeightLabel", { count: weight }) || `${weight} votes`}`}
@@ -285,7 +339,9 @@ export default function VotingView({
                       },
                     ]}
                   >
-                    {currentTargetId === "abstain"
+                    {voterIsFool
+                      ? t("foolNoVoteChip")
+                      : currentTargetId === "abstain"
                       ? t("abstain")
                       : targetPlayer
                       ? targetPlayer.name
@@ -447,7 +503,7 @@ export default function VotingView({
               contentContainerStyle={{ gap: spacing.xs + 2 }}
               showsVerticalScrollIndicator={false}
             >
-              {livingPlayers
+              {selectableTargets
                 .filter((p) => p.id !== activeVoter?.id)
                 .map((player) => (
                   <Pressable
@@ -487,42 +543,44 @@ export default function VotingView({
                   </Pressable>
                 ))}
 
-              <Pressable
-                onPress={() => handleSelectTarget("abstain")}
-                accessibilityRole="button"
-                style={({ pressed }) => [
-                  styles.targetOption,
-                  {
-                    flexDirection: rowDirection,
-                    minHeight: spacing.touchMin + 4,
-                    backgroundColor: pressed
-                      ? colors.surfacePressed
-                      : colors.surfaceSunken,
-                    borderColor: colors.border,
-                    borderWidth: borders.hairline,
-                    borderStyle: "dashed",
-                    borderRadius: radii.md,
-                    paddingHorizontal: spacing.md,
-                    paddingVertical: spacing.sm + 2,
-                    gap: spacing.sm,
-                  },
-                ]}
-              >
-                <StorybookIcon
-                  name="scales"
-                  size={16}
-                  color={colors.inkSecondary}
-                />
-                <Text
-                  style={[
-                    type.body,
-                    styles.italicText,
-                    { color: colors.inkSecondary, textAlign, flex: 1 },
+              {canAbstain && (
+                <Pressable
+                  onPress={() => handleSelectTarget("abstain")}
+                  accessibilityRole="button"
+                  style={({ pressed }) => [
+                    styles.targetOption,
+                    {
+                      flexDirection: rowDirection,
+                      minHeight: spacing.touchMin + 4,
+                      backgroundColor: pressed
+                        ? colors.surfacePressed
+                        : colors.surfaceSunken,
+                      borderColor: colors.border,
+                      borderWidth: borders.hairline,
+                      borderStyle: "dashed",
+                      borderRadius: radii.md,
+                      paddingHorizontal: spacing.md,
+                      paddingVertical: spacing.sm + 2,
+                      gap: spacing.sm,
+                    },
                   ]}
                 >
-                  {t("abstain")}
-                </Text>
-              </Pressable>
+                  <StorybookIcon
+                    name="scales"
+                    size={16}
+                    color={colors.inkSecondary}
+                  />
+                  <Text
+                    style={[
+                      type.body,
+                      styles.italicText,
+                      { color: colors.inkSecondary, textAlign, flex: 1 },
+                    ]}
+                  >
+                    {t("abstain")}
+                  </Text>
+                </Pressable>
+              )}
             </ScrollView>
 
             <SealButton

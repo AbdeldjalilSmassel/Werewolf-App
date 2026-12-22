@@ -933,4 +933,8 @@ export default {
   selected: "Selected",
   target: "Target",
   acknowledge: "Acknowledge",
+  ravenWakePrompt: "Wake up the Raven. Choose one living player to mark with +2 extra votes for tomorrow.",
+  ravenCursePrompt: "Choose one living player to receive +2 extra votes against them.",
+  foolNoVoteChip: "No Vote (Fool)",
+  tieRevoteNotice: "Tie! Revote only between the tied candidates.",
 };

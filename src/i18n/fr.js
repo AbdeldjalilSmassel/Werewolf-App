@@ -919,4 +919,8 @@ export default {
   selected: "Sélectionné",
   target: "Cible",
   acknowledge: "Compris",
+  ravenWakePrompt: "Réveillez le Corbeau. Choisissez un joueur vivant à marquer de +2 voix pour demain.",
+  ravenCursePrompt: "Choisissez un joueur vivant qui recevra +2 voix supplémentaires contre lui.",
+  foolNoVoteChip: "Sans vote (Idiot)",
+  tieRevoteNotice: "Égalité ! Revotez uniquement entre les joueurs à égalité.",
 };
