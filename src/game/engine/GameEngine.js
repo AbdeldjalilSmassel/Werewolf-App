@@ -1671,7 +1671,14 @@ export function submitDeathTrigger(state, payload = {}) {
     nextState.players = resolution.updatedPlayers;
     nextState.roleState = {
       ...(resolution.updatedRoleState || nextState.roleState),
-      hunter: { ...(resolution.updatedRoleState?.hunter || nextState.roleState.hunter), shotUsed: true },
+      hunter: {
+        ...(resolution.updatedRoleState?.hunter || nextState.roleState.hunter),
+        shotUsed: true,
+        shotUsedByPlayer: {
+          ...(resolution.updatedRoleState?.hunter?.shotUsedByPlayer || nextState.roleState.hunter?.shotUsedByPlayer || {}),
+          [activeDeathTrigger.hunterId]: true,
+        },
+      },
     };
 
     // Append deaths to corresponding phase result
@@ -1997,7 +2004,10 @@ export function submitPassPlayNightAction(state, playerId, payload = {}, options
   if (player.roleId === "doctor") {
     const doctorTargetId = payload.doctorTargetId || (!isWolf ? payload.targetId : null);
     if (doctorTargetId) {
-      if (nextState.roleState.doctor.lastProtectedId === doctorTargetId) {
+      const lastByMe = nextState.roleState.doctor.lastProtectedByPlayer
+        ? nextState.roleState.doctor.lastProtectedByPlayer[playerId]
+        : nextState.roleState.doctor.lastProtectedId;
+      if (lastByMe === doctorTargetId) {
         return {
           success: false,
           error: "Cannot protect the same player two nights in a row.",
@@ -2006,6 +2016,10 @@ export function submitPassPlayNightAction(state, playerId, payload = {}, options
       }
       nextState.pendingNightActions.doctorTarget = doctorTargetId;
       nextState.roleState.doctor.lastProtectedId = doctorTargetId;
+      nextState.roleState.doctor.lastProtectedByPlayer = {
+        ...(nextState.roleState.doctor.lastProtectedByPlayer || {}),
+        [playerId]: doctorTargetId,
+      };
       if (!nextState.pendingNightActions.doctorProtections.some((p) => p.targetId === doctorTargetId)) {
         nextState.pendingNightActions.doctorProtections.push({
           targetId: doctorTargetId,
@@ -2131,6 +2145,10 @@ export function submitPassPlayNightAction(state, playerId, payload = {}, options
     }
   } else if (player.roleId === "wildChild" && state.nightNumber === 1 && payload.fatherId) {
     nextState.roleState.wildChild.fatherId = payload.fatherId;
+    nextState.roleState.wildChild.fatherByPlayer = {
+      ...(nextState.roleState.wildChild.fatherByPlayer || {}),
+      [player.id]: payload.fatherId,
+    };
     nextState.pendingNightActions.wildChildFatherId = payload.fatherId;
     nextState = addStatus(nextState, payload.fatherId, {
       type: PLAYER_STATUS.ROLE_MODEL,
@@ -2166,8 +2184,15 @@ export function submitPassPlayNightAction(state, playerId, payload = {}, options
   } else if (player.roleId === "priest" && (payload.priestTargetId || (!isWolf && payload.targetId))) {
     const priestTargetId = payload.priestTargetId || payload.targetId;
     const priestState = nextState.roleState.priest;
-    if (!priestState?.holyWaterUsed) {
+    const alreadyUsedByMe = priestState?.usedByPlayer
+      ? Boolean(priestState.usedByPlayer[player.id])
+      : Boolean(priestState?.holyWaterUsed);
+    if (!alreadyUsedByMe) {
       nextState.roleState.priest.holyWaterUsed = true;
+      nextState.roleState.priest.usedByPlayer = {
+        ...(nextState.roleState.priest.usedByPlayer || {}),
+        [player.id]: true,
+      };
       nextState.pendingNightActions.priestTarget = priestTargetId;
       const targetPlayer = nextState.players.find((p) => p.id === priestTargetId);
       if (targetPlayer) {

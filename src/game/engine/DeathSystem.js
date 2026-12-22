@@ -65,10 +65,13 @@ function processDeathCascade(initialKills, gameState) {
       }
     }
 
-    // 2. Hunter death trigger
+    // 2. Hunter death trigger (per-player check supports multiple Hunters)
     if (player.roleId === "hunter") {
       const hunterState = gameState.roleState?.hunter || {};
-      if (!hunterState.shotUsed) {
+      const myShotUsed = hunterState.shotUsedByPlayer
+        ? Boolean(hunterState.shotUsedByPlayer[playerId])
+        : Boolean(hunterState.shotUsed);
+      if (!myShotUsed) {
         pendingDeathTriggers.push({
           type: "hunter",
           hunterId: playerId,
@@ -92,17 +95,23 @@ function processDeathCascade(initialKills, gameState) {
       });
     }
 
-    // 3. Wild Child transformation trigger
+    // 3. Wild Child transformation trigger (supports multiple Wild Children)
     const isRoleModel =
       nextRoleState.wildChild?.fatherId === playerId ||
+      Object.values(nextRoleState.wildChild?.fatherByPlayer || {}).includes(playerId) ||
       hasStatus(player, PLAYER_STATUS.ROLE_MODEL, gameState);
     if (isRoleModel) {
       for (const p of playersMap.values()) {
         if (p.roleId === "wildChild" && p.alive && !p.transformed) {
-          p.team = TEAMS.WEREWOLF;
-          p.transformed = true;
-          nextRoleState.wildChild.transformed = true;
-          transformedTriggers.push({ wildChildId: p.id, roleModelId: playerId });
+          const myFather =
+            nextRoleState.wildChild?.fatherByPlayer?.[p.id] ??
+            nextRoleState.wildChild?.fatherId;
+          if (!myFather || myFather === playerId) {
+            p.team = TEAMS.WEREWOLF;
+            p.transformed = true;
+            nextRoleState.wildChild.transformed = true;
+            transformedTriggers.push({ wildChildId: p.id, roleModelId: playerId });
+          }
         }
       }
     }

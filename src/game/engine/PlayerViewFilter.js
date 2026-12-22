@@ -130,10 +130,17 @@ export function getScopedPlayerView(gameState, playerId) {
     scoped.investigationResult = gameState.nightResults?.investigation || null;
   }
 
-  // 3. Doctor / Protector private information
+  // 3. Doctor / Protector private information (per-player for multi-Doctor games)
   if (player.roleId === "doctor") {
     scoped.hasDoctorAction = player.alive;
-    scoped.lastProtectedId = gameState.roleState?.doctor?.lastProtectedId || null;
+    const docState = gameState.roleState?.doctor || {};
+    const perPlayerLast = docState.lastProtectedByPlayer?.[player.id];
+    scoped.lastProtectedId =
+      perPlayerLast !== undefined
+        ? perPlayerLast
+        : docState.lastProtectedByPlayer
+        ? null
+        : docState.lastProtectedId || null;
   }
 
   // 4. Witch private information
@@ -194,12 +201,15 @@ export function getScopedPlayerView(gameState, playerId) {
     }
   }
 
-  // 8. Wild Child (Night 1 father selection)
+  // 8. Wild Child (Night 1 father selection, per-player for multi-Wild Child games)
   // NEVER filter out Werewolves here — doing so leaks every wolf on Night 1!
   if (player.roleId === "wildChild") {
     const wcState = gameState.roleState?.wildChild || {};
-    scoped.hasWildChildAction = player.alive && gameState.nightNumber === 1 && !wcState.fatherId;
-    scoped.wildChildFatherId = wcState.fatherId || null;
+    const myFatherId =
+      wcState.fatherByPlayer?.[player.id] ??
+      (wcState.fatherByPlayer ? null : wcState.fatherId || null);
+    scoped.hasWildChildAction = player.alive && gameState.nightNumber === 1 && !myFatherId;
+    scoped.wildChildFatherId = myFatherId;
     scoped.isTransformed = Boolean(wcState.transformed || player.transformed);
     scoped.eligibleFathers = gameState.players
       .filter((p) => p.alive && p.id !== player.id)
@@ -260,9 +270,14 @@ export function getScopedPlayerView(gameState, playerId) {
     scoped.isLittleGirl = true;
   }
 
-  // 13. Priest (one-time Holy Water)
+  // 13. Priest (one-time Holy Water, per-player for multi-Priest games)
   if (player.roleId === "priest") {
-    const used = Boolean(gameState.roleState?.priest?.holyWaterUsed);
+    const priestState = gameState.roleState?.priest || {};
+    const used = Boolean(
+      priestState.usedByPlayer
+        ? priestState.usedByPlayer[player.id]
+        : priestState.holyWaterUsed,
+    );
     scoped.holyWaterUsed = used;
     scoped.hasPriestAction = player.alive && !used;
   }
