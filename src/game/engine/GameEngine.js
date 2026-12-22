@@ -309,6 +309,7 @@ export function startNight(state, options = {}) {
       werewolfTarget: null,
       fatherWolfChoice: null,
       fatherWolfDeferredInfect: false,
+      fatherWolfDeferredTargetId: null,
       fatherWolfInfectionTarget: null,
       wolfVotes: [],
       doctorTarget: null,
@@ -883,7 +884,7 @@ export function resolveNight(state) {
   };
 
   if (workingState.gameMode === GAME_MODES.PASS_AND_PLAY) {
-    // 1. Apply deferred Father Wolf infection ("infect tonight's final pack target")
+    // 1. Apply deferred Father Wolf infection at Dawn (zero mid-night order leaks!)
     if (
       workingState.pendingNightActions.fatherWolfDeferredInfect &&
       !workingState.pendingNightActions.fatherWolfInfectionTarget &&
@@ -892,17 +893,37 @@ export function resolveNight(state) {
       const livingWolves = workingState.players.filter(
         (p) => p.alive && getActualTeam(p) === TEAMS.WEREWOLF,
       );
-      const packTargetId =
+      const infectTargetId =
+        workingState.pendingNightActions.fatherWolfDeferredTargetId ||
         workingState.pendingNightActions.werewolfTarget ||
         resolveWolfKillTarget(workingState.pendingNightActions.wolfVotes, livingWolves);
-      const targetPlayer = workingState.players.find((p) => p.id === packTargetId);
+      const targetPlayer = workingState.players.find((p) => p.id === infectTargetId);
+      const isProtectedByDoctor =
+        Boolean(infectTargetId) &&
+        ((workingState.pendingNightActions.doctorTarget &&
+          workingState.pendingNightActions.doctorTarget === infectTargetId) ||
+          workingState.pendingNightActions.doctorProtections.some(
+            (p) => p.targetId === infectTargetId,
+          ) ||
+          Boolean(workingState.pendingNightActions.playerNightStatus[infectTargetId]?.protected) ||
+          hasStatus(targetPlayer, PLAYER_STATUS.PROTECTED, workingState));
       const canInfectTarget =
         targetPlayer &&
         targetPlayer.alive &&
         getActualTeam(targetPlayer) !== TEAMS.WEREWOLF &&
         !isOption2MayorImmune(targetPlayer, workingState);
 
-      if (canInfectTarget) {
+      if (canInfectTarget && isProtectedByDoctor) {
+        // Doctor protection BLOCKS Father Wolf infection!
+        workingState.roleState.fatherWolf.infectionUsed = true;
+        workingState.pendingNightActions.fatherWolfChoice = "infect";
+        workingState.pendingNightActions.fatherWolfDeferredInfect = false;
+        workingState.pendingNightActions.fatherWolfDeferredTargetId = null;
+        workingState.pendingNightActions.fatherWolfInfectionTarget = null;
+        workingState.pendingNightActions.werewolfTarget = null;
+        workingState.pendingNightActions.originalDeaths =
+          workingState.pendingNightActions.originalDeaths.filter((d) => d.reason !== "werewolf");
+      } else if (canInfectTarget) {
         const fatherWolfPlayer = workingState.players.find((p) => p.roleId === "fatherWolf");
         const isPriestDies =
           targetPlayer.roleId === "priest" &&
@@ -936,8 +957,9 @@ export function resolveNight(state) {
             workingState.pendingNightActions.originalDeaths.filter((d) => d.reason !== "werewolf");
         }
       } else {
-        // Invalid or immune pack target: cancel deferred infection without consuming it
+        // Invalid or immune target (e.g. unrevealed Option 2 Mayor): cancel without leaking or consuming
         workingState.pendingNightActions.fatherWolfDeferredInfect = false;
+        workingState.pendingNightActions.fatherWolfDeferredTargetId = null;
         workingState.pendingNightActions.fatherWolfChoice = "kill";
       }
     }
@@ -1017,7 +1039,10 @@ export function resolveNight(state) {
       infectionOccurred: Boolean(
         workingState.pendingNightActions?.fatherWolfInfectionTarget &&
         workingState.roleState?.fatherWolf?.infectedPlayerId ===
-          workingState.pendingNightActions?.fatherWolfInfectionTarget,
+          workingState.pendingNightActions?.fatherWolfInfectionTarget &&
+        resolution.updatedPlayers.find(
+          (p) => p.id === workingState.pendingNightActions.fatherWolfInfectionTarget,
+        )?.alive === true,
       ),
     },
     pendingDeathTriggers: resolution.pendingDeathTriggers,
@@ -1780,63 +1805,25 @@ export function submitPassPlayNightAction(state, playerId, payload = {}, options
 
   const isWolf = getActualTeam(player) === TEAMS.WEREWOLF;
 
-  // 1. Father Wolf choice & infection (explicit target OR deferred pack-target toggle)
+  // 1. Father Wolf choice & infection — ALL infections in Pass & Play are deferred to Dawn
+  // so Bear, Seer, Fox, Doctor, and the victim never suffer shuffled-order paradoxes!
   if (player.roleId === "fatherWolf") {
     if (payload.fatherWolfAction === "infect" && payload.infectTargetId) {
-      const targetPlayer = nextState.players.find((p) => p.id === payload.infectTargetId);
-      if (isOption2MayorImmune(targetPlayer, nextState)) {
-        // In Pass & Play, NEVER leak who the unrevealed Option 2 Mayor is via an error message!
-        if (nextState.gameMode === GAME_MODES.PASS_AND_PLAY) {
-          nextState.pendingNightActions.fatherWolfChoice = "infect";
-          nextState.pendingNightActions.fatherWolfDeferredInfect = false;
-          nextState.pendingNightActions.werewolfTarget = null;
-          nextState.pendingNightActions.wolfVotes = [];
-          nextState.pendingNightActions.originalDeaths =
-            nextState.pendingNightActions.originalDeaths.filter((d) => d.reason !== "werewolf");
-        } else {
-          return { success: false, error: "The Mayor is immune to infection.", state };
-        }
-      } else if (targetPlayer && getActualTeam(targetPlayer) !== TEAMS.WEREWOLF) {
-        const isPriestDies =
-          targetPlayer.roleId === "priest" &&
-          (nextState.settings?.priestAlphaInteraction || "target_dies") === "target_dies";
-        if (isPriestDies) {
-          nextState.roleState.fatherWolf.infectionUsed = true;
-          nextState.pendingNightActions.fatherWolfChoice = "kill";
-          nextState.pendingNightActions.fatherWolfDeferredInfect = false;
-          nextState.pendingNightActions.fatherWolfInfectionTarget = null;
-          nextState.pendingNightActions.werewolfTarget = targetPlayer.id;
-          nextState.pendingNightActions.originalDeaths = [
-            ...nextState.pendingNightActions.originalDeaths.filter((d) => d.reason !== "werewolf"),
-            { playerId: targetPlayer.id, reason: "werewolf" },
-          ];
-        } else {
-          targetPlayer.infected = true;
-          targetPlayer.team = TEAMS.WEREWOLF;
-          targetPlayer.secondaryRoleId = "werewolf";
-          targetPlayer.roles = Array.from(new Set([targetPlayer.roleId, "werewolf"]));
-          nextState = addStatus(nextState, targetPlayer.id, {
-            type: PLAYER_STATUS.INFECTED,
-            sourceRole: "fatherWolf",
-            sourcePlayerId: player.id,
-          });
-          nextState.roleState.fatherWolf.infectionUsed = true;
-          nextState.roleState.fatherWolf.infectedPlayerId = targetPlayer.id;
-          nextState.pendingNightActions.fatherWolfChoice = "infect";
-          nextState.pendingNightActions.fatherWolfDeferredInfect = false;
-          nextState.pendingNightActions.fatherWolfInfectionTarget = targetPlayer.id;
-          nextState.pendingNightActions.werewolfTarget = null;
-          nextState.pendingNightActions.wolfVotes = [];
-          nextState.pendingNightActions.originalDeaths = nextState.pendingNightActions.originalDeaths.filter((d) => d.reason !== "werewolf");
-        }
-      }
+      nextState.pendingNightActions.fatherWolfChoice = "infect";
+      nextState.pendingNightActions.fatherWolfDeferredInfect = true;
+      nextState.pendingNightActions.fatherWolfDeferredTargetId = payload.infectTargetId;
+      nextState.pendingNightActions.werewolfTarget = null;
+      nextState.pendingNightActions.originalDeaths =
+        nextState.pendingNightActions.originalDeaths.filter((d) => d.reason !== "werewolf");
     } else if (payload.fatherWolfAction === "infect") {
       // Deferred pack-target infection: applied at Dawn to the resolved wolf pack target
       nextState.pendingNightActions.fatherWolfChoice = "infect";
       nextState.pendingNightActions.fatherWolfDeferredInfect = true;
+      nextState.pendingNightActions.fatherWolfDeferredTargetId = null;
     } else if (payload.fatherWolfAction === "kill") {
       nextState.pendingNightActions.fatherWolfChoice = "kill";
       nextState.pendingNightActions.fatherWolfDeferredInfect = false;
+      nextState.pendingNightActions.fatherWolfDeferredTargetId = null;
     }
   }
 
@@ -1872,10 +1859,11 @@ export function submitPassPlayNightAction(state, playerId, payload = {}, options
     }
   }
 
-  // 4. Werewolf pack kill vote (allow votes when no immediate infection locked a target yet)
+  // 4. Werewolf pack kill vote (skip if explicit infection target already locked)
   const immediateInfectLocked =
     nextState.pendingNightActions.fatherWolfChoice === "infect" &&
-    !nextState.pendingNightActions.fatherWolfDeferredInfect;
+    (!nextState.pendingNightActions.fatherWolfDeferredInfect ||
+      Boolean(nextState.pendingNightActions.fatherWolfDeferredTargetId));
   if (isWolf && payload.targetId && !immediateInfectLocked) {
     const targetPlayer = nextState.players.find((p) => p.id === payload.targetId);
     const roleDef = getRoleDefinition(player.roleId);
