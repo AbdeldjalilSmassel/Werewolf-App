@@ -192,7 +192,7 @@ test("PHASE 8 STATUS 2: Multiple permanent and temporary statuses coexist, expir
     wildChild: () => ({ fatherId: "p8" }),
     seer: () => ({ targetId: "p5" }),
     werewolf: () => ({ actionType: ACTION_TYPES.FATHER_WOLF_INFECT, targetId: "p8" }),
-    doctor: () => ({ targetId: "p8" }),
+    doctor: () => ({ targetId: "p5" }),
     blackWolf: () => ({ targetId: "p8" }),
   });
 
@@ -205,6 +205,7 @@ test("PHASE 8 STATUS 2: Multiple permanent and temporary statuses coexist, expir
 
   assert.equal(state.phase, GAME_PHASES.DAYBREAK);
   let p8 = state.players.find((p) => p.id === "p8");
+  const p5 = state.players.find((p) => p.id === "p5");
 
   // During Day after Night 1:
   // Permanent statuses survive Night -> Day: INFECTED, LOVER, ROLE_MODEL
@@ -212,7 +213,7 @@ test("PHASE 8 STATUS 2: Multiple permanent and temporary statuses coexist, expir
   assert.equal(hasStatus(p8, PLAYER_STATUS.LOVER, state), true);
   assert.equal(hasStatus(p8, PLAYER_STATUS.ROLE_MODEL, state), true);
   // Temporary Night status (PROTECTED) expired cleanly on Night -> Day!
-  assert.equal(hasStatus(p8, PLAYER_STATUS.PROTECTED, state), false);
+  assert.equal(hasStatus(p5, PLAYER_STATUS.PROTECTED, state), false);
   // Temporary Day statuses stay active during Day: SILENCED, MARKED
   assert.equal(hasStatus(p8, PLAYER_STATUS.SILENCED, state), true);
   assert.equal(hasStatus(p8, PLAYER_STATUS.MARKED, state), true);
