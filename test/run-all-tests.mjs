@@ -2482,3 +2482,110 @@ test("TEST 56: Seer once-per-night lock, Daybreak infection announcement, and pr
   assert.equal(state.nightResults.infectionOccurred, true);
   assert.equal(getVisibleDaybreakAnnouncements(state).showInfectionOccurred, true);
 });
+
+test("TEST 57: Audit fixes — Priest crash/alpha, Wild Child leak, Mayor infect leak, Raven mid-vote leak, voteTiePolicy, parityAllow1v2Win", () => {
+  // 1. Priest Holy Water in Pass & Play does not crash & priestAlphaInteraction works
+  let ps = createInitialGameState({
+    assignments: [
+      { playerId: "pr", playerName: "Priest", roleId: "priest", alive: true },
+      { playerId: "fw", playerName: "Alpha", roleId: "fatherWolf", alive: true },
+      { playerId: "v1", playerName: "V1", roleId: "villager", alive: true },
+      { playerId: "v2", playerName: "V2", roleId: "villager", alive: true },
+      { playerId: "v3", playerName: "V3", roleId: "villager", alive: true },
+      { playerId: "v4", playerName: "V4", roleId: "villager", alive: true },
+    ],
+    setup: { gameMode: GAME_MODES.PASS_AND_PLAY, settings: { priestAlphaInteraction: "target_dies" } },
+  });
+  ps = startNight(ps, { handoffQueue: ["pr", "fw", "v1", "v2", "v3", "v4"] });
+  assert.equal(getScopedPlayerView(ps, "pr").hasPriestAction, true);
+  ps = submitPassPlayNightAction(ps, "pr", { targetId: "fw" }).state;
+  assert.equal(ps.roleState.priest.holyWaterUsed, true);
+
+  // Father Wolf infecting Priest with "target_dies" kills Priest (does NOT announce infection!)
+  let ps2 = createInitialGameState({
+    assignments: [
+      { playerId: "pr", playerName: "Priest", roleId: "priest", alive: true },
+      { playerId: "fw", playerName: "Alpha", roleId: "fatherWolf", alive: true },
+      { playerId: "v1", playerName: "V1", roleId: "villager", alive: true },
+      { playerId: "v2", playerName: "V2", roleId: "villager", alive: true },
+      { playerId: "v3", playerName: "V3", roleId: "villager", alive: true },
+    ],
+    setup: { gameMode: GAME_MODES.PASS_AND_PLAY, settings: { priestAlphaInteraction: "target_dies" } },
+  });
+  ps2 = startNight(ps2, { handoffQueue: ["fw", "pr", "v1", "v2", "v3"] });
+  ps2 = submitPassPlayNightAction(ps2, "fw", { fatherWolfAction: "infect", infectTargetId: "pr" }).state;
+  for (const id of ["pr", "v1", "v2", "v3"]) ps2 = submitPassPlayNightAction(ps2, id, {}).state;
+  assert.equal(ps2.players.find((p) => p.id === "pr").alive, false);
+  assert.equal(ps2.nightResults.infectionOccurred, false);
+
+  // 2. Wild Child eligibleFathers MUST include Werewolves (no Night 1 leak!)
+  let wc = createInitialGameState({
+    assignments: [
+      { playerId: "wc", playerName: "WC", roleId: "wildChild", alive: true },
+      { playerId: "w1", playerName: "Wolf", roleId: "werewolf", alive: true },
+      { playerId: "v1", playerName: "V1", roleId: "villager", alive: true },
+    ],
+    setup: { gameMode: GAME_MODES.PASS_AND_PLAY },
+  });
+  wc = startNight(wc, { handoffQueue: ["wc", "w1", "v1"] });
+  const wcView = getScopedPlayerView(wc, "wc");
+  assert.ok(wcView.eligibleFathers.some((f) => f.id === "w1"));
+
+  // 3. Option 2 Mayor infection in Pass & Play does NOT leak Mayor identity via error
+  let my = createInitialGameState({
+    assignments: [
+      { playerId: "m1", playerName: "Mayor", roleId: "mayor", alive: true },
+      { playerId: "fw", playerName: "Alpha", roleId: "fatherWolf", alive: true },
+      { playerId: "v1", playerName: "V1", roleId: "villager", alive: true },
+    ],
+    setup: { gameMode: GAME_MODES.PASS_AND_PLAY, mayorOption: "role" },
+  });
+  my = startNight(my, { handoffQueue: ["fw", "m1", "v1"] });
+  const myRes = submitPassPlayNightAction(my, "fw", { fatherWolfAction: "infect", infectTargetId: "m1" });
+  assert.equal(myRes.success, true);
+
+  // 4. Raven after_votes does NOT expose MARKED status mid-vote
+  let rv = createInitialGameState({
+    assignments: [
+      { playerId: "r1", playerName: "Raven", roleId: "raven", alive: true },
+      { playerId: "w1", playerName: "Wolf", roleId: "werewolf", alive: true },
+      { playerId: "v1", playerName: "V1", roleId: "villager", alive: true },
+      { playerId: "v2", playerName: "V2", roleId: "villager", alive: true },
+    ],
+    setup: { gameMode: GAME_MODES.PASS_AND_PLAY, settings: { ravenNapTiming: "after_votes" } },
+  });
+  rv = { ...rv, phase: GAME_PHASES.VOTING, passPlay: { handoffQueue: ["r1", "w1", "v1", "v2"], handoffIndex: 0, handoffStage: HANDOFF_STAGES.ACTIVE } };
+  rv = submitPassPlayVote(rv, "r1", "v1", { ravenTargetId: "v1" }).state;
+  const v2Row = getScopedPlayerView(rv, "v2").livingTargets.find((t) => t.id === "v1");
+  assert.equal(v2Row.statuses.includes("marked"), false);
+
+  // 5. voteTiePolicy: revote (once) and random
+  const makeTieState = (policy) => ({
+    ...createInitialGameState({
+      assignments: [
+        { playerId: "w1", playerName: "Wolf", roleId: "werewolf", alive: true },
+        { playerId: "v1", playerName: "V1", roleId: "villager", alive: true },
+        { playerId: "v2", playerName: "V2", roleId: "villager", alive: true },
+        { playerId: "v3", playerName: "V3", roleId: "villager", alive: true },
+      ],
+      setup: { gameMode: GAME_MODES.PASS_AND_PLAY, settings: { voteTiePolicy: policy } },
+    }),
+    phase: GAME_PHASES.VOTING,
+    votes: { w1: "v1", v1: "v2", v2: "v1", v3: "v2" },
+  });
+  const revoted = resolveVoting(makeTieState("revote"));
+  assert.equal(revoted.phase, GAME_PHASES.VOTING);
+  assert.equal(revoted.voteRevoteUsed, true);
+  assert.deepEqual(revoted.voteRevoteCandidates.sort(), ["v1", "v2"]);
+  const randomRes = resolveVoting(makeTieState("random"), { randomFn: () => 0 });
+  assert.ok(randomRes.dayResults.eliminatedPlayerId);
+
+  // 6. parityAllow1v2Win: true (default) ends at 1v2, false continues playing
+  const oneVTwo = [
+    { id: "w1", roleId: "werewolf", team: TEAMS.WEREWOLF, alive: true },
+    { id: "v1", roleId: "villager", team: TEAMS.VILLAGE, alive: true },
+    { id: "v2", roleId: "villager", team: TEAMS.VILLAGE, alive: true },
+  ];
+  assert.equal(checkWinCondition({ players: oneVTwo, settings: { wolfWinCondition: "parity", parityAllow1v2Win: true } }).ended, true);
+  assert.equal(checkWinCondition({ players: oneVTwo, settings: { wolfWinCondition: "parity", parityAllow1v2Win: false } }).ended, false);
+});

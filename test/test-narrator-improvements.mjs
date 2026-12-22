@@ -1,3 +1,4 @@
+import "./setup-env.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -110,8 +111,12 @@ test("IMPROVEMENTS 1: Option 2 Mayor skips election, has 1 vote before reveal, 3
     fatherWolfAction: "infect",
     infectTargetId: mayorPlayer.id,
   });
-  assert.equal(ppAttempt.success, false);
+  assert.equal(ppAttempt.success, true);
   assert.equal(ppAttempt.state.roleState.fatherWolf.infectionUsed, false);
+  assert.equal(
+    ppAttempt.state.players.find((p) => p.id === mayorPlayer.id).infected,
+    false,
+  );
 
   // Option 2 skips Day 1 Mayor Election
   const skippedElection = startMayorElection({
