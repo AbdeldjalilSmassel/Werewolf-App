@@ -1835,19 +1835,24 @@ test("TEST 41: Wild Child: father selection on Night 1; transforms into Werewolf
   const father = state.players.find((p) => p.roleId === "villager");
   const wolf = state.players.find((p) => p.roleId === "werewolf");
 
-  // 1. Validation: Wild Child cannot pick a Werewolf as father
+  // 1. Validation: Wild Child CAN pick a Werewolf as father, but CANNOT pick self
   const wcActionDef = {
     roleId: "wildChild",
     actionType: ACTION_TYPES.WILD_CHILD_CHOOSE,
     playerIds: [wc.id],
   };
-  const invalidFather = validateNightAction(
+  const wolfFather = validateNightAction(
     { ...state, phase: GAME_PHASES.NIGHT_ACTION, nightNumber: 1 },
     wcActionDef,
     { fatherId: wolf.id }
   );
-  assert.equal(invalidFather.valid, false);
-  assert.match(invalidFather.error, /father cannot be a Werewolf/i);
+  assert.equal(wolfFather.valid, true);
+  const selfFather = validateNightAction(
+    { ...state, phase: GAME_PHASES.NIGHT_ACTION, nightNumber: 1 },
+    wcActionDef,
+    { fatherId: wc.id }
+  );
+  assert.equal(selfFather.valid, false);
 
   // 2. Wild Child chooses villager as father
   state.nightNumber = 1;

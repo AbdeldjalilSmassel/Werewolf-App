@@ -13,6 +13,7 @@ import { ACTION_TYPES, TEAMS } from "../../game/engine/constants";
 import { getRoleById } from "../../data/roles";
 import {
   getInvestigativeTeam,
+  getSeerVisibleTeam,
   getFoxVisibleTeam,
   getDetectiveVisibleFaction,
   getActualTeam,
@@ -756,8 +757,8 @@ export default function NightActionView({
     const left = gameState.players[(bearIndex - 1 + N) % N];
     const right = gameState.players[(bearIndex + 1) % N];
     const isDanger =
-      getActualTeam(left) === TEAMS.WEREWOLF ||
-      getActualTeam(right) === TEAMS.WEREWOLF;
+      getSeerVisibleTeam(left) === TEAMS.WEREWOLF ||
+      getSeerVisibleTeam(right) === TEAMS.WEREWOLF;
     const tone = isDanger
       ? colors.factions.werewolfDanger
       : colors.semantic.success;
@@ -1546,9 +1547,7 @@ export default function NightActionView({
           <View style={{ gap: spacing.xs + 2 }}>
             {livingPlayers
               .filter(
-                (p) =>
-                  !currentActionDef.playerIds?.includes(p.id) &&
-                  getActualTeam(p) !== TEAMS.WEREWOLF,
+                (p) => !currentActionDef.playerIds?.includes(p.id),
               )
               .map((p) => (
                 <SelectablePlayerRow

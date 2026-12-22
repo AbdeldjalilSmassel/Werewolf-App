@@ -237,10 +237,6 @@ export function validateNightAction(gameState, currentActionDef, payload = {}) {
       if (!fatherId || !livingPlayersMap.has(fatherId)) {
         return { valid: false, error: "Wild Child must choose a living player as father." };
       }
-      const fatherPlayer = livingPlayersMap.get(fatherId);
-      if (getPlayerTeam(fatherPlayer) === TEAMS.WEREWOLF) {
-        return { valid: false, error: "Wild Child father cannot be a Werewolf." };
-      }
       if (currentActionDef?.playerIds?.includes(fatherId)) {
         return { valid: false, error: "Wild Child cannot choose themselves as father." };
       }
