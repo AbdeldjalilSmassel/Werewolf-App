@@ -831,4 +831,7 @@ export default {
   ravenVoteBonusLabel: "Malédiction du Corbeau appliquée : {name} (+2 voix)",
   packmatesSectionTitle: "Votre meute de Loups-Garous",
   packmateCountLabel: "{count} autre(s) loup(s) en vie",
+  revealVisionButton: "Révéler la vision (choix définitif)",
+  revealRoleButton: "Révéler le rôle exact (choix définitif)",
+  sniffTrioButton: "Flairer le trio (choix définitif)",
 };

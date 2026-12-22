@@ -361,13 +361,18 @@ export default function PassPlayNightView({
   // ---------------------------------------------------------------------------
   const handleSelectTarget = (targetId) => {
     setErrorMsg(null);
+    if (scopedView?.roleId === "seer" && investigationCard) {
+      return;
+    }
     setSelectedTargetId(targetId);
+  };
 
-    if (scopedView?.roleId === "seer") {
-      const res = onInvestigate(currentPlayer.id, targetId);
-      if (res.success && res.investigation) {
-        setInvestigationCard(res.investigation);
-      }
+  const handleConfirmSeerInspect = () => {
+    if (!selectedTargetId || investigationCard) return;
+    setErrorMsg(null);
+    const res = onInvestigate(currentPlayer.id, selectedTargetId);
+    if (res?.success && res.investigation) {
+      setInvestigationCard(res.investigation);
     }
   };
 
@@ -1251,23 +1256,38 @@ export default function PassPlayNightView({
                       key: target.id,
                       label: target.name,
                       isSelected: mysticTargetId === target.id,
+                      disabled: Boolean(mysticResult),
                       tone: "neutral",
                       icon: "eye",
                       onPress: () => {
+                        if (mysticResult) return;
                         setMysticTargetId(target.id);
-                        const targetPlayer = gameState.players.find(
-                          (p) => p.id === target.id,
-                        );
-                        const exactRole = getMysticVisibleRole(targetPlayer);
-                        const rDef = getRoleById(exactRole);
-                        setMysticResult({
-                          targetName: target.name,
-                          roleName: rDef ? localize(rDef.names) : exactRole,
-                        });
                       },
                     }),
                   )}
               </View>
+              {mysticTargetId && !mysticResult && (
+                <SealButton
+                  label={t("revealRoleButton")}
+                  icon="eye"
+                  showSeal
+                  variant="secondary"
+                  size="regular"
+                  pageMode={STORYBOOK_MODES.NIGHT}
+                  onPress={() => {
+                    const targetPlayer = gameState.players.find(
+                      (p) => p.id === mysticTargetId,
+                    );
+                    if (!targetPlayer) return;
+                    const exactRole = getMysticVisibleRole(targetPlayer);
+                    const rDef = getRoleById(exactRole);
+                    setMysticResult({
+                      targetName: targetPlayer.name,
+                      roleName: rDef ? localize(rDef.names) : exactRole,
+                    });
+                  }}
+                />
+              )}
             </View>
           )}
         </View>
@@ -1297,12 +1317,24 @@ export default function PassPlayNightView({
                   key: target.id,
                   label: target.name,
                   isSelected: selectedTargetId === target.id,
+                  disabled: Boolean(investigationCard),
                   tone: "gold",
                   icon: "eye",
                   onPress: () => handleSelectTarget(target.id),
                 }),
               )}
           </View>
+          {selectedTargetId && !investigationCard && (
+            <SealButton
+              label={t("revealVisionButton")}
+              icon="eye"
+              showSeal
+              variant="primary"
+              size="regular"
+              pageMode={STORYBOOK_MODES.NIGHT}
+              onPress={handleConfirmSeerInspect}
+            />
+          )}
         </View>
       )}
 
@@ -1530,20 +1562,33 @@ export default function PassPlayNightView({
                     key: target.id,
                     label: `${target.name} (${left.name}, ${target.name}, ${right.name})`,
                     isSelected,
+                    disabled: Boolean(foxResult),
                     tone: "gold",
                     icon: "eye",
                     onPress: () => {
-                      const newTargets = [left.id, target.id, right.id];
-                      setFoxTargets(newTargets);
-                      const hasWolf = newTargets.some((tid) => {
-                        const p = gameState.players.find((pl) => pl.id === tid);
-                        return p && getFoxVisibleTeam(p) === TEAMS.WEREWOLF;
-                      });
-                      setFoxResult(hasWolf ? "wolf_detected" : "all_innocent");
+                      if (foxResult) return;
+                      setFoxTargets([left.id, target.id, right.id]);
                     },
                   });
                 })}
               </View>
+              {foxTargets.length === 3 && !foxResult && (
+                <SealButton
+                  label={t("sniffTrioButton")}
+                  icon="eye"
+                  showSeal
+                  variant="primary"
+                  size="regular"
+                  pageMode={STORYBOOK_MODES.NIGHT}
+                  onPress={() => {
+                    const hasWolf = foxTargets.some((tid) => {
+                      const p = gameState.players.find((pl) => pl.id === tid);
+                      return p && getFoxVisibleTeam(p) === TEAMS.WEREWOLF;
+                    });
+                    setFoxResult(hasWolf ? "wolf_detected" : "all_innocent");
+                  }}
+                />
+              )}
               {foxResult && (
                 <Banner
                   variant={foxResult === "wolf_detected" ? "error" : "success"}
@@ -1649,18 +1694,36 @@ export default function PassPlayNightView({
                     key: target.id,
                     label: target.name,
                     isSelected: selectedTargetId === target.id,
+                    disabled: Boolean(investigationCard),
                     tone: "gold",
                     icon: "eye",
                     onPress: () => {
+                      if (investigationCard) return;
                       setSelectedTargetId(target.id);
-                      const resultTeam = getSeerVisibleTeam(target);
-                      setInvestigationCard({
-                        targetName: target.name,
-                        resultTeam,
-                      });
                     },
                   }),
                 )}
+              {selectedTargetId && !investigationCard && (
+                <SealButton
+                  label={t("revealVisionButton")}
+                  icon="eye"
+                  showSeal
+                  variant="primary"
+                  size="regular"
+                  pageMode={STORYBOOK_MODES.NIGHT}
+                  onPress={() => {
+                    const targetPlayer = gameState.players.find(
+                      (p) => p.id === selectedTargetId,
+                    );
+                    if (!targetPlayer) return;
+                    const resultTeam = getSeerVisibleTeam(targetPlayer);
+                    setInvestigationCard({
+                      targetName: targetPlayer.name,
+                      resultTeam,
+                    });
+                  }}
+                />
+              )}
             </View>
           )}
 

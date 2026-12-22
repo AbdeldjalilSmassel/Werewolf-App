@@ -845,4 +845,7 @@ export default {
   ravenVoteBonusLabel: "Raven's Curse applied: {name} (+2 votes)",
   packmatesSectionTitle: "Your Werewolf Pack",
   packmateCountLabel: "{count} other living wolf(ves)",
+  revealVisionButton: "Reveal Vision (Locks Choice)",
+  revealRoleButton: "Reveal Exact Role (Locks Choice)",
+  sniffTrioButton: "Sniff Trio (Locks Choice)",
 };

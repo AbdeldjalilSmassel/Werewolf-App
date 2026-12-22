@@ -851,4 +851,7 @@ export default {
   ravenVoteBonusLabel: "تم تطبيق لعنة الغراب: {name} (+2 صوت)",
   packmatesSectionTitle: "قطيع المستذئبين الخاص بك",
   packmateCountLabel: "{count} مستذئب(ين) آخرين أحياء",
+  revealVisionButton: "كشف الرؤية (يثبّت الاختيار)",
+  revealRoleButton: "كشف الدور الحقيقي (يثبّت الاختيار)",
+  sniffTrioButton: "شمّ الثلاثي (يثبّت الاختيار)",
 };

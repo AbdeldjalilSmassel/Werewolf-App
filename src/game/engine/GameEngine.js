@@ -1539,6 +1539,9 @@ export function investigatePassPlayTarget(state, seerId, targetId) {
   if (!player || !player.alive || player.roleId !== "seer") {
     return { success: false, error: "Only a living Seer can investigate.", state };
   }
+  if (state.pendingNightActions?.seerTarget) {
+    return { success: false, error: "Seer has already investigated a player tonight.", state };
+  }
   const targetPlayer = state.players.find((p) => p.id === targetId);
   if (!targetPlayer || !targetPlayer.alive) {
     return { success: false, error: "Must choose a living target.", state };
