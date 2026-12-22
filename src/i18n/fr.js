@@ -843,4 +843,8 @@ export default {
   mayorConfirmSingleNominee: "Nommer le candidat unique Maire",
   mayorStartElectionVote: "Lancer le vote ({count} candidats)",
   startFirstNightButton: "Commencer la Nuit 1",
+  priestHolyWaterTitle: "Eau Bénite (optionnel, usage unique)",
+  priestHolyWaterDesc: "Lancez l'Eau Bénite sur un joueur. Si c'est un Loup-Garou, il meurt à l'aube. S'il est innocent, vous mourez à sa place.",
+  priestHolyWaterUsedNote: "Votre Eau Bénite a déjà été utilisée.",
+  priestSkipOption: "Garder l'Eau Bénite",
 };

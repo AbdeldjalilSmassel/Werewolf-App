@@ -258,6 +258,13 @@ export function getScopedPlayerView(gameState, playerId) {
     scoped.isLittleGirl = true;
   }
 
+  // 13. Priest (one-time Holy Water)
+  if (player.roleId === "priest") {
+    const used = Boolean(gameState.roleState?.priest?.holyWaterUsed);
+    scoped.holyWaterUsed = used;
+    scoped.hasPriestAction = player.alive && !used;
+  }
+
   return scoped;
 }
 

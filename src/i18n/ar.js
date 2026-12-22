@@ -863,4 +863,8 @@ export default {
   mayorConfirmSingleNominee: "تتويج المرشح الوحيد عمدةً",
   mayorStartElectionVote: "بدء التصويت ({count} مرشحين)",
   startFirstNightButton: "بدء الليلة الأولى",
+  priestHolyWaterTitle: "الماء المقدس (اختياري، مرة واحدة)",
+  priestHolyWaterDesc: "ارمِ الماء المقدس على لاعب. إن كان مستذئباً يموت عند الفجر، وإن كان بريئاً تموت أنت بدلاً منه.",
+  priestHolyWaterUsedNote: "لقد استخدمت الماء المقدس بالفعل.",
+  priestSkipOption: "الاحتفاظ بالماء المقدس لاحقاً",
 };

@@ -857,4 +857,8 @@ export default {
   mayorConfirmSingleNominee: "Crown Sole Nominee as Mayor",
   mayorStartElectionVote: "Begin Mayor Vote ({count} nominees)",
   startFirstNightButton: "Begin Night 1",
+  priestHolyWaterTitle: "Holy Water (Optional, One-Time)",
+  priestHolyWaterDesc: "Throw Holy Water on a player. If they are a Werewolf, they perish at dawn. If innocent, you perish instead.",
+  priestHolyWaterUsedNote: "Your Holy Water has already been used.",
+  priestSkipOption: "Keep Holy Water for later",
 };

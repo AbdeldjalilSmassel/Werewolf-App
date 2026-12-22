@@ -486,6 +486,10 @@ export default function PassPlayNightView({
       }
     } else if (scopedView?.roleId === "raven" && scopedView.hasRavenAction) {
       payload.ravenTargetId = ravenTargetId;
+    } else if (scopedView?.roleId === "priest" && scopedView.hasPriestAction) {
+      if (selectedTargetId) {
+        payload.targetId = selectedTargetId;
+      }
     } else if (scopedView?.roleId === "threeFaced") {
       if (scopedView.threeFacedPersona === "doctor") {
         payload.targetId = selectedTargetId;
@@ -1815,6 +1819,39 @@ export default function PassPlayNightView({
           tornEdge={false}
           pageMode={STORYBOOK_MODES.NIGHT}
         />
+      )}
+
+      {/* 13. Priest Holy Water (One-Time Optional Action) */}
+      {scopedView?.roleId === "priest" && scopedView.hasPriestAction && (
+        <View style={cardSurfaceStyle}>
+          <Text style={[type.cardTitle, { color: colors.inkPrimary, textAlign }]}>
+            {t("priestHolyWaterTitle")}
+          </Text>
+          <Text style={[type.caption, { color: colors.inkSecondary, textAlign }]}>
+            {t("priestHolyWaterDesc")}
+          </Text>
+          <View style={{ gap: spacing.xs + 2 }}>
+            {scopedView.livingTargets
+              ?.filter((target) => target.id !== currentPlayer.id)
+              .map((target) => {
+                const isSelected = selectedTargetId === target.id;
+                return renderTargetRow({
+                  key: target.id,
+                  label: target.name,
+                  isSelected,
+                  tone: "gold",
+                  icon: "shield",
+                  onPress: () =>
+                    setSelectedTargetId(isSelected ? null : target.id),
+                });
+              })}
+          </View>
+          {!selectedTargetId && (
+            <Text style={[type.caption, { color: colors.inkMuted, textAlign }]}>
+              {t("priestSkipOption")}
+            </Text>
+          )}
+        </View>
       )}
 
       {Boolean(errorMsg) && (

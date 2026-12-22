@@ -160,6 +160,9 @@ export function createInitialGameState({ assignments = [], setup = {} }) {
           setup?.settings?.threeFacedPoisonPotions ??
           1,
       },
+      priest: {
+        holyWaterUsed: false,
+      },
     },
     currentNightActions: [],
     currentNightActionIndex: 0,
@@ -862,6 +865,7 @@ export function resolveNight(state) {
       witch: { ...state.roleState?.witch },
       fatherWolf: { ...state.roleState?.fatherWolf },
       threeFaced: { ...state.roleState?.threeFaced },
+      priest: { ...(state.roleState?.priest || { holyWaterUsed: false }) },
     },
     pendingNightActions: {
       ...state.pendingNightActions,
@@ -1704,6 +1708,7 @@ export function submitPassPlayNightAction(state, playerId, payload = {}, options
       wildChild: { ...state.roleState?.wildChild },
       raven: { ...state.roleState?.raven },
       threeFaced: { ...state.roleState?.threeFaced },
+      priest: { ...(state.roleState?.priest || { holyWaterUsed: false }) },
     },
     pendingNightActions: {
       ...state.pendingNightActions,
