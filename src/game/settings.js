@@ -25,6 +25,9 @@ export const DEFAULT_GAME_SETTINGS = {
   foxResultAnnouncement: "announced", // "announced" | "only_fox"
   bearWarningAnnouncement: "announced", // "announced" | "only_bear"
   mysticWolfRevealAnnouncement: "announced", // "announced" | "only_mystic_wolf"
+  detectiveResultAnnouncement: "announced", // "announced" | "only_detective"
+  detectiveNeutralTeamRule: "with_village", // "with_village" | "shared_neutral" | "solo_neutral"
+  foolCanDieToOtherKills: true, // true | false (whether revealed Fool can die to wolves/poison/priest/hunter)
   wolfWinCondition: DEFAULT_WOLF_WIN_CONDITION, // "parity" | "total_elimination" | "initial_count"
   parityAllow1v2Win: true, // true (default: wolves win at 1v2) | false (only when wolves >= villagers)
   ravenNapTiming: null, // "before_votes" | "after_votes" (Required if Raven present: NO default)
@@ -94,6 +97,13 @@ export function isSettingVisible(settingKey, roleQuantities = {}) {
 
     case "mysticWolfRevealAnnouncement":
       return hasRole("mysticWolf");
+
+    case "detectiveResultAnnouncement":
+    case "detectiveNeutralTeamRule":
+      return hasRole("detective");
+
+    case "foolCanDieToOtherKills":
+      return hasRole("fool");
 
     case "ravenNapTiming":
       return hasRole("raven");

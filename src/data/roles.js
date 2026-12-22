@@ -88,6 +88,33 @@ export const ABILITIES = {
     limited: true,
     maxUses: 2,
   },
+  DETECTIVE_COMPARE: {
+    id: "detectiveCompare",
+    icon: "eye",
+    limited: false,
+  },
+  THIEF_STEAL: {
+    id: "thiefSteal",
+    icon: "mask",
+    limited: true,
+    maxUses: 1,
+  },
+  GUARDIAN_ANGEL_SHIELD: {
+    id: "guardianAngelShield",
+    icon: "shield",
+    limited: false,
+  },
+  FALLEN_ANGEL_CURSE: {
+    id: "fallenAngelCurse",
+    icon: "curse",
+    limited: false,
+  },
+  WHITE_WOLF_KILL: {
+    id: "whiteWolfKill",
+    icon: "skull",
+    limited: true,
+    maxUses: 1,
+  },
 };
 
 export const ABILITY_DEFINITIONS = {
@@ -162,6 +189,41 @@ export const ABILITY_DEFINITIONS = {
       en: "Fox investigations",
       fr: "Enquêtes du Renard",
       ar: "تحقيقات الثعلب",
+    },
+  },
+  detectiveCompare: {
+    names: {
+      en: "Team comparison",
+      fr: "Comparaison d'équipes",
+      ar: "مقارنة الفريقين",
+    },
+  },
+  thiefSteal: {
+    names: {
+      en: "Role theft",
+      fr: "Vol de rôle",
+      ar: "سرقة الدور",
+    },
+  },
+  guardianAngelShield: {
+    names: {
+      en: "Angelic shield",
+      fr: "Bouclier angélique",
+      ar: "الدرع الملائكي",
+    },
+  },
+  fallenAngelCurse: {
+    names: {
+      en: "Fallen curse",
+      fr: "Malédiction déchue",
+      ar: "اللعنة الساقطة",
+    },
+  },
+  whiteWolfKill: {
+    names: {
+      en: "Lone wolf strike",
+      fr: "Frappe solitaire",
+      ar: "ضربة الذئب المنفرد",
     },
   },
 };
@@ -317,6 +379,48 @@ export const ROLES = [
     }
   ),
   role(
+    "fallenAngel",
+    CATEGORIES.WEREWOLF,
+    "🖤",
+    text("Fallen Angel", "Ange déchu", "الملاك الساقط"),
+    text(
+      "Once sworn to protect, now hunting with the pack. Each night, the Fallen Angel curses one soul so no shield or potion can save them.",
+      "Autrefois voué à protéger, il chasse désormais avec la meute. Chaque nuit, l'Ange déchu maudit une âme pour qu'aucun bouclier ni potion ne puisse la sauver.",
+      "كان يومًا يحمي الأرواح، والآن يصطاد مع القطيع. كل ليلة، يلعن الملاك الساقط روحًا فلا ينقذها درع ولا جرعة."
+    ),
+    text(
+      "You are on the Werewolf team.\n- Each night: Optionally curse one living player (not the same player two nights in a row).\n- Effect: A cursed player cannot be protected or revived by the Doctor, the Witch, or the Guardian Angel's shield that night.\n- Pack: You vote with the Werewolves. Your tiebreak priority sits right after the Mystic Wolf.\n- Origin: You can be added directly in setup, or created when a Guardian Angel shields a real Werewolf.",
+      "Vous faites partie du camp des Loups-garous.\n- Chaque nuit : Maudissez éventuellement un joueur vivant (pas le même deux nuits d'affilée).\n- Effet : Un joueur maudit ne peut être protégé ni réanimé par le Docteur, la Sorcière ou le bouclier de l'Ange gardien cette nuit-là.\n- Meute : Vous votez avec les Loups-garous. Votre priorité d'égalité se situe juste après le Loup mystique.\n- Origine : Vous pouvez être ajouté dès la configuration, ou apparaître si un Ange gardien protège un vrai Loup-garou.",
+      "أنت في فريق المستذئبين.\n- كل ليلة: يمكنك لعن لاعب حي واحد (وليس نفس اللاعب ليلتين متتاليتين).\n- التأثير: لا يمكن حماية اللاعب الملعون أو إحياؤه بواسطة الطبيب أو الساحرة أو درع الملاك الحارس في تلك الليلة.\n- القطيع: تصوت مع المستذئبين. وتأتي أولويتك في كسر التعادل مباشرة بعد المستذئب الغامض.\n- الأصل: يمكن إضافتك مباشرة في الإعدادات، أو أن تتحول عند حماية الملاك الحارس لمستذئب حقيقي."
+    ),
+    [ABILITIES.FALLEN_ANGEL_CURSE],
+    {
+      classification: text("The Cursed Wing", "L'Aile Maudite", "الجناح الملعون"),
+      aliases: ["Fallen Angel", "fallenAngel"],
+    }
+  ),
+  role(
+    "whiteWolf",
+    CATEGORIES.WEREWOLF,
+    "🐺",
+    text("White Wolf", "Loup blanc", "الذئب الأبيض"),
+    text(
+      "A lone predator beneath a wolf's coat. It hunts beside the pack, holding one silent strike to stand as the last wolf alive.",
+      "Un prédateur solitaire sous le pelage d'un loup. Il chasse avec la meute, gardant une frappe silencieuse pour rester le dernier loup vivant.",
+      "مفترس وحيد تحت فرو الذئب. يصطاد مع القطيع، ويدّخر ضربة صامتة واحدة ليبقى الذئب الأخير على قيد الحياة."
+    ),
+    text(
+      "You hunt with the Werewolves, but win only alone.\n- Pack: You vote with the Werewolves and appear as a Werewolf to the Seer, Detective, Fox, and Bear. Your tiebreak priority is lowest among natural wolves (above Infected).\n- Solo strike: Once per game, on any night, you may eliminate one living player (including another Werewolf).\n- Victory: You win alone only if you are the last living Werewolf when the Werewolves win.",
+      "Vous chassez avec les Loups-garous, mais gagnez seul.\n- Meute : Vous votez avec les loups et apparaissez comme Loup-garou à la Voyante, au Détective, au Renard et à l'Ours. Votre priorité d'égalité est la plus basse parmi les loups naturels (au-dessus des Infectés).\n- Frappe solitaire : Une fois par partie, n'importe quelle nuit, vous pouvez éliminer un joueur vivant (y compris un autre loup).\n- Victoire : Vous gagnez seul uniquement si vous êtes le dernier Loup-garou vivant lorsque les loups gagnent.",
+      "تصطاد مع المستذئبين، لكنك تفوز وحدك فقط.\n- القطيع: تصوت مع المستذئبين وتظهر كمستذئب للعرافة والمحقق والثعلب والدب. أولويتك في كسر التعادل هي الأدنى بين الذئاب الطبيعية (فوق المصابين).\n- الضربة المنفردة: مرة واحدة في اللعبة، في أي ليلة، يمكنك القضاء على لاعب حي واحد (بما في ذلك مستذئب آخر).\n- النصر: تفوز وحدك فقط إذا كنت آخر مستذئب حي عند فوز المستذئبين."
+    ),
+    [ABILITIES.WHITE_WOLF_KILL],
+    {
+      classification: text("The Lone Predator", "Le Prédateur Solitaire", "المفترس الوحيد"),
+      aliases: ["White Wolf", "whiteWolf"],
+    }
+  ),
+  role(
     "seer",
     CATEGORIES.VILLAGE,
     SEER_ICON,
@@ -335,6 +439,48 @@ export const ROLES = [
     {
       classification: text("The Watcher", "L'Observatrice", "المراقب"),
       aliases: ["Seer", "seer"],
+    }
+  ),
+  role(
+    "detective",
+    CATEGORIES.VILLAGE,
+    "🕵️",
+    text("Detective", "Détective", "المحقق"),
+    text(
+      "Two suspects, one verdict. Each night, the Detective checks whether two players stand on the same team.",
+      "Deux suspects, un seul verdict. Chaque nuit, le Détective vérifie si deux joueurs appartiennent au même camp.",
+      "مشتبهان وحكم واحد. كل ليلة، يتحقق المحقق مما إذا كان لاعبان في نفس الفريق."
+    ),
+    text(
+      "You are a member of the Village.\n- Each night: Choose two other living players (you cannot choose yourself). You learn Yes or No: are they on the same team?\n- Appearances: The Lycan and infected players count as Werewolf team. Neutrals follow the pre-game rule.\n- Result: Announced at dawn or shown only to you, depending on the pre-game setting.\n- If infected: You keep your ability and serve the Werewolf team.",
+      "Vous êtes un membre du Village.\n- Chaque nuit : Choisissez deux autres joueurs vivants (jamais vous-même). Vous apprenez Oui ou Non : sont-ils dans la même équipe ?\n- Apparences : Le Lycan et les infectés comptent comme Loups-garous. Les Neutres suivent la règle choisie avant la partie.\n- Résultat : Annoncé à l'aube ou connu de vous seul, selon l'option choisie.\n- Si infecté : Vous conservez votre pouvoir au service des Loups-garous.",
+      "أنت فرد من القرية.\n- كل ليلة: اختر لاعبين آخرين أحياء (لا يمكنك اختيار نفسك). تعرف نعم أو لا: هل هما في نفس الفريق؟\n- المظاهر: يُحسب الليكان والمصابون ضمن فريق المستذئبين. يتبع المحايدون القاعدة المحددة قبل اللعبة.\n- النتيجة: تُعلن عند الفجر أو تظهر لك وحدك، حسب الإعدادات.\n- إذا أصبت: تحتفظ بقدرتك وتخدم فريق المستذئبين."
+    ),
+    [ABILITIES.DETECTIVE_COMPARE],
+    {
+      classification: text("The Investigator", "L'Enquêteur", "المستقصي"),
+      aliases: ["Detective", "detective"],
+    }
+  ),
+  role(
+    "guardianAngel",
+    CATEGORIES.VILLAGE,
+    "👼",
+    text("Guardian Angel", "Ange gardien", "الملاك الحارس"),
+    text(
+      "A celestial shield guards one soul from wolf claws, infection, and the gallows. Yet shielding a true wolf causes the angel to fall.",
+      "Un bouclier céleste protège une âme des griffes, de l'infection et de la potence. Mais protéger un vrai loup fait chuter l'ange.",
+      "درع سماوي يحمي روحًا واحدة من مخالب الذئاب والعدوى والمشنقة. لكن حماية ذئب حقيقي تسقط الملاك."
+    ),
+    text(
+      "You are a member of the Village.\n- Each night: Optionally shield one living player (you may shield yourself, but not the same player two nights in a row).\n- Blocks: Werewolf kills, Alpha Wolf infections, and day lynching the following day.\n- Does not block: Witch poison, Priest Holy Water, or Hunter shot.\n- Fall: If you shield a real Werewolf (NOT the Lycan), you transform into a Fallen Angel at dawn and join the pack.",
+      "Vous êtes un membre du Village.\n- Chaque nuit : Protégez éventuellement un joueur vivant (vous-même inclus, mais pas le même deux nuits d'affilée).\n- Bloque : Les attaques des loups, l'infection du Loup Alpha et le vote du lendemain.\n- Ne bloque pas : Le poison de la Sorcière, l'Eau bénite du Prêtre ou le tir du Chasseur.\n- Chute : Si vous protégez un vrai Loup-garou (PAS le Lycan), vous devenez un Ange déchu à l'aube et rejoignez la meute.",
+      "أنت فرد من القرية.\n- كل ليلة: يمكنك حماية لاعب حي واحد بدرع (يمكنك حماية نفسك، لكن ليس نفس اللاعب ليلتين متتاليتين).\n- يمنع: قتل المستذئبين، وعدوى ذئب ألفا، والإعدام بالتصويت في اليوم التالي.\n- لا يمنع: سم الساحرة، أو الماء المقدس للكاهن، أو طلقة الصياد.\n- السقوط: إذا حميت مستذئبًا حقيقيًا (وليس الليكان)، تتحول إلى ملاك ساقط عند الفجر وتنضم إلى القطيع."
+    ),
+    [ABILITIES.GUARDIAN_ANGEL_SHIELD],
+    {
+      classification: text("The Shield of Dawn", "Le Bouclier de l'Aube", "درع الفجر"),
+      aliases: ["Guardian Angel", "guardianAngel"],
     }
   ),
   role(
@@ -548,6 +694,112 @@ export const ROLES = [
     }
   ),
   role(
+    "fool",
+    CATEGORIES.VILLAGE,
+    "🤪",
+    text("Fool", "Idiot du village", "أحمق القرية"),
+    text(
+      "If the Village votes to hang the Fool, they laugh it off and stay alive—forever silenced from future votes.",
+      "Si le Village vote pour pendre l'Idiot, il survit en révélant son rôle — mais perd à jamais le droit de voter.",
+      "إذا صوّتت القرية لإعدام الأحمق، ينكشف دوره وينجو، لكنه يفقد حق التصويت بقية اللعبة."
+    ),
+    text(
+      "You are a member of the Village.\n- Lynch survival: If the Village votes you out, your card is revealed, you survive, and you lose your right to vote for the rest of the game.\n- After reveal: You may still speak during discussions and count toward the Village living total until dead.\n- Other deaths: Whether Werewolves, Witch, Priest, or Hunter can kill a revealed Fool is controlled by a pre-game setting.",
+      "Vous êtes un membre du Village.\n- Survie au vote : Si le Village vous élimine, votre carte est révélée, vous survivez et perdez le droit de voter pour le reste de la partie.\n- Après révélation : Vous pouvez toujours parler et comptez parmi les vivants jusqu'à votre mort.\n- Autres morts : La possibilité de tuer un Idiot révélé (loups, Sorcière, Prêtre, Chasseur) dépend d'une règle choisie avant la partie.",
+      "أنت فرد من القرية.\n- النجاة من التصويت: إذا صوّتت القرية لإخراجك، تُكشف بطاقتك وتنجو، وتفقد حق التصويت بقية اللعبة.\n- بعد الكشف: يمكنك الاستمرار في الكلام وتُحسب ضمن الأحياء حتى تموت.\n- الوفيات الأخرى: يخضع ما إذا كان يمكن للمستذئبين أو الساحرة أو الكاهن أو الصياد قتل الأحمق المكشوف لإعداد قبل اللعبة."
+    ),
+    [],
+    {
+      classification: text("The Unhanged", "L'Impendable", "الناجي من المشنقة"),
+      aliases: ["Fool", "fool"],
+    }
+  ),
+  role(
+    "hangman",
+    CATEGORIES.VILLAGE,
+    "⚖️",
+    text("Hangman", "Bourreau", "الجلاد"),
+    text(
+      "When the gallows claim a wolf while the Hangman lives, the Village earns a bonus chance to strike again the same day.",
+      "Quand la potence réclame un loup tant que le Bourreau vit, le Village obtient une nouvelle occasion de voter le même jour.",
+      "عندما تطيح المشنقة بذئب بينما الجلاد حي، تحصل القرية على فرصة تصويت إضافية في نفس اليوم."
+    ),
+    text(
+      "You are a member of the Village.\n- Passive: While you are alive, if the Village lynches a Werewolf, an extra discussion phase and optional second vote happen the same day.\n- Chain: If they lynch another Werewolf during the bonus vote, it chains again.\n- Raven: In Narrator mode, the Raven's +2 curse carries into the bonus vote.\n- Secrecy: Your identity stays hidden.",
+      "Vous êtes un membre du Village.\n- Passif : Tant que vous êtes vivant, si le Village élimine un Loup-garou au vote, une discussion supplémentaire et un second vote facultatif ont lieu le même jour.\n- Chaîne : Si un autre loup est éliminé, l'effet se répète.\n- Corbeau : En mode Narrateur, la marque +2 du Corbeau reste active pour le vote bonus.\n- Secret : Votre identité reste cachée.",
+      "أنت فرد من القرية.\n- سلبي: طالما كنت حيًا، إذا أعدمت القرية مستذئبًا بالتصويت، تبدأ مرحلة نقاش إضافية وتصويت ثانٍ اختياري في نفس اليوم.\n- التسلسل: إذا أعدمت مستذئبًا آخر، تتكرر الفرصة.\n- الغراب: في وضع الراوي، تنتقل لعنة الغراب (+2) إلى التصويت الإضافي.\n- السرية: تظل هويتك سرية."
+    ),
+    [],
+    {
+      classification: text("The Double Noose", "La Double Corde", "المشنقة المزدوجة"),
+      aliases: ["Hangman", "hangman"],
+    }
+  ),
+  role(
+    "noble",
+    CATEGORIES.VILLAGE,
+    "👑",
+    text("Noble", "Noble", "النبيل"),
+    text(
+      "A noble fall shakes the Village to silence. If slain at night, the entire next day is skipped in mourning.",
+      "La chute d'un noble plonge le Village dans le silence. Tué la nuit, le lendemain entier est sauté en signe de deuil.",
+      "سقوط النبيل يصيب القرية بالحداد. إذا قُتل ليلًا، يُتخطى اليوم التالي بالكامل ويُنتقل مباشرة إلى الليل."
+    ),
+    text(
+      "You are a member of the Village.\n- One-time passive: If you die during the night by any cause (Werewolves, Witch poison, Priest Holy Water/backlash, Hunter shot, or heartbreak), the next day phase is skipped and the game goes straight to the next night after announcing casualties.\n- Raven: The Raven's curse is skipped as well.\n- Lynch: If you are voted out during the day, this ability does not trigger.",
+      "Vous êtes un membre du Village.\n- Passif unique : Si vous mourez pendant la nuit quelle qu'en soit la cause (loups, poison, Eau bénite, tir du Chasseur ou chagrin), la journée suivante est sautée et la partie passe directement à la nuit suivante après l'annonce des morts.\n- Corbeau : La malédiction du Corbeau est également ignorée.\n- Vote : Si vous êtes éliminé par vote le jour, ce pouvoir ne s'active pas.",
+      "أنت فرد من القرية.\n- قدرة سلبية لمرة واحدة: إذا مت أثناء الليل لأي سبب (مستذئبون، سم الساحرة، الماء المقدس، طلقة الصياد، أو لوعة الفراق)، يُتخطى اليوم التالي وتنتقل اللعبة مباشرة إلى الليلة التالية بعد إعلان الضحايا.\n- الغراب: تُتخطى لعنة الغراب أيضًا.\n- التصويت: إذا أُعدمت بالتصويت نهارًا، لا تتفعل هذه القدرة."
+    ),
+    [],
+    {
+      classification: text("The Day of Mourning", "Le Jour de Deuil", "يوم الحداد"),
+      aliases: ["Noble", "noble"],
+    }
+  ),
+  role(
+    "jester",
+    CATEGORIES.NEUTRAL,
+    "🃏",
+    text("Jester", "Bouffon", "المهرج"),
+    text(
+      "The Jester craves the gallows. Convince the Village to vote you out and you win instantly—alone.",
+      "Le Bouffon rêve de la potence. Convainquez le Village de voter contre vous pour gagner immédiatement — seul.",
+      "المهرج يسعى إلى المشنقة. أقنع القرية بالتصويت لإخراجك لتفوز فورًا — وحدك."
+    ),
+    text(
+      "You are a Neutral solo player.\n- Victory: If the Village votes you out during the day, you win immediately and the game ends.\n- Other deaths: If you are killed at night or by another ability, you do not win.\n- Detection: The Seer, Fox, and Bear see you as innocent (Village).\n- Infection: If infected by the Alpha Wolf, you lose your solo win condition and join the Werewolf team.",
+      "Vous êtes un joueur Neutre solitaire.\n- Victoire : Si le Village vote pour vous éliminer, vous gagnez immédiatement et la partie s'arrête.\n- Autres morts : Si vous mourez la nuit ou par un autre pouvoir, vous ne gagnez pas.\n- Détection : La Voyante, le Renard et l'Ours vous voient innocent (Village).\n- Infection : Si le Loup Alpha vous infecte, vous perdez votre victoire solo et rejoignez les Loups-garous.",
+      "أنت لاعب محايد منفرد.\n- النصر: إذا صوّتت القرية لإخراجك نهارًا، تفوز فورًا وتنتهي اللعبة.\n- الوفيات الأخرى: إذا قُتلت ليلًا أو بقدرة أخرى، لا تفوز.\n- الكشف: تراك العرافة والثعلب والدب كبريء (قرية).\n- العدوى: إذا أصابك ذئب ألفا، تفقد شرط فوزك المنفرد وتنضم لفريق المستذئبين."
+    ),
+    [],
+    {
+      classification: text("The Fool's Crown", "La Couronne du Fou", "تاج المهرج"),
+      aliases: ["Jester", "jester"],
+    }
+  ),
+  role(
+    "thief",
+    CATEGORIES.NEUTRAL,
+    "🗡️",
+    text("Thief", "Voleur", "اللص"),
+    text(
+      "Under cover of the first night, the Thief steals another player's role, leaving the victim as a plain Villager.",
+      "Sous couvert de la première nuit, le Voleur dérobe le rôle d'un autre joueur, laissant sa victime simple Villageois.",
+      "تحت جنح الليلة الأولى، يسرق اللص دور لاعب آخر ويترك الضحية قرويًا عاديًا."
+    ),
+    text(
+      "This is a Narrator-only role (maximum 1 copy).\n- First night (earliest turn): Choose one other living player to steal their role (cannot pick yourself).\n- Effect: You take their role and team immediately. The victim becomes a plain Villager and is notified that their role was stolen.\n- Afterward: You play with the stolen role's full abilities from that night onward.",
+      "Ce rôle est réservé au mode Narrateur (1 exemplaire maximum).\n- Première nuit (tout premier tour) : Choisissez un autre joueur vivant pour voler son rôle (jamais vous-même).\n- Effet : Vous prenez immédiatement son rôle et son équipe. La victime devient simple Villageois et est informée du vol.\n- Suite : Vous jouez avec les pouvoirs du rôle volé dès cette nuit-là.",
+      "هذا الدور مخصص لوضع الراوي فقط (نسخة واحدة كحد أقصى).\n- الليلة الأولى (أول دور): اختر لاعبًا حيًا آخر لسرقة دوره (لا يمكنك اختيار نفسك).\n- التأثير: تأخذ دوره وفريقه فورًا. تصبح الضحية قرويًا عاديًا ويتم إبلاغها بسرقة دورها.\n- بعدها: تلعب بكامل قدرات الدور المسروق من تلك الليلة فصاعدًا."
+    ),
+    [ABILITIES.THIEF_STEAL],
+    {
+      maxQuantity: 1,
+      classification: text("The Role Snatcher", "Le Voleur d'Âmes", "سارق الأدوار"),
+      aliases: ["Thief", "thief"],
+    }
+  ),
+  role(
     "threeFaced",
     CATEGORIES.VILLAGE,
     "🎭",
@@ -684,6 +936,7 @@ export function getRolesByCategory(category) {
 export function getSeerOrFoxTeam(roleId, { infected = false } = {}) {
   if (infected) return CATEGORIES.VILLAGE;
   if (roleId === "lycan") return CATEGORIES.WEREWOLF;
+  if (roleId === "jester" || roleId === "thief") return CATEGORIES.VILLAGE;
   return getRoleById(roleId)?.category || CATEGORIES.VILLAGE;
 }
 

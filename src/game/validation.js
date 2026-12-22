@@ -300,9 +300,9 @@ export function fillRemainingWithVillagers(manualRoleIds = [], setup = {}) {
     availableBeforeFill: availableToFill,
   };
 }
-// Roles that require a human narrator (e.g. peeking during the wolf phase).
-// Future narrator-only roles (such as Idiot or Omega) can be added here.
-export const NARRATOR_ONLY_ROLES = new Set(["littleGirl"]);
+// Roles that require a human narrator (e.g. peeking during the wolf phase,
+// or stealing another player's role privately on Night 1).
+export const NARRATOR_ONLY_ROLES = new Set(["littleGirl", "thief"]);
 
 export function isRoleLockedInGameMode(roleId, gameMode) {
   return gameMode === "pass_and_play" && NARRATOR_ONLY_ROLES.has(roleId);

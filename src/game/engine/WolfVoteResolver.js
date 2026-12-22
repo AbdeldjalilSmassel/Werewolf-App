@@ -33,7 +33,7 @@ export function tallyWolfVotes(wolfVotes = [], livingWolves = []) {
 
 /**
  * Deterministic tiebreak priority rank for werewolf pack votes:
- * Father Wolf (Alpha) > Mystic Wolf > Black Wolf > normal Werewolf > Infected.
+ * Father Wolf (Alpha) > Mystic Wolf > Fallen Angel > Black Wolf > normal Werewolf > White Wolf > Infected.
  *
  * @param {Object} wolf - Living wolf player object
  * @returns {number} Priority rank (higher wins ties)
@@ -42,22 +42,26 @@ export function getWolfTiebreakRank(wolf) {
   if (!wolf) return 0;
   switch (wolf.roleId) {
     case "fatherWolf":
-      return 4;
+      return 6;
     case "mysticWolf":
-      return 3;
+      return 5;
+    case "fallenAngel":
+      return 4;
     case "blackWolf":
-      return 2;
+      return 3;
     case "werewolf":
+      return 2;
+    case "whiteWolf":
       return 1;
     default:
-      return wolf.infected ? 0 : 1;
+      return wolf.infected ? 0 : 2;
   }
 }
 
 /**
  * Resolves the final wolf kill target using:
  * 1. Majority weighted voting (Father Wolf = 2x weight)
- * 2. Alpha priority tiebreak (fatherWolf > mysticWolf > blackWolf > werewolf > infected)
+ * 2. Alpha priority tiebreak (fatherWolf > mysticWolf > fallenAngel > blackWolf > werewolf > whiteWolf > infected)
  * 3. Latest vote fallback among equal-rank tied targets (fully deterministic)
  *
  * @param {Array} wolfVotes - Array of { wolfId, targetId, message, voteWeight }

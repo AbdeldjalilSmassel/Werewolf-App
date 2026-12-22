@@ -29,6 +29,15 @@ export const ROLE_CARD_SOURCE_FILES = {
   littleGirl: "design-assets/cards-new/little-girl.jpg_bb9c5b9a.png",
   villager: "design-assets/cards-new/villager.jpg_b2c54164.png",
   mayor: "design-assets/cards-new/mayor.jpg_b8c63b91.png",
+  detective: "assets/cards/detective.jpg",
+  thief: "assets/cards/thief.jpg",
+  fool: "assets/cards/fool.jpg",
+  jester: "assets/cards/jester.jpg",
+  guardianAngel: "assets/cards/guardian-angel.jpg",
+  fallenAngel: "assets/cards/fallen-angel.jpg",
+  whiteWolf: "assets/cards/white-wolf.jpg",
+  hangman: "assets/cards/hangman.jpg",
+  noble: "assets/cards/noble.jpg",
 };
 
 export const MAYOR_CARD_ASSET = require("../../assets/cards/mayor.jpg");
@@ -53,6 +62,15 @@ export const ROLE_CARD_ASSETS = {
   littleGirl: require("../../assets/cards/little-girl.jpg"),
   villager: require("../../assets/cards/villager.jpg"),
   mayor: MAYOR_CARD_ASSET,
+  detective: require("../../assets/cards/detective.jpg"),
+  thief: require("../../assets/cards/thief.jpg"),
+  fool: require("../../assets/cards/fool.jpg"),
+  jester: require("../../assets/cards/jester.jpg"),
+  guardianAngel: require("../../assets/cards/guardian-angel.jpg"),
+  fallenAngel: require("../../assets/cards/fallen-angel.jpg"),
+  whiteWolf: require("../../assets/cards/white-wolf.jpg"),
+  hangman: require("../../assets/cards/hangman.jpg"),
+  noble: require("../../assets/cards/noble.jpg"),
 };
 
 export const ROLE_CARD_THUMBS = {
@@ -75,6 +93,15 @@ export const ROLE_CARD_THUMBS = {
   littleGirl: require("../../assets/cards-thumbs/little-girl.jpg"),
   villager: require("../../assets/cards-thumbs/villager.jpg"),
   mayor: require("../../assets/cards-thumbs/mayor.jpg"),
+  detective: require("../../assets/cards-thumbs/detective.jpg"),
+  thief: require("../../assets/cards-thumbs/thief.jpg"),
+  fool: require("../../assets/cards-thumbs/fool.jpg"),
+  jester: require("../../assets/cards-thumbs/jester.jpg"),
+  guardianAngel: require("../../assets/cards-thumbs/guardian-angel.jpg"),
+  fallenAngel: require("../../assets/cards-thumbs/fallen-angel.jpg"),
+  whiteWolf: require("../../assets/cards-thumbs/white-wolf.jpg"),
+  hangman: require("../../assets/cards-thumbs/hangman.jpg"),
+  noble: require("../../assets/cards-thumbs/noble.jpg"),
 };
 
 // Aliases for compatibility with legacy role ids or aliases
@@ -105,6 +132,15 @@ export const ROLE_CARD_META = {
   littleGirl: { backgroundColor: "#141B30", resizeMode: "cover", imageScale: 1 },
   villager: { backgroundColor: "#141B30", resizeMode: "cover", imageScale: 1 },
   mayor: { backgroundColor: "#0E1323", resizeMode: "cover", imageScale: 1 },
+  detective: { backgroundColor: "#141B30", resizeMode: "cover", imageScale: 1 },
+  thief: { backgroundColor: "#141B30", resizeMode: "cover", imageScale: 1 },
+  fool: { backgroundColor: "#141B30", resizeMode: "cover", imageScale: 1 },
+  jester: { backgroundColor: "#141B30", resizeMode: "cover", imageScale: 1 },
+  guardianAngel: { backgroundColor: "#141B30", resizeMode: "cover", imageScale: 1 },
+  fallenAngel: { backgroundColor: "#141B30", resizeMode: "cover", imageScale: 1 },
+  whiteWolf: { backgroundColor: "#141B30", resizeMode: "cover", imageScale: 1 },
+  hangman: { backgroundColor: "#141B30", resizeMode: "cover", imageScale: 1 },
+  noble: { backgroundColor: "#141B30", resizeMode: "cover", imageScale: 1 },
 };
 
 ROLE_CARD_META.protector = ROLE_CARD_META.doctor;

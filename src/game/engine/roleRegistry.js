@@ -3,6 +3,17 @@ import { PLAYER_STATUS, hasStatus } from "./PlayerStatusSystem.js";
 
 export const ROLE_DEFINITIONS = {
   // Phase 1 (Night 1 only)
+  thief: {
+    id: "thief",
+    team: TEAMS.NEUTRAL,
+    investigationTeam: TEAMS.VILLAGE,
+    nightAction: {
+      actionType: ACTION_TYPES.THIEF_STEAL,
+      availability: NIGHT_AVAILABILITY.FIRST_NIGHT_ONLY,
+      order: 5,
+      isTeamAction: false,
+    },
+  },
   cupid: {
     id: "cupid",
     team: TEAMS.VILLAGE,
@@ -35,6 +46,16 @@ export const ROLE_DEFINITIONS = {
   },
 
   // Phase 2 (Every night)
+  guardianAngel: {
+    id: "guardianAngel",
+    team: TEAMS.VILLAGE,
+    nightAction: {
+      actionType: ACTION_TYPES.GUARDIAN_ANGEL_SHIELD,
+      availability: NIGHT_AVAILABILITY.EVERY_NIGHT,
+      order: 28,
+      isTeamAction: false,
+    },
+  },
   doctor: {
     id: "doctor",
     team: TEAMS.VILLAGE,
@@ -62,6 +83,16 @@ export const ROLE_DEFINITIONS = {
       actionType: ACTION_TYPES.SEER_INVESTIGATE,
       availability: NIGHT_AVAILABILITY.EVERY_NIGHT,
       order: 40,
+      isTeamAction: false,
+    },
+  },
+  detective: {
+    id: "detective",
+    team: TEAMS.VILLAGE,
+    nightAction: {
+      actionType: ACTION_TYPES.DETECTIVE_COMPARE,
+      availability: NIGHT_AVAILABILITY.EVERY_NIGHT,
+      order: 42,
       isTeamAction: false,
     },
   },
@@ -96,6 +127,16 @@ export const ROLE_DEFINITIONS = {
       isTeamAction: false,
     },
   },
+  fallenAngel: {
+    id: "fallenAngel",
+    team: TEAMS.WEREWOLF,
+    nightAction: {
+      actionType: ACTION_TYPES.FALLEN_ANGEL_CURSE,
+      availability: NIGHT_AVAILABILITY.EVERY_NIGHT,
+      order: 52,
+      isTeamAction: false,
+    },
+  },
   mysticWolf: {
     id: "mysticWolf",
     team: TEAMS.WEREWOLF,
@@ -103,6 +144,16 @@ export const ROLE_DEFINITIONS = {
       actionType: ACTION_TYPES.MYSTIC_INVESTIGATE,
       availability: NIGHT_AVAILABILITY.EVERY_NIGHT,
       order: 60,
+      isTeamAction: false,
+    },
+  },
+  whiteWolf: {
+    id: "whiteWolf",
+    team: TEAMS.WEREWOLF,
+    nightAction: {
+      actionType: ACTION_TYPES.WHITE_WOLF_KILL,
+      availability: NIGHT_AVAILABILITY.EVERY_NIGHT,
+      order: 62,
       isTeamAction: false,
     },
   },
@@ -162,6 +213,23 @@ export const ROLE_DEFINITIONS = {
     id: "littleGirl",
     team: TEAMS.VILLAGE,
   },
+  fool: {
+    id: "fool",
+    team: TEAMS.VILLAGE,
+  },
+  jester: {
+    id: "jester",
+    team: TEAMS.NEUTRAL,
+    investigationTeam: TEAMS.VILLAGE,
+  },
+  hangman: {
+    id: "hangman",
+    team: TEAMS.VILLAGE,
+  },
+  noble: {
+    id: "noble",
+    team: TEAMS.VILLAGE,
+  },
 };
 
 export const ROLE_ALIASES = {
@@ -210,11 +278,16 @@ export function getSeerVisibleTeam(player) {
   ) {
     return TEAMS.WEREWOLF;
   }
+  const def = getRoleDefinition(player.roleId);
+  if (def.investigationTeam) {
+    return def.investigationTeam;
+  }
   return getActualTeam(player);
 }
 
 /**
  * Fox detection considers Werewolves, infected players, and Lycan as Werewolf.
+ * Jester and un-stolen Thief appear as Village.
  */
 export function getFoxVisibleTeam(player) {
   if (!player) return TEAMS.VILLAGE;
@@ -226,7 +299,39 @@ export function getFoxVisibleTeam(player) {
   ) {
     return TEAMS.WEREWOLF;
   }
+  const def = getRoleDefinition(player.roleId);
+  if (def.investigationTeam) {
+    return def.investigationTeam;
+  }
   return getActualTeam(player);
+}
+
+/**
+ * Detective compares two players to determine if they are on the same team.
+ * Lycan, infected players, White Wolf, and Fallen Angel count as Werewolf team.
+ * Neutral players follow `detectiveNeutralTeamRule`:
+ * - "with_village": count as Village
+ * - "shared_neutral": share a single Neutral faction
+ * - "solo_neutral": each Neutral player is their own unique faction
+ */
+export function getDetectiveVisibleFaction(player, neutralTeamRule = "with_village") {
+  if (!player) return TEAMS.VILLAGE;
+  if (
+    hasStatus(player, PLAYER_STATUS.INFECTED) ||
+    player.infected ||
+    player.roleId === "infectedWolf" ||
+    player.roleId === "lycan"
+  ) {
+    return TEAMS.WEREWOLF;
+  }
+  const actualTeam = getActualTeam(player);
+  if (actualTeam === TEAMS.WEREWOLF) return TEAMS.WEREWOLF;
+  if (actualTeam === TEAMS.NEUTRAL) {
+    if (neutralTeamRule === "shared_neutral") return TEAMS.NEUTRAL;
+    if (neutralTeamRule === "solo_neutral") return `solo:${player.id}`;
+    return TEAMS.VILLAGE;
+  }
+  return TEAMS.VILLAGE;
 }
 
 /**
@@ -270,27 +375,38 @@ export function getPendingWerewolfAttack(gameState) {
   const isProtected = Boolean(
     pending.doctorTarget === wolfTargetId ||
     pending.doctorProtections?.some((p) => p.targetId === wolfTargetId) ||
+    pending.guardianAngelTargets?.includes(wolfTargetId) ||
     pending.playerNightStatus?.[wolfTargetId]?.protected ||
-    hasStatus(victim, PLAYER_STATUS.PROTECTED, gameState),
+    pending.playerNightStatus?.[wolfTargetId]?.shielded ||
+    hasStatus(victim, PLAYER_STATUS.PROTECTED, gameState) ||
+    hasStatus(victim, PLAYER_STATUS.SHIELDED, gameState),
   );
+  const isCursed = Boolean(
+    pending.fallenAngelCurseTargets?.includes(wolfTargetId) ||
+    pending.playerNightStatus?.[wolfTargetId]?.cursed ||
+    hasStatus(victim, PLAYER_STATUS.CURSED, gameState),
+  );
+  const effectiveProtected = isProtected && !isCursed;
   const isInfected = Boolean(
     pending.fatherWolfChoice === "infect" &&
     pending.fatherWolfInfectionTarget === wolfTargetId,
   );
   const isRevived = Boolean(
-    pending.witchHeal ||
-    pending.witchRevivals?.some((r) => r.targetId === wolfTargetId) ||
-    pending.playerNightStatus?.[wolfTargetId]?.revived,
+    !isCursed &&
+    (pending.witchHeal ||
+      pending.witchRevivals?.some((r) => r.targetId === wolfTargetId) ||
+      pending.playerNightStatus?.[wolfTargetId]?.revived),
   );
   const hasPendingDeath = Boolean(
-    victim && victim.alive !== false && !isProtected && !isInfected && !isRevived,
+    victim && victim.alive !== false && !effectiveProtected && !isInfected && !isRevived,
   );
 
   return {
     wolfTargetId,
     victim,
     wasAttacked: true,
-    isProtected,
+    isProtected: effectiveProtected,
+    isCursed,
     isInfected,
     isRevived,
     hasPendingDeath,

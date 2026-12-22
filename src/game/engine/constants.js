@@ -28,6 +28,11 @@ export const ACTION_TYPES = {
   RAVEN_CURSE: "raven_curse",
   THREE_FACED_CYCLE: "three_faced_cycle",
   PRIEST_HOLY_WATER: "priest_holy_water",
+  DETECTIVE_COMPARE: "detective_compare",
+  THIEF_STEAL: "thief_steal",
+  GUARDIAN_ANGEL_SHIELD: "guardian_angel_shield",
+  FALLEN_ANGEL_CURSE: "fallen_angel_curse",
+  WHITE_WOLF_KILL: "white_wolf_kill",
   VOTE: "vote",
   MAYOR_VOTE: "mayor_vote",
   PASS: "pass",
@@ -43,6 +48,8 @@ export const WINNERS = {
   VILLAGE: "village",
   WEREWOLF: "werewolf",
   LOVERS: "lovers",
+  JESTER: "jester",
+  WHITE_WOLF: "white_wolf",
   DRAW: "draw",
 };
 

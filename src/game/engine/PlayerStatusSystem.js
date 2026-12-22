@@ -26,6 +26,10 @@ export const PLAYER_STATUS = Object.freeze({
   LOVER: "lover",
   ROLE_MODEL: "role_model",
   PROTECTED: "protected",
+  SHIELDED: "shielded",
+  CURSED: "cursed",
+  REVEALED_FOOL: "revealed_fool",
+  STOLEN_ROLE: "stolen_role",
   SILENCED: "silenced",
   MARKED: "marked",
 });
@@ -87,6 +91,34 @@ export const STATUS_DEFINITIONS = Object.freeze({
     publicVisible: false,
     selfVisible: false,
   }),
+  [PLAYER_STATUS.SHIELDED]: Object.freeze({
+    type: PLAYER_STATUS.SHIELDED,
+    scope: STATUS_SCOPE.NIGHT,
+    expiresAt: STATUS_EXPIRATION.NIGHT_TO_DAY,
+    publicVisible: false,
+    selfVisible: false,
+  }),
+  [PLAYER_STATUS.CURSED]: Object.freeze({
+    type: PLAYER_STATUS.CURSED,
+    scope: STATUS_SCOPE.NIGHT,
+    expiresAt: STATUS_EXPIRATION.NIGHT_TO_DAY,
+    publicVisible: false,
+    selfVisible: false,
+  }),
+  [PLAYER_STATUS.REVEALED_FOOL]: Object.freeze({
+    type: PLAYER_STATUS.REVEALED_FOOL,
+    scope: STATUS_SCOPE.PERMANENT,
+    expiresAt: STATUS_EXPIRATION.DEATH,
+    publicVisible: true,
+    selfVisible: true,
+  }),
+  [PLAYER_STATUS.STOLEN_ROLE]: Object.freeze({
+    type: PLAYER_STATUS.STOLEN_ROLE,
+    scope: STATUS_SCOPE.PERMANENT,
+    expiresAt: STATUS_EXPIRATION.DEATH,
+    publicVisible: false,
+    selfVisible: true,
+  }),
   [PLAYER_STATUS.SILENCED]: Object.freeze({
     type: PLAYER_STATUS.SILENCED,
     scope: STATUS_SCOPE.DAY,
@@ -107,6 +139,7 @@ export const PUBLIC_STATUSES = Object.freeze(
   new Set([
     PLAYER_STATUS.ELECTED_MAYOR,
     PLAYER_STATUS.REVEALED_MAYOR,
+    PLAYER_STATUS.REVEALED_FOOL,
     PLAYER_STATUS.SILENCED,
     PLAYER_STATUS.MARKED,
   ]),
@@ -398,6 +431,28 @@ export function computePlayerStatusRecords(player, gameState, lookupContext = nu
     Boolean(existingMap && existingMap.has(PLAYER_STATUS.MARKED)) ||
     gameState.ravenTargetId === playerId;
 
+  const isShieldedTonight =
+    !gameState.nightResolved &&
+    (Boolean(existingMap && existingMap.has(PLAYER_STATUS.SHIELDED)) ||
+      Boolean(gameState.pendingNightActions?.guardianAngelTargets?.includes(playerId)) ||
+      Boolean(gameState.pendingNightActions?.playerNightStatus?.[playerId]?.shielded));
+
+  const isCursedTonight =
+    !gameState.nightResolved &&
+    (Boolean(existingMap && existingMap.has(PLAYER_STATUS.CURSED)) ||
+      Boolean(gameState.pendingNightActions?.fallenAngelCurseTargets?.includes(playerId)) ||
+      Boolean(gameState.pendingNightActions?.playerNightStatus?.[playerId]?.cursed));
+
+  const isRevealedFool =
+    Boolean(existingMap && existingMap.has(PLAYER_STATUS.REVEALED_FOOL)) ||
+    Boolean(player.revealedFool) ||
+    Boolean(gameState.roleState?.fool?.revealedIds?.includes(playerId));
+
+  const hasStolenRole =
+    Boolean(existingMap && existingMap.has(PLAYER_STATUS.STOLEN_ROLE)) ||
+    Boolean(player.roleStolen) ||
+    Boolean(gameState.roleState?.thief?.victimId === playerId);
+
   // Fast path: living player with zero active statuses (most players in a 24-player game)
   if (
     !isRevealedMayor &&
@@ -408,6 +463,10 @@ export function computePlayerStatusRecords(player, gameState, lookupContext = nu
     !hasLover &&
     !hasRoleModel &&
     !isProtectedTonight &&
+    !isShieldedTonight &&
+    !isCursedTonight &&
+    !isRevealedFool &&
+    !hasStolenRole &&
     !hasSilenced &&
     !hasMarked
   ) {
@@ -537,6 +596,31 @@ export function computePlayerStatusRecords(player, gameState, lookupContext = nu
       sourceRole: "raven",
       sourcePlayerId: ravenId,
       metadata: { bonusVotes: 2 },
+    });
+  }
+
+  if (isShieldedTonight) {
+    pushType(PLAYER_STATUS.SHIELDED, {
+      sourceRole: "guardianAngel",
+    });
+  }
+
+  if (isCursedTonight) {
+    pushType(PLAYER_STATUS.CURSED, {
+      sourceRole: "fallenAngel",
+    });
+  }
+
+  if (isRevealedFool) {
+    pushType(PLAYER_STATUS.REVEALED_FOOL, {
+      sourceRole: "fool",
+      sourcePlayerId: playerId,
+    });
+  }
+
+  if (hasStolenRole) {
+    pushType(PLAYER_STATUS.STOLEN_ROLE, {
+      sourceRole: "thief",
     });
   }
 
@@ -849,6 +933,9 @@ export function getPublicStatusesForPlayer(player, gameState, viewerPlayerId = n
     if (hideRavenMarkMidVote && status === PLAYER_STATUS.MARKED) return false;
     if (PUBLIC_STATUSES.has(status)) return true;
     if (status === PLAYER_STATUS.LOVER && viewerPlayerId && viewerPlayerId === playerId) {
+      return true;
+    }
+    if (status === PLAYER_STATUS.STOLEN_ROLE && viewerPlayerId && viewerPlayerId === playerId) {
       return true;
     }
     return false;
