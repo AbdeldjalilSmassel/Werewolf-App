@@ -302,6 +302,43 @@ export default function VoteResolutionView({
         />
       )}
 
+      {/* Vote Breakdown */}
+      {gameState.votes && Object.keys(gameState.votes).length > 0 && (
+        <View
+          style={[
+            styles.resultCard,
+            elevation.card,
+            {
+              backgroundColor: colors.surface,
+              borderColor: colors.borderStrong,
+              borderWidth: borders.hairline,
+              borderRadius: radii.lg,
+              padding: spacing.md,
+              gap: spacing.xs + 2,
+            },
+          ]}
+        >
+          <Text style={[type.kicker, { color: colors.goldInk, textAlign }]}>
+            {t("voteBreakdownTitle")}
+          </Text>
+          {Object.entries(gameState.votes).map(([voterId, targetId]) => {
+            const voter = gameState.players.find((p) => p.id === voterId);
+            const target = gameState.players.find((p) => p.id === targetId);
+            return (
+              <Text
+                key={voterId}
+                style={[type.helper, { color: colors.inkSecondary, textAlign }]}
+              >
+                {voter?.name || voterId} →{" "}
+                {targetId === "abstain"
+                  ? t("abstain")
+                  : target?.name || targetId}
+              </Text>
+            );
+          })}
+        </View>
+      )}
+
       {Boolean(gameState.hangmanExtraVotePending && onProceedToHangmanBonusVote) ? (
         <SealButton
           label={t("hangmanStartBonusVote")}

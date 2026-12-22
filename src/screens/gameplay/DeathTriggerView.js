@@ -34,7 +34,10 @@ export default function DeathTriggerView({
   const [selectedTargetId, setSelectedTargetId] = useState(null);
   const [errorMsg, setErrorMsg] = useState(null);
 
-  const livingPlayers = gameState.players.filter((p) => p.alive);
+  const excludedId = activeTrigger?.hunterId || activeTrigger?.mayorId || null;
+  const livingPlayers = gameState.players.filter(
+    (p) => p.alive && p.id !== excludedId,
+  );
   const isMayorSuccession = activeTrigger?.type === "mayor_succession";
   const hunterName = activeTrigger?.hunterName || t("player");
   const mayorName = activeTrigger?.mayorName || t("player");

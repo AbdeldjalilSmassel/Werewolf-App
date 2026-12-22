@@ -796,6 +796,46 @@ export default function DaybreakView({ gameState, onProceedToDiscussion }) {
         </View>
       )}
 
+      {/* Narrator-only Thief Victim Reminder */}
+      {!isPassPlay && Boolean(gameState.nightResults?.thiefNotification) && (
+        <View
+          style={[
+            styles.sectionCard,
+            {
+              backgroundColor: colors.surface,
+              borderColor: colors.goldLeaf,
+              borderWidth: borders.hairline,
+              borderRadius: radii.lg,
+              padding: spacing.lg,
+              gap: spacing.sm,
+            },
+          ]}
+        >
+          <View
+            style={[
+              styles.cardHeaderRow,
+              { flexDirection: rowDirection, gap: spacing.md },
+            ]}
+          >
+            <RoleCard role="thief" width={54} selected showName={false} />
+            <Text
+              style={[
+                type.section,
+                { color: colors.goldInk, textAlign, flex: 1 },
+              ]}
+            >
+              {t("thiefNarratorReminderTitle")}
+            </Text>
+          </View>
+          <OrnamentDivider variant="moon" />
+          <Text style={[type.bodyStrong, { color: colors.inkPrimary, textAlign }]}>
+            {t("thiefNarratorReminderBody", {
+              name: gameState.nightResults.thiefNotification.victimName,
+            })}
+          </Text>
+        </View>
+      )}
+
       {/* Noble Day-Skip Mourning Card */}
       {announcements.showNobleSkipDay && (
         <View

@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import { View, Text, StyleSheet, ScrollView } from "react-native";
 import { useStorybookTheme, STORYBOOK_MODES } from "../../theme";
 import { useI18n } from "../../i18n";
@@ -9,6 +9,7 @@ import {
 import { ORNAMENTS, StorybookIcon } from "../../assets";
 import {
   ChapterTitle,
+  Dialog,
   OrnamentDivider,
   SealButton,
   StatusChip,
@@ -38,6 +39,12 @@ export default function DiscussionView({
 
   const livingPlayers = gameState.players.filter((p) => p.alive);
   const dayNumber = gameState.dayNumber || gameState.nightNumber || 1;
+  const [skipConfirmVisible, setSkipConfirmVisible] = useState(false);
+  const canSkipDay1 =
+    dayNumber === 1 &&
+    Boolean(onSkipDay1Vote) &&
+    ((gameState?.mayorOption || "elected") === "role" ||
+      Boolean(gameState?.mayorPlayerId));
   const canRevealOption2Mayor = Boolean(
     onRevealMayor &&
       (gameState?.mayorOption || "elected") === "role" &&
@@ -274,7 +281,7 @@ export default function DiscussionView({
         />
       )}
 
-      {dayNumber === 1 && onSkipDay1Vote && (
+      {canSkipDay1 && (
         <View style={{ gap: spacing.xs }}>
           <Banner
             variant="info"
@@ -284,7 +291,7 @@ export default function DiscussionView({
           <SealButton
             label={t("skipDay1VoteButton")}
             icon="moon"
-            onPress={onSkipDay1Vote}
+            onPress={() => setSkipConfirmVisible(true)}
             variant="secondary"
             size="regular"
             style={styles.fullWidth}
@@ -300,6 +307,19 @@ export default function DiscussionView({
         variant="primary"
         size="large"
         style={styles.fullWidth}
+      />
+
+      <Dialog
+        visible={skipConfirmVisible}
+        title={t("skipDay1ConfirmTitle")}
+        body={t("skipDay1ConfirmBody")}
+        confirmLabel={t("skipDay1VoteButton")}
+        cancelLabel={t("cancel")}
+        onConfirm={() => {
+          setSkipConfirmVisible(false);
+          onSkipDay1Vote();
+        }}
+        onCancel={() => setSkipConfirmVisible(false)}
       />
     </ScrollView>
   );
