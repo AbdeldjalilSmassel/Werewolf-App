@@ -1053,9 +1053,10 @@ export function resolveNight(state) {
 
   nextState = expireStatuses(nextState, STATUS_EXPIRATION.NIGHT_TO_DAY);
 
+  const preTriggerWin = checkWinCondition(nextState);
   const eligibleTriggers = nextState.pendingDeathTriggers.filter((trig) =>
     trig.type === "mayor_succession"
-      ? nextState.players.some((p) => p.alive && p.id !== trig.mayorId)
+      ? !preTriggerWin.ended && nextState.players.some((p) => p.alive && p.id !== trig.mayorId)
       : true,
   );
   if (eligibleTriggers.length > 0) {
@@ -1605,8 +1606,14 @@ export function resolveVoting(state, options = {}) {
     }
   }
 
-  if (nextState.pendingDeathTriggers.length > 0) {
-    const nextTriggers = [...nextState.pendingDeathTriggers];
+  const preVoteTriggerWin = checkWinCondition(nextState);
+  const eligibleVoteTriggers = nextState.pendingDeathTriggers.filter((trig) =>
+    trig.type === "mayor_succession"
+      ? !preVoteTriggerWin.ended && nextState.players.some((p) => p.alive && p.id !== trig.mayorId)
+      : true,
+  );
+  if (eligibleVoteTriggers.length > 0) {
+    const nextTriggers = [...eligibleVoteTriggers];
     const activeTrigger = nextTriggers.shift();
     const isPassPlay = nextState.gameMode === GAME_MODES.PASS_AND_PLAY;
     return syncGamePlayerStatuses({
@@ -1617,7 +1624,7 @@ export function resolveVoting(state, options = {}) {
       phaseReturnAfterDeathTrigger: GAME_PHASES.VOTE_RESOLUTION,
       passPlay: isPassPlay
         ? {
-            handoffQueue: [activeTrigger.hunterId],
+            handoffQueue: [activeTrigger.mayorId || activeTrigger.hunterId],
             handoffIndex: 0,
             handoffStage: HANDOFF_STAGES.HANDOFF,
           }
