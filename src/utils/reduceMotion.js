@@ -9,6 +9,10 @@ export function getCachedReduceMotion() {
   return Boolean(cachedReduceMotion);
 }
 
+export function isReduceMotionLoaded() {
+  return cachedReduceMotion !== null;
+}
+
 export function loadReduceMotionPreference() {
   if (cachedReduceMotion !== null) {
     return Promise.resolve(cachedReduceMotion);

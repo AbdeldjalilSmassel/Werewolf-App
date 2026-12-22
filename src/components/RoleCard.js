@@ -12,6 +12,7 @@ import {
 } from "react-native";
 import {
   getCachedReduceMotion,
+  isReduceMotionLoaded,
   loadReduceMotionPreference,
 } from "../utils/reduceMotion";
 import {
@@ -305,6 +306,10 @@ function RoleCard({
   }, [faceDown]);
 
   useEffect(() => {
+    if (isReduceMotionLoaded()) {
+      reduceMotionRef.current = getCachedReduceMotion();
+      return undefined;
+    }
     let mounted = true;
     loadReduceMotionPreference().then((enabled) => {
       if (mounted) reduceMotionRef.current = Boolean(enabled);
