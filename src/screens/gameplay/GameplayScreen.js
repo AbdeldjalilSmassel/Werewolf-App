@@ -8,6 +8,7 @@ import {
 } from "react-native";
 import {
   getCachedReduceMotion,
+  isReduceMotionLoaded,
   loadReduceMotionPreference,
 } from "../../utils/reduceMotion";
 import { useStorybookTheme, STORYBOOK_MODES } from "../../theme";
@@ -102,6 +103,11 @@ export default function GameplayScreen({ navigation }) {
     : "";
 
   useEffect(() => {
+    if (isReduceMotionLoaded()) {
+      return () => {
+        phaseFadeAnim.stopAnimation();
+      };
+    }
     let mounted = true;
     loadReduceMotionPreference().then((enabled) => {
       if (mounted) setReduceMotion(Boolean(enabled));

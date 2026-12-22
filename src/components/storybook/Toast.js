@@ -2,6 +2,7 @@ import React, { memo, useEffect, useRef, useState } from "react";
 import { View, Text, Pressable, Animated, StyleSheet } from "react-native";
 import {
   getCachedReduceMotion,
+  isReduceMotionLoaded,
   loadReduceMotionPreference,
 } from "../../utils/reduceMotion";
 import { useStorybookTheme, STORYBOOK_MODES } from "../../theme";
@@ -38,6 +39,7 @@ function Toast({
   const [reduceMotion, setReduceMotion] = useState(getCachedReduceMotion);
 
   useEffect(() => {
+    if (isReduceMotionLoaded()) return undefined;
     let mounted = true;
     loadReduceMotionPreference().then((enabled) => {
       if (mounted) setReduceMotion(Boolean(enabled));
