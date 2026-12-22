@@ -16,6 +16,7 @@ export const PHASE_2_EVERY_NIGHT_ORDER = [
   "whiteWolf",
   "witch",
   "priest",
+  "raven",
 ];
 
 export const NIGHT_ONE_ORDER = [

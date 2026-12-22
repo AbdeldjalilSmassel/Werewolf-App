@@ -208,6 +208,12 @@ export const ROLE_DEFINITIONS = {
   raven: {
     id: "raven",
     team: TEAMS.VILLAGE,
+    nightAction: {
+      actionType: ACTION_TYPES.RAVEN_CURSE,
+      availability: NIGHT_AVAILABILITY.EVERY_NIGHT,
+      order: 85,
+      isTeamAction: false,
+    },
   },
   littleGirl: {
     id: "littleGirl",

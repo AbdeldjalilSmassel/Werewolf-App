@@ -673,6 +673,15 @@ export default function NightActionView({
         break;
       }
 
+      case ACTION_TYPES.RAVEN_CURSE: {
+        const res = submitActionCleanly({
+          actionType: ACTION_TYPES.RAVEN_CURSE,
+          targetId: selectedTargetId || null,
+        });
+        if (res && !res.success) setErrorMsg(res.error);
+        break;
+      }
+
       case ACTION_TYPES.THREE_FACED_CYCLE: {
         const cyclePersona =
           persona ||
@@ -853,6 +862,10 @@ export default function NightActionView({
     promptText =
       t("priestWakePrompt") ||
       "Wake up the Priest. Bless one player with Holy Water.";
+  } else if (roleId === "raven") {
+    promptText =
+      t("ravenWakePrompt") ||
+      "Wake up the Raven. Choose one living player to mark with +2 extra votes for tomorrow.";
   } else {
     promptText = t("wakeRole", { role: role ? localize(role.names) : roleId });
   }
@@ -2040,6 +2053,36 @@ export default function NightActionView({
         </View>
       )}
 
+      {/* ============================================================ */}
+      {/* 17. RAVEN CURSE (+2 Extra Votes)                             */}
+      {/* ============================================================ */}
+      {actionType === ACTION_TYPES.RAVEN_CURSE && (
+        <View style={{ gap: spacing.sm }}>
+          <Banner
+            variant="info"
+            message={t("ravenCursePrompt") || "Choose one living player to receive +2 extra votes against them."}
+            tornEdge={false}
+            pageMode={STORYBOOK_MODES.NIGHT}
+          />
+          <View style={{ gap: spacing.xs + 2 }}>
+            {livingPlayers.map((p) => (
+              <SelectablePlayerRow
+                key={p.id}
+                id={p.id}
+                name={p.name}
+                iconName="feather"
+                selected={selectedTargetId === p.id}
+                badgeText={t("statusMarked") || "Marked (+2)"}
+                badgeIcon="feather"
+                variant="gold"
+                storybook={storybook}
+                onPress={handleSelectTarget}
+              />
+            ))}
+          </View>
+        </View>
+      )}
+
       {/* Footer Action Buttons (lockMs=0 for immediate narrator stepping) */}
       <View style={{ gap: spacing.sm, marginTop: spacing.md }}>
         {isSeerTurn ? (
@@ -2127,7 +2170,8 @@ export default function NightActionView({
           actionType === ACTION_TYPES.FOX_INVESTIGATE ||
           actionType === ACTION_TYPES.GUARDIAN_ANGEL_SHIELD ||
           actionType === ACTION_TYPES.FALLEN_ANGEL_CURSE ||
-          actionType === ACTION_TYPES.WHITE_WOLF_KILL) && (
+          actionType === ACTION_TYPES.WHITE_WOLF_KILL ||
+          actionType === ACTION_TYPES.RAVEN_CURSE) && (
           <SealButton
             label={t("passAction") || "Pass / Skip"}
             variant="secondary"
