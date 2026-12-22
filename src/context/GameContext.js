@@ -31,6 +31,7 @@ import {
   proceedFromNightIntro,
   submitNightAction,
   proceedToDiscussion,
+  proceedToHangmanBonusVote,
   proceedToVoting,
   submitVote,
   resolveVoting,
@@ -41,6 +42,7 @@ import {
   submitPassPlayVote,
   skipDay1Vote,
   investigatePassPlayTarget,
+  compareDetectivePassPlayTargets,
   startMayorElection,
   setMayorElectionCandidates,
   submitMayorVote,
@@ -530,6 +532,15 @@ export function GameProvider({ children }) {
     return next;
   }, []);
 
+  const engineProceedToHangmanBonusVote = useCallback(() => {
+    const current = gameStateRef.current;
+    if (!current) return null;
+    const next = proceedToHangmanBonusVote(current);
+    gameStateRef.current = next;
+    setGameState(next);
+    return next;
+  }, []);
+
   const engineProceedToVoting = useCallback(() => {
     const current = gameStateRef.current;
     if (!current) return null;
@@ -604,6 +615,25 @@ export function GameProvider({ children }) {
     }
     return result;
   }, []);
+
+  const engineCompareDetectivePassPlayTargets = useCallback(
+    (detectiveId, targetAId, targetBId) => {
+      const current = gameStateRef.current;
+      if (!current) return { success: false, error: "No active game" };
+      const result = compareDetectivePassPlayTargets(
+        current,
+        detectiveId,
+        targetAId,
+        targetBId,
+      );
+      if (result.success) {
+        gameStateRef.current = result.state;
+        setGameState(result.state);
+      }
+      return result;
+    },
+    [],
+  );
 
   const engineSubmitPassPlayNightAction = useCallback(
     (playerId, payload) => {
@@ -1229,6 +1259,7 @@ export function GameProvider({ children }) {
       engineProceedFromNightIntro,
       engineSubmitNightAction,
       engineProceedToDiscussion,
+      engineProceedToHangmanBonusVote,
       engineProceedToVoting,
       engineSubmitVote,
       engineResolveVoting,
@@ -1236,6 +1267,7 @@ export function GameProvider({ children }) {
       engineProceedToNextNight,
       engineSetPassPlayHandoffStage,
       engineInvestigatePassPlayTarget,
+      engineCompareDetectivePassPlayTargets,
       engineSubmitPassPlayNightAction,
       engineSubmitPassPlayVote,
       engineSkipDay1Vote,
@@ -1290,6 +1322,7 @@ export function GameProvider({ children }) {
       engineProceedFromNightIntro,
       engineSubmitNightAction,
       engineProceedToDiscussion,
+      engineProceedToHangmanBonusVote,
       engineProceedToVoting,
       engineSubmitVote,
       engineResolveVoting,
@@ -1297,6 +1330,7 @@ export function GameProvider({ children }) {
       engineProceedToNextNight,
       engineSetPassPlayHandoffStage,
       engineInvestigatePassPlayTarget,
+      engineCompareDetectivePassPlayTargets,
       engineSubmitPassPlayNightAction,
       engineSubmitPassPlayVote,
       engineSkipDay1Vote,

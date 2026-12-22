@@ -14,6 +14,7 @@ const { CornerFlourish } = ORNAMENTS;
 export default function VoteResolutionView({
   gameState,
   onProceedToNextNight,
+  onProceedToHangmanBonusVote,
 }) {
   const {
     colors,
@@ -263,6 +264,34 @@ export default function VoteResolutionView({
         )}
       </View>
 
+      {Boolean(dayResults?.lynchPreventedBy === "guardianAngel") && (
+        <Banner
+          variant="info"
+          message={t("guardianAngelLynchSaved")}
+          tornEdge={false}
+        />
+      )}
+
+      {Boolean(dayResults?.foolRevealed) && (
+        <Banner
+          variant="warning"
+          message={t("foolRevealedBanner", {
+            name:
+              gameState.players.find((p) => p.id === dayResults.foolPlayerId)
+                ?.name || t("player"),
+          })}
+          tornEdge={false}
+        />
+      )}
+
+      {Boolean(dayResults?.hangmanExtraVoteTriggered) && (
+        <Banner
+          variant="info"
+          message={t("hangmanBonusVoteBanner")}
+          tornEdge={false}
+        />
+      )}
+
       {Boolean(dayResults?.ravenBonusTargetName) && (
         <Banner
           variant="info"
@@ -273,15 +302,27 @@ export default function VoteResolutionView({
         />
       )}
 
-      <SealButton
-        label={t("proceedToNextNight", { number: (nightNumber || 1) + 1 })}
-        icon="moon"
-        showSeal
-        onPress={onProceedToNextNight}
-        variant="primary"
-        size="large"
-        style={styles.proceedButton}
-      />
+      {Boolean(gameState.hangmanExtraVotePending && onProceedToHangmanBonusVote) ? (
+        <SealButton
+          label={t("hangmanStartBonusVote")}
+          icon="scales"
+          showSeal
+          onPress={onProceedToHangmanBonusVote}
+          variant="primary"
+          size="large"
+          style={styles.proceedButton}
+        />
+      ) : (
+        <SealButton
+          label={t("proceedToNextNight", { number: (nightNumber || 1) + 1 })}
+          icon="moon"
+          showSeal
+          onPress={onProceedToNextNight}
+          variant="primary"
+          size="large"
+          style={styles.proceedButton}
+        />
+      )}
     </ScrollView>
   );
 }

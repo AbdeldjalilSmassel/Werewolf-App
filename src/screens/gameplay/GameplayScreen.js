@@ -43,6 +43,7 @@ export default function GameplayScreen({ navigation }) {
     engineProceedFromNightIntro,
     engineSubmitNightAction,
     engineProceedToDiscussion,
+    engineProceedToHangmanBonusVote,
     engineProceedToVoting,
     engineSubmitVote,
     engineResolveVoting,
@@ -50,6 +51,7 @@ export default function GameplayScreen({ navigation }) {
     engineProceedToNextNight,
     engineSetPassPlayHandoffStage,
     engineInvestigatePassPlayTarget,
+    engineCompareDetectivePassPlayTargets,
     engineSubmitPassPlayNightAction,
     engineSubmitPassPlayVote,
     engineSkipDay1Vote,
@@ -348,6 +350,7 @@ export default function GameplayScreen({ navigation }) {
               onSetStage={engineSetPassPlayHandoffStage}
               onSubmitNightAction={engineSubmitPassPlayNightAction}
               onInvestigate={engineInvestigatePassPlayTarget}
+              onCompareDetective={engineCompareDetectivePassPlayTargets}
             />
           ) : currentActionDef ? (
             <NightActionView
@@ -372,6 +375,7 @@ export default function GameplayScreen({ navigation }) {
             gameState={gameState}
             onProceedToDiscussion={() => {
               if (
+                !gameState.nightResults?.nobleSkipDay &&
                 (gameState.mayorOption || "elected") !== "role" &&
                 (gameState.nightNumber === 1 || gameState.dayNumber === 1) &&
                 !gameState.mayorPlayerId
@@ -432,6 +436,7 @@ export default function GameplayScreen({ navigation }) {
           <VoteResolutionView
             gameState={gameState}
             onProceedToNextNight={engineProceedToNextNight}
+            onProceedToHangmanBonusVote={engineProceedToHangmanBonusVote}
           />
         )}
 

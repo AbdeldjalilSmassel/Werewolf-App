@@ -57,6 +57,14 @@ export default function GameOverView({
     victoryTitle = t("loversWins");
     victoryRole = "cupid";
     victoryKicker = t("victoryLoversKicker");
+  } else if (winner === WINNERS.JESTER) {
+    victoryTitle = t("jesterWins");
+    victoryRole = "jester";
+    victoryKicker = t("victoryJesterKicker");
+  } else if (winner === WINNERS.WHITE_WOLF) {
+    victoryTitle = t("whiteWolfWins");
+    victoryRole = "whiteWolf";
+    victoryKicker = t("victoryWhiteWolfKicker");
   } else if (winner === WINNERS.DRAW) {
     victoryTitle = t("drawGame");
     victoryRole = "threeFaced";
@@ -144,9 +152,27 @@ export default function GameOverView({
               pageMode={pageMode}
             />
             <StatusChip
-              label={isWerewolf ? t("factionWerewolf") : t("factionVillage")}
-              tone={isWerewolf ? "werewolf" : "village"}
-              icon={isWerewolf ? "wolf" : "shield"}
+              label={
+                isWerewolf
+                  ? t("factionWerewolf")
+                  : actualTeam === TEAMS.NEUTRAL
+                  ? t("factionNeutral")
+                  : t("factionVillage")
+              }
+              tone={
+                isWerewolf
+                  ? "werewolf"
+                  : actualTeam === TEAMS.NEUTRAL
+                  ? "gold"
+                  : "village"
+              }
+              icon={
+                isWerewolf
+                  ? "wolf"
+                  : actualTeam === TEAMS.NEUTRAL
+                  ? "crown"
+                  : "shield"
+              }
               pageMode={pageMode}
             />
             {Boolean(player.infected) && (

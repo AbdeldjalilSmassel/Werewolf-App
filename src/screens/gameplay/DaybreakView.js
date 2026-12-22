@@ -750,9 +750,99 @@ export default function DaybreakView({ gameState, onProceedToDiscussion }) {
         </View>
       )}
 
+      {/* Detective Comparison Announcement Card */}
+      {announcements.showDetectiveResult && (
+        <View
+          style={[
+            styles.sectionCard,
+            {
+              backgroundColor: colors.surface,
+              borderColor: colors.goldLeaf,
+              borderWidth: borders.hairline,
+              borderRadius: radii.lg,
+              padding: spacing.lg,
+              gap: spacing.sm,
+            },
+          ]}
+        >
+          <View
+            style={[
+              styles.cardHeaderRow,
+              { flexDirection: rowDirection, gap: spacing.md },
+            ]}
+          >
+            <RoleCard role="detective" width={54} selected showName={false} />
+            <Text
+              style={[
+                type.section,
+                { color: colors.goldInk, textAlign, flex: 1 },
+              ]}
+            >
+              {t("detectiveAnnouncementTitle")}
+            </Text>
+          </View>
+          <OrnamentDivider variant="moon" />
+          <Text style={[type.bodyStrong, { color: colors.inkPrimary, textAlign }]}>
+            {announcements.detectiveResult.sameTeam
+              ? t("detectiveResultSameTeam", {
+                  a: announcements.detectiveResult.targetAName,
+                  b: announcements.detectiveResult.targetBName,
+                })
+              : t("detectiveResultDifferentTeam", {
+                  a: announcements.detectiveResult.targetAName,
+                  b: announcements.detectiveResult.targetBName,
+                })}
+          </Text>
+        </View>
+      )}
+
+      {/* Noble Day-Skip Mourning Card */}
+      {announcements.showNobleSkipDay && (
+        <View
+          style={[
+            styles.sectionCard,
+            {
+              backgroundColor: colors.surface,
+              borderColor: colors.goldLeaf,
+              borderWidth: borders.medium,
+              borderRadius: radii.lg,
+              padding: spacing.lg,
+              gap: spacing.sm,
+            },
+          ]}
+        >
+          <View
+            style={[
+              styles.cardHeaderRow,
+              { flexDirection: rowDirection, gap: spacing.md },
+            ]}
+          >
+            <RoleCard role="noble" width={54} selected showName={false} />
+            <Text
+              style={[
+                type.section,
+                { color: colors.goldInk, textAlign, flex: 1 },
+              ]}
+            >
+              {t("nobleSkipDayTitle")}
+            </Text>
+          </View>
+          <OrnamentDivider variant="moon" />
+          <Text style={[type.bodyStrong, { color: colors.inkPrimary, textAlign }]}>
+            {t("nobleSkipDayBody")}
+          </Text>
+        </View>
+      )}
+
       <SealButton
-        label={t("beginDiscussion")}
-        icon="sun"
+        label={
+          announcements.showNobleSkipDay
+            ? t("nobleSkipToNextNight", {
+                number: (gameState.nightNumber || 1) + 1,
+              })
+            : t("beginDiscussion")
+        }
+        icon={announcements.showNobleSkipDay ? "moon" : "sun"}
         showSeal
         onPress={onProceedToDiscussion}
         variant="primary"

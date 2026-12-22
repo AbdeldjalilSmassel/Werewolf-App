@@ -342,6 +342,9 @@ export default function GameSetupSettingsScreen({ navigation }) {
       "foxResultAnnouncement",
       "bearWarningAnnouncement",
       "mysticWolfRevealAnnouncement",
+      "detectiveResultAnnouncement",
+      "detectiveNeutralTeamRule",
+      "foolCanDieToOtherKills",
       "priestAlphaInteraction",
     ];
     return keys.some((k) => isSettingVisible(k, setup.roleQuantities));
@@ -1142,6 +1145,139 @@ export default function GameSetupSettingsScreen({ navigation }) {
                         onPress: () =>
                           updateGameSettings({
                             priestAlphaInteraction: "target_wolf",
+                          }),
+                      },
+                    ]}
+                  />
+                </SubSettingBlock>
+              )}
+
+              {isSettingVisible(
+                "detectiveResultAnnouncement",
+                setup.roleQuantities,
+              ) && (
+                <SubSettingBlock
+                  title={t("setting_detectiveResultAnnouncement")}
+                  description={t("setting_detectiveResultAnnouncement_desc")}
+                  withTopDivider
+                >
+                  <OptionChipGroup
+                    options={[
+                      {
+                        key: "announced",
+                        label: t(
+                          "setting_detectiveResultAnnouncement_announced",
+                        ),
+                        active:
+                          (setup.settings?.detectiveResultAnnouncement ||
+                            "announced") === "announced",
+                        onPress: () =>
+                          updateGameSettings({
+                            detectiveResultAnnouncement: "announced",
+                          }),
+                      },
+                      {
+                        key: "only_detective",
+                        label: t(
+                          "setting_detectiveResultAnnouncement_only_detective",
+                        ),
+                        active:
+                          setup.settings?.detectiveResultAnnouncement ===
+                          "only_detective",
+                        onPress: () =>
+                          updateGameSettings({
+                            detectiveResultAnnouncement: "only_detective",
+                          }),
+                      },
+                    ]}
+                  />
+                </SubSettingBlock>
+              )}
+
+              {isSettingVisible(
+                "detectiveNeutralTeamRule",
+                setup.roleQuantities,
+              ) && (
+                <SubSettingBlock
+                  title={t("setting_detectiveNeutralTeamRule")}
+                  description={t("setting_detectiveNeutralTeamRule_desc")}
+                  withTopDivider
+                >
+                  <OptionChipGroup
+                    options={[
+                      {
+                        key: "with_village",
+                        label: t(
+                          "setting_detectiveNeutralTeamRule_with_village",
+                        ),
+                        active:
+                          (setup.settings?.detectiveNeutralTeamRule ||
+                            "with_village") === "with_village",
+                        onPress: () =>
+                          updateGameSettings({
+                            detectiveNeutralTeamRule: "with_village",
+                          }),
+                      },
+                      {
+                        key: "shared_neutral",
+                        label: t(
+                          "setting_detectiveNeutralTeamRule_shared_neutral",
+                        ),
+                        active:
+                          setup.settings?.detectiveNeutralTeamRule ===
+                          "shared_neutral",
+                        onPress: () =>
+                          updateGameSettings({
+                            detectiveNeutralTeamRule: "shared_neutral",
+                          }),
+                      },
+                      {
+                        key: "solo_neutral",
+                        label: t(
+                          "setting_detectiveNeutralTeamRule_solo_neutral",
+                        ),
+                        active:
+                          setup.settings?.detectiveNeutralTeamRule ===
+                          "solo_neutral",
+                        onPress: () =>
+                          updateGameSettings({
+                            detectiveNeutralTeamRule: "solo_neutral",
+                          }),
+                      },
+                    ]}
+                  />
+                </SubSettingBlock>
+              )}
+
+              {isSettingVisible(
+                "foolCanDieToOtherKills",
+                setup.roleQuantities,
+              ) && (
+                <SubSettingBlock
+                  title={t("setting_foolCanDieToOtherKills")}
+                  description={t("setting_foolCanDieToOtherKills_desc")}
+                  withTopDivider
+                >
+                  <OptionChipGroup
+                    options={[
+                      {
+                        key: "true",
+                        label: t("setting_foolCanDieToOtherKills_true"),
+                        active:
+                          setup.settings?.foolCanDieToOtherKills !== false,
+                        onPress: () =>
+                          updateGameSettings({
+                            foolCanDieToOtherKills: true,
+                          }),
+                      },
+                      {
+                        key: "false",
+                        label: t("setting_foolCanDieToOtherKills_false"),
+                        active:
+                          setup.settings?.foolCanDieToOtherKills === false,
+                        onPress: () =>
+                          updateGameSettings({
+                            foolCanDieToOtherKills: false,
                           }),
                       },
                     ]}
