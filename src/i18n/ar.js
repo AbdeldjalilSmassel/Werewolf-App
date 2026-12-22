@@ -871,4 +871,5 @@ export default {
   setting_parityAllow1v2Win_desc: "اختر ما إذا كانت اللعبة تنتهي فوراً بفوز المستذئبين عند بقاء مستذئب واحد وقرويين (الافتراضي)، أم تستمر حتى يصبح عدد المستذئبين >= القرويين.",
   setting_parityAllow1v2Win_on: "إنهاء عند 1 ضد 2 (افتراضي)",
   setting_parityAllow1v2Win_off: "الاستمرار حتى المستذئبون >= القرويون",
+  mayorSelfRevealButton: "كشف نفسي كعمدة (قوة التصويت 3 أضعاف)",
 };

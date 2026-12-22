@@ -405,7 +405,7 @@ export default function GameplayScreen({ navigation }) {
           <DiscussionView
             gameState={gameState}
             onProceedToVoting={engineProceedToVoting}
-            onRevealMayor={engineRevealMayor}
+            onRevealMayor={isPassPlay ? null : engineRevealMayor}
           />
         )}
 
@@ -415,6 +415,7 @@ export default function GameplayScreen({ navigation }) {
               gameState={gameState}
               onSetStage={engineSetPassPlayHandoffStage}
               onSubmitVote={engineSubmitPassPlayVote}
+              onRevealMayor={engineRevealMayor}
             />
           ) : (
             <VotingView

@@ -865,4 +865,5 @@ export default {
   setting_parityAllow1v2Win_desc: "Choose whether the game ends immediately in a Werewolf win when exactly 1 Wolf and 2 Villagers remain (default), or keeps playing until Wolves >= Villagers.",
   setting_parityAllow1v2Win_on: "End at 1v2 (Default)",
   setting_parityAllow1v2Win_off: "Play until Wolves >= Villagers",
+  mayorSelfRevealButton: "Reveal Myself as Mayor (3x Vote Power)",
 };

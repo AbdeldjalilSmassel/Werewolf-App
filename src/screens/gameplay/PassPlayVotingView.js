@@ -25,6 +25,7 @@ export default function PassPlayVotingView({
   gameState,
   onSetStage,
   onSubmitVote,
+  onRevealMayor = null,
 }) {
   const {
     colors,
@@ -69,6 +70,12 @@ export default function PassPlayVotingView({
     (gameState.settings?.ravenNapTiming || "before_votes") === "after_votes";
   const showRavenCurseOnBallot =
     isRavenWhileVoting && currentVoter.roleId === "raven";
+  const canSelfRevealMayor =
+    Boolean(onRevealMayor) &&
+    (gameState.mayorOption || "elected") === "role" &&
+    !gameState.revealedMayorId &&
+    currentVoter.roleId === "mayor" &&
+    currentVoter.alive;
 
   // ---------------------------------------------------------------------------
   // Stage: Handoff
@@ -299,6 +306,18 @@ export default function PassPlayVotingView({
           variant="warning"
           message={t("ravenVotesMustBePrivateWarning")}
           tornEdge={false}
+        />
+      )}
+
+      {/* Option 2 Mayor: ONLY the Mayor themselves can choose to reveal */}
+      {canSelfRevealMayor && (
+        <SealButton
+          label={t("mayorSelfRevealButton")}
+          icon="crown"
+          variant="secondary"
+          size="regular"
+          onPress={() => onRevealMayor(currentVoter.id)}
+          style={styles.actionBtn}
         />
       )}
 
