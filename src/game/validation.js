@@ -66,6 +66,18 @@ export function validateSetup({
     errors.push({ code: "MAYOR_MAX_EXCEEDED" });
   }
 
+  for (const role of CONFIGURABLE_ROLES) {
+    if (role.id === "mayor") continue;
+    const cap = getMaxQuantityForRole(role.id);
+    const qty = Math.max(0, Math.floor((roleQuantities && roleQuantities[role.id]) || 0));
+    if (Number.isFinite(cap) && qty > cap) {
+      errors.push({
+        code: "ROLE_MAX_EXCEEDED",
+        params: { roleId: role.id, max: cap, count: qty },
+      });
+    }
+  }
+
   const werewolfCount = CONFIGURABLE_ROLES.filter(
     (role) => role.category === CATEGORIES.WEREWOLF,
   ).reduce(
@@ -181,6 +193,19 @@ export function validateManualAssignments({
   }
   if (mayorCount > 1) {
     errors.push({ code: "MAYOR_MAX_EXCEEDED" });
+  }
+
+  const manualCounts = deriveRoleQuantitiesFromManualIds(manualRoleIds, count);
+  for (const role of CONFIGURABLE_ROLES) {
+    if (role.id === "mayor") continue;
+    const cap = getMaxQuantityForRole(role.id);
+    const qty = Math.max(0, Math.floor(manualCounts[role.id] || 0));
+    if (Number.isFinite(cap) && qty > cap) {
+      errors.push({
+        code: "ROLE_MAX_EXCEEDED",
+        params: { roleId: role.id, max: cap, count: qty },
+      });
+    }
   }
 
   const unassignedCount = Math.max(0, count - assignedCount);

@@ -365,12 +365,28 @@ export function getVisibleDaybreakAnnouncements(gameState) {
   const bearResult = nightResults.bearResult || null;
   const mysticInvestigation = nightResults.mysticInvestigation || null;
 
+  const players = gameState?.players || [];
+  const hasLivingRole = (roleId) =>
+    players.some((p) => p.alive && p.roleId === roleId);
+  const seerAlive =
+    hasLivingRole("seer") ||
+    players.some(
+      (p) =>
+        p.alive &&
+        p.roleId === "threeFaced" &&
+        ((gameState?.nightNumber || 1) - 1) % 3 === 1,
+    );
+  const foxAlive = hasLivingRole("fox");
+  const detectiveAlive = hasLivingRole("detective");
+
   const showSeerResult =
     Boolean(investigation?.resultTeam) &&
-    settings.seerResultAnnouncement !== "only_seer";
+    settings.seerResultAnnouncement !== "only_seer" &&
+    seerAlive;
   const showFoxResult =
     Boolean(foxResult?.result) &&
-    settings.foxResultAnnouncement !== "only_fox";
+    settings.foxResultAnnouncement !== "only_fox" &&
+    foxAlive;
   const showBearWarning =
     Boolean(bearResult) &&
     settings.bearWarningAnnouncement !== "only_bear";
@@ -381,14 +397,15 @@ export function getVisibleDaybreakAnnouncements(gameState) {
   const ravenTargetId = gameState?.ravenTargetId || null;
   const ravenMarkedPlayer =
     ravenTargetId && settings.ravenNapTiming !== "after_votes"
-      ? (gameState?.players || []).find((p) => p.id === ravenTargetId && p.alive) || null
+      ? players.find((p) => p.id === ravenTargetId && p.alive) || null
       : null;
   const showRavenMark = Boolean(ravenMarkedPlayer);
   const showInfectionOccurred = Boolean(nightResults.infectionOccurred);
   const detectiveResult = nightResults.detectiveResult || null;
   const showDetectiveResult =
     Boolean(detectiveResult && typeof detectiveResult.sameTeam === "boolean") &&
-    settings.detectiveResultAnnouncement !== "only_detective";
+    settings.detectiveResultAnnouncement !== "only_detective" &&
+    detectiveAlive;
   const showNobleSkipDay = Boolean(nightResults.nobleSkipDay);
 
   return {

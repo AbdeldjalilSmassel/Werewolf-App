@@ -117,17 +117,46 @@ export function getEligibleNightActions(gameState, customNightOrder = null) {
         }
       }
 
+      const PER_PLAYER_MULTI_ROLES = new Set([
+        "guardianAngel",
+        "fallenAngel",
+        "whiteWolf",
+        "doctor",
+        "priest",
+      ]);
+
       if (livingWithRole.length > 0) {
-        eligibleActions.push({
-          roleId,
-          actionType: nightAction.actionType,
-          isTeamAction: Boolean(nightAction.isTeamAction),
-          playerIds: livingWithRole.map((p) => p.id),
-          order: nightAction.order ?? 99,
-          phase: phaseNumber,
-          phaseKey,
-          phaseName,
-        });
+        if (
+          livingWithRole.length > 1 &&
+          PER_PLAYER_MULTI_ROLES.has(roleId) &&
+          gameState.gameMode !== "pass_and_play"
+        ) {
+          for (const actor of livingWithRole) {
+            eligibleActions.push({
+              roleId,
+              actionType: nightAction.actionType,
+              isTeamAction: Boolean(nightAction.isTeamAction),
+              playerIds: [actor.id],
+              actorId: actor.id,
+              actorName: actor.name,
+              order: nightAction.order ?? 99,
+              phase: phaseNumber,
+              phaseKey,
+              phaseName,
+            });
+          }
+        } else {
+          eligibleActions.push({
+            roleId,
+            actionType: nightAction.actionType,
+            isTeamAction: Boolean(nightAction.isTeamAction),
+            playerIds: livingWithRole.map((p) => p.id),
+            order: nightAction.order ?? 99,
+            phase: phaseNumber,
+            phaseKey,
+            phaseName,
+          });
+        }
       }
     }
 

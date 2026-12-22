@@ -923,4 +923,7 @@ export default {
   ravenCursePrompt: "Choisissez un joueur vivant qui recevra +2 voix supplémentaires contre lui.",
   foolNoVoteChip: "Sans vote (Idiot)",
   tieRevoteNotice: "Égalité ! Revotez uniquement entre les joueurs à égalité.",
+  mayorNominationsTitle: "Candidatures au poste de Maire",
+  mayorNominationsSubtitle: "Sélectionnez tous les joueurs candidats. Seuls les candidats peuvent recevoir des votes.",
+  confirmCandidatesButton: "Confirmer les candidats",
 };

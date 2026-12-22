@@ -2041,10 +2041,14 @@ export function resolveVoting(state, options = {}) {
     ? state.players.find((p) => p.id === ravenBonusTargetId)
     : null;
 
+  const ravenTargetStillAlive = Boolean(
+    ravenBonusTargetId &&
+      resolution.updatedPlayers.some((p) => p.id === ravenBonusTargetId && p.alive),
+  );
   const keepRavenForHangman =
     Boolean(resolution.hangmanExtraVoteTriggered) &&
     state.gameMode !== GAME_MODES.PASS_AND_PLAY &&
-    Boolean(ravenBonusTargetId);
+    ravenTargetStillAlive;
 
   let nextState = {
     ...state,

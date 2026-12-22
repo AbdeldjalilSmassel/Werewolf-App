@@ -943,4 +943,7 @@ export default {
   ravenCursePrompt: "اختر لاعباً حياً ليتلقى صوتين إضافيين ضده.",
   foolNoVoteChip: "بلا تصويت (الأحمق)",
   tieRevoteNotice: "تعادل! أعد التصويت بين المتعادلين فقط.",
+  mayorNominationsTitle: "ترشيحات العمدة",
+  mayorNominationsSubtitle: "اختر جميع اللاعبين المترشحين للعمدة. يمكن التصويت للمترشحين فقط.",
+  confirmCandidatesButton: "تأكيد المترشحين",
 };

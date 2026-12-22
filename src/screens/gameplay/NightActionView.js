@@ -16,6 +16,7 @@ import {
   getSeerVisibleTeam,
   getFoxVisibleTeam,
   getDetectiveVisibleFaction,
+  getMysticVisibleRole,
   getActualTeam,
   isPlayerWolfTeam,
   getPendingWerewolfAttack,
@@ -471,7 +472,7 @@ export default function NightActionView({
 
     setMysticPrivateResult({
       name: targetPlayer.name,
-      roleId: targetPlayer.roleId,
+      roleId: getMysticVisibleRole(targetPlayer),
     });
   }, [selectedTargetId, gameState.players, t]);
 
@@ -942,9 +943,7 @@ export default function NightActionView({
             >
               {roleId === "werewolf"
                 ? t("werewolfPack") || "Werewolf Pack"
-                : role
-                ? localize(role.names)
-                : roleId}
+                : `${role ? localize(role.names) : roleId}${currentActionDef.actorName ? ` — ${currentActionDef.actorName}` : ""}`}
             </Text>
             <Text
               style={[

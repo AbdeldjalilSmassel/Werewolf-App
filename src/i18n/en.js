@@ -937,4 +937,7 @@ export default {
   ravenCursePrompt: "Choose one living player to receive +2 extra votes against them.",
   foolNoVoteChip: "No Vote (Fool)",
   tieRevoteNotice: "Tie! Revote only between the tied candidates.",
+  mayorNominationsTitle: "Mayor Nominations",
+  mayorNominationsSubtitle: "Select every player running for Mayor. Only nominees can receive votes.",
+  confirmCandidatesButton: "Confirm Candidates",
 };
