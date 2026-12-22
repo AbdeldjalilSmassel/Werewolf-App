@@ -47,6 +47,7 @@ import {
   setPassPlayHandoffStage,
   submitPassPlayNightAction,
   submitPassPlayVote,
+  skipDay1Vote,
   investigatePassPlayTarget,
   generateNightHandoffQueue,
   generateVotingHandoffQueue,
@@ -2736,4 +2737,94 @@ test("TEST 58: Deep audit fixes — Doctor blocks infection, Bear sees Lycan, de
   iw = submitPassPlayNightAction(iw, "wt", { targetId: "v1", poisonTargetId: "v2" }).state;
   assert.equal(iw.pendingNightActions.witchPoisonTarget, "v2");
   assert.equal(iw.roleState.witch.poisonPotions, 0);
+});
+
+test("TEST 59: Niche audit fixes — no succession after game over, double poison, multi-copy roles, Day 1 skip & forced Day 2+ vote", () => {
+  // 1. Elected Mayor dying at 1v2 parity skips mayor_succession -> straight to GAME_OVER
+  let go = createInitialGameState({
+    assignments: [
+      { playerId: "w1", playerName: "Wolf", roleId: "werewolf", alive: true },
+      { playerId: "v1", playerName: "Mayor", roleId: "villager", alive: true },
+      { playerId: "v2", playerName: "V2", roleId: "villager", alive: true },
+      { playerId: "v3", playerName: "V3", roleId: "villager", alive: true },
+    ],
+    setup: { gameMode: GAME_MODES.PASS_AND_PLAY, mayorOption: "elected" },
+  });
+  go.mayorPlayerId = "v1";
+  go.mayorId = "v1";
+  go = startNight(go, { handoffQueue: ["w1", "v1", "v2", "v3"] });
+  go = submitPassPlayNightAction(go, "w1", { targetId: "v1" }).state;
+  for (const id of ["v1", "v2", "v3"]) go = submitPassPlayNightAction(go, id, {}).state;
+  assert.equal(go.phase, GAME_PHASES.GAME_OVER);
+  assert.equal(go.winner, WINNERS.WEREWOLF);
+
+  // 2. Witch + Three-Faced (N3) double poison kills BOTH victims
+  let dp = createInitialGameState({
+    assignments: [
+      { playerId: "wt", playerName: "Witch", roleId: "witch", alive: true },
+      { playerId: "tf", playerName: "TF", roleId: "threeFaced", alive: true },
+      { playerId: "w1", playerName: "Wolf", roleId: "werewolf", alive: true },
+      { playerId: "v1", playerName: "V1", roleId: "villager", alive: true },
+      { playerId: "v2", playerName: "V2", roleId: "villager", alive: true },
+      { playerId: "v3", playerName: "V3", roleId: "villager", alive: true },
+    ],
+    setup: { gameMode: GAME_MODES.PASS_AND_PLAY },
+  });
+  dp.nightNumber = 2;
+  dp = startNight(dp, { handoffQueue: ["wt", "tf", "w1", "v1", "v2", "v3"] });
+  dp = submitPassPlayNightAction(dp, "wt", { poisonTargetId: "v1" }).state;
+  dp = submitPassPlayNightAction(dp, "tf", { poisonTargetId: "v2" }).state;
+  for (const id of ["w1", "v1", "v2", "v3"]) dp = submitPassPlayNightAction(dp, id, {}).state;
+  assert.equal(dp.players.find((p) => p.id === "v1").alive, false);
+  assert.equal(dp.players.find((p) => p.id === "v2").alive, false);
+
+  // 3. Duplicate role isolation (2 Priests, 2 Wild Children, 2 Doctors)
+  let mp = createInitialGameState({
+    assignments: [
+      { playerId: "pr1", playerName: "P1", roleId: "priest", alive: true },
+      { playerId: "pr2", playerName: "P2", roleId: "priest", alive: true },
+      { playerId: "wc1", playerName: "WC1", roleId: "wildChild", alive: true },
+      { playerId: "wc2", playerName: "WC2", roleId: "wildChild", alive: true },
+      { playerId: "d1", playerName: "D1", roleId: "doctor", alive: true },
+      { playerId: "d2", playerName: "D2", roleId: "doctor", alive: true },
+      { playerId: "w1", playerName: "Wolf", roleId: "werewolf", alive: true },
+      { playerId: "v1", playerName: "V1", roleId: "villager", alive: true },
+    ],
+    setup: { gameMode: GAME_MODES.PASS_AND_PLAY },
+  });
+  mp = startNight(mp, { handoffQueue: ["pr1", "pr2", "wc1", "wc2", "d1", "d2", "w1", "v1"] });
+  mp = submitPassPlayNightAction(mp, "pr1", { targetId: "v1" }).state;
+  assert.equal(getScopedPlayerView(mp, "pr2").hasPriestAction, true);
+  mp = submitPassPlayNightAction(mp, "pr2", {}).state;
+  mp = submitPassPlayNightAction(mp, "wc1", { fatherId: "v1" }).state;
+  assert.equal(getScopedPlayerView(mp, "wc2").hasWildChildAction, true);
+  mp = submitPassPlayNightAction(mp, "wc2", { fatherId: "d1" }).state;
+  mp = submitPassPlayNightAction(mp, "d1", { targetId: "v1" }).state;
+  assert.equal(submitPassPlayNightAction(mp, "d2", { targetId: "v1" }).success, true);
+
+  // 4. Day 1 Mayor skip cancels Raven & goes to Night 2; Day 2+ forbids abstain
+  let ds = createInitialGameState({
+    assignments: [
+      { playerId: "r1", playerName: "Raven", roleId: "raven", alive: true },
+      { playerId: "w1", playerName: "Wolf", roleId: "werewolf", alive: true },
+      { playerId: "v1", playerName: "V1", roleId: "villager", alive: true },
+      { playerId: "v2", playerName: "V2", roleId: "villager", alive: true },
+    ],
+    setup: { gameMode: GAME_MODES.PASS_AND_PLAY, settings: { ravenNapTiming: "before_votes" } },
+  });
+  ds = startNight(ds, { handoffQueue: ["r1", "w1", "v1", "v2"] });
+  ds = submitPassPlayNightAction(ds, "r1", { ravenTargetId: "v1" }).state;
+  for (const id of ["w1", "v1", "v2"]) ds = submitPassPlayNightAction(ds, id, {}).state;
+  ds = proceedToDiscussion(ds);
+  assert.equal(ds.ravenTargetId, "v1");
+  ds = skipDay1Vote(ds);
+  assert.equal(ds.nightNumber, 2);
+  assert.equal(ds.ravenTargetId, null);
+  assert.equal(ds.phase, GAME_PHASES.NIGHT_ACTION);
+
+  // Day 2+ forbids abstaining
+  for (const id of ds.passPlay.handoffQueue) ds = submitPassPlayNightAction(ds, id, {}).state;
+  ds = proceedToVoting(proceedToDiscussion(ds));
+  const abstainRes = submitPassPlayVote(ds, ds.passPlay.handoffQueue[0], "abstain");
+  assert.equal(abstainRes.success, false);
 });
