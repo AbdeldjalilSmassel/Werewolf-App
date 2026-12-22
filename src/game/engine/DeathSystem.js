@@ -77,6 +77,21 @@ function processDeathCascade(initialKills, gameState) {
       }
     }
 
+    // 2b. Elected Mayor succession trigger (ONLY for mayorOption === "elected", NOT role card!)
+    const mayorOption = gameState.mayorOption || "elected";
+    const isElectedMayor =
+      mayorOption === "elected" &&
+      (gameState.mayorPlayerId === playerId ||
+        gameState.mayorId === playerId ||
+        hasStatus(player, PLAYER_STATUS.ELECTED_MAYOR, gameState));
+    if (isElectedMayor) {
+      pendingDeathTriggers.push({
+        type: "mayor_succession",
+        mayorId: playerId,
+        mayorName: player.name,
+      });
+    }
+
     // 3. Wild Child transformation trigger
     const isRoleModel =
       nextRoleState.wildChild?.fatherId === playerId ||

@@ -371,5 +371,19 @@ export function validateDeathTrigger(gameState, activeTrigger, payload = {}) {
     return { valid: true };
   }
 
+  if (activeTrigger.type === "mayor_succession") {
+    const { targetId } = payload;
+    if (!targetId) {
+      return { valid: false, error: "Please choose a living successor for Mayor." };
+    }
+    if (activeTrigger.mayorId && targetId === activeTrigger.mayorId) {
+      return { valid: false, error: "The dying Mayor cannot choose themselves." };
+    }
+    if (!livingPlayersMap.has(targetId)) {
+      return { valid: false, error: "Successor must be a living player." };
+    }
+    return { valid: true };
+  }
+
   return { valid: true };
 }

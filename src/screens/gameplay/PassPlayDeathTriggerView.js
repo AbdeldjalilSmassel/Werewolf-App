@@ -39,7 +39,11 @@ export default function PassPlayDeathTriggerView({
   const { t } = useI18n();
 
   const { passPlay, players, activeDeathTrigger } = gameState;
-  const hunter = players.find((p) => p.id === activeDeathTrigger?.hunterId);
+  const isMayorSuccession = activeDeathTrigger?.type === "mayor_succession";
+  const actorId = isMayorSuccession
+    ? activeDeathTrigger?.mayorId
+    : activeDeathTrigger?.hunterId;
+  const hunter = players.find((p) => p.id === actorId);
   const stage = passPlay?.handoffStage || HANDOFF_STAGES.HANDOFF;
 
   const [selectedTargetId, setSelectedTargetId] = useState(null);
@@ -84,7 +88,7 @@ export default function PassPlayDeathTriggerView({
           </View>
 
           <RoleCard
-            role="hunter"
+            role={isMayorSuccession ? "mayor" : "hunter"}
             size="medium"
             selected
             showName={true}
@@ -92,8 +96,14 @@ export default function PassPlayDeathTriggerView({
           />
 
           <ChapterTitle
-            kicker={t("hunterLastRitesKicker")}
-            title={t("hunterShoots")}
+            kicker={
+              isMayorSuccession
+                ? t("mayorSuccessionKicker")
+                : t("hunterLastRitesKicker")
+            }
+            title={
+              isMayorSuccession ? t("mayorSuccessionTitle") : t("hunterShoots")
+            }
             subtitle={t("givePhoneTo", { name: hunter.name })}
             size="chapter"
             align="center"
@@ -178,8 +188,12 @@ export default function PassPlayDeathTriggerView({
           <OrnamentDivider variant="paw" />
 
           <SealButton
-            label={t("hunterShoots")}
-            icon="swords"
+            label={
+              isMayorSuccession
+                ? t("mayorSuccessionConfirm")
+                : t("hunterShoots")
+            }
+            icon={isMayorSuccession ? "crown" : "swords"}
             showSeal
             onPress={() => onSetStage(HANDOFF_STAGES.ACTIVE)}
             variant="danger"
@@ -329,8 +343,10 @@ export default function PassPlayDeathTriggerView({
       )}
 
       <SealButton
-        label={t("hunterShoots")}
-        icon="swords"
+        label={
+          isMayorSuccession ? t("mayorSuccessionConfirm") : t("hunterShoots")
+        }
+        icon={isMayorSuccession ? "crown" : "swords"}
         showSeal
         onPress={handleFireShot}
         variant="danger"

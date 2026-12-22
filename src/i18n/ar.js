@@ -886,4 +886,8 @@ export default {
   witchFullInfoPassPlayBadge: "غير مُوصى به",
   witchFullInfoPassPlayWarningTitle: "غير مُوصى به في وضع مرّر والعب",
   witchFullInfoPassPlayWarningBody: "لأن الأدوار تجري بترتيب عشوائي، قد لا يكون هجوم المستذئبين قد حدث بعد عند دور الساحرة فلا يمكنها معرفة اسم الضحية. وحتى لو حدث، فقد ينقذه الطبيب بعدها مما يكشف لاعباً بريئاً مجاناً مع استرداد الجرعة. لذلك يستخدم وضع مرّر والعب الشفاء المشروط المجهول تلقائياً.",
+  mayorSuccessionKicker: "تسليم شارة العمدة",
+  mayorSuccessionTitle: "اختر العمدة الجديد",
+  mayorSuccessionPrompt: "لقد سقط {name}. بصفتك العمدة المنتخب، اختر لاعباً حياً ليرث شارة العمدة.",
+  mayorSuccessionConfirm: "تتويج العمدة الجديد",
 };

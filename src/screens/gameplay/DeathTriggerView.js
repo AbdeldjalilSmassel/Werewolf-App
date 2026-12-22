@@ -35,7 +35,9 @@ export default function DeathTriggerView({
   const [errorMsg, setErrorMsg] = useState(null);
 
   const livingPlayers = gameState.players.filter((p) => p.alive);
+  const isMayorSuccession = activeTrigger?.type === "mayor_succession";
   const hunterName = activeTrigger?.hunterName || t("player");
+  const mayorName = activeTrigger?.mayorName || t("player");
 
   const handleShoot = () => {
     if (!selectedTargetId) {
@@ -80,7 +82,7 @@ export default function DeathTriggerView({
         </View>
 
         <RoleCard
-          role="hunter"
+          role={isMayorSuccession ? "mayor" : "hunter"}
           size="medium"
           selected
           showName={true}
@@ -89,14 +91,24 @@ export default function DeathTriggerView({
         />
 
         <ChapterTitle
-          kicker={t("hunterLastRitesKicker")}
-          title={t("hunterShoots")}
-          subtitle={t("hunterHasFallen", { name: hunterName })}
+          kicker={
+            isMayorSuccession
+              ? t("mayorSuccessionKicker")
+              : t("hunterLastRitesKicker")
+          }
+          title={
+            isMayorSuccession ? t("mayorSuccessionTitle") : t("hunterShoots")
+          }
+          subtitle={
+            isMayorSuccession
+              ? t("mayorSuccessionPrompt", { name: mayorName })
+              : t("hunterHasFallen", { name: hunterName })
+          }
           size="chapter"
           align="center"
         />
 
-        <OrnamentDivider variant="paw" />
+        <OrnamentDivider variant={isMayorSuccession ? "vines" : "paw"} />
 
         <Text
           style={[
@@ -105,7 +117,9 @@ export default function DeathTriggerView({
             { color: colors.inkSecondary, paddingHorizontal: spacing.xs },
           ]}
         >
-          {t("hunterDeathPrompt")}
+          {isMayorSuccession
+            ? t("mayorSuccessionPrompt", { name: mayorName })
+            : t("hunterDeathPrompt")}
         </Text>
       </View>
 
@@ -205,10 +219,12 @@ export default function DeathTriggerView({
       </View>
 
       <SealButton
-        label={t("hunterShoots")}
-        icon="swords"
+        label={
+          isMayorSuccession ? t("mayorSuccessionConfirm") : t("hunterShoots")
+        }
+        icon={isMayorSuccession ? "crown" : "swords"}
         showSeal
-        variant="danger"
+        variant={isMayorSuccession ? "primary" : "danger"}
         size="large"
         onPress={handleShoot}
         style={styles.button}

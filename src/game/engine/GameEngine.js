@@ -1053,8 +1053,13 @@ export function resolveNight(state) {
 
   nextState = expireStatuses(nextState, STATUS_EXPIRATION.NIGHT_TO_DAY);
 
-  if (nextState.pendingDeathTriggers.length > 0) {
-    const nextTriggers = [...nextState.pendingDeathTriggers];
+  const eligibleTriggers = nextState.pendingDeathTriggers.filter((trig) =>
+    trig.type === "mayor_succession"
+      ? nextState.players.some((p) => p.alive && p.id !== trig.mayorId)
+      : true,
+  );
+  if (eligibleTriggers.length > 0) {
+    const nextTriggers = [...eligibleTriggers];
     const activeTrigger = nextTriggers.shift();
     const isPassPlay = nextState.gameMode === GAME_MODES.PASS_AND_PLAY;
     return syncGamePlayerStatuses({
@@ -1065,7 +1070,7 @@ export function resolveNight(state) {
       phaseReturnAfterDeathTrigger: GAME_PHASES.DAYBREAK,
       passPlay: isPassPlay
         ? {
-            handoffQueue: [activeTrigger.hunterId],
+            handoffQueue: [activeTrigger.mayorId || activeTrigger.hunterId],
             handoffIndex: 0,
             handoffStage: HANDOFF_STAGES.HANDOFF,
           }
@@ -1676,6 +1681,19 @@ export function submitDeathTrigger(state, payload = {}) {
       ...nextState.pendingDeathTriggers,
       ...resolution.pendingDeathTriggers,
     ];
+  } else if (activeDeathTrigger.type === "mayor_succession") {
+    const oldMayorId = activeDeathTrigger.mayorId;
+    const newMayorId = payload.targetId;
+    if (oldMayorId) {
+      nextState = removeStatus(nextState, oldMayorId, PLAYER_STATUS.ELECTED_MAYOR);
+    }
+    nextState.mayorPlayerId = newMayorId;
+    nextState.mayorId = newMayorId;
+    nextState = addStatus(nextState, newMayorId, {
+      type: PLAYER_STATUS.ELECTED_MAYOR,
+      sourceRole: "mayor",
+      sourcePlayerId: oldMayorId || newMayorId,
+    });
   }
 
   const win = checkWinCondition(nextState);
@@ -1706,7 +1724,7 @@ export function submitDeathTrigger(state, payload = {}) {
         activeDeathTrigger: nextActive,
         passPlay: isPassPlay
           ? {
-              handoffQueue: [nextActive.hunterId],
+              handoffQueue: [nextActive.mayorId || nextActive.hunterId],
               handoffIndex: 0,
               handoffStage: HANDOFF_STAGES.HANDOFF,
             }

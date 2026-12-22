@@ -866,4 +866,8 @@ export default {
   witchFullInfoPassPlayBadge: "Déconseillé",
   witchFullInfoPassPlayWarningTitle: "Déconseillé en Passe et Joue",
   witchFullInfoPassPlayWarningBody: "Comme les tours se déroulent dans un ordre mélangé, l'attaque des loups peut ne pas avoir encore eu lieu lorsque la Sorcière joue — elle ne peut donc pas connaître le nom de la victime. De plus, si le Médecin protège ensuite la cible, la Sorcière connaîtrait gratuitement un innocent tout en récupérant sa potion. En Passe et Joue, le soin reste donc conditionnel et anonyme.",
+  mayorSuccessionKicker: "Transmission de l'insigne",
+  mayorSuccessionTitle: "Choisir le nouveau Maire",
+  mayorSuccessionPrompt: "{name} est tombé. En tant que Maire élu, choisissez un joueur vivant pour hériter de l'insigne.",
+  mayorSuccessionConfirm: "Nommer le nouveau Maire",
 };

@@ -880,4 +880,8 @@ export default {
   witchFullInfoPassPlayBadge: "Not recommended",
   witchFullInfoPassPlayWarningTitle: "Not recommended in Pass & Play",
   witchFullInfoPassPlayWarningBody: "Because turns happen in shuffled order, the wolf kill may not have happened yet when the Witch acts — so the Witch cannot know the victim's name. Even if it had happened, the Doctor could still save them afterwards, revealing an innocent player for free while refunding the Witch's potion. Pass & Play uses conditional blind healing instead.",
+  mayorSuccessionKicker: "Passing the Badge",
+  mayorSuccessionTitle: "Choose the New Mayor",
+  mayorSuccessionPrompt: "{name} has fallen. As the elected Mayor, choose a living player to inherit the Mayor badge.",
+  mayorSuccessionConfirm: "Crown New Mayor",
 };
