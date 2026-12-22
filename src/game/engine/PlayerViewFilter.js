@@ -282,6 +282,72 @@ export function getScopedPlayerView(gameState, playerId) {
     scoped.hasPriestAction = player.alive && !used;
   }
 
+  // 14. Detective (compare 2 other living players each night)
+  if (player.roleId === "detective") {
+    scoped.hasDetectiveAction = player.alive;
+    scoped.detectiveResult = gameState.nightResults?.detectiveResult || null;
+    scoped.detectiveHistory = gameState.roleState?.detective?.history || [];
+    scoped.detectiveNeutralTeamRule =
+      gameState.settings?.detectiveNeutralTeamRule || "with_village";
+  }
+
+  // 15. Guardian Angel (shield 1 player each night; not same twice in a row)
+  if (player.roleId === "guardianAngel") {
+    const gaState = gameState.roleState?.guardianAngel || {};
+    const perPlayerLast = gaState.lastShieldedByPlayer?.[player.id];
+    scoped.hasGuardianAngelAction = player.alive;
+    scoped.lastShieldedId =
+      perPlayerLast !== undefined
+        ? perPlayerLast
+        : gaState.lastShieldedByPlayer
+        ? null
+        : gaState.lastShieldedId || null;
+  }
+
+  // 16. Fallen Angel (curse 1 player each night; also in werewolf pack above)
+  if (player.roleId === "fallenAngel") {
+    const faState = gameState.roleState?.fallenAngel || {};
+    const perPlayerLast = faState.lastCursedByPlayer?.[player.id];
+    scoped.hasFallenAngelAction = player.alive;
+    scoped.lastCursedId =
+      perPlayerLast !== undefined
+        ? perPlayerLast
+        : faState.lastCursedByPlayer
+        ? null
+        : faState.lastCursedId || null;
+    scoped.justFellToFallenAngel = Boolean(
+      gameState.roleState?.guardianAngel?.fellPlayers?.includes(player.id),
+    );
+  }
+
+  // 17. White Wolf (1-time solo kill; also in werewolf pack above)
+  if (player.roleId === "whiteWolf") {
+    const wwState = gameState.roleState?.whiteWolf || {};
+    const used = Boolean(
+      wwState.shotUsedByPlayer && Object.prototype.hasOwnProperty.call(wwState.shotUsedByPlayer, player.id)
+        ? wwState.shotUsedByPlayer[player.id]
+        : wwState.shotUsedByPlayer && Object.keys(wwState.shotUsedByPlayer).length > 0
+        ? false
+        : wwState.shotUsed,
+    );
+    scoped.whiteWolfShotUsed = used;
+    scoped.hasWhiteWolfAction = player.alive && !used;
+  }
+
+  // 18. Fool (revealed status disables voting)
+  if (player.roleId === "fool") {
+    scoped.isRevealedFool = Boolean(
+      player.revealedFool ||
+      hasStatus(player, PLAYER_STATUS.REVEALED_FOOL, gameState) ||
+      gameState.roleState?.fool?.revealedIds?.includes(player.id),
+    );
+  }
+
+  // 19. Thief victim notification (Narrator mode mainly; safe flag)
+  if (player.roleStolen || gameState.roleState?.thief?.victimId === player.id) {
+    scoped.roleStolen = true;
+  }
+
   return scoped;
 }
 
@@ -319,6 +385,11 @@ export function getVisibleDaybreakAnnouncements(gameState) {
       : null;
   const showRavenMark = Boolean(ravenMarkedPlayer);
   const showInfectionOccurred = Boolean(nightResults.infectionOccurred);
+  const detectiveResult = nightResults.detectiveResult || null;
+  const showDetectiveResult =
+    Boolean(detectiveResult && typeof detectiveResult.sameTeam === "boolean") &&
+    settings.detectiveResultAnnouncement !== "only_detective";
+  const showNobleSkipDay = Boolean(nightResults.nobleSkipDay);
 
   return {
     deathRoleReveal,
@@ -330,6 +401,9 @@ export function getVisibleDaybreakAnnouncements(gameState) {
     bearResult: showBearWarning ? bearResult : null,
     showMysticReveal,
     mysticInvestigation: showMysticReveal ? mysticInvestigation : null,
+    showDetectiveResult,
+    detectiveResult: showDetectiveResult ? detectiveResult : null,
+    showNobleSkipDay,
     showRavenMark,
     ravenMarkedPlayer,
     showInfectionOccurred,
