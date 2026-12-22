@@ -4,6 +4,9 @@ import { useStorybookTheme, STORYBOOK_MODES } from "../../theme";
 import { useI18n } from "../../i18n";
 import { GAME_MODES, TEAMS } from "../../game/engine/constants";
 import { PLAYER_STATUS, hasStatus } from "../../game/engine/PlayerStatusSystem";
+import { getVisibleDaybreakAnnouncements } from "../../game/engine/PlayerViewFilter";
+import { getActualTeam } from "../../game/engine/roleRegistry";
+import { getRoleById } from "../../data/roles";
 import { ORNAMENTS, SCENERY, StorybookIcon } from "../../assets";
 import {
   ChapterTitle,
@@ -27,7 +30,7 @@ export default function DaybreakView({ gameState, onProceedToDiscussion }) {
     rowDirection,
     textAlign,
   } = useStorybookTheme(STORYBOOK_MODES.DAY);
-  const { t } = useI18n();
+  const { t, localize } = useI18n();
 
   const isPassPlay = gameState.gameMode === GAME_MODES.PASS_AND_PLAY;
   const [selectedPresenterId, setSelectedPresenterId] = useState(null);
@@ -35,7 +38,7 @@ export default function DaybreakView({ gameState, onProceedToDiscussion }) {
 
   const deaths = gameState.nightResults?.deaths || [];
   const hasCasualties = deaths.length > 0;
-  const investigation = gameState.nightResults?.investigation;
+  const announcements = getVisibleDaybreakAnnouncements(gameState);
   const livingPlayers = gameState.players.filter((p) => p.alive);
   const presenter = livingPlayers.find((p) => p.id === selectedPresenterId);
 
@@ -56,7 +59,8 @@ export default function DaybreakView({ gameState, onProceedToDiscussion }) {
       >
         <View
           style={[
-            styles.card,            {
+            styles.card,
+            {
               backgroundColor: colors.surface,
               borderColor: colors.goldLeaf,
               borderWidth: borders.medium,
@@ -197,7 +201,8 @@ export default function DaybreakView({ gameState, onProceedToDiscussion }) {
       {/* Dawn Hero Bookplate */}
       <View
         style={[
-          styles.card,          {
+          styles.card,
+          {
             backgroundColor: colors.surface,
             borderColor: colors.goldLeaf,
             borderWidth: borders.medium,
@@ -261,7 +266,8 @@ export default function DaybreakView({ gameState, onProceedToDiscussion }) {
       {/* Casualties Announcement Card */}
       <View
         style={[
-          styles.sectionCard,          {
+          styles.sectionCard,
+          {
             backgroundColor: hasCasualties
               ? colors.semantic.error.bg
               : colors.goldSurface,
@@ -319,125 +325,359 @@ export default function DaybreakView({ gameState, onProceedToDiscussion }) {
 
         {hasCasualties && (
           <View style={{ gap: spacing.sm }}>
-            {deaths.map((death) => (
-              <View
-                key={death.playerId}
-                style={[
-                  styles.deathRow,
-                  {
-                    flexDirection: rowDirection,
-                    backgroundColor: colors.surface,
-                    borderColor: colors.semantic.error.border,
-                    borderWidth: borders.hairline,
-                    borderRadius: radii.md,
-                    padding: spacing.md,
-                    gap: spacing.sm + 2,
-                  },
-                ]}
-              >
+            {deaths.map((death) => {
+              const fallenPlayer = gameState.players.find(
+                (p) => p.id === death.playerId,
+              );
+              const roleDef = getRoleById(death.roleId || fallenPlayer?.roleId);
+              const roleLabel = roleDef
+                ? localize(roleDef.names)
+                : death.roleId || "";
+              const actualTeam = fallenPlayer
+                ? getActualTeam(fallenPlayer)
+                : roleDef?.team === TEAMS.WEREWOLF
+                ? TEAMS.WEREWOLF
+                : TEAMS.VILLAGE;
+              const teamLabel =
+                actualTeam === TEAMS.WEREWOLF
+                  ? t("teamWerewolf")
+                  : t("teamVillage");
+
+              return (
                 <View
+                  key={death.playerId}
                   style={[
-                    styles.smallMedallion,
+                    styles.deathRow,
                     {
-                      backgroundColor: colors.semantic.error.bg,
+                      flexDirection: rowDirection,
+                      backgroundColor: colors.surface,
                       borderColor: colors.semantic.error.border,
                       borderWidth: borders.hairline,
+                      borderRadius: radii.md,
+                      padding: spacing.md,
+                      gap: spacing.sm + 2,
                     },
                   ]}
                 >
-                  <StorybookIcon
-                    name="paw"
-                    size={16}
-                    color={colors.semantic.error.icon}
-                  />
-                </View>
-                <View style={styles.flexCopy}>
-                  <Text
+                  <View
                     style={[
-                      type.cardTitle,
-                      { color: colors.inkPrimary, textAlign },
+                      styles.smallMedallion,
+                      {
+                        backgroundColor: colors.semantic.error.bg,
+                        borderColor: colors.semantic.error.border,
+                        borderWidth: borders.hairline,
+                      },
                     ]}
                   >
-                    {death.playerName || death.playerId}
-                  </Text>
-                  <Text
-                    style={[
-                      type.helper,
-                      { color: colors.semantic.error.text, textAlign },
-                    ]}
-                  >
-                    {death.reason === "werewolf"
-                      ? t("diedOfWerewolf", { name: death.playerName })
-                      : death.reason === "witch_poison"
-                      ? t("diedOfPoison", { name: death.playerName })
-                      : death.reason === "heartbreak"
-                      ? t("diedOfHeartbreak", { name: death.playerName })
-                      : death.reason === "hunter_shot"
-                      ? t("diedOfHunter", { name: death.playerName })
-                      : t("eliminatedDuringNight")}
-                  </Text>
+                    <StorybookIcon
+                      name="paw"
+                      size={16}
+                      color={colors.semantic.error.icon}
+                    />
+                  </View>
+                  <View style={styles.flexCopy}>
+                    <Text
+                      style={[
+                        type.cardTitle,
+                        { color: colors.inkPrimary, textAlign },
+                      ]}
+                    >
+                      {death.playerName || death.playerId}
+                    </Text>
+                    <Text
+                      style={[
+                        type.helper,
+                        { color: colors.semantic.error.text, textAlign },
+                      ]}
+                    >
+                      {death.reason === "werewolf"
+                        ? t("diedOfWerewolf", { name: death.playerName })
+                        : death.reason === "witch_poison"
+                        ? t("diedOfPoison", { name: death.playerName })
+                        : death.reason === "heartbreak"
+                        ? t("diedOfHeartbreak", { name: death.playerName })
+                        : death.reason === "hunter_shot"
+                        ? t("diedOfHunter", { name: death.playerName })
+                        : t("eliminatedDuringNight")}
+                    </Text>
+                    {announcements.deathRoleReveal === "role" && roleLabel ? (
+                      <View style={{ marginTop: 4, alignSelf: "flex-start" }}>
+                        <StatusChip
+                          label={t("revealedRoleLabel", { role: roleLabel })}
+                          tone={
+                            actualTeam === TEAMS.WEREWOLF ? "danger" : "village"
+                          }
+                          icon={
+                            actualTeam === TEAMS.WEREWOLF ? "wolf" : "shield"
+                          }
+                        />
+                      </View>
+                    ) : announcements.deathRoleReveal === "allegiance" ? (
+                      <View style={{ marginTop: 4, alignSelf: "flex-start" }}>
+                        <StatusChip
+                          label={t("revealedAllegianceLabel", {
+                            team: teamLabel,
+                          })}
+                          tone={
+                            actualTeam === TEAMS.WEREWOLF ? "danger" : "village"
+                          }
+                          icon={
+                            actualTeam === TEAMS.WEREWOLF ? "wolf" : "shield"
+                          }
+                        />
+                      </View>
+                    ) : null}
+                  </View>
                 </View>
-              </View>
-            ))}
+              );
+            })}
           </View>
         )}
       </View>
 
       {/* Seer Investigation Announcement Card */}
-      {investigation?.resultTeam &&
-        gameState?.settings?.seerResultAnnouncement !== "only_seer" && (
+      {announcements.showSeerResult && (
+        <View
+          style={[
+            styles.sectionCard,
+            {
+              backgroundColor: colors.surface,
+              borderColor:
+                announcements.seerResult.resultTeam === TEAMS.WEREWOLF
+                  ? colors.semantic.error.border
+                  : colors.goldLeaf,
+              borderWidth: borders.hairline,
+              borderRadius: radii.lg,
+              padding: spacing.lg,
+              gap: spacing.sm,
+            },
+          ]}
+        >
           <View
             style={[
-              styles.sectionCard,              {
-                backgroundColor: colors.surface,
-                borderColor:
-                  investigation.resultTeam === TEAMS.WEREWOLF
-                    ? colors.semantic.error.border
-                    : colors.goldLeaf,
-                borderWidth: borders.hairline,
-                borderRadius: radii.lg,
-                padding: spacing.lg,
-                gap: spacing.sm,
-              },
+              styles.cardHeaderRow,
+              { flexDirection: rowDirection, gap: spacing.md },
             ]}
           >
-            <View
+            <RoleCard role="seer" width={54} selected showName={false} />
+            <Text
               style={[
-                styles.cardHeaderRow,
-                { flexDirection: rowDirection, gap: spacing.md },
+                type.section,
+                {
+                  color:
+                    announcements.seerResult.resultTeam === TEAMS.WEREWOLF
+                      ? colors.semantic.error.text
+                      : colors.goldInk,
+                  textAlign,
+                  flex: 1,
+                },
               ]}
             >
-              <RoleCard role="seer" width={54} selected showName={false} />
-              <Text
-                style={[
-                  type.section,
-                  {
-                    color:
-                      investigation.resultTeam === TEAMS.WEREWOLF
-                        ? colors.semantic.error.text
-                        : colors.goldInk,
-                    textAlign,
-                    flex: 1,
-                  },
-                ]}
-              >
-                {t("seerVisionTitle")}
-              </Text>
-            </View>
-            <OrnamentDivider variant="moon" />
-            <Text style={[type.bodyStrong, { color: colors.inkPrimary, textAlign }]}>
-              {investigation.resultTeam === TEAMS.WEREWOLF
-                ? t("seerVisionWolf")
-                : t("seerVisionInnocent")}
+              {t("seerVisionTitle")}
             </Text>
           </View>
-        )}
+          <OrnamentDivider variant="moon" />
+          <Text style={[type.bodyStrong, { color: colors.inkPrimary, textAlign }]}>
+            {announcements.seerResult.resultTeam === TEAMS.WEREWOLF
+              ? t("seerVisionWolf")
+              : t("seerVisionInnocent")}
+          </Text>
+        </View>
+      )}
+
+      {/* Fox Sniff Announcement Card */}
+      {announcements.showFoxResult && (
+        <View
+          style={[
+            styles.sectionCard,
+            {
+              backgroundColor: colors.surface,
+              borderColor:
+                announcements.foxResult.result === "wolf_detected"
+                  ? colors.semantic.error.border
+                  : colors.goldLeaf,
+              borderWidth: borders.hairline,
+              borderRadius: radii.lg,
+              padding: spacing.lg,
+              gap: spacing.sm,
+            },
+          ]}
+        >
+          <View
+            style={[
+              styles.cardHeaderRow,
+              { flexDirection: rowDirection, gap: spacing.md },
+            ]}
+          >
+            <RoleCard role="fox" width={54} selected showName={false} />
+            <Text
+              style={[
+                type.section,
+                {
+                  color:
+                    announcements.foxResult.result === "wolf_detected"
+                      ? colors.semantic.error.text
+                      : colors.goldInk,
+                  textAlign,
+                  flex: 1,
+                },
+              ]}
+            >
+              {t("foxResultTitle")}
+            </Text>
+          </View>
+          <OrnamentDivider variant="moon" />
+          <Text style={[type.bodyStrong, { color: colors.inkPrimary, textAlign }]}>
+            {announcements.foxResult.result === "wolf_detected"
+              ? t("foxResultWolfDetected")
+              : t("foxResultAllInnocent")}
+          </Text>
+        </View>
+      )}
+
+      {/* Bear Warning Announcement Card */}
+      {announcements.showBearWarning && (
+        <View
+          style={[
+            styles.sectionCard,
+            {
+              backgroundColor: colors.surface,
+              borderColor:
+                announcements.bearResult === "danger"
+                  ? colors.semantic.error.border
+                  : colors.goldLeaf,
+              borderWidth: borders.hairline,
+              borderRadius: radii.lg,
+              padding: spacing.lg,
+              gap: spacing.sm,
+            },
+          ]}
+        >
+          <View
+            style={[
+              styles.cardHeaderRow,
+              { flexDirection: rowDirection, gap: spacing.md },
+            ]}
+          >
+            <RoleCard role="bear" width={54} selected showName={false} />
+            <Text
+              style={[
+                type.section,
+                {
+                  color:
+                    announcements.bearResult === "danger"
+                      ? colors.semantic.error.text
+                      : colors.goldInk,
+                  textAlign,
+                  flex: 1,
+                },
+              ]}
+            >
+              {t("bearWarningTitle")}
+            </Text>
+          </View>
+          <OrnamentDivider variant="moon" />
+          <Text style={[type.bodyStrong, { color: colors.inkPrimary, textAlign }]}>
+            {announcements.bearResult === "danger"
+              ? t("bearWarningDanger")
+              : t("bearWarningSafe")}
+          </Text>
+        </View>
+      )}
+
+      {/* Mystic Wolf Reveal Announcement Card */}
+      {announcements.showMysticReveal && (
+        <View
+          style={[
+            styles.sectionCard,
+            {
+              backgroundColor: colors.surface,
+              borderColor: colors.semantic.error.border,
+              borderWidth: borders.hairline,
+              borderRadius: radii.lg,
+              padding: spacing.lg,
+              gap: spacing.sm,
+            },
+          ]}
+        >
+          <View
+            style={[
+              styles.cardHeaderRow,
+              { flexDirection: rowDirection, gap: spacing.md },
+            ]}
+          >
+            <RoleCard role="mysticWolf" width={54} selected showName={false} />
+            <Text
+              style={[
+                type.section,
+                { color: colors.semantic.error.text, textAlign, flex: 1 },
+              ]}
+            >
+              {t("mysticRevealTitle")}
+            </Text>
+          </View>
+          <OrnamentDivider variant="moon" />
+          <Text style={[type.bodyStrong, { color: colors.inkPrimary, textAlign }]}>
+            {t("mysticRevealBody", {
+              role: (() => {
+                const def = getRoleById(
+                  announcements.mysticInvestigation.resultRole,
+                );
+                return def
+                  ? localize(def.names)
+                  : announcements.mysticInvestigation.resultRole;
+              })(),
+            })}
+          </Text>
+        </View>
+      )}
+
+      {/* Raven Marked Announcement Card ("During the night" / before_votes) */}
+      {announcements.showRavenMark && (
+        <View
+          style={[
+            styles.sectionCard,
+            {
+              backgroundColor: colors.surface,
+              borderColor: colors.goldLeaf,
+              borderWidth: borders.hairline,
+              borderRadius: radii.lg,
+              padding: spacing.lg,
+              gap: spacing.sm,
+            },
+          ]}
+        >
+          <View
+            style={[
+              styles.cardHeaderRow,
+              { flexDirection: rowDirection, gap: spacing.md },
+            ]}
+          >
+            <RoleCard role="raven" width={54} selected showName={false} />
+            <Text
+              style={[
+                type.section,
+                { color: colors.goldInk, textAlign, flex: 1 },
+              ]}
+            >
+              {t("ravenCurseTitle")}
+            </Text>
+          </View>
+          <OrnamentDivider variant="moon" />
+          <Text style={[type.bodyStrong, { color: colors.inkPrimary, textAlign }]}>
+            {t("ravenCurseDaybreakBody", {
+              name: announcements.ravenMarkedPlayer.name,
+            })}
+          </Text>
+        </View>
+      )}
 
       {/* Silenced Player Announcement Card */}
       {(silencedPlayer || gameState.silencedPlayerId) && (
         <View
           style={[
-            styles.sectionCard,            {
+            styles.sectionCard,
+            {
               backgroundColor: colors.surface,
               borderColor: colors.semantic.error.border,
               borderWidth: borders.hairline,

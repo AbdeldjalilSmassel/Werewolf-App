@@ -5,7 +5,6 @@ import {
   StyleSheet,
   ScrollView,
   Pressable,
-  TextInput,
 } from "react-native";
 import { useStorybookTheme, STORYBOOK_MODES } from "../../theme";
 import { useI18n } from "../../i18n";
@@ -31,6 +30,14 @@ import SeerResultCard from "../../components/SeerResultCard";
 
 const { CornerFlourish } = ORNAMENTS;
 const { CrescentMoonScene } = SCENERY;
+
+const WOLF_INTENT_CHIPS = [
+  { key: "kill", labelKey: "wolfChipKill", icon: "wolf" },
+  { key: "trust", labelKey: "wolfChipTrust", icon: "shield" },
+  { key: "dangerous", labelKey: "wolfChipDangerous", icon: "warning" },
+  { key: "save", labelKey: "wolfChipSave", icon: "moon" },
+  { key: "infect", labelKey: "wolfChipInfect", icon: "paw" },
+];
 
 export default function PassPlayNightView({
   gameState,
@@ -64,11 +71,13 @@ export default function PassPlayNightView({
   const [cupidSelection, setCupidSelection] = useState([]);
   const [investigationCard, setInvestigationCard] = useState(null);
   const [errorMsg, setErrorMsg] = useState(null);
-  const [wolfMessage, setWolfMessage] = useState("");
+  const [wolfIntentChip, setWolfIntentChip] = useState(null);
   const [wolfStep, setWolfStep] = useState("select");
+  const [decoyChoice, setDecoyChoice] = useState(null);
 
   // Role-specific local interaction states
   const [fatherWolfAction, setFatherWolfAction] = useState("kill"); // "kill" | "infect"
+  const [fatherWolfInfectMode, setFatherWolfInfectMode] = useState("pack"); // "pack" | "specific"
   const [infectTargetId, setInfectTargetId] = useState(null);
   const [blackWolfSilenceId, setBlackWolfSilenceId] = useState(null);
   const [mysticTargetId, setMysticTargetId] = useState(null);
@@ -85,9 +94,11 @@ export default function PassPlayNightView({
     setCupidSelection([]);
     setInvestigationCard(null);
     setErrorMsg(null);
-    setWolfMessage("");
+    setWolfIntentChip(null);
     setWolfStep("select");
+    setDecoyChoice(null);
     setFatherWolfAction("kill");
+    setFatherWolfInfectMode("pack");
     setInfectTargetId(null);
     setBlackWolfSilenceId(null);
     setMysticTargetId(null);
@@ -201,7 +212,8 @@ export default function PassPlayNightView({
       >
         <View
           style={[
-            styles.handoffCard,            {
+            styles.handoffCard,
+            {
               backgroundColor: colors.surface,
               borderColor: colors.goldLeaf,
               borderWidth: borders.medium,
@@ -283,7 +295,8 @@ export default function PassPlayNightView({
       >
         <View
           style={[
-            styles.handoffCard,            {
+            styles.handoffCard,
+            {
               backgroundColor: colors.surface,
               borderColor: colors.goldLeaf,
               borderWidth: borders.medium,
@@ -381,7 +394,8 @@ export default function PassPlayNightView({
     if (
       scopedView?.isFatherWolf &&
       scopedView.canInfect &&
-      fatherWolfAction === "infect"
+      fatherWolfAction === "infect" &&
+      fatherWolfInfectMode === "specific"
     ) {
       if (!infectTargetId) {
         setErrorMsg(t("chooseInfectTarget") || "Please select a player to infect.");
@@ -410,19 +424,33 @@ export default function PassPlayNightView({
       }
     }
 
+    const activeChip = WOLF_INTENT_CHIPS.find((c) => c.key === wolfIntentChip);
+    const chipMessage = activeChip ? t(activeChip.labelKey) : "";
+
     const payload = {};
     if (isWolf) {
       if (scopedView?.isFatherWolf) {
         payload.fatherWolfAction = fatherWolfAction;
         if (fatherWolfAction === "infect") {
-          payload.infectTargetId = infectTargetId;
+          if (fatherWolfInfectMode === "specific") {
+            payload.infectTargetId = infectTargetId;
+          } else {
+            payload.infectPackTarget = true;
+            if (selectedTargetId || scopedView.currentWolfTarget) {
+              payload.targetId = selectedTargetId || scopedView.currentWolfTarget;
+            }
+            payload.intentChip = wolfIntentChip || "infect";
+            payload.message = chipMessage || t("wolfChipInfect");
+          }
         } else {
           payload.targetId = selectedTargetId || scopedView.currentWolfTarget;
-          payload.message = wolfMessage;
+          payload.intentChip = wolfIntentChip || null;
+          payload.message = chipMessage;
         }
       } else if (!scopedView?.fatherWolfInfected) {
         payload.targetId = selectedTargetId || scopedView.currentWolfTarget;
-        payload.message = wolfMessage;
+        payload.intentChip = wolfIntentChip || null;
+        payload.message = chipMessage;
       }
 
       if (scopedView?.hasBlackWolfAction && blackWolfSilenceId) {
@@ -469,9 +497,11 @@ export default function PassPlayNightView({
     setWitchPoisonTargetId(null);
     setCupidSelection([]);
     setInvestigationCard(null);
-    setWolfMessage("");
+    setWolfIntentChip(null);
     setWolfStep("select");
+    setDecoyChoice(null);
     setFatherWolfAction("kill");
+    setFatherWolfInfectMode("pack");
     setInfectTargetId(null);
     setBlackWolfSilenceId(null);
     setMysticTargetId(null);
@@ -491,7 +521,8 @@ export default function PassPlayNightView({
       : t("loneWerewolf");
 
   const cardSurfaceStyle = [
-    styles.infoCard,    {
+    styles.infoCard,
+    {
       backgroundColor: colors.surface,
       borderColor: colors.borderStrong,
       borderWidth: borders.hairline,
@@ -567,18 +598,41 @@ export default function PassPlayNightView({
         )}
       </View>
 
-      {/* 1. Villager / Plain Role */}
-      {scopedView?.roleId === "villager" && (
+      {/* 1. Villager / Plain Role & Exhausted / Deferred Passive Roles (Anti-Tell Night Watch Decoy) */}
+      {(scopedView?.roleId === "villager" ||
+        (scopedView?.roleId === "cupid" && !scopedView?.hasCupidAction) ||
+        (scopedView?.roleId === "bear" && !scopedView?.hasBearAction) ||
+        (scopedView?.roleId === "raven" && !scopedView?.hasRavenAction)) && (
         <View style={cardSurfaceStyle}>
-          <Text
-            style={[
-              type.body,
-              styles.centered,
-              { color: colors.inkSecondary, paddingVertical: spacing.md },
-            ]}
-          >
-            {t("noNightActionVillager")}
+          <Text style={[type.cardTitle, { color: colors.inkPrimary, textAlign }]}>
+            {t("villagerWatchTitle")}
           </Text>
+          <Text style={[type.caption, { color: colors.inkSecondary, textAlign }]}>
+            {t("villagerWatchPrompt")}
+          </Text>
+          <View style={{ gap: spacing.xs + 2 }}>
+            {renderTargetRow({
+              key: "decoy-rest",
+              label: t("villagerWatchOptionRest"),
+              isSelected: decoyChoice === "rest",
+              tone: "gold",
+              icon: "moon",
+              onPress: () => setDecoyChoice("rest"),
+            })}
+            {renderTargetRow({
+              key: "decoy-listen",
+              label: t("villagerWatchOptionListen"),
+              isSelected: decoyChoice === "listen",
+              tone: "gold",
+              icon: "eye",
+              onPress: () => setDecoyChoice("listen"),
+            })}
+          </View>
+          {decoyChoice && (
+            <Text style={[type.caption, { color: colors.goldOnSurface, textAlign }]}>
+              {t("villagerWatchDone")}
+            </Text>
+          )}
         </View>
       )}
 
@@ -705,27 +759,118 @@ export default function PassPlayNightView({
 
               {fatherWolfAction === "infect" && (
                 <View style={{ gap: spacing.xs + 2, marginTop: spacing.xs }}>
-                  <Text style={[type.caption, { color: colors.inkSecondary, textAlign }]}>
-                    {t("selectInfectionTarget") ||
-                      "Choose a player to turn into a Werewolf instead of killing tonight:"}
-                  </Text>
-                  {scopedView.livingTargets
-                    .filter(
-                      (target) =>
-                        !scopedView.wolfTeammates?.some(
-                          (w) => w.id === target.id,
-                        ) && target.id !== currentPlayer.id,
-                    )
-                    .map((target) =>
-                      renderTargetRow({
-                        key: target.id,
-                        label: target.name,
-                        isSelected: infectTargetId === target.id,
-                        tone: "danger",
-                        icon: "paw",
-                        onPress: () => setInfectTargetId(target.id),
-                      }),
-                    )}
+                  <View
+                    style={[
+                      styles.inlineRow,
+                      { flexDirection: rowDirection, gap: spacing.xs },
+                    ]}
+                  >
+                    <Pressable
+                      onPress={() => setFatherWolfInfectMode("pack")}
+                      style={[
+                        styles.modeBtn,
+                        {
+                          minHeight: spacing.touchMin - 4,
+                          borderRadius: radii.md,
+                          borderWidth:
+                            fatherWolfInfectMode === "pack"
+                              ? borders.medium
+                              : borders.hairline,
+                          borderColor:
+                            fatherWolfInfectMode === "pack"
+                              ? colors.goldLeaf
+                              : colors.borderStrong,
+                          backgroundColor:
+                            fatherWolfInfectMode === "pack"
+                              ? colors.goldSurface
+                              : colors.surfaceElevated,
+                        },
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          type.caption,
+                          {
+                            color:
+                              fatherWolfInfectMode === "pack"
+                                ? colors.goldOnSurface
+                                : colors.inkPrimary,
+                          },
+                        ]}
+                      >
+                        {t("infectPackTargetLabel")}
+                      </Text>
+                    </Pressable>
+                    <Pressable
+                      onPress={() => setFatherWolfInfectMode("specific")}
+                      style={[
+                        styles.modeBtn,
+                        {
+                          minHeight: spacing.touchMin - 4,
+                          borderRadius: radii.md,
+                          borderWidth:
+                            fatherWolfInfectMode === "specific"
+                              ? borders.medium
+                              : borders.hairline,
+                          borderColor:
+                            fatherWolfInfectMode === "specific"
+                              ? colors.goldLeaf
+                              : colors.borderStrong,
+                          backgroundColor:
+                            fatherWolfInfectMode === "specific"
+                              ? colors.goldSurface
+                              : colors.surfaceElevated,
+                        },
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          type.caption,
+                          {
+                            color:
+                              fatherWolfInfectMode === "specific"
+                                ? colors.goldOnSurface
+                                : colors.inkPrimary,
+                          },
+                        ]}
+                      >
+                        {t("infectSpecificTargetLabel")}
+                      </Text>
+                    </Pressable>
+                  </View>
+
+                  {fatherWolfInfectMode === "pack" ? (
+                    <Banner
+                      variant="warning"
+                      message={t("infectPackTargetDesc")}
+                      tornEdge={false}
+                      pageMode={STORYBOOK_MODES.NIGHT}
+                    />
+                  ) : (
+                    <>
+                      <Text style={[type.caption, { color: colors.inkSecondary, textAlign }]}>
+                        {t("selectInfectionTarget") ||
+                          "Choose a player to turn into a Werewolf instead of killing tonight:"}
+                      </Text>
+                      {scopedView.livingTargets
+                        .filter(
+                          (target) =>
+                            !scopedView.wolfTeammates?.some(
+                              (w) => w.id === target.id,
+                            ) && target.id !== currentPlayer.id,
+                        )
+                        .map((target) =>
+                          renderTargetRow({
+                            key: target.id,
+                            label: target.name,
+                            isSelected: infectTargetId === target.id,
+                            tone: "danger",
+                            icon: "paw",
+                            onPress: () => setInfectTargetId(target.id),
+                          }),
+                        )}
+                    </>
+                  )}
                 </View>
               )}
             </View>
@@ -742,9 +887,21 @@ export default function PassPlayNightView({
             />
           )}
 
+          {/* Father Wolf Deferred Pack-Target Infection Notice for Other Wolves */}
+          {scopedView.fatherWolfDeferredInfect && !scopedView.isFatherWolf && (
+            <Banner
+              variant="warning"
+              message={t("infectPackTargetDesc")}
+              tornEdge={false}
+              pageMode={STORYBOOK_MODES.NIGHT}
+            />
+          )}
+
           {/* Normal Wolf Pack Kill Vote */}
           {!scopedView.fatherWolfInfected &&
-            (fatherWolfAction === "kill" || !scopedView.isFatherWolf) &&
+            (!scopedView.isFatherWolf ||
+              fatherWolfAction === "kill" ||
+              fatherWolfInfectMode === "pack") &&
             (wolfStep === "select" ? (
               <View style={{ gap: spacing.sm }}>
                 {scopedView.previousWolfVotes &&
@@ -879,33 +1036,76 @@ export default function PassPlayNightView({
                 <Text
                   style={[type.cardTitle, { color: colors.inkPrimary, textAlign }]}
                 >
-                  {t("writeWolfMessageTitle")}
+                  {t("wolfIntentChipsTitle")}
                 </Text>
                 <Text style={[type.caption, { color: colors.inkSecondary, textAlign }]}>
-                  {t("writeWolfMessageSubtitle")}
+                  {t("wolfIntentChipsSubtitle")}
                 </Text>
 
-                <TextInput
-                  value={wolfMessage}
-                  onChangeText={setWolfMessage}
-                  placeholder={t("writeWolfMessagePlaceholder")}
-                  placeholderTextColor={colors.inkMuted}
-                  multiline
-                  numberOfLines={3}
+                <View
                   style={[
-                    styles.messageInput,
-                    type.body,
-                    {
-                      color: colors.inkPrimary,
-                      borderColor: colors.borderStrong,
-                      borderWidth: borders.hairline,
-                      borderRadius: radii.md,
-                      backgroundColor: colors.surfaceElevated,
-                      padding: spacing.md,
-                      textAlign,
-                    },
+                    styles.chipWrap,
+                    { flexDirection: rowDirection, gap: spacing.xs + 2 },
                   ]}
-                />
+                >
+                  {WOLF_INTENT_CHIPS.map((chip) => {
+                    const isSelected = wolfIntentChip === chip.key;
+                    return (
+                      <Pressable
+                        key={chip.key}
+                        onPress={() =>
+                          setWolfIntentChip(isSelected ? null : chip.key)
+                        }
+                        accessibilityRole="button"
+                        accessibilityState={{ selected: isSelected }}
+                        style={({ pressed }) => [
+                          styles.intentChip,
+                          {
+                            flexDirection: rowDirection,
+                            minHeight: spacing.touchMin,
+                            borderRadius: radii.md,
+                            borderWidth: isSelected
+                              ? borders.medium
+                              : borders.hairline,
+                            borderColor: isSelected
+                              ? colors.factions.werewolfDanger.border
+                              : colors.borderStrong,
+                            backgroundColor: isSelected
+                              ? colors.factions.werewolfDanger.bg
+                              : pressed
+                              ? colors.surfacePressed
+                              : colors.surfaceElevated,
+                            paddingHorizontal: spacing.md,
+                            paddingVertical: spacing.xs + 2,
+                            gap: spacing.xs,
+                          },
+                        ]}
+                      >
+                        <StorybookIcon
+                          name={chip.icon}
+                          size={15}
+                          color={
+                            isSelected
+                              ? colors.factions.werewolfDanger.text
+                              : colors.inkSecondary
+                          }
+                        />
+                        <Text
+                          style={[
+                            isSelected ? type.bodyStrong : type.body,
+                            {
+                              color: isSelected
+                                ? colors.factions.werewolfDanger.text
+                                : colors.inkPrimary,
+                            },
+                          ]}
+                        >
+                          {t(chip.labelKey)}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
               </View>
             ))}
 
@@ -1081,15 +1281,22 @@ export default function PassPlayNightView({
         </View>
       )}
 
-      {/* 5. Witch Potions */}
+      {/* 5. Witch Potions (Order-Independent Conditional Heal) */}
       {scopedView?.roleId === "witch" && (
         <View style={cardSurfaceStyle}>
           {(scopedView.healingPotions ?? 1) > 0 ? (
             <View style={{ gap: spacing.xs }}>
               <Banner
-                variant={scopedView.hasSuccessfulWolfKill ? "error" : "info"}
+                variant="info"
+                title={
+                  scopedView.conditionalWitchHeal
+                    ? t("witchConditionalHealPrompt")
+                    : undefined
+                }
                 message={
-                  scopedView.hasSuccessfulWolfKill
+                  scopedView.conditionalWitchHeal
+                    ? t("witchConditionalHealNote")
+                    : scopedView.hasSuccessfulWolfKill
                     ? t("witchVictimPartialNotification") ||
                       "A player was mortally wounded by the wolves tonight."
                     : t("witchNoVictim") ||
@@ -1098,15 +1305,26 @@ export default function PassPlayNightView({
                 tornEdge={false}
                 pageMode={STORYBOOK_MODES.NIGHT}
               />
-              {scopedView.hasSuccessfulWolfKill && (
+              {(scopedView.conditionalWitchHeal ||
+                scopedView.hasSuccessfulWolfKill) && (
                 <SealButton
                   label={
                     witchHeal
-                      ? t("savingVictimAnonymous") || "Revival Potion Selected"
+                      ? scopedView.conditionalWitchHeal
+                        ? t("witchConditionalHealSelected")
+                        : t("savingVictimAnonymous") || "Revival Potion Selected"
+                      : scopedView.conditionalWitchHeal
+                      ? t("witchConditionalHealButton")
                       : t("saveVictimAnonymous") || "Use Healing Potion to Revive"
                   }
                   icon={witchHeal ? "check" : "potion"}
-                  onPress={() => setWitchHeal(!witchHeal)}
+                  onPress={() => {
+                    const nextHeal = !witchHeal;
+                    setWitchHeal(nextHeal);
+                    if (nextHeal) {
+                      setWitchPoisonTargetId(null);
+                    }
+                  }}
                   variant={witchHeal ? "primary" : "secondary"}
                   size="regular"
                   pageMode={STORYBOOK_MODES.NIGHT}
@@ -1132,8 +1350,13 @@ export default function PassPlayNightView({
                   isSelected,
                   tone: "danger",
                   icon: "potion",
-                  onPress: () =>
-                    setWitchPoisonTargetId(isSelected ? null : target.id),
+                  onPress: () => {
+                    const nextPoison = isSelected ? null : target.id;
+                    setWitchPoisonTargetId(nextPoison);
+                    if (nextPoison) {
+                      setWitchHeal(false);
+                    }
+                  },
                 });
               })}
             </View>
@@ -1289,8 +1512,8 @@ export default function PassPlayNightView({
         </View>
       )}
 
-      {/* 10. Raven Curse */}
-      {scopedView?.roleId === "raven" && (
+      {/* 10. Raven Curse (only at night when setting is "During the night" / before_votes) */}
+      {scopedView?.roleId === "raven" && scopedView.hasRavenAction && (
         <View style={cardSurfaceStyle}>
           <Text style={[type.cardTitle, { color: colors.inkPrimary, textAlign }]}>
             {t("ravenNote") || "Raven Curse (+2 votes tomorrow)"}
@@ -1389,13 +1612,23 @@ export default function PassPlayNightView({
           {scopedView.threeFacedPersona === "witch" && (
             <View style={{ gap: spacing.sm }}>
               {(scopedView.healingPotions ?? 1) > 0 &&
-                scopedView.hasSuccessfulWolfKill && (
+                (scopedView.conditionalWitchHeal ||
+                  scopedView.hasSuccessfulWolfKill) && (
                   <View style={{ gap: spacing.xs }}>
                     <Banner
-                      variant="error"
+                      variant={
+                        scopedView.conditionalWitchHeal ? "info" : "error"
+                      }
+                      title={
+                        scopedView.conditionalWitchHeal
+                          ? t("witchConditionalHealPrompt")
+                          : undefined
+                      }
                       message={
-                        t("witchVictimPartialNotification") ||
-                        "A player was mortally wounded by the wolves tonight."
+                        scopedView.conditionalWitchHeal
+                          ? t("witchConditionalHealNote")
+                          : t("witchVictimPartialNotification") ||
+                            "A player was mortally wounded by the wolves tonight."
                       }
                       tornEdge={false}
                       pageMode={STORYBOOK_MODES.NIGHT}
@@ -1403,13 +1636,23 @@ export default function PassPlayNightView({
                     <SealButton
                       label={
                         witchHeal
-                          ? t("savingVictimAnonymous") ||
-                            "Revival Potion Selected"
+                          ? scopedView.conditionalWitchHeal
+                            ? t("witchConditionalHealSelected")
+                            : t("savingVictimAnonymous") ||
+                              "Revival Potion Selected"
+                          : scopedView.conditionalWitchHeal
+                          ? t("witchConditionalHealButton")
                           : t("saveVictimAnonymous") ||
                             "Use Healing Potion to Revive"
                       }
                       icon={witchHeal ? "check" : "potion"}
-                      onPress={() => setWitchHeal(!witchHeal)}
+                      onPress={() => {
+                        const nextHeal = !witchHeal;
+                        setWitchHeal(nextHeal);
+                        if (nextHeal) {
+                          setWitchPoisonTargetId(null);
+                        }
+                      }}
                       variant={witchHeal ? "primary" : "secondary"}
                       size="regular"
                       pageMode={STORYBOOK_MODES.NIGHT}
@@ -1429,8 +1672,13 @@ export default function PassPlayNightView({
                       isSelected,
                       tone: "danger",
                       icon: "potion",
-                      onPress: () =>
-                        setWitchPoisonTargetId(isSelected ? null : target.id),
+                      onPress: () => {
+                        const nextPoison = isSelected ? null : target.id;
+                        setWitchPoisonTargetId(nextPoison);
+                        if (nextPoison) {
+                          setWitchHeal(false);
+                        }
+                      },
                     });
                   })}
                 </View>
@@ -1462,7 +1710,20 @@ export default function PassPlayNightView({
 
       {/* Action / Done buttons */}
       {isWolf ? (
-        wolfStep === "select" ? (
+        scopedView?.isFatherWolf &&
+        fatherWolfAction === "infect" &&
+        fatherWolfInfectMode === "specific" ? (
+          <SealButton
+            label={t("confirmAndPassWolf")}
+            icon="lock"
+            showSeal
+            onPress={handleFinishTurn}
+            variant="danger"
+            size="large"
+            pageMode={STORYBOOK_MODES.NIGHT}
+            style={styles.actionBtn}
+          />
+        ) : wolfStep === "select" ? (
           <SealButton
             label={t("nextPackMessageButton")}
             icon="arrowForward"
@@ -1470,7 +1731,14 @@ export default function PassPlayNightView({
             onPress={() => {
               const currentTarget =
                 selectedTargetId || scopedView?.currentWolfTarget;
-              if (!currentTarget) {
+              if (
+                !currentTarget &&
+                !(
+                  scopedView?.isFatherWolf &&
+                  fatherWolfAction === "infect" &&
+                  fatherWolfInfectMode === "pack"
+                )
+              ) {
                 setErrorMsg(t("chooseWolfTarget"));
               } else {
                 setErrorMsg(null);
@@ -1595,9 +1863,12 @@ const styles = StyleSheet.create({
   italicText: {
     fontStyle: "italic",
   },
-  messageInput: {
-    minHeight: 90,
-    textAlignVertical: "top",
+  chipWrap: {
+    flexWrap: "wrap",
+  },
+  intentChip: {
+    alignItems: "center",
+    justifyContent: "center",
   },
   wolfButtonGroup: {
     alignItems: "center",

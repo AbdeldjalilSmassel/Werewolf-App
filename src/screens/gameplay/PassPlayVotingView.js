@@ -44,10 +44,12 @@ export default function PassPlayVotingView({
   const stage = passPlay?.handoffStage || HANDOFF_STAGES.HANDOFF;
 
   const [selectedCandidateId, setSelectedCandidateId] = useState(null);
+  const [selectedRavenTargetId, setSelectedRavenTargetId] = useState(null);
   const [errorMsg, setErrorMsg] = useState(null);
 
   useEffect(() => {
     setSelectedCandidateId(null);
+    setSelectedRavenTargetId(null);
     setErrorMsg(null);
   }, [currentVoterId]);
 
@@ -56,6 +58,10 @@ export default function PassPlayVotingView({
   }
 
   const livingPlayers = players.filter((p) => p.alive);
+  const isRavenWhileVoting =
+    (gameState.settings?.ravenNapTiming || "before_votes") === "after_votes";
+  const showRavenCurseOnBallot =
+    isRavenWhileVoting && currentVoter.roleId === "raven";
 
   // ---------------------------------------------------------------------------
   // Stage: Handoff
@@ -72,7 +78,8 @@ export default function PassPlayVotingView({
       >
         <View
           style={[
-            styles.card,            {
+            styles.card,
+            {
               backgroundColor: colors.surface,
               borderColor: colors.goldLeaf,
               borderWidth: borders.medium,
@@ -114,6 +121,14 @@ export default function PassPlayVotingView({
             align="center"
           />
 
+          {isRavenWhileVoting && (
+            <Banner
+              variant="warning"
+              message={t("ravenVotesMustBePrivateWarning")}
+              tornEdge={false}
+            />
+          )}
+
           <OrnamentDivider variant="vines" />
 
           <SealButton
@@ -145,7 +160,8 @@ export default function PassPlayVotingView({
       >
         <View
           style={[
-            styles.card,            {
+            styles.card,
+            {
               backgroundColor: colors.surface,
               borderColor: colors.goldLeaf,
               borderWidth: borders.medium,
@@ -187,6 +203,14 @@ export default function PassPlayVotingView({
             align="center"
           />
 
+          {isRavenWhileVoting && (
+            <Banner
+              variant="warning"
+              message={t("ravenVotesMustBePrivateWarning")}
+              tornEdge={false}
+            />
+          )}
+
           <OrnamentDivider variant="vines" />
 
           <SealButton
@@ -214,9 +238,14 @@ export default function PassPlayVotingView({
 
     const voteTarget =
       selectedCandidateId === "ABSTAIN" ? null : selectedCandidateId;
+    const voteOptions =
+      showRavenCurseOnBallot && selectedRavenTargetId
+        ? { ravenTargetId: selectedRavenTargetId }
+        : undefined;
     setSelectedCandidateId(null);
+    setSelectedRavenTargetId(null);
     setErrorMsg(null);
-    onSubmitVote(currentVoter.id, voteTarget);
+    onSubmitVote(currentVoter.id, voteTarget, voteOptions);
   };
 
   return (
@@ -232,7 +261,8 @@ export default function PassPlayVotingView({
     >
       <View
         style={[
-          styles.ballotHeader,          {
+          styles.ballotHeader,
+          {
             backgroundColor: colors.surface,
             borderColor: colors.goldLeaf,
             borderWidth: borders.medium,
@@ -256,6 +286,14 @@ export default function PassPlayVotingView({
           size="section"
         />
       </View>
+
+      {isRavenWhileVoting && (
+        <Banner
+          variant="warning"
+          message={t("ravenVotesMustBePrivateWarning")}
+          tornEdge={false}
+        />
+      )}
 
       {/* Living Candidates List */}
       <View style={{ gap: spacing.sm }}>
@@ -491,6 +529,97 @@ export default function PassPlayVotingView({
           </View>
         </Pressable>
       </View>
+
+      {/* Option A ("While voting"): Raven's private +2 curse selector on their ballot */}
+      {showRavenCurseOnBallot && (
+        <View
+          style={[
+            styles.ballotHeader,
+            {
+              backgroundColor: colors.surface,
+              borderColor: colors.goldLeaf,
+              borderWidth: borders.hairline,
+              borderRadius: radii.lg,
+              padding: spacing.md,
+              gap: spacing.sm,
+            },
+          ]}
+        >
+          <View
+            style={[
+              styles.chipRow,
+              { flexDirection: rowDirection, gap: spacing.xs },
+            ]}
+          >
+            <StorybookIcon name="feather" size={16} color={colors.goldInk} />
+            <Text style={[type.cardTitle, { color: colors.goldInk, textAlign }]}>
+              {t("ravenVoteCurseLabel")}
+            </Text>
+          </View>
+          <Text style={[type.caption, { color: colors.inkSecondary, textAlign }]}>
+            {t("ravenVoteCurseDesc")}
+          </Text>
+          <View style={{ gap: spacing.xs + 2 }}>
+            {livingPlayers.map((player) => {
+              const isMarked = selectedRavenTargetId === player.id;
+              return (
+                <Pressable
+                  key={`raven-${player.id}`}
+                  onPress={() =>
+                    setSelectedRavenTargetId(isMarked ? null : player.id)
+                  }
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: isMarked }}
+                  style={({ pressed }) => [
+                    styles.candidateRow,
+                    {
+                      flexDirection: rowDirection,
+                      minHeight: spacing.touchMin,
+                      backgroundColor: isMarked
+                        ? colors.goldSurface
+                        : pressed
+                        ? colors.surfacePressed
+                        : colors.surfaceElevated,
+                      borderColor: isMarked
+                        ? colors.goldLeaf
+                        : colors.borderStrong,
+                      borderWidth: isMarked
+                        ? borders.medium
+                        : borders.hairline,
+                      borderRadius: radii.md,
+                      paddingVertical: spacing.xs + 2,
+                      paddingHorizontal: spacing.md,
+                      gap: spacing.sm,
+                    },
+                  ]}
+                >
+                  <Text
+                    style={[
+                      isMarked ? type.bodyStrong : type.body,
+                      {
+                        flex: 1,
+                        color: isMarked
+                          ? colors.goldOnSurface
+                          : colors.inkPrimary,
+                        textAlign,
+                      },
+                    ]}
+                  >
+                    {player.name}
+                  </Text>
+                  {isMarked && (
+                    <StorybookIcon
+                      name="feather"
+                      size={15}
+                      color={colors.goldOnSurface}
+                    />
+                  )}
+                </Pressable>
+              );
+            })}
+          </View>
+        </View>
+      )}
 
       {Boolean(errorMsg) && (
         <Banner variant="error" message={errorMsg} tornEdge={false} />

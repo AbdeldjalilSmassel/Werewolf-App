@@ -3,7 +3,7 @@ import { View, Text, StyleSheet, ScrollView } from "react-native";
 import { useStorybookTheme, STORYBOOK_MODES } from "../../theme";
 import { useI18n } from "../../i18n";
 import { ORNAMENTS, StorybookIcon } from "../../assets";
-import { ChapterTitle, SealButton } from "../../components/storybook";
+import { Banner, ChapterTitle, SealButton } from "../../components/storybook";
 
 const { CornerFlourish } = ORNAMENTS;
 
@@ -211,6 +211,16 @@ export default function VoteResolutionView({
           </View>
         )}
       </View>
+
+      {Boolean(dayResults?.ravenBonusTargetName) && (
+        <Banner
+          variant="info"
+          message={t("ravenVoteBonusLabel", {
+            name: dayResults.ravenBonusTargetName,
+          })}
+          tornEdge={false}
+        />
+      )}
 
       <SealButton
         label={t("proceedToNextNight", { number: (nightNumber || 1) + 1 })}

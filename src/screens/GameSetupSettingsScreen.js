@@ -503,20 +503,35 @@ export default function GameSetupSettingsScreen({ navigation }) {
                 options={[
                   {
                     key: "before_votes",
-                    label: t("setting_ravenNapTiming_before_votes"),
+                    label:
+                      setup.gameMode === GAME_MODES.PASS_AND_PLAY
+                        ? t("setting_ravenNapTiming_passplay_before")
+                        : t("setting_ravenNapTiming_before_votes"),
                     active: setup.settings?.ravenNapTiming === "before_votes",
                     onPress: () =>
                       updateGameSettings({ ravenNapTiming: "before_votes" }),
                   },
                   {
                     key: "after_votes",
-                    label: t("setting_ravenNapTiming_after_votes"),
+                    label:
+                      setup.gameMode === GAME_MODES.PASS_AND_PLAY
+                        ? t("setting_ravenNapTiming_passplay_after")
+                        : t("setting_ravenNapTiming_after_votes"),
                     active: setup.settings?.ravenNapTiming === "after_votes",
                     onPress: () =>
                       updateGameSettings({ ravenNapTiming: "after_votes" }),
                   },
                 ]}
               />
+              {setup.gameMode === GAME_MODES.PASS_AND_PLAY &&
+                setup.settings?.ravenNapTiming === "after_votes" && (
+                  <Banner
+                    variant="warning"
+                    message={t("ravenVotesMustBePrivateWarning")}
+                    tornEdge={false}
+                    pageMode={STORYBOOK_MODES.DAY}
+                  />
+                )}
               {ravenMissing && (
                 <Text
                   style={[
