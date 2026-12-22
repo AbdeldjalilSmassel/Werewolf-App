@@ -547,19 +547,6 @@ export default function GameSetupSettingsScreen({ navigation }) {
           </SettingRow>
         )}
 
-        {/* Pass & Play Witch full-info warning (visible even if Role Abilities is collapsed) */}
-        {setup.gameMode === GAME_MODES.PASS_AND_PLAY &&
-          isSettingVisible("witchVictimInfo", setup.roleQuantities) &&
-          setup.settings?.witchVictimInfo === "full" && (
-            <Banner
-              variant="warning"
-              title={t("witchFullInfoPassPlayWarningTitle")}
-              message={t("witchFullInfoPassPlayWarningBody")}
-              tornEdge={false}
-              pageMode={STORYBOOK_MODES.DAY}
-            />
-          )}
-
         {/* Section Header + Reset to Defaults */}
         <View
           style={[
