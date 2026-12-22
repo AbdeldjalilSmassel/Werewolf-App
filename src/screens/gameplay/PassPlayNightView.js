@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from "react";
+import React, { memo, useCallback, useState, useEffect, useMemo } from "react";
 import {
   View,
   Text,
@@ -38,6 +38,75 @@ const WOLF_INTENT_CHIPS = [
   { key: "save", labelKey: "wolfChipSave", icon: "moon" },
   { key: "infect", labelKey: "wolfChipInfect", icon: "paw" },
 ];
+
+const PassPlayTargetRow = memo(function PassPlayTargetRow({
+  label,
+  isSelected,
+  disabled = false,
+  tone = "gold",
+  icon = "check",
+  onPress,
+  colors,
+  spacing,
+  radii,
+  borders,
+  type,
+  rowDirection,
+  textAlign,
+}) {
+  const activePalette =
+    tone === "danger"
+      ? colors.factions.werewolfDanger
+      : tone === "warning"
+      ? colors.semantic.warning
+      : tone === "neutral"
+      ? colors.factions.neutral
+      : colors.factions.village;
+
+  return (
+    <Pressable
+      disabled={disabled}
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityState={{ selected: isSelected, disabled }}
+      style={({ pressed }) => [
+        styles.targetRow,
+        {
+          flexDirection: rowDirection,
+          minHeight: spacing.touchMin + 4,
+          backgroundColor: isSelected
+            ? activePalette.bg
+            : pressed
+            ? colors.surfacePressed
+            : colors.surfaceElevated,
+          borderColor: isSelected ? activePalette.border : colors.border,
+          borderWidth: isSelected ? borders.medium : borders.hairline,
+          borderRadius: radii.md,
+          paddingVertical: spacing.sm + 2,
+          paddingHorizontal: spacing.md,
+          gap: spacing.sm,
+          opacity: disabled ? 0.42 : 1,
+        },
+      ]}
+    >
+      <Text
+        style={[
+          isSelected ? type.cardTitle : type.bodyStrong,
+          styles.flexOne,
+          {
+            color: isSelected ? activePalette.text : colors.inkPrimary,
+            textAlign,
+          },
+        ]}
+      >
+        {label}
+      </Text>
+      {isSelected && (
+        <StorybookIcon name={icon} size={16} color={activePalette.text} />
+      )}
+    </Pressable>
+  );
+});
 
 export default function PassPlayNightView({
   gameState,
@@ -149,70 +218,36 @@ export default function PassPlayNightView({
   const turnCurrent = (passPlay?.handoffIndex || 0) + 1;
   const turnTotal = passPlay?.handoffQueue?.length || 1;
 
-  // Shared helper for 44pt+ storybook target option rows
-  const renderTargetRow = ({
-    key,
-    label,
-    isSelected,
-    disabled = false,
-    tone = "gold", // "gold" | "danger" | "warning" | "neutral"
-    icon = "check",
-    onPress,
-  }) => {
-    const activePalette =
-      tone === "danger"
-        ? colors.factions.werewolfDanger
-        : tone === "warning"
-        ? colors.semantic.warning
-        : tone === "neutral"
-        ? colors.factions.neutral
-        : colors.factions.village;
-
-    return (
-      <Pressable
+  // Shared helper for 44pt+ memoized storybook target option rows
+  const renderTargetRow = useCallback(
+    ({
+      key,
+      label,
+      isSelected,
+      disabled = false,
+      tone = "gold",
+      icon = "check",
+      onPress,
+    }) => (
+      <PassPlayTargetRow
         key={key}
+        label={label}
+        isSelected={isSelected}
         disabled={disabled}
+        tone={tone}
+        icon={icon}
         onPress={onPress}
-        accessibilityRole="button"
-        accessibilityState={{ selected: isSelected, disabled }}
-        style={({ pressed }) => [
-          styles.targetRow,
-          {
-            flexDirection: rowDirection,
-            minHeight: spacing.touchMin + 4,
-            backgroundColor: isSelected
-              ? activePalette.bg
-              : pressed
-              ? colors.surfacePressed
-              : colors.surfaceElevated,
-            borderColor: isSelected ? activePalette.border : colors.border,
-            borderWidth: isSelected ? borders.medium : borders.hairline,
-            borderRadius: radii.md,
-            paddingVertical: spacing.sm + 2,
-            paddingHorizontal: spacing.md,
-            gap: spacing.sm,
-            opacity: disabled ? 0.42 : 1,
-          },
-        ]}
-      >
-        <Text
-          style={[
-            isSelected ? type.cardTitle : type.bodyStrong,
-            styles.flexOne,
-            {
-              color: isSelected ? activePalette.text : colors.inkPrimary,
-              textAlign,
-            },
-          ]}
-        >
-          {label}
-        </Text>
-        {isSelected && (
-          <StorybookIcon name={icon} size={16} color={activePalette.text} />
-        )}
-      </Pressable>
-    );
-  };
+        colors={colors}
+        spacing={spacing}
+        radii={radii}
+        borders={borders}
+        type={type}
+        rowDirection={rowDirection}
+        textAlign={textAlign}
+      />
+    ),
+    [colors, spacing, radii, borders, type, rowDirection, textAlign],
+  );
 
   // ---------------------------------------------------------------------------
   // Hand-off Screen (Neutral, Zero Leaks)
