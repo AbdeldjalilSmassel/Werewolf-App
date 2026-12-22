@@ -52,6 +52,7 @@ export default function GameplayScreen({ navigation }) {
     engineInvestigatePassPlayTarget,
     engineSubmitPassPlayNightAction,
     engineSubmitPassPlayVote,
+    engineSkipDay1Vote,
     engineStartMayorElection,
     engineSetMayorElectionCandidates,
     engineSubmitMayorVote,
@@ -405,6 +406,7 @@ export default function GameplayScreen({ navigation }) {
           <DiscussionView
             gameState={gameState}
             onProceedToVoting={engineProceedToVoting}
+            onSkipDay1Vote={engineSkipDay1Vote}
             onRevealMayor={isPassPlay ? null : engineRevealMayor}
           />
         )}

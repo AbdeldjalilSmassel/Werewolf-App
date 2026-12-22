@@ -870,4 +870,7 @@ export default {
   mayorSuccessionTitle: "Choisir le nouveau Maire",
   mayorSuccessionPrompt: "{name} est tombé. En tant que Maire élu, choisissez un joueur vivant pour hériter de l'insigne.",
   mayorSuccessionConfirm: "Nommer le nouveau Maire",
+  skipDay1VoteButton: "Passer le vote du Jour 1 (Choix du Maire)",
+  skipDay1VoteNote: "Le Jour 1 uniquement, le Maire peut annuler le vote (la malédiction du Corbeau ne s'applique pas). À partir du Jour 2, tout le monde doit voter.",
+  noAbstainDay2Note: "À partir du Jour 2, l'abstention est désactivée — tout le monde doit voter.",
 };

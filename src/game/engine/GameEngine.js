@@ -2333,10 +2333,53 @@ export function submitPassPlayNightAction(state, playerId, payload = {}, options
   return { success: true, state: resolved };
 }
 
+/**
+ * Allows the Mayor on Day 1 to skip the Day 1 vote completely.
+ * Skips straight to Night 2 and nullifies any Raven curse for that day.
+ */
+export function skipDay1Vote(state) {
+  const dayNum = state?.dayNumber || state?.nightNumber || 1;
+  if (
+    dayNum !== 1 ||
+    (state.phase !== GAME_PHASES.DISCUSSION && state.phase !== GAME_PHASES.VOTING)
+  ) {
+    return state;
+  }
+
+  let cleared = {
+    ...state,
+    ravenTargetId: null,
+    votes: {},
+    roleState: {
+      ...state.roleState,
+      raven: { ...(state.roleState?.raven || {}), targetId: null },
+    },
+    dayResults: {
+      eliminatedPlayerId: null,
+      tally: {},
+      deaths: [],
+      message: "Day 1 vote was skipped by the Mayor. Raven curse did not trigger.",
+    },
+  };
+  for (const p of cleared.players || []) {
+    cleared = removeStatus(cleared, p.id, PLAYER_STATUS.MARKED);
+  }
+  return startNight(cleared);
+}
+
 export function submitPassPlayVote(state, voterId, targetId, options = {}) {
   const player = state.players.find((p) => p.id === voterId);
   if (!player || !player.alive) {
     return { success: false, error: "Dead players cannot vote.", state };
+  }
+
+  const dayNum = state.dayNumber || state.nightNumber || 1;
+  if (dayNum > 1 && (!targetId || targetId === "abstain")) {
+    return {
+      success: false,
+      error: "Abstaining is only allowed on Day 1. Everyone must vote.",
+      state,
+    };
   }
 
   let nextState = {

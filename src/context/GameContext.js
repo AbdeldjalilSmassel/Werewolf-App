@@ -39,6 +39,7 @@ import {
   setPassPlayHandoffStage,
   submitPassPlayNightAction,
   submitPassPlayVote,
+  skipDay1Vote,
   investigatePassPlayTarget,
   startMayorElection,
   setMayorElectionCandidates,
@@ -634,6 +635,15 @@ export function GameProvider({ children }) {
     [syncAssignmentsFromGameState],
   );
 
+  const engineSkipDay1Vote = useCallback(() => {
+    const current = gameStateRef.current;
+    if (!current) return null;
+    const next = skipDay1Vote(current);
+    gameStateRef.current = next;
+    setGameState(next);
+    return next;
+  }, []);
+
   const engineStartMayorElection = useCallback((options = {}) => {
     const current = gameStateRef.current;
     if (!current) return null;
@@ -1228,6 +1238,7 @@ export function GameProvider({ children }) {
       engineInvestigatePassPlayTarget,
       engineSubmitPassPlayNightAction,
       engineSubmitPassPlayVote,
+      engineSkipDay1Vote,
       engineStartMayorElection,
       engineSetMayorElectionCandidates,
       engineSubmitMayorVote,
@@ -1288,6 +1299,7 @@ export function GameProvider({ children }) {
       engineInvestigatePassPlayTarget,
       engineSubmitPassPlayNightAction,
       engineSubmitPassPlayVote,
+      engineSkipDay1Vote,
       engineStartMayorElection,
       engineSetMayorElectionCandidates,
       engineSubmitMayorVote,

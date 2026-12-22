@@ -21,6 +21,7 @@ const { CornerFlourish } = ORNAMENTS;
 export default function DiscussionView({
   gameState,
   onProceedToVoting,
+  onSkipDay1Vote = null,
   onRevealMayor = null,
 }) {
   const {
@@ -271,6 +272,24 @@ export default function DiscussionView({
           size="regular"
           style={styles.fullWidth}
         />
+      )}
+
+      {dayNumber === 1 && onSkipDay1Vote && (
+        <View style={{ gap: spacing.xs }}>
+          <Banner
+            variant="info"
+            message={t("skipDay1VoteNote")}
+            tornEdge={false}
+          />
+          <SealButton
+            label={t("skipDay1VoteButton")}
+            icon="moon"
+            onPress={onSkipDay1Vote}
+            variant="secondary"
+            size="regular"
+            style={styles.fullWidth}
+          />
+        </View>
       )}
 
       <SealButton

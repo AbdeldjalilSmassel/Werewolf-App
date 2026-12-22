@@ -337,6 +337,11 @@ export function validateVote(gameState, { voterId, targetId }) {
     return { valid: false, error: "Dead players cannot vote." };
   }
 
+  const dayNum = gameState.dayNumber || gameState.nightNumber || 1;
+  if (dayNum > 1 && (!targetId || targetId === "abstain")) {
+    return { valid: false, error: "Abstaining is only allowed on Day 1. Everyone must vote." };
+  }
+
   if (targetId && !livingPlayersMap.has(targetId) && targetId !== "abstain") {
     return { valid: false, error: "Vote target must be a living player." };
   }

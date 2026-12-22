@@ -70,6 +70,8 @@ export default function PassPlayVotingView({
     (gameState.settings?.ravenNapTiming || "before_votes") === "after_votes";
   const showRavenCurseOnBallot =
     isRavenWhileVoting && currentVoter.roleId === "raven";
+  const isDay1 = (gameState.dayNumber || gameState.nightNumber || 1) === 1;
+  const allowAbstain = isDay1;
   const canSelfRevealMayor =
     Boolean(onRevealMayor) &&
     (gameState.mayorOption || "elected") === "role" &&
@@ -466,7 +468,17 @@ export default function PassPlayVotingView({
           );
         })}
 
-        {/* Abstain Option */}
+        {/* Day 2+ forced voting notice */}
+        {!allowAbstain && (
+          <Banner
+            variant="info"
+            message={t("noAbstainDay2Note")}
+            tornEdge={false}
+          />
+        )}
+
+        {/* Abstain Option (Day 1 ONLY) */}
+        {allowAbstain && (
         <Pressable
           onPress={() => {
             setErrorMsg(null);
@@ -563,6 +575,7 @@ export default function PassPlayVotingView({
             )}
           </View>
         </Pressable>
+        )}
       </View>
 
       {/* Option A ("While voting"): Raven's private +2 curse selector on their ballot */}

@@ -884,4 +884,7 @@ export default {
   mayorSuccessionTitle: "Choose the New Mayor",
   mayorSuccessionPrompt: "{name} has fallen. As the elected Mayor, choose a living player to inherit the Mayor badge.",
   mayorSuccessionConfirm: "Crown New Mayor",
+  skipDay1VoteButton: "Skip Day 1 Vote (Mayor's Choice)",
+  skipDay1VoteNote: "On Day 1 only, the Mayor may choose to skip voting (Raven curse does not apply). On Day 2+, everyone must vote.",
+  noAbstainDay2Note: "From Day 2 onward, abstaining is disabled — everyone must vote.",
 };
