@@ -41,6 +41,7 @@ import {
   submitPassPlayVote,
   investigatePassPlayTarget,
   startMayorElection,
+  setMayorElectionCandidates,
   submitMayorVote,
   submitPassPlayMayorVote,
   resolveMayorElection,
@@ -642,6 +643,17 @@ export function GameProvider({ children }) {
     return next;
   }, []);
 
+  const engineSetMayorElectionCandidates = useCallback((candidateIds, options = {}) => {
+    const current = gameStateRef.current;
+    if (!current) return { success: false, error: "No active game" };
+    const result = setMayorElectionCandidates(current, candidateIds, options);
+    if (result.success) {
+      gameStateRef.current = result.state;
+      setGameState(result.state);
+    }
+    return result;
+  }, []);
+
   const engineSubmitMayorVote = useCallback((voterId, targetId) => {
     const current = gameStateRef.current;
     if (!current) return { success: false, error: "No active game" };
@@ -1217,6 +1229,7 @@ export function GameProvider({ children }) {
       engineSubmitPassPlayNightAction,
       engineSubmitPassPlayVote,
       engineStartMayorElection,
+      engineSetMayorElectionCandidates,
       engineSubmitMayorVote,
       engineSubmitPassPlayMayorVote,
       engineResolveMayorElection,
@@ -1276,6 +1289,7 @@ export function GameProvider({ children }) {
       engineSubmitPassPlayNightAction,
       engineSubmitPassPlayVote,
       engineStartMayorElection,
+      engineSetMayorElectionCandidates,
       engineSubmitMayorVote,
       engineSubmitPassPlayMayorVote,
       engineResolveMayorElection,

@@ -53,6 +53,7 @@ export default function GameplayScreen({ navigation }) {
     engineSubmitPassPlayNightAction,
     engineSubmitPassPlayVote,
     engineStartMayorElection,
+    engineSetMayorElectionCandidates,
     engineSubmitMayorVote,
     engineSubmitPassPlayMayorVote,
     engineResolveMayorElection,
@@ -149,10 +150,18 @@ export default function GameplayScreen({ navigation }) {
   // Initialize gameplay on first mount if not already present
   useEffect(() => {
     if (!gameState) {
-      initGameplay();
-      engineStartNight();
+      const initial = initGameplay();
+      if (
+        initial &&
+        initial.gameMode === GAME_MODES.PASS_AND_PLAY &&
+        (initial.mayorOption || "elected") === "elected"
+      ) {
+        engineStartMayorElection({ awaitingCandidates: true });
+      } else {
+        engineStartNight();
+      }
     }
-  }, [gameState, initGameplay, engineStartNight]);
+  }, [gameState, initGameplay, engineStartNight, engineStartMayorElection]);
 
   // Auto-return to Narrator Hall once night finishes resolving into Daybreak
   useEffect(() => {
@@ -379,6 +388,7 @@ export default function GameplayScreen({ navigation }) {
             <PassPlayMayorElectionView
               gameState={gameState}
               onSetStage={engineSetPassPlayHandoffStage}
+              onSetCandidates={engineSetMayorElectionCandidates}
               onSubmitVote={engineSubmitPassPlayMayorVote}
               onProceedToDiscussion={engineProceedFromMayorElection}
             />

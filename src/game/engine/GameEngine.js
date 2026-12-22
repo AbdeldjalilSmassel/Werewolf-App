@@ -1040,8 +1040,11 @@ export function resolveNight(state) {
 }
 
 export function startMayorElection(state, options = {}) {
-  // Option 2 ("role") deals a Mayor role card; skip Day 1 Mayor election cleanly
+  // Option 2 ("role") deals a Mayor role card; skip Mayor election cleanly
   if ((state.mayorOption || "elected") === "role") {
+    if (state.nightNumber === 0 && state.dayNumber === 0) {
+      return startNight(state, options);
+    }
     return syncGamePlayerStatuses({
       ...state,
       phase: GAME_PHASES.DISCUSSION,
@@ -1049,9 +1052,10 @@ export function startMayorElection(state, options = {}) {
       mayorElection: null,
     });
   }
-  // Mayor election only occurs on the first day
+  // Mayor election occurs before Night 1 (pre-night-1) OR on Day 1
+  const isPreNight1 = state.nightNumber === 0 && state.dayNumber === 0;
   const isDay1 = state.nightNumber === 1 || state.dayNumber === 1;
-  if (!isDay1) {
+  if (!isPreNight1 && !isDay1) {
     return state;
   }
   // If Mayor is already elected, do not restart
@@ -1060,7 +1064,10 @@ export function startMayorElection(state, options = {}) {
   }
 
   const livingPlayers = state.players.filter((p) => p.alive);
-  const candidates = options.candidates || livingPlayers.map((p) => p.id);
+  const awaitingCandidates = Boolean(options.awaitingCandidates && !options.candidates);
+  const candidates = awaitingCandidates
+    ? []
+    : options.candidates || livingPlayers.map((p) => p.id);
   const isPassPlay = state.gameMode === GAME_MODES.PASS_AND_PLAY;
   const queue =
     options.handoffQueue ||
@@ -1071,6 +1078,8 @@ export function startMayorElection(state, options = {}) {
     phase: GAME_PHASES.MAYOR_ELECTION,
     mayorElection: {
       round: 1,
+      isPreNight1,
+      nominationsConfirmed: !awaitingCandidates,
       candidates,
       votes: {},
       isTie: false,
@@ -1087,6 +1096,84 @@ export function startMayorElection(state, options = {}) {
           handoffStage: HANDOFF_STAGES.HANDOFF,
         }
       : state.passPlay,
+  };
+}
+
+/**
+ * Locks in the self-nominated Mayor candidates selected by the village before ballots begin.
+ * If only 1 player nominated themselves, they win unopposed immediately.
+ */
+export function setMayorElectionCandidates(state, candidateIds = [], options = {}) {
+  if (state.phase !== GAME_PHASES.MAYOR_ELECTION || !state.mayorElection) {
+    return { success: false, error: "Not in mayor election phase.", state };
+  }
+  const livingIds = new Set(state.players.filter((p) => p.alive).map((p) => p.id));
+  const validCandidates = Array.from(
+    new Set((candidateIds || []).filter((id) => livingIds.has(id))),
+  );
+  if (validCandidates.length === 0) {
+    return {
+      success: false,
+      error: "Please select at least one candidate to run for Mayor.",
+      state,
+    };
+  }
+
+  // Single unopposed nominee wins immediately
+  if (validCandidates.length === 1) {
+    const winnerId = validCandidates[0];
+    let nextState = {
+      ...state,
+      mayorPlayerId: winnerId,
+      mayorId: winnerId,
+      mayorElection: {
+        ...state.mayorElection,
+        nominationsConfirmed: true,
+        candidates: validCandidates,
+        votes: {},
+        isTie: false,
+        tiedCandidates: [],
+        electedMayorId: winnerId,
+        resolved: true,
+        tally: { [winnerId]: 0 },
+        maxVotes: 0,
+      },
+    };
+    nextState = addStatus(nextState, winnerId, {
+      type: PLAYER_STATUS.ELECTED_MAYOR,
+      sourceRole: "mayor",
+      sourcePlayerId: winnerId,
+    });
+    return { success: true, state: syncGamePlayerStatuses(nextState) };
+  }
+
+  const isPassPlay = state.gameMode === GAME_MODES.PASS_AND_PLAY;
+  const queue =
+    options.handoffQueue ||
+    generateMayorHandoffQueue(state, options.shuffleFn || shuffle);
+
+  return {
+    success: true,
+    state: {
+      ...state,
+      mayorElection: {
+        ...state.mayorElection,
+        nominationsConfirmed: true,
+        candidates: validCandidates,
+        votes: {},
+        isTie: false,
+        tiedCandidates: [],
+        electedMayorId: null,
+        resolved: false,
+      },
+      passPlay: isPassPlay
+        ? {
+            handoffQueue: queue,
+            handoffIndex: 0,
+            handoffStage: HANDOFF_STAGES.HANDOFF,
+          }
+        : state.passPlay,
+    },
   };
 }
 
@@ -1284,6 +1371,14 @@ export function revealMayor(state, targetPlayerId = null) {
 
 export function proceedFromMayorElection(state) {
   if (state.phase !== GAME_PHASES.MAYOR_ELECTION) return state;
+
+  // Pre-Night-1 Mayor election flows directly into Night 1!
+  if (
+    state.mayorElection?.isPreNight1 ||
+    (state.nightNumber === 0 && state.dayNumber === 0)
+  ) {
+    return startNight(state);
+  }
 
   return {
     ...state,

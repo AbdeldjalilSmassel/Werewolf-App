@@ -22,6 +22,7 @@ const { CornerFlourish } = ORNAMENTS;
 export default function PassPlayMayorElectionView({
   gameState,
   onSetStage,
+  onSetCandidates,
   onSubmitVote,
   onProceedToDiscussion,
 }) {
@@ -43,12 +44,173 @@ export default function PassPlayMayorElectionView({
   const stage = passPlay?.handoffStage || HANDOFF_STAGES.HANDOFF;
 
   const [selectedCandidateId, setSelectedCandidateId] = useState(null);
+  const [nominatedIds, setNominatedIds] = useState([]);
   const [errorMsg, setErrorMsg] = useState(null);
 
   useEffect(() => {
     setSelectedCandidateId(null);
     setErrorMsg(null);
   }, [currentVoterId, mayorElection?.round]);
+
+  const toggleNominee = (playerId) => {
+    setErrorMsg(null);
+    setNominatedIds((prev) =>
+      prev.includes(playerId)
+        ? prev.filter((id) => id !== playerId)
+        : [...prev, playerId],
+    );
+  };
+
+  // ---------------------------------------------------------------------------
+  // Nomination Gate: Village picks which players nominated themselves as Mayor
+  // ---------------------------------------------------------------------------
+  if (mayorElection && mayorElection.nominationsConfirmed === false) {
+    const livingPlayers = (players || []).filter((p) => p.alive);
+    const handleConfirmNominees = () => {
+      if (nominatedIds.length === 0) {
+        setErrorMsg(t("mayorNominateAtLeastOne"));
+        return;
+      }
+      setErrorMsg(null);
+      if (typeof onSetCandidates === "function") {
+        const res = onSetCandidates(nominatedIds);
+        if (res && res.success === false) {
+          setErrorMsg(res.error);
+        }
+      }
+    };
+
+    return (
+      <ScrollView
+        style={styles.container}
+        contentContainerStyle={{
+          paddingHorizontal: spacing.lg,
+          paddingTop: spacing.sm,
+          paddingBottom: spacing.xxl,
+          gap: spacing.md,
+        }}
+        showsVerticalScrollIndicator={false}
+      >
+        <View
+          style={[
+            styles.ballotHeader,
+            elevation.card,
+            {
+              backgroundColor: colors.surface,
+              borderColor: colors.goldLeaf,
+              borderWidth: borders.medium,
+              borderRadius: radii.lg,
+              padding: spacing.lg,
+              gap: spacing.xs + 2,
+            },
+          ]}
+        >
+          <View pointerEvents="none" style={styles.cornerTL}>
+            <CornerFlourish color={colors.goldLeaf} size={14} position="tl" />
+          </View>
+          <View pointerEvents="none" style={styles.cornerTR}>
+            <CornerFlourish color={colors.goldLeaf} size={14} position="tr" />
+          </View>
+          <ChapterTitle
+            kicker={t("mayorNominationKicker")}
+            title={t("mayorNominationTitle")}
+            subtitle={t("mayorNominationSubtitle")}
+            size="section"
+          />
+        </View>
+
+        <View style={{ gap: spacing.sm }}>
+          {livingPlayers.map((player) => {
+            const isNominated = nominatedIds.includes(player.id);
+            return (
+              <Pressable
+                key={player.id}
+                onPress={() => toggleNominee(player.id)}
+                accessibilityRole="button"
+                accessibilityState={{ selected: isNominated }}
+                style={({ pressed }) => [
+                  styles.candidateRow,
+                  {
+                    flexDirection: rowDirection,
+                    minHeight: spacing.touchMin + 6,
+                    backgroundColor: isNominated
+                      ? colors.goldSurface
+                      : pressed
+                      ? colors.surfacePressed
+                      : colors.surface,
+                    borderColor: isNominated
+                      ? colors.goldLeaf
+                      : colors.borderStrong,
+                    borderWidth: isNominated ? borders.medium : borders.hairline,
+                    borderRadius: radii.md,
+                    paddingHorizontal: spacing.md,
+                    paddingVertical: spacing.sm + 2,
+                    gap: spacing.sm,
+                  },
+                ]}
+              >
+                <Text
+                  style={[
+                    isNominated ? type.cardTitle : type.bodyStrong,
+                    styles.candidateName,
+                    {
+                      color: isNominated
+                        ? colors.goldOnSurface
+                        : colors.inkPrimary,
+                      textAlign,
+                    },
+                  ]}
+                >
+                  {player.name}
+                </Text>
+                <View
+                  style={[
+                    styles.checkCircle,
+                    {
+                      backgroundColor: isNominated
+                        ? colors.waxPrimary
+                        : colors.surfaceElevated,
+                      borderColor: isNominated
+                        ? colors.waxBorder
+                        : colors.border,
+                      borderWidth: borders.hairline,
+                    },
+                  ]}
+                >
+                  {isNominated && (
+                    <StorybookIcon
+                      name="check"
+                      size={13}
+                      color={colors.onWax}
+                    />
+                  )}
+                </View>
+              </Pressable>
+            );
+          })}
+        </View>
+
+        {Boolean(errorMsg) && (
+          <Banner variant="error" message={errorMsg} tornEdge={false} />
+        )}
+
+        <SealButton
+          label={
+            nominatedIds.length === 1
+              ? t("mayorConfirmSingleNominee")
+              : t("mayorStartElectionVote", { count: nominatedIds.length })
+          }
+          icon="crown"
+          showSeal
+          disabled={nominatedIds.length === 0}
+          onPress={handleConfirmNominees}
+          variant="primary"
+          size="large"
+          style={styles.actionBtn}
+        />
+      </ScrollView>
+    );
+  }
 
   // ---------------------------------------------------------------------------
   // Resolved Screen: Public Mayor Announcement
@@ -124,8 +286,12 @@ export default function PassPlayMayorElectionView({
           </Text>
 
           <SealButton
-            label={t("continue")}
-            icon="sun"
+            label={
+              mayorElection?.isPreNight1
+                ? t("startFirstNightButton")
+                : t("continue")
+            }
+            icon={mayorElection?.isPreNight1 ? "moon" : "sun"}
             showSeal
             onPress={onProceedToDiscussion}
             variant="primary"

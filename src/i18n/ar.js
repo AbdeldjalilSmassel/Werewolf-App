@@ -856,4 +856,11 @@ export default {
   sniffTrioButton: "شمّ الثلاثي (يثبّت الاختيار)",
   infectionOccurredTitle: "حدثت عدوى الليلة الماضية",
   infectionOccurredBody: "قام الذئب الألفا خلال الليل بتحويل أحد سكان القرية إلى مستذئب. تبقى هويته سرية.",
+  mayorNominationKicker: "قبل الليلة الأولى",
+  mayorNominationTitle: "من يترشح لمنصب العمدة؟",
+  mayorNominationSubtitle: "ليختر أحد اللاعبين المرشحين الراغبين فقط في الترشح لمنصب العمدة. لن يظهر سوى هؤلاء في ورقة التصويت.",
+  mayorNominateAtLeastOne: "اختر مرشحاً واحداً على الأقل لمنصب العمدة.",
+  mayorConfirmSingleNominee: "تتويج المرشح الوحيد عمدةً",
+  mayorStartElectionVote: "بدء التصويت ({count} مرشحين)",
+  startFirstNightButton: "بدء الليلة الأولى",
 };

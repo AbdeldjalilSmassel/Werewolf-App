@@ -836,4 +836,11 @@ export default {
   sniffTrioButton: "Flairer le trio (choix définitif)",
   infectionOccurredTitle: "Une infection a eu lieu",
   infectionOccurredBody: "Pendant la nuit, le Loup Alpha a transformé un villageois en Loup-Garou. Son identité reste secrète.",
+  mayorNominationKicker: "Avant la Nuit 1",
+  mayorNominationTitle: "Qui se présente comme Maire ?",
+  mayorNominationSubtitle: "Un joueur du village sélectionne uniquement ceux qui veulent être candidats. Seuls ces candidats apparaîtront au vote.",
+  mayorNominateAtLeastOne: "Sélectionnez au moins un candidat pour la mairie.",
+  mayorConfirmSingleNominee: "Nommer le candidat unique Maire",
+  mayorStartElectionVote: "Lancer le vote ({count} candidats)",
+  startFirstNightButton: "Commencer la Nuit 1",
 };

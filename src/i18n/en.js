@@ -850,4 +850,11 @@ export default {
   sniffTrioButton: "Sniff Trio (Locks Choice)",
   infectionOccurredTitle: "An Infection Occurred",
   infectionOccurredBody: "During the night, the Alpha Wolf turned someone in the village into a Werewolf. Their identity remains secret.",
+  mayorNominationKicker: "Before Night 1",
+  mayorNominationTitle: "Who Runs for Mayor?",
+  mayorNominationSubtitle: "Have someone in the village select only the players who want to run for Mayor. Only these nominees will appear on the ballot.",
+  mayorNominateAtLeastOne: "Select at least one player to run for Mayor.",
+  mayorConfirmSingleNominee: "Crown Sole Nominee as Mayor",
+  mayorStartElectionVote: "Begin Mayor Vote ({count} nominees)",
+  startFirstNightButton: "Begin Night 1",
 };
