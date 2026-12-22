@@ -1862,13 +1862,21 @@ test("TEST 42: Father Wolf: infection on Night 1/2 cancels wolf kill; target joi
   const fatherWolf = state.players.find((p) => p.roleId === "fatherWolf");
   const victim = state.players.find((p) => p.id === "p2");
 
-  // 1. Father Wolf infects p2 instead of killing
+  // 1. Father Wolf queues explicit infection on p2 (applied at Dawn in Pass & Play!)
+  state.passPlay = {
+    handoffQueue: [fatherWolf.id, victim.id],
+    handoffIndex: 0,
+    handoffStage: HANDOFF_STAGES.ACTIVE,
+  };
   const actionRes = submitPassPlayNightAction(state, fatherWolf.id, {
     fatherWolfAction: "infect",
     infectTargetId: victim.id,
   });
   assert.equal(actionRes.success, true);
-  const nextState = actionRes.state;
+  // Before Dawn: NOT mutated yet (prevents shuffled-order leaks!)
+  assert.equal(actionRes.state.players.find((p) => p.id === victim.id).infected, false);
+  // Resolve night -> infection applies at Dawn!
+  const nextState = resolveNight(actionRes.state);
 
   // Victim is infected and on Werewolf team
   const infectedVictim = nextState.players.find((p) => p.id === victim.id);
@@ -2588,4 +2596,144 @@ test("TEST 57: Audit fixes — Priest crash/alpha, Wild Child leak, Mayor infect
   ];
   assert.equal(checkWinCondition({ players: oneVTwo, settings: { wolfWinCondition: "parity", parityAllow1v2Win: true } }).ended, true);
   assert.equal(checkWinCondition({ players: oneVTwo, settings: { wolfWinCondition: "parity", parityAllow1v2Win: false } }).ended, false);
+});
+
+test("TEST 58: Deep audit fixes — Doctor blocks infection, Bear sees Lycan, dead-target guard, revote cap, infected Witch, Mayor succession", () => {
+  // 1. Doctor protection BLOCKS Father Wolf infection
+  let doc = createInitialGameState({
+    assignments: [
+      { playerId: "fw", playerName: "Alpha", roleId: "fatherWolf", alive: true },
+      { playerId: "d1", playerName: "Doc", roleId: "doctor", alive: true },
+      { playerId: "v1", playerName: "V1", roleId: "villager", alive: true },
+      { playerId: "v2", playerName: "V2", roleId: "villager", alive: true },
+      { playerId: "v3", playerName: "V3", roleId: "villager", alive: true },
+    ],
+    setup: { gameMode: GAME_MODES.PASS_AND_PLAY },
+  });
+  doc = startNight(doc, { handoffQueue: ["fw", "d1", "v1", "v2", "v3"] });
+  doc = submitPassPlayNightAction(doc, "fw", { fatherWolfAction: "infect", infectTargetId: "v1" }).state;
+  doc = submitPassPlayNightAction(doc, "d1", { targetId: "v1" }).state;
+  for (const id of ["v1", "v2", "v3"]) doc = submitPassPlayNightAction(doc, id, {}).state;
+  assert.equal(doc.players.find((p) => p.id === "v1").infected, false);
+  assert.equal(doc.players.find((p) => p.id === "v1").alive, true);
+  assert.equal(doc.nightResults.infectionOccurred, false);
+  assert.equal(doc.roleState.fatherWolf.infectionUsed, true);
+
+  // 2. Infected + poisoned same night -> target dies, infectionOccurred is FALSE
+  let ip = createInitialGameState({
+    assignments: [
+      { playerId: "fw", playerName: "Alpha", roleId: "fatherWolf", alive: true },
+      { playerId: "wt", playerName: "Witch", roleId: "witch", alive: true },
+      { playerId: "v1", playerName: "V1", roleId: "villager", alive: true },
+      { playerId: "v2", playerName: "V2", roleId: "villager", alive: true },
+      { playerId: "v3", playerName: "V3", roleId: "villager", alive: true },
+    ],
+    setup: { gameMode: GAME_MODES.PASS_AND_PLAY },
+  });
+  ip = startNight(ip, { handoffQueue: ["fw", "wt", "v1", "v2", "v3"] });
+  ip = submitPassPlayNightAction(ip, "fw", { fatherWolfAction: "infect", infectTargetId: "v1" }).state;
+  ip = submitPassPlayNightAction(ip, "wt", { poisonTargetId: "v1" }).state;
+  for (const id of ["v1", "v2", "v3"]) ip = submitPassPlayNightAction(ip, id, {}).state;
+  assert.equal(ip.players.find((p) => p.id === "v1").alive, false);
+  assert.equal(ip.nightResults.infectionOccurred, false);
+
+  // 3. Bear sees Lycan as danger
+  let br = createInitialGameState({
+    assignments: [
+      { playerId: "b1", playerName: "Bear", roleId: "bear", alive: true },
+      { playerId: "l1", playerName: "Lycan", roleId: "lycan", alive: true },
+      { playerId: "w1", playerName: "Wolf", roleId: "werewolf", alive: true },
+      { playerId: "v1", playerName: "V1", roleId: "villager", alive: true },
+    ],
+    setup: { gameMode: GAME_MODES.PASS_AND_PLAY },
+  });
+  br = startNight(br, { handoffQueue: ["b1", "l1", "w1", "v1"] });
+  assert.equal(getScopedPlayerView(br, "b1").bearResult, "danger");
+
+  // 4. Dead targets rejected by engine
+  let dt = createInitialGameState({
+    assignments: [
+      { playerId: "d1", playerName: "Doc", roleId: "doctor", alive: true },
+      { playerId: "w1", playerName: "Wolf", roleId: "werewolf", alive: true },
+      { playerId: "v1", playerName: "V1", roleId: "villager", alive: false },
+      { playerId: "v2", playerName: "V2", roleId: "villager", alive: true },
+    ],
+    setup: { gameMode: GAME_MODES.PASS_AND_PLAY },
+  });
+  dt = startNight(dt, { handoffQueue: ["d1", "w1", "v2"] });
+  assert.equal(submitPassPlayNightAction(dt, "d1", { targetId: "v1" }).success, false);
+
+  // 5. Mayor revote cap resolves after round 3
+  let mr = createInitialGameState({
+    assignments: [
+      { playerId: "w1", playerName: "Wolf", roleId: "werewolf", alive: true },
+      { playerId: "v1", playerName: "V1", roleId: "villager", alive: true },
+      { playerId: "v2", playerName: "V2", roleId: "villager", alive: true },
+      { playerId: "v3", playerName: "V3", roleId: "villager", alive: true },
+    ],
+    setup: { gameMode: GAME_MODES.PASS_AND_PLAY, mayorOption: "elected" },
+  });
+  mr = startMayorElection(mr, { awaitingCandidates: true });
+  mr = setMayorElectionCandidates(mr, ["v1", "v2"]).state;
+  for (let r = 0; r < 4 && !mr.mayorElection.resolved; r++) {
+    for (const id of mr.passPlay.handoffQueue) {
+      mr = submitPassPlayMayorVote(mr, id, "abstain", { randomFn: () => 0 }).state;
+    }
+  }
+  assert.equal(mr.mayorElection.resolved, true);
+  assert.ok(mr.mayorPlayerId);
+
+  // 6. Elected Mayor succession transfers badge; Role-card Mayor has NO succession
+  let ms = createInitialGameState({
+    assignments: [
+      { playerId: "w1", playerName: "Wolf", roleId: "werewolf", alive: true },
+      { playerId: "v1", playerName: "Mayor", roleId: "villager", alive: true },
+      { playerId: "v2", playerName: "Heir", roleId: "villager", alive: true },
+      { playerId: "v3", playerName: "V3", roleId: "villager", alive: true },
+      { playerId: "v4", playerName: "V4", roleId: "villager", alive: true },
+    ],
+    setup: { gameMode: GAME_MODES.PASS_AND_PLAY, mayorOption: "elected" },
+  });
+  ms.mayorPlayerId = "v1";
+  ms.mayorId = "v1";
+  ms = startNight(ms, { handoffQueue: ["w1", "v1", "v2", "v3", "v4"] });
+  ms = submitPassPlayNightAction(ms, "w1", { targetId: "v1" }).state;
+  for (const id of ["v1", "v2", "v3", "v4"]) ms = submitPassPlayNightAction(ms, id, {}).state;
+  assert.equal(ms.phase, GAME_PHASES.DEATH_TRIGGER);
+  assert.equal(ms.activeDeathTrigger.type, "mayor_succession");
+  const sucRes = submitDeathTrigger(ms, { targetId: "v2" });
+  assert.equal(sucRes.success, true);
+  assert.equal(sucRes.state.mayorPlayerId, "v2");
+
+  // Role-card Mayor has NO succession trigger
+  let mr2 = createInitialGameState({
+    assignments: [
+      { playerId: "w1", playerName: "Wolf", roleId: "werewolf", alive: true },
+      { playerId: "m1", playerName: "Mayor", roleId: "mayor", alive: true },
+      { playerId: "v1", playerName: "V1", roleId: "villager", alive: true },
+      { playerId: "v2", playerName: "V2", roleId: "villager", alive: true },
+      { playerId: "v3", playerName: "V3", roleId: "villager", alive: true },
+    ],
+    setup: { gameMode: GAME_MODES.PASS_AND_PLAY, mayorOption: "role" },
+  });
+  mr2 = startNight(mr2, { handoffQueue: ["w1", "m1", "v1", "v2", "v3"] });
+  mr2 = submitPassPlayNightAction(mr2, "w1", { targetId: "m1" }).state;
+  for (const id of ["m1", "v1", "v2", "v3"]) mr2 = submitPassPlayNightAction(mr2, id, {}).state;
+  assert.equal(mr2.phase, GAME_PHASES.DAYBREAK);
+
+  // 7. Infected Witch keeps Witch poison alongside wolf pack vote
+  let iw = createInitialGameState({
+    assignments: [
+      { playerId: "fw", playerName: "Alpha", roleId: "fatherWolf", alive: true },
+      { playerId: "wt", playerName: "Witch", roleId: "witch", alive: true, infected: true, team: TEAMS.WEREWOLF },
+      { playerId: "v1", playerName: "V1", roleId: "villager", alive: true },
+      { playerId: "v2", playerName: "V2", roleId: "villager", alive: true },
+      { playerId: "v3", playerName: "V3", roleId: "villager", alive: true },
+    ],
+    setup: { gameMode: GAME_MODES.PASS_AND_PLAY },
+  });
+  iw = startNight(iw, { handoffQueue: ["wt", "fw", "v1", "v2", "v3"] });
+  iw = submitPassPlayNightAction(iw, "wt", { targetId: "v1", poisonTargetId: "v2" }).state;
+  assert.equal(iw.pendingNightActions.witchPoisonTarget, "v2");
+  assert.equal(iw.roleState.witch.poisonPotions, 0);
 });
