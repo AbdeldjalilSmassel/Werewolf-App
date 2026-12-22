@@ -854,4 +854,6 @@ export default {
   revealVisionButton: "كشف الرؤية (يثبّت الاختيار)",
   revealRoleButton: "كشف الدور الحقيقي (يثبّت الاختيار)",
   sniffTrioButton: "شمّ الثلاثي (يثبّت الاختيار)",
+  infectionOccurredTitle: "حدثت عدوى الليلة الماضية",
+  infectionOccurredBody: "قام الذئب الألفا خلال الليل بتحويل أحد سكان القرية إلى مستذئب. تبقى هويته سرية.",
 };

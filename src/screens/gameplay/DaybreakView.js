@@ -435,6 +435,44 @@ export default function DaybreakView({ gameState, onProceedToDiscussion }) {
         )}
       </View>
 
+      {/* Infection Occurred Announcement Card (never reveals infected identity) */}
+      {announcements.showInfectionOccurred && (
+        <View
+          style={[
+            styles.sectionCard,
+            {
+              backgroundColor: colors.semantic.error.bg,
+              borderColor: colors.semantic.error.border,
+              borderWidth: borders.hairline,
+              borderRadius: radii.lg,
+              padding: spacing.lg,
+              gap: spacing.sm,
+            },
+          ]}
+        >
+          <View
+            style={[
+              styles.cardHeaderRow,
+              { flexDirection: rowDirection, gap: spacing.md },
+            ]}
+          >
+            <RoleCard role="fatherWolf" width={54} selected showName={false} />
+            <Text
+              style={[
+                type.section,
+                { color: colors.semantic.error.text, textAlign, flex: 1 },
+              ]}
+            >
+              {t("infectionOccurredTitle")}
+            </Text>
+          </View>
+          <OrnamentDivider variant="paw" />
+          <Text style={[type.bodyStrong, { color: colors.inkPrimary, textAlign }]}>
+            {t("infectionOccurredBody")}
+          </Text>
+        </View>
+      )}
+
       {/* Seer Investigation Announcement Card */}
       {announcements.showSeerResult && (
         <View

@@ -834,4 +834,6 @@ export default {
   revealVisionButton: "Révéler la vision (choix définitif)",
   revealRoleButton: "Révéler le rôle exact (choix définitif)",
   sniffTrioButton: "Flairer le trio (choix définitif)",
+  infectionOccurredTitle: "Une infection a eu lieu",
+  infectionOccurredBody: "Pendant la nuit, le Loup Alpha a transformé un villageois en Loup-Garou. Son identité reste secrète.",
 };

@@ -294,6 +294,7 @@ export function getVisibleDaybreakAnnouncements(gameState) {
       ? (gameState?.players || []).find((p) => p.id === ravenTargetId && p.alive) || null
       : null;
   const showRavenMark = Boolean(ravenMarkedPlayer);
+  const showInfectionOccurred = Boolean(nightResults.infectionOccurred);
 
   return {
     deathRoleReveal,
@@ -307,5 +308,6 @@ export function getVisibleDaybreakAnnouncements(gameState) {
     mysticInvestigation: showMysticReveal ? mysticInvestigation : null,
     showRavenMark,
     ravenMarkedPlayer,
+    showInfectionOccurred,
   };
 }

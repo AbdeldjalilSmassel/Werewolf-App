@@ -848,4 +848,6 @@ export default {
   revealVisionButton: "Reveal Vision (Locks Choice)",
   revealRoleButton: "Reveal Exact Role (Locks Choice)",
   sniffTrioButton: "Sniff Trio (Locks Choice)",
+  infectionOccurredTitle: "An Infection Occurred",
+  infectionOccurredBody: "During the night, the Alpha Wolf turned someone in the village into a Werewolf. Their identity remains secret.",
 };

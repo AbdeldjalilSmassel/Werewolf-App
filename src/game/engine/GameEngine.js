@@ -296,7 +296,7 @@ export function startNight(state, options = {}) {
     silencedPlayerId: null,
     votes: {},
     dayResults: { eliminatedPlayerId: null, tally: {}, deaths: [], message: null },
-    nightResults: { deaths: [], investigation: null },
+    nightResults: { deaths: [], investigation: null, infectionOccurred: false },
     pendingNightActions: {
       werewolfTarget: null,
       fatherWolfChoice: null,
@@ -990,6 +990,9 @@ export function resolveNight(state) {
     nightResults: {
       ...workingState.nightResults,
       deaths: resolution.confirmedDeaths,
+      infectionOccurred: Boolean(
+        workingState.pendingNightActions?.fatherWolfInfectionTarget,
+      ),
     },
     pendingDeathTriggers: resolution.pendingDeathTriggers,
     dayNumber: workingState.nightNumber,
