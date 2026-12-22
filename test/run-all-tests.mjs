@@ -63,7 +63,10 @@ import {
   getPresetById,
   applyPresetToSetup,
 } from "../src/game/presets.js";
-import { getScopedPlayerView } from "../src/game/engine/PlayerViewFilter.js";
+import {
+  getScopedPlayerView,
+  getVisibleDaybreakAnnouncements,
+} from "../src/game/engine/PlayerViewFilter.js";
 import {
   checkWinCondition,
   checkInitialComposition,
@@ -74,6 +77,7 @@ import { buildRolePool } from "../src/game/distribution.js";
 import {
   tallyWolfVotes,
   resolveWolfKillTarget,
+  getWolfTiebreakRank,
 } from "../src/game/engine/WolfVoteResolver.js";
 import {
   getInvestigativeTeam,
@@ -832,7 +836,7 @@ test("TEST 23: Pass & Play: Hunter eliminated in voting gets queued for private 
   assert.equal(state.winner, WINNERS.VILLAGE);
 });
 
-test("TEST 24: Pass & Play: Witch sees werewolf victim, heals victim, and poisons werewolf", () => {
+test("TEST 24: Pass & Play: Witch gets order-independent conditional heal without leaking victim, and poisons separately", () => {
   const roles = ["werewolf", "witch", "villager"];
   const assignments = roles.map((r, i) => ({
     playerId: `p${i + 1}`,
@@ -845,31 +849,35 @@ test("TEST 24: Pass & Play: Witch sees werewolf victim, heals victim, and poison
     setup: { gameMode: GAME_MODES.PASS_AND_PLAY },
   });
 
-  state = startNight(state);
+  state = startNight(state, { handoffQueue: ["p1", "p2", "p3"] });
 
   // Player 1 (Werewolf) attacks Player 3 (Villager)
   state = submitPassPlayNightAction(state, "p1", { targetId: "p3" }).state;
 
-  // Player 2 (Witch) takes the phone
+  // Player 2 (Witch) takes the phone: NO leak of victim identity or pending kill!
   const witchView = getScopedPlayerView(state, "p2");
   assert.equal(witchView.roleId, "witch");
-  assert.equal(witchView.werewolfVictim.id, "p3"); // Witch sees who was attacked
+  assert.equal(witchView.conditionalWitchHeal, true);
+  assert.equal(witchView.hasSuccessfulWolfKill, false);
+  assert.equal(witchView.werewolfVictim, null);
   assert.equal(witchView.healingPotions, 1);
   assert.equal(witchView.poisonPotions, 1);
 
-  // Witch heals p3 and poisons p1 (the werewolf!)
-  state = submitPassPlayNightAction(state, "p2", { heal: true, poisonTargetId: "p1" }).state;
+  // Witch cannot use BOTH heal and poison on the same night
+  const bothRes = submitPassPlayNightAction(state, "p2", { heal: true, poisonTargetId: "p1" });
+  assert.equal(bothRes.success, false);
 
-  // Player 3 (Villager) passes phone
+  // Witch poisons p1 (the werewolf!) -> p1 dies, p3 dies to wolf attack -> Game Over
+  state = submitPassPlayNightAction(state, "p2", { poisonTargetId: "p1" }).state;
+  assert.equal(state.roleState.witch.poisonPotions, 0);
+  assert.equal(state.roleState.witch.healingPotions, 1);
+
+  // Player 3 (Villager) passes phone -> Night auto-resolves!
   state = submitPassPlayNightAction(state, "p3", {}).state;
 
-  // Night auto-resolved!
-  // p3 was healed -> alive!
-  // p1 was poisoned -> dead!
-  assert.equal(state.phase, GAME_PHASES.GAME_OVER);
-  assert.equal(state.winner, WINNERS.VILLAGE);
-  assert.equal(state.players.find((p) => p.id === "p3").alive, true);
   assert.equal(state.players.find((p) => p.id === "p1").alive, false);
+  assert.equal(state.players.find((p) => p.id === "p3").alive, false);
+  assert.equal(state.phase, GAME_PHASES.GAME_OVER);
 });
 
 test("TEST 25: Wolf & Village win conditions (parity between living wolves and village-side, dead excluded, special roles counted)", () => {
@@ -1054,7 +1062,7 @@ test("TEST 27: Randomization of phone-passing order preserves turns without muta
   assert.equal(cupidQueue[0], "p1"); // Cupid is placed first on night 1
 });
 
-test("TEST 28: Witch revival before Doctor action preserves revival and prevents double-potion consumption", () => {
+test("TEST 28: Witch conditional heal before Doctor action auto-refunds potion at Dawn when Doctor also protects victim", () => {
   const roles = ["werewolf", "witch", "doctor", "villager", "villager"];
   const assignments = roles.map((r, i) => ({
     playerId: `p${i + 1}`,
@@ -1067,34 +1075,31 @@ test("TEST 28: Witch revival before Doctor action preserves revival and prevents
     setup: { gameMode: GAME_MODES.PASS_AND_PLAY },
   });
 
-  state = startNight(state);
+  state = startNight(state, { handoffQueue: ["p1", "p2", "p3", "p4", "p5"] });
 
   // 1. Werewolf attacks p4 (Villager)
   state = submitPassPlayNightAction(state, "p1", { targetId: "p4" }).state;
 
-  // 2. Witch uses revive potion on p4
+  // 2. Witch arms conditional heal (not yet consumed until Dawn)
   const witchRes = submitPassPlayNightAction(state, "p2", { heal: true });
   state = witchRes.state;
-  assert.equal(state.roleState.witch.healingPotions, 0); // Potion consumed
+  assert.equal(state.roleState.witch.healingPotions, 1);
+  assert.equal(state.pendingNightActions.witchHeal, true);
 
   // 3. Doctor wakes up later and ALSO protects p4
   const doctorRes = submitPassPlayNightAction(state, "p3", { targetId: "p4" });
   state = doctorRes.state;
-
-  // Doctor action succeeded
   assert.equal(state.pendingNightActions.doctorTarget, "p4");
-  // Witch potion was NOT consumed again or affected
-  assert.equal(state.roleState.witch.healingPotions, 0);
 
   // Pass turns for remaining players (p4, p5)
   state = submitPassPlayNightAction(state, "p4", {}).state;
   state = submitPassPlayNightAction(state, "p5", {}).state;
 
-  // Night resolves to Daybreak
+  // Night resolves to Daybreak: p4 survived AND Witch potion was auto-refunded!
   assert.equal(state.phase, GAME_PHASES.DAYBREAK);
-  // p4 survived! Zero casualties
   assert.equal(state.nightResults.deaths.length, 0);
   assert.equal(state.players.find((p) => p.id === "p4").alive, true);
+  assert.equal(state.roleState.witch.healingPotions, 1);
 });
 
 test("TEST 29: Day phase announces Seer vision (Wolf vs Innocent) without leaking identity, and treats infected players as werewolf", () => {
@@ -1215,13 +1220,22 @@ test("TEST 30: Sequential wolf discussion & messaging enforce strict progressive
   assert.equal(viewV1.wolfTeammates, undefined);
 });
 
-test("TEST 31: Wolf majority voting, single-resolution random tie-breaking, and Father Wolf double weight", () => {
+test("TEST 31: Wolf majority voting, deterministic priority tiebreak (Alpha > Mystic > Black > WW > Infected), and Father Wolf double weight", () => {
   const livingWolves = [
     { id: "w1", roleId: "werewolf" },
     { id: "w2", roleId: "werewolf" },
     { id: "w3", roleId: "werewolf" },
+    { id: "bw", roleId: "blackWolf" },
+    { id: "mw", roleId: "mysticWolf" },
     { id: "fw", roleId: "fatherWolf" },
+    { id: "inf", roleId: "villager", infected: true },
   ];
+
+  // Priority rank verification: Alpha > Mystic > Black > normal WW > Infected
+  assert.ok(getWolfTiebreakRank({ roleId: "fatherWolf" }) > getWolfTiebreakRank({ roleId: "mysticWolf" }));
+  assert.ok(getWolfTiebreakRank({ roleId: "mysticWolf" }) > getWolfTiebreakRank({ roleId: "blackWolf" }));
+  assert.ok(getWolfTiebreakRank({ roleId: "blackWolf" }) > getWolfTiebreakRank({ roleId: "werewolf" }));
+  assert.ok(getWolfTiebreakRank({ roleId: "werewolf" }) > getWolfTiebreakRank({ roleId: "villager", infected: true }));
 
   // Majority: 3 normal wolves: w1 -> A, w2 -> A, w3 -> B
   const majorityVotes = [
@@ -1231,29 +1245,48 @@ test("TEST 31: Wolf majority voting, single-resolution random tie-breaking, and 
   ];
   assert.equal(resolveWolfKillTarget(majorityVotes, livingWolves), "A");
 
-  // 3-way tie: w1 -> A, w2 -> B, w3 -> C (1 vote each)
+  // 3-way equal-rank tie: latest vote wins deterministically (ignoring randomFn)
   const tie3Votes = [
     { wolfId: "w1", targetId: "A" },
     { wolfId: "w2", targetId: "B" },
     { wolfId: "w3", targetId: "C" },
   ];
-  // Deterministic tie resolution via randomFn
-  assert.equal(resolveWolfKillTarget(tie3Votes, livingWolves, () => 0), "A");
-  assert.equal(resolveWolfKillTarget(tie3Votes, livingWolves, () => 0.4), "B");
+  assert.equal(resolveWolfKillTarget(tie3Votes, livingWolves, () => 0), "C");
+  assert.equal(resolveWolfKillTarget(tie3Votes, livingWolves, () => 0.4), "C");
   assert.equal(resolveWolfKillTarget(tie3Votes, livingWolves, () => 0.99), "C");
 
-  // 2-2 tie: w1 -> A, w2 -> A, w3 -> B, w4 -> B
+  // Priority tiebreak: Mystic Wolf beats Black Wolf on 1-1 tie regardless of vote order
+  const mysticVsBlack = [
+    { wolfId: "mw", targetId: "A" },
+    { wolfId: "bw", targetId: "B" },
+  ];
+  assert.equal(resolveWolfKillTarget(mysticVsBlack, livingWolves), "A");
+
+  // Priority tiebreak: Black Wolf beats normal Werewolf on 1-1 tie
+  const blackVsNormal = [
+    { wolfId: "bw", targetId: "A" },
+    { wolfId: "w1", targetId: "B" },
+  ];
+  assert.equal(resolveWolfKillTarget(blackVsNormal, livingWolves), "A");
+
+  // Priority tiebreak: Normal Werewolf beats Infected non-wolf on 1-1 tie
+  const normalVsInfected = [
+    { wolfId: "w1", targetId: "A" },
+    { wolfId: "inf", targetId: "B" },
+  ];
+  assert.equal(resolveWolfKillTarget(normalVsInfected, livingWolves), "A");
+
+  // Priority tiebreak: Father Wolf (with weight overridden to 1) beats Mystic Wolf on 2-2 tie
   const tie2Votes = [
     { wolfId: "w1", targetId: "A" },
-    { wolfId: "w2", targetId: "A" },
+    { wolfId: "mw", targetId: "A" },
     { wolfId: "w3", targetId: "B" },
-    { wolfId: "fw", targetId: "B", voteWeight: 1 }, // temporary weight 1 to test 2-2 tie
+    { wolfId: "fw", targetId: "B", voteWeight: 1 },
   ];
-  assert.equal(resolveWolfKillTarget(tie2Votes, livingWolves, () => 0), "A");
+  assert.equal(resolveWolfKillTarget(tie2Votes, livingWolves, () => 0), "B");
   assert.equal(resolveWolfKillTarget(tie2Votes, livingWolves, () => 0.99), "B");
 
   // Father Wolf double weight (alive):
-  // w1 -> A (1), w2 -> B (1), fw -> B (2) -> B total 3, A total 1 -> B wins
   const fwVotes1 = [
     { wolfId: "w1", targetId: "A" },
     { wolfId: "w2", targetId: "B" },
@@ -1261,7 +1294,6 @@ test("TEST 31: Wolf majority voting, single-resolution random tie-breaking, and 
   ];
   assert.equal(resolveWolfKillTarget(fwVotes1, livingWolves), "B");
 
-  // w1 -> A (1), w2 -> B (1), fw -> C (2) -> C total 2, A total 1, B total 1 -> C wins
   const fwVotes2 = [
     { wolfId: "w1", targetId: "A" },
     { wolfId: "w2", targetId: "B" },
@@ -1269,7 +1301,6 @@ test("TEST 31: Wolf majority voting, single-resolution random tie-breaking, and 
   ];
   assert.equal(resolveWolfKillTarget(fwVotes2, livingWolves), "C");
 
-  // w1 -> A (1), fw -> B (2) -> B wins
   const fwVotes3 = [
     { wolfId: "w1", targetId: "A" },
     { wolfId: "fw", targetId: "B" },
@@ -1280,7 +1311,7 @@ test("TEST 31: Wolf majority voting, single-resolution random tie-breaking, and 
   const livingWithoutFW = livingWolves.filter((w) => w.id !== "fw");
   const fwDeadVotes = [
     { wolfId: "w1", targetId: "A" },
-    { wolfId: "fw", targetId: "B" }, // dead FW vote ignored
+    { wolfId: "fw", targetId: "B" },
   ];
   assert.equal(resolveWolfKillTarget(fwDeadVotes, livingWithoutFW), "A");
 });
@@ -2073,16 +2104,24 @@ test("TEST 49: Three-Faced: End-to-End action execution across cycling nights (D
   assert.equal(res.success, true);
   assert.equal(res.state.nightResults.investigation.resultTeam, TEAMS.WEREWOLF);
 
-  // Night 3: Witch action
+  // Night 3: Witch action (heal and poison are mutually exclusive; conditional heal resolves at Dawn)
   state = res.state;
   state.nightNumber = 3;
+  state.passPlay = { handoffQueue: [tf.id, wolf.id, v1.id, v2.id], handoffIndex: 0, handoffStage: HANDOFF_STAGES.ACTIVE };
   state.pendingNightActions.werewolfTarget = v2.id;
-  res = submitPassPlayNightAction(state, tf.id, { heal: true, poisonTargetId: wolf.id });
+
+  const bothRes = submitPassPlayNightAction(state, tf.id, { heal: true, poisonTargetId: wolf.id });
+  assert.equal(bothRes.success, false);
+
+  res = submitPassPlayNightAction(state, tf.id, { heal: true });
   assert.equal(res.success, true);
   assert.equal(res.state.pendingNightActions.witchHeal, true);
-  assert.equal(res.state.pendingNightActions.witchPoisonTarget, wolf.id);
-  assert.equal(res.state.roleState.threeFaced.healingPotions, 0);
-  assert.equal(res.state.roleState.threeFaced.poisonPotions, 0);
+  assert.equal(res.state.roleState.threeFaced.healingPotions, 1);
+
+  const poisonRes = submitPassPlayNightAction(state, tf.id, { poisonTargetId: wolf.id });
+  assert.equal(poisonRes.success, true);
+  assert.equal(poisonRes.state.pendingNightActions.witchPoisonTarget, wolf.id);
+  assert.equal(poisonRes.state.roleState.threeFaced.poisonPotions, 0);
 });
 
 test("TEST 50: Wild Child + Infected Wolf + Lovers compound cascade scenario", () => {
@@ -2136,4 +2175,242 @@ test("TEST 50: Wild Child + Infected Wolf + Lovers compound cascade scenario", (
   const win = checkWinCondition({ players: elimRes.updatedPlayers });
   assert.equal(win.ended, true);
   assert.equal(win.winner, WINNERS.WEREWOLF);
+});
+
+test("TEST 51: Pass & Play Witch conditional heal works BEFORE wolves act and consumes potion at Dawn", () => {
+  const assignments = [
+    { playerId: "p1", playerName: "Witch", roleId: "witch", alive: true },
+    { playerId: "p2", playerName: "Wolf", roleId: "werewolf", alive: true },
+    { playerId: "p3", playerName: "Doctor", roleId: "doctor", alive: true },
+    { playerId: "p4", playerName: "V1", roleId: "villager", alive: true },
+    { playerId: "p5", playerName: "V2", roleId: "villager", alive: true },
+  ];
+  let state = createInitialGameState({
+    assignments,
+    setup: { gameMode: GAME_MODES.PASS_AND_PLAY },
+  });
+  state = startNight(state, { handoffQueue: ["p1", "p2", "p3", "p4", "p5"] });
+
+  // Witch acts FIRST (before wolves): sees conditional heal, no wolf kill leak
+  const witchView = getScopedPlayerView(state, "p1");
+  assert.equal(witchView.conditionalWitchHeal, true);
+  assert.equal(witchView.hasSuccessfulWolfKill, false);
+  assert.equal(witchView.werewolfVictim, null);
+
+  state = submitPassPlayNightAction(state, "p1", { heal: true }).state;
+  // Potion not consumed yet until Dawn resolution
+  assert.equal(state.roleState.witch.healingPotions, 1);
+
+  // Wolf attacks V1, Doctor protects V2
+  state = submitPassPlayNightAction(state, "p2", { targetId: "p4" }).state;
+  state = submitPassPlayNightAction(state, "p3", { targetId: "p5" }).state;
+  state = submitPassPlayNightAction(state, "p4", {}).state;
+  state = submitPassPlayNightAction(state, "p5", {}).state;
+
+  // Dawn: V1 was saved by conditional heal and potion was consumed!
+  assert.equal(state.phase, GAME_PHASES.DAYBREAK);
+  assert.equal(state.nightResults.deaths.length, 0);
+  assert.equal(state.players.find((p) => p.id === "p4").alive, true);
+  assert.equal(state.roleState.witch.healingPotions, 0);
+});
+
+test("TEST 52: Pass & Play Witch conditional heal auto-refunds when Doctor already saved victim or no kill occurred", () => {
+  const assignments = [
+    { playerId: "p1", playerName: "Witch", roleId: "witch", alive: true },
+    { playerId: "p2", playerName: "Wolf", roleId: "werewolf", alive: true },
+    { playerId: "p3", playerName: "Doctor", roleId: "doctor", alive: true },
+    { playerId: "p4", playerName: "V1", roleId: "villager", alive: true },
+    { playerId: "p5", playerName: "V2", roleId: "villager", alive: true },
+  ];
+  let state = createInitialGameState({
+    assignments,
+    setup: { gameMode: GAME_MODES.PASS_AND_PLAY },
+  });
+  state = startNight(state, { handoffQueue: ["p1", "p2", "p3", "p4", "p5"] });
+
+  // Witch arms conditional heal, Wolf targets V1, Doctor ALSO protects V1
+  state = submitPassPlayNightAction(state, "p1", { heal: true }).state;
+  state = submitPassPlayNightAction(state, "p2", { targetId: "p4" }).state;
+  state = submitPassPlayNightAction(state, "p3", { targetId: "p4" }).state;
+  state = submitPassPlayNightAction(state, "p4", {}).state;
+  state = submitPassPlayNightAction(state, "p5", {}).state;
+
+  // Dawn: Nobody died AND Witch potion was refunded!
+  assert.equal(state.nightResults.deaths.length, 0);
+  assert.equal(state.roleState.witch.healingPotions, 1);
+
+  // Even when wolves act FIRST, Witch scoped view MUST NOT leak pending kill
+  let state2 = createInitialGameState({
+    assignments,
+    setup: { gameMode: GAME_MODES.PASS_AND_PLAY },
+  });
+  state2 = startNight(state2, { handoffQueue: ["p2", "p1", "p3", "p4", "p5"] });
+  state2 = submitPassPlayNightAction(state2, "p2", { targetId: "p4" }).state;
+  const witchViewAfterWolf = getScopedPlayerView(state2, "p1");
+  assert.equal(witchViewAfterWolf.conditionalWitchHeal, true);
+  assert.equal(witchViewAfterWolf.hasSuccessfulWolfKill, false);
+  assert.equal(witchViewAfterWolf.werewolfVictim, null);
+});
+
+test("TEST 53: Pass & Play Father Wolf deferred infection applies to final pack target at Dawn", () => {
+  const assignments = [
+    { playerId: "fw", playerName: "Alpha", roleId: "fatherWolf", alive: true },
+    { playerId: "mw", playerName: "Mystic", roleId: "mysticWolf", alive: true },
+    { playerId: "bw", playerName: "Black", roleId: "blackWolf", alive: true },
+    { playerId: "v1", playerName: "Alice", roleId: "villager", alive: true },
+    { playerId: "v2", playerName: "Bob", roleId: "villager", alive: true },
+    { playerId: "v3", playerName: "Cara", roleId: "villager", alive: true },
+    { playerId: "v4", playerName: "Dan", roleId: "villager", alive: true },
+    { playerId: "v5", playerName: "Eve", roleId: "villager", alive: true },
+    { playerId: "v6", playerName: "Finn", roleId: "villager", alive: true },
+  ];
+  let state = createInitialGameState({
+    assignments,
+    setup: { gameMode: GAME_MODES.PASS_AND_PLAY },
+  });
+  state = startNight(state, {
+    handoffQueue: ["fw", "mw", "bw", "v1", "v2", "v3", "v4", "v5", "v6"],
+  });
+
+  // Father Wolf acts FIRST and toggles deferred pack-target infection without picking a target yet
+  state = submitPassPlayNightAction(state, "fw", {
+    fatherWolfAction: "infect",
+    infectPackTarget: true,
+  }).state;
+  assert.equal(state.pendingNightActions.fatherWolfDeferredInfect, true);
+  assert.equal(state.roleState.fatherWolf.infectionUsed, false);
+
+  // Mystic Wolf picks v1, Black Wolf picks v2 -> tiebreak picks Mystic Wolf's target (v1)!
+  state = submitPassPlayNightAction(state, "mw", { targetId: "v1", intentChip: "infect" }).state;
+  state = submitPassPlayNightAction(state, "bw", { targetId: "v2", intentChip: "kill" }).state;
+  state = submitPassPlayNightAction(state, "v1", {}).state;
+  state = submitPassPlayNightAction(state, "v2", {}).state;
+  state = submitPassPlayNightAction(state, "v3", {}).state;
+  state = submitPassPlayNightAction(state, "v4", {}).state;
+  state = submitPassPlayNightAction(state, "v5", {}).state;
+  state = submitPassPlayNightAction(state, "v6", {}).state;
+
+  // Dawn: v1 is alive, infected, and on the Werewolf team; infection is marked used
+  assert.equal(state.phase, GAME_PHASES.DAYBREAK);
+  assert.equal(state.nightResults.deaths.length, 0);
+  const alice = state.players.find((p) => p.id === "v1");
+  assert.equal(alice.alive, true);
+  assert.equal(alice.infected, true);
+  assert.equal(getActualTeam(alice), TEAMS.WEREWOLF);
+  assert.equal(state.roleState.fatherWolf.infectionUsed, true);
+});
+
+test("TEST 54: Configurable Daybreak reveals strictly respect pre-game settings", () => {
+  const baseState = {
+    settings: {
+      deathRoleReveal: "role",
+      seerResultAnnouncement: "announced",
+      foxResultAnnouncement: "announced",
+      bearWarningAnnouncement: "announced",
+      mysticWolfRevealAnnouncement: "announced",
+    },
+    nightResults: {
+      investigation: { resultTeam: TEAMS.WEREWOLF },
+      foxResult: { result: "wolf_detected" },
+      bearResult: "danger",
+      mysticInvestigation: { resultRole: "doctor" },
+    },
+  };
+
+  // All announced
+  const allVisible = getVisibleDaybreakAnnouncements(baseState);
+  assert.equal(allVisible.deathRoleReveal, "role");
+  assert.equal(allVisible.showSeerResult, true);
+  assert.equal(allVisible.showFoxResult, true);
+  assert.equal(allVisible.showBearWarning, true);
+  assert.equal(allVisible.showMysticReveal, true);
+
+  // All private / hidden
+  const privateState = {
+    ...baseState,
+    settings: {
+      deathRoleReveal: "none",
+      seerResultAnnouncement: "only_seer",
+      foxResultAnnouncement: "only_fox",
+      bearWarningAnnouncement: "only_bear",
+      mysticWolfRevealAnnouncement: "only_mystic_wolf",
+    },
+  };
+  const hidden = getVisibleDaybreakAnnouncements(privateState);
+  assert.equal(hidden.deathRoleReveal, "none");
+  assert.equal(hidden.showSeerResult, false);
+  assert.equal(hidden.showFoxResult, false);
+  assert.equal(hidden.showBearWarning, false);
+  assert.equal(hidden.showMysticReveal, false);
+
+  // Allegiance-only death reveal
+  const allegianceOnly = getVisibleDaybreakAnnouncements({
+    ...baseState,
+    settings: { ...baseState.settings, deathRoleReveal: "allegiance" },
+  });
+  assert.equal(allegianceOnly.deathRoleReveal, "allegiance");
+});
+
+test("TEST 55: Pass & Play Raven Option A honors before_votes (During the night) and after_votes (While voting)", () => {
+  const assignments = [
+    { playerId: "r1", playerName: "Raven", roleId: "raven", alive: true },
+    { playerId: "w1", playerName: "Wolf", roleId: "werewolf", alive: true },
+    { playerId: "v1", playerName: "Alice", roleId: "villager", alive: true },
+    { playerId: "v2", playerName: "Bob", roleId: "villager", alive: true },
+    { playerId: "v3", playerName: "Cara", roleId: "villager", alive: true },
+  ];
+
+  // 1. "before_votes" ("During the night"): Raven acts at night, shown at Daybreak
+  let nightState = createInitialGameState({
+    assignments,
+    setup: {
+      gameMode: GAME_MODES.PASS_AND_PLAY,
+      settings: { ravenNapTiming: "before_votes" },
+    },
+  });
+  nightState = startNight(nightState, { handoffQueue: ["r1", "w1", "v1", "v2", "v3"] });
+  const rViewNight = getScopedPlayerView(nightState, "r1");
+  assert.equal(rViewNight.hasRavenAction, true);
+  assert.equal(rViewNight.canUseRavenVoteCurse, false);
+
+  nightState = submitPassPlayNightAction(nightState, "r1", { ravenTargetId: "v1" }).state;
+  const daybreakBefore = getVisibleDaybreakAnnouncements(nightState);
+  assert.equal(daybreakBefore.showRavenMark, true);
+  assert.equal(daybreakBefore.ravenMarkedPlayer.id, "v1");
+
+  // 2. "after_votes" ("While voting"): Raven does NOT act at night; places +2 curse on voting ballot
+  let voteModeState = createInitialGameState({
+    assignments,
+    setup: {
+      gameMode: GAME_MODES.PASS_AND_PLAY,
+      settings: { ravenNapTiming: "after_votes" },
+    },
+  });
+  voteModeState = startNight(voteModeState, { handoffQueue: ["r1", "w1", "v1", "v2", "v3"] });
+  const rViewDeferred = getScopedPlayerView(voteModeState, "r1");
+  assert.equal(rViewDeferred.hasRavenAction, false);
+  assert.equal(rViewDeferred.canUseRavenVoteCurse, true);
+
+  // Move to voting phase with everyone voting Bob except Raven voting Alice and marking Wolf
+  voteModeState = {
+    ...voteModeState,
+    phase: GAME_PHASES.VOTING,
+    passPlay: {
+      handoffQueue: ["r1", "w1", "v1", "v2", "v3"],
+      handoffIndex: 0,
+      handoffStage: HANDOFF_STAGES.ACTIVE,
+    },
+  };
+  // Non-raven passing ravenTargetId is ignored
+  voteModeState = submitPassPlayVote(voteModeState, "r1", "v1", { ravenTargetId: "w1" }).state;
+  voteModeState = submitPassPlayVote(voteModeState, "w1", "v2", { ravenTargetId: "v2" }).state;
+  voteModeState = submitPassPlayVote(voteModeState, "v1", "v2").state;
+  voteModeState = submitPassPlayVote(voteModeState, "v2", "v1").state;
+  voteModeState = submitPassPlayVote(voteModeState, "v3", "v2").state;
+
+  // Tally check: Bob got 3 votes, Wolf got 2 from Raven curse, Alice got 2 -> Bob eliminated, Wolf recorded
+  assert.equal(voteModeState.dayResults.tally.w1, 2);
+  assert.equal(voteModeState.dayResults.ravenBonusTargetId, "w1");
+  assert.equal(voteModeState.dayResults.ravenBonusTargetName, "Wolf");
+  assert.equal(voteModeState.ravenTargetId, null);
 });

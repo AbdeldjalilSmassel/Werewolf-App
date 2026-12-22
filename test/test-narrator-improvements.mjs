@@ -475,7 +475,10 @@ test("IMPROVEMENTS 7: UI source wiring covers SeerResultCard, Option 2 Reveal Ma
   assert.match(seerCardSrc, /seerResultVillageBadge/);
 
   const daybreakSrc = fs.readFileSync(path.join(process.cwd(), "src/screens/gameplay/DaybreakView.js"), "utf8");
-  assert.match(daybreakSrc, /seerResultAnnouncement\s*!==\s*"only_seer"/);
+  assert.match(daybreakSrc, /getVisibleDaybreakAnnouncements/);
+
+  const filterSrc = fs.readFileSync(path.join(process.cwd(), "src/game/engine/PlayerViewFilter.js"), "utf8");
+  assert.match(filterSrc, /seerResultAnnouncement\s*!==\s*"only_seer"/);
 
   const discussionSrc = fs.readFileSync(path.join(process.cwd(), "src/screens/gameplay/DiscussionView.js"), "utf8");
   assert.match(discussionSrc, /getPublicStatusesForPlayer/);
