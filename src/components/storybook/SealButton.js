@@ -20,7 +20,7 @@ function SealButton({
   showSeal = false,
   disabled = false,
   loading = false,
-  lockMs = 350,
+  lockMs = 100,
   pageMode = STORYBOOK_MODES.DAY,
   modeOverride = null,
   isRTLOverride = null,

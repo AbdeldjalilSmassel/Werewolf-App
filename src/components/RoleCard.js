@@ -226,6 +226,7 @@ function RoleCard({
   onPress,
   accessibilityLabel,
   pageMode = STORYBOOK_MODES.DAY,
+  thumbnail = null,
   style,
   testID,
 }) {
@@ -248,7 +249,10 @@ function RoleCard({
       : size === "large"
       ? 200
       : 150;
-  const useThumbnail = numericWidth <= 185 && size !== "hero" && size !== "large";
+  const useThumbnail =
+    typeof thumbnail === "boolean"
+      ? thumbnail
+      : numericWidth <= 220 && size !== "hero" && size !== "large";
   const cardAsset = getRoleCardAsset(resolvedRoleId || roleProp, {
     thumbnail: useThumbnail,
   });
@@ -469,7 +473,7 @@ function RoleCard({
     ? factionPalette.border
     : sbColors.borderStrong;
 
-  const glowStyle = disabled || numericWidth < 180
+  const glowStyle = disabled || numericWidth < 220
     ? sbElevation.none
     : selected
     ? sbElevation.card
@@ -672,7 +676,7 @@ function RoleCard({
       )}
 
       {/* Subtle botanical corner flourishes on large/hero focal plates only */}
-      {numericWidth >= 180 && (
+      {numericWidth >= 220 && (
         <View
           pointerEvents="none"
           style={[
@@ -876,7 +880,7 @@ function RoleCard({
         ]}
       >
         {/* Botanical corner flourishes on large/hero lore folios only */}
-        {numericWidth >= 180 && (
+        {numericWidth >= 220 && (
           <>
             <View pointerEvents="none" style={styles.flourishTL}>
               <CornerFlourish color={nightBack.goldLeaf} size={12} position="tl" />
