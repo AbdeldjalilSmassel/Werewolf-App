@@ -200,24 +200,6 @@ export default function PassPlayNightView({
     [gameState, currentPlayer, stage],
   );
 
-  if (!currentPlayer) {
-    return null;
-  }
-
-  const roleDef = scopedView ? getRoleById(scopedView.roleId) : null;
-  const roleDisplayName = roleDef
-    ? localize(roleDef.names)
-    : scopedView?.roleId || "";
-
-  const isWolf =
-    getPlayerTeam(currentPlayer) === TEAMS.WEREWOLF ||
-    scopedView?.team === TEAMS.WEREWOLF ||
-    Boolean(scopedView?.hasWolfAction);
-  const isLoneWolf =
-    isWolf && (!scopedView?.wolfTeammates || scopedView.wolfTeammates.length === 0);
-  const turnCurrent = (passPlay?.handoffIndex || 0) + 1;
-  const turnTotal = passPlay?.handoffQueue?.length || 1;
-
   // Shared helper for 44pt+ memoized storybook target option rows
   const renderTargetRow = useCallback(
     ({
@@ -248,6 +230,24 @@ export default function PassPlayNightView({
     ),
     [colors, spacing, radii, borders, type, rowDirection, textAlign],
   );
+
+  if (!currentPlayer) {
+    return null;
+  }
+
+  const roleDef = scopedView ? getRoleById(scopedView.roleId) : null;
+  const roleDisplayName = roleDef
+    ? localize(roleDef.names)
+    : scopedView?.roleId || "";
+
+  const isWolf =
+    getPlayerTeam(currentPlayer) === TEAMS.WEREWOLF ||
+    scopedView?.team === TEAMS.WEREWOLF ||
+    Boolean(scopedView?.hasWolfAction);
+  const isLoneWolf =
+    isWolf && (!scopedView?.wolfTeammates || scopedView.wolfTeammates.length === 0);
+  const turnCurrent = (passPlay?.handoffIndex || 0) + 1;
+  const turnTotal = passPlay?.handoffQueue?.length || 1;
 
   // ---------------------------------------------------------------------------
   // Hand-off Screen (Neutral, Zero Leaks)
