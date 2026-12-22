@@ -17,7 +17,7 @@ import {
   STORYBOOK_NIGHT_COLORS,
 } from "../theme";
 import { useI18n } from "../i18n";
-import { useGame } from "../context/GameContext";
+import { useGameActions } from "../context/GameContext";
 import { CREST_ASSET, ORNAMENTS, SCENERY, StorybookIcon } from "../assets";
 import {
   Page,
@@ -491,12 +491,12 @@ export default function MainScreen({ navigation }) {
     textAlign,
   } = useStorybookTheme();
   const { t, language, setLanguage } = useI18n();
-  const { resetSetup } = useGame();
+  const { resetSetup } = useGameActions();
   const [settingsVisible, setSettingsVisible] = useState(false);
 
   const handleNewGame = useCallback(() => {
+    resetSetup();
     navigation.navigate("GameSetup");
-    requestAnimationFrame(() => resetSetup());
   }, [resetSetup, navigation]);
 
   const handleOpenPreviousGames = useCallback(() => {

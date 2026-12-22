@@ -8,7 +8,7 @@ import {
 } from "react-native";
 import { useStorybookTheme, STORYBOOK_MODES } from "../theme";
 import { useI18n } from "../i18n";
-import { useGame } from "../context/GameContext";
+import { useGameActions } from "../context/GameContext";
 import { GAME_MODES } from "../game/engine/constants";
 import gameStorageService from "../services/GameStorageService";
 import { ORNAMENTS, SCENERY, StorybookIcon } from "../assets";
@@ -53,7 +53,7 @@ export default function PreviousGamesScreen({ navigation }) {
     textAlign,
   } = useStorybookTheme(STORYBOOK_MODES.DAY);
   const { t } = useI18n();
-  const { resumeGameSession, resetSetup } = useGame();
+  const { resumeGameSession, resetSetup } = useGameActions();
 
   const [games, setGames] = useState(null);
   const [gameToDelete, setGameToDelete] = useState(null);

@@ -159,6 +159,7 @@ function areDraftsEqual(a, b) {
 }
 
 const GameContext = createContext(null);
+const GameActionsContext = createContext(null);
 
 export function GameProvider({ children }) {
   const [setup, setSetup] = useState(initialSetup);
@@ -270,27 +271,38 @@ export function GameProvider({ children }) {
     return next;
   }, [assignments, abilityState, gameState?.roleState, setup]);
 
-  // Automatically persist game state changes when an active session exists
+  // Automatically persist game state changes when an active session exists.
+  // Debounce non-terminal writes slightly so rapid taps don't serialize snapshots
+  // synchronously on every frame; terminal game-over saves flush immediately.
   useEffect(() => {
-    if (!assignments || !sessionId) return;
+    if (!assignments || !sessionId) return undefined;
     const isGameOver = Boolean(
       gameState?.gameOver || gameState?.phase === GAME_PHASES.GAME_OVER,
     );
     const status = isGameOver ? "completed" : "in_progress";
 
-    const snapshot = {
-      id: sessionId,
-      status,
-      setup,
-      assignments,
-      abilityState: resolvedAbilityState,
-      secretWord,
-      currentPlayerIndex,
-      narratorHandoffConfirmed,
-      gameState,
+    const flushSave = () => {
+      const snapshot = {
+        id: sessionId,
+        status,
+        setup,
+        assignments,
+        abilityState: resolvedAbilityState,
+        secretWord,
+        currentPlayerIndex,
+        narratorHandoffConfirmed,
+        gameState,
+      };
+      gameStorageService.saveGameSnapshot(snapshot).catch(() => {});
     };
 
-    gameStorageService.saveGameSnapshot(snapshot).catch(() => {});
+    if (isGameOver) {
+      flushSave();
+      return undefined;
+    }
+
+    const timer = setTimeout(flushSave, 150);
+    return () => clearTimeout(timer);
   }, [
     sessionId,
     setup,
@@ -1392,11 +1404,30 @@ export function GameProvider({ children }) {
     ],
   );
 
-  return <GameContext.Provider value={value}>{children}</GameContext.Provider>;
+  const actionsValue = useMemo(
+    () => ({
+      resetSetup,
+      resetGame,
+      resumeGameSession,
+    }),
+    [resetSetup, resetGame, resumeGameSession],
+  );
+
+  return (
+    <GameActionsContext.Provider value={actionsValue}>
+      <GameContext.Provider value={value}>{children}</GameContext.Provider>
+    </GameActionsContext.Provider>
+  );
 }
 
 export function useGame() {
   const ctx = useContext(GameContext);
   if (!ctx) throw new Error("useGame must be used within a GameProvider");
+  return ctx;
+}
+
+export function useGameActions() {
+  const ctx = useContext(GameActionsContext);
+  if (!ctx) throw new Error("useGameActions must be used within a GameProvider");
   return ctx;
 }
